@@ -51,3 +51,20 @@ def test_invented_adviser_sites_removed_official_kept():
 def test_case_related_for_document_tools():
     assert S.case_related("Home Office decision: your application for leave to remain is refused", "GB")
     assert not S.case_related("Employment contract: subject to holding a valid visa", "GB")
+
+
+def test_multilingual_keyword_detection():
+    yes = ["رفضت وزارة الداخلية البريطانية تأشيرتي", "ہوم آفس نے میرا ویزا مسترد کر دیا", "होम ऑफिस ने मेरा वीज़ा अस्वीकार कर दिया",
+           "Das Home Office hat mein Visum abgelehnt", "Mi visado del Reino Unido", "My veeza for London was refused"]
+    no = ["I have a migraine", "Our database migration failed", "Mein Vermieter behält die Kaution", "عقد الإيجار والوديعة"]
+    assert all(S.applies(t, "GB") for t in yes)
+    assert not any(S.applies(t, "GB") for t in no)
+
+
+def test_translated_notices_keep_official_links():
+    for lg in ("en-GB", "es-ES", "fr-FR", "pl-PL", "ar-IQ", "it-IT", "de-DE", "hi-IN", "ur-PK", "pt-PT"):
+        n, r = S.note(lg), S.refusal(lg)
+        for u in ("https://www.gov.uk/find-an-immigration-adviser", "https://www.gov.uk/check-legal-aid",
+                  "https://www.gov.uk/browse/visas-immigration", "https://solicitors.lawsociety.org.uk"):
+            assert u in n and u in r, (lg, u)
+    assert "معلومات عامة فقط" in S.note("ar-IQ") and "صرف عمومی معلومات" in S.note("ur-PK")

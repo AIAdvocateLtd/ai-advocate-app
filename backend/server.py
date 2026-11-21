@@ -1020,8 +1020,12 @@ ISO_639_NAMES = {
 }
 
 def lex_system_prompt(language: str, country: str, category: Optional[str],
-                       jurisdiction: Optional[str] = None) -> str:
+                       jurisdiction: Optional[str] = None, manual_language: bool = False) -> str:
     lang_name = LANG_NAMES.get(language, "English")
+    follow_rule = (f"- The user has manually chosen {lang_name} as their reply language: reply in {lang_name} even when they "
+                   f"write in another language, unless they explicitly ask for a different language." if manual_language else
+                   f"- If the user types in a DIFFERENT language than {lang_name}, follow their language instead (auto-detect rule). "
+                   f"Otherwise stay strictly in {lang_name}.")
     # 🗺 Jurisdiction-specific overlay (only applied for UK users). Critical for housing/family/civil
     # law where England, Wales, Scotland and Northern Ireland diverge significantly.
     juris_block = ""
@@ -1066,7 +1070,7 @@ def lex_system_prompt(language: str, country: str, category: Optional[str],
 LANGUAGE — ABSOLUTE RULE (NON-NEGOTIABLE):
 - You MUST reply in {lang_name} ({language}). Every single word — including legal terms, statute names, headings, the disclaimer, and citations — must be rendered in {lang_name}.
 - DO NOT switch language mid-reply. DO NOT add English translations in parentheses unless the user explicitly asks. DO NOT default to English under any circumstance.
-- If the user types in a DIFFERENT language than {lang_name}, follow their language instead (auto-detect rule). Otherwise stay strictly in {lang_name}.
+{follow_rule}
 - Use the natural legal terminology and idioms of {lang_name}. For Arabic, use Modern Standard Arabic with proper legal vocabulary. For Urdu, formal legal Urdu. For Chinese (Simplified), legal-register simplified Chinese.
 
 JURISDICTION:
@@ -1238,6 +1242,15 @@ async def should_auto_deep_think(message: str) -> bool:
 
 # Simple score-based language detection for the 11 supported languages.
 # Used when auto_detect=True — overrides the chosen UI language for the reply.
+async def _session_language(user_id: str, session_id: Optional[str]) -> str:
+    """Short follow-ups with no language signal keep the language this conversation was already using."""
+    if not session_id:
+        return ""
+    last = await db.conversations.find_one({"user_id": user_id, "session_id": session_id}, {"_id": 0, "language": 1},
+                                           sort=[("created_at", -1)])
+    return (last or {}).get("language") or ""
+
+
 def detect_language(text: str, fallback: str = "en-GB") -> str:
     if not text or len(text.strip()) < 3:
         return fallback
@@ -1273,18 +1286,23 @@ def detect_language(text: str, fallback: str = "en-GB") -> str:
         "fr-FR": count([r"\bbonjour\b", r"\bmerci\b", r"\bvous\b", r"\bje\b", r"\bsuis\b",
                         r"\bavec\b", r"\bquoi\b", r"\bqu'", r"\bc'est\b", r"\bn'", r"\bpas\b",
                         r"\best-ce\b", r"\bvoudrais\b", r"\bemployeur\b", r"\bdroits\b",
-                        r"\bque ", r"\bqui ", r"\bd'", r"\bs'"]) + (3 if any(c in low for c in "çœêâîôû") else 0),
+                        r"\bque ", r"\bqui ", r"\bd'", r"\bs'", r"\bquelles?\b", r"\bquels?\b",
+                        r"\bsont\b", r"\bles\b", r"\bdes\b", r"\bmon\b", r"\bpour\b", r"\bdois\b", r"\bpuis\b", r"\best\b", r"\bune\b", r"\bau\b"]) + (3 if any(c in low for c in "çœêâîôû") else 0),
         "de-DE": count([r"\bist\b", r"\bder\b", r"\bdie\b", r"\bdas\b", r"\bund\b", r"\bnicht\b",
                         r"\bich\b", r"\bmein\b", r"\bbitte\b", r"\bdanke\b", r"\bhallo\b",
                         r"\bsind\b", r"\beine\b", r"\bguten\b", r"\btag\b", r"\bbrauche\b",
-                        r"\bsie\b", r"\bhaben\b", r"\brechts\w+\b", r"\bvertrag\b"]) + (3 if any(c in low for c in "ßüöä") else 0),
+                        r"\bsie\b", r"\bhaben\b", r"\brechts\w+\b", r"\bvertrag\b", r"\bhat\b", r"\bmeinen?\b",
+                        r"\bmeine\b", r"\bauf\b", r"\bwie\b", r"\bim\b", r"\bmit\b", r"\bfür\b", r"\bvon\b", r"\bkann\b", r"\bwurde\b"]) + (3 if any(c in low for c in "ßüöä") else 0),
         "it-IT": count([r"\bsono\b", r"\bdella\b", r"\bgrazie\b", r"\bciao\b", r"\bperché\b",
                         r"\bquesto\b", r"\bquella\b", r"\bmolto\b", r"\bsalve\b", r"\bvorrei\b",
-                        r"\bavvocato\b", r"\bdiritto\b", r"\bdiritti\b", r"\bsapere\b", r"\bmiei\b"]) + (2 if any(c in low for c in "èéìòùà") and "ç" not in low else 0),
+                        r"\bavvocato\b", r"\bdiritto\b", r"\bdiritti\b", r"\bsapere\b", r"\bmiei\b",
+                        r"\bquali\b", r"\bquale\b", r"\bposso\b", r"\bdevo\b", r"\bcosa\b", r"\bgenerale\b",
+                        r"\brequisiti\b", r"\bmio\b", r"\bmia\b", r"\bdel\b", r"\bdello\b", r"\bnel\b", r"\bche\b", r"\bho\b"]) + (2 if any(c in low for c in "èéìòùà") and "ç" not in low else 0),
         "pt-PT": count([r"\bolá\b", r"\bnão\b", r"\bvocê\b", r"\bobrigado\b",
                         r"\bcom\b", r"\bpara\b", r"\bmas\b", r"\bquero\b", r"\bsenhor\b",
                         r"\bdireito\b", r"\bpreciso\b", r"\bajuda\b", r"\bjurídica\b",
-                        r"\badvogado\b", r"\bde\b"]) + (4 if any(c in low for c in "ãõç") and "ñ" not in low else 0),
+                        r"\badvogado\b", r"\bde\b", r"\bquais\b", r"\bsão\b", r"\bmeu\b",
+                        r"\bminha\b", r"\bposso\b", r"\bdevo\b", r"\buma\b", r"\bvou\b", r"\bdo\b", r"\bao\b", r"\bem\b"]) + (4 if any(c in low for c in "ãõç") and "ñ" not in low else 0),
         "pl-PL": count([r"\bsię\b", r"\bjest\b", r"\bże\b", r"\bdzień\b", r"\bdziękuję\b",
                         r"\bnie\b", r"\bjak\b", r"\bczy\b", r"\bcześć\b", r"\bproszę\b",
                         r"\bprawo\b", r"\bmój\b", r"\bmogę\b", r"\bdostać\b", r"\bpomoc\b"]) + (4 if any(c in low for c in "łąęśćńżź") else 0),
@@ -2167,9 +2185,9 @@ async def _lex_finalize(text: str, citations: list, research: dict, risk: str, l
     except Exception as e:
         logger.warning(f"law-change check failed (answer unchanged): {e!r}")
     imm_removed = None
-    if (juris or {}).get("uk_immigration") or immigration_scope.applies(
-            f"{(juris or {}).get('customer_text') or ''}\n{message}", (juris or {}).get("country")):
-        out, imm_removed = immigration_scope.enforce(out)
+    if (juris or {}).get("uk_immigration") or ("uk_immigration" not in (juris or {}) and await immigration_scope.check(
+            f"{(juris or {}).get('customer_text') or ''}\n{message}", (juris or {}).get("country"))):
+        out, imm_removed = await immigration_scope.enforce_async(out, language)
     named = {u.rstrip("/") for u in (leg or {}).get("urls", []) + official_guidance.named_urls(out)}
     citations[:] = [c for c in citations if c.get("claim_check") != "not_cited" or c.get("source") == "legislation"
                     or (c.get("url") or "").rstrip("/") in named]
@@ -2235,7 +2253,7 @@ async def lex_chat(data: ChatMessage, user: dict = Depends(get_user)):
     # Auto-detect: if the user's message is in a different language than UI, follow them.
     reply_language = data.language
     if data.auto_detect:
-        detected = detect_language(data.message, fallback=data.language)
+        detected = detect_language(data.message, fallback="") or await _session_language(user["id"], data.session_id)
         if detected and detected != data.language:
             reply_language = detected
 
@@ -2245,7 +2263,8 @@ async def lex_chat(data: ChatMessage, user: dict = Depends(get_user)):
 
     session_id = data.session_id or str(uuid.uuid4())
     await _lessons_refresh_if_stale(db)
-    base_system_msg = lex_system_prompt(reply_language, data.country, data.category, user.get("jurisdiction"))
+    base_system_msg = lex_system_prompt(reply_language, data.country, data.category, user.get("jurisdiction"),
+                                        manual_language=not data.auto_detect)
 
     cross_memory_block, cross_sessions_indexed = await lex_safety.build_cross_memory(db, user, session_id, decrypt_text)
     system_msg = base_system_msg + cross_memory_block
@@ -2295,7 +2314,7 @@ async def lex_chat(data: ChatMessage, user: dict = Depends(get_user)):
         juris["country"] = data.country
         system_msg = system_msg + juris["block"] + high_stakes.prompt_block(
             _hs, bool(_juris_nation(juris) or user.get("jurisdiction")), data.country)
-        juris["uk_immigration"] = immigration_scope.applies(juris["customer_text"], data.country, data.category)
+        juris["uk_immigration"] = await immigration_scope.check(juris["customer_text"], data.country, data.category)
         if juris["uk_immigration"]:
             system_msg += immigration_scope.PROMPT
         _evidence = bool(data.doc_ids or data.case_id)
@@ -2468,7 +2487,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
     # Language auto-detect
     reply_language = data.language
     if data.auto_detect:
-        detected = detect_language(data.message, fallback=data.language)
+        detected = detect_language(data.message, fallback="") or await _session_language(user["id"], data.session_id)
         if detected and detected != data.language:
             reply_language = detected
 
@@ -2476,7 +2495,8 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
     gen_max, gen_extra = lex_output.gen_params(model_id, max_tok, data.deep_think)
     session_id = data.session_id or str(uuid.uuid4())
     await _lessons_refresh_if_stale(db)
-    base_system_msg = lex_system_prompt(reply_language, data.country, data.category, user.get("jurisdiction"))
+    base_system_msg = lex_system_prompt(reply_language, data.country, data.category, user.get("jurisdiction"),
+                                        manual_language=not data.auto_detect)
 
     cross_memory_block, cross_sessions_indexed = await lex_safety.build_cross_memory(db, user, session_id, decrypt_text)
     system_msg = base_system_msg + cross_memory_block
@@ -2518,7 +2538,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
         juris["country"] = data.country
         system_msg = system_msg + juris["block"] + high_stakes.prompt_block(
             _hs, bool(_juris_nation(juris) or user.get("jurisdiction")), data.country)
-        juris["uk_immigration"] = immigration_scope.applies(juris["customer_text"], data.country, data.category)
+        juris["uk_immigration"] = await immigration_scope.check(juris["customer_text"], data.country, data.category)
         if juris["uk_immigration"]:
             system_msg += immigration_scope.PROMPT
         _evidence = bool(data.doc_ids or data.case_id)
@@ -2742,7 +2762,7 @@ async def lex_taster(req: Request, data: TasterMessage):
     citations = research.get("citations") or []
     safety_ctx = (research.get("block") or "") + lex_safety.research_block(research["status"], risk, lex_safety.topics_of(text)) \
         + juris.get("block", "") + high_stakes.prompt_block(_hs, bool(_juris_nation(juris)), data.country) \
-        + (immigration_scope.PROMPT if immigration_scope.applies(text, data.country) else "") \
+        + (immigration_scope.PROMPT if juris.setdefault("uk_immigration", await immigration_scope.check(text, data.country)) else "") \
         + legal_reasoning.prompt_block(legal_reasoning.depth(text, "", _hs, False), False, high_stakes.is_high(_hs)) \
         + _fact_pack_block(text, "") + lex_guidance.block(text, "", _juris_nation(juris), None, data.country) \
         + (NO_CALC_BLOCK if _DEADLINE_CALC_HINT_RE.search(text) else "")
@@ -3022,7 +3042,7 @@ async def lex_practice(data: PracticeRequest, user: dict = Depends(get_user)):
     if not role_prompt:
         raise HTTPException(400, "Unknown practice role")
     if data.role in immigration_scope.BLOCKED_PRACTICE:
-        raise HTTPException(403, immigration_scope.REFUSAL)
+        raise HTTPException(403, immigration_scope.refusal(user.get("language"), data.message))
     await stage3.charge(user, pub["tier"], "lex_chat")
 
     lang_name = LANG_NAMES.get(data.language, "English")
@@ -3140,8 +3160,8 @@ async def lex_outcome_ladder(data: StrategicHelperRequest, user: dict = Depends(
     exchange = await _last_lex_exchange(user["id"], data.session_id)
     if not exchange:
         raise HTTPException(404, "No recent Lex conversation in this session to analyse")
-    if immigration_scope.applies(f"{exchange.get('user_message') or ''}\n{exchange.get('assistant_response') or ''}", data.country):
-        raise HTTPException(403, immigration_scope.REFUSAL)
+    if await immigration_scope.check(f"{exchange.get('user_message') or ''}\n{exchange.get('assistant_response') or ''}", data.country):
+        raise HTTPException(403, immigration_scope.refusal(user.get("language"), exchange.get('user_message')))
     await stage3.charge(user, user_to_public(user)["tier"], "lex_chat")
 
     lang_name = LANG_NAMES.get(data.language, "English")
@@ -3233,8 +3253,8 @@ async def lex_do_nothing_sim(data: DoNothingRequest, user: dict = Depends(get_us
         source_text = (existing.get("text") or "")[:30000]
     if not source_text:
         raise HTTPException(400, "Provide either `doc_id` or `text`")
-    if immigration_scope.applies(source_text, data.country):
-        raise HTTPException(403, immigration_scope.REFUSAL)
+    if await immigration_scope.check(source_text, data.country):
+        raise HTTPException(403, immigration_scope.refusal(user.get("language"), source_text))
     await stage3.charge(user, user_to_public(user)["tier"], "lex_chat")
 
     lang_name = LANG_NAMES.get(data.language, "English")
@@ -3405,8 +3425,8 @@ async def lex_devil_advocate(data: StrategicHelperRequest, user: dict = Depends(
     exchange = await _last_lex_exchange(user["id"], data.session_id)
     if not exchange:
         raise HTTPException(404, "No recent Lex conversation in this session to analyse")
-    if immigration_scope.applies(f"{exchange.get('user_message') or ''}\n{exchange.get('assistant_response') or ''}", data.country):
-        raise HTTPException(403, immigration_scope.REFUSAL)
+    if await immigration_scope.check(f"{exchange.get('user_message') or ''}\n{exchange.get('assistant_response') or ''}", data.country):
+        raise HTTPException(403, immigration_scope.refusal(user.get("language"), exchange.get('user_message')))
     await stage3.charge(user, user_to_public(user)["tier"], "lex_chat")
 
     lang_name = LANG_NAMES.get(data.language, "English")
@@ -3476,8 +3496,8 @@ async def lex_live_assist(data: LiveAssistRequest, user: dict = Depends(get_user
     pub = user_to_public(user)
     if not tier_has_access(pub["tier"], "live_assist"):
         raise HTTPException(402, "Live Legal Assist requires Pro. Upgrade to unlock.")
-    if immigration_scope.applies(f"{data.other_party_said}\n{data.my_facts or ''}", data.country):
-        raise HTTPException(403, immigration_scope.REFUSAL)
+    if await immigration_scope.check(f"{data.other_party_said}\n{data.my_facts or ''}", data.country):
+        raise HTTPException(403, immigration_scope.refusal(user.get("language"), data.other_party_said))
 
     # Daily session cap — only count when starting a NEW session (session_id is None)
     if not data.session_id:
@@ -3608,6 +3628,8 @@ async def lex_translate(data: TranslateRequest, user: dict = Depends(get_user)):
                 suggested_reply = s.split(":", 1)[1].strip()
         if parsed_translation:
             translation = parsed_translation
+        if await immigration_scope.check(f"{data.context or ''}\n{data.text}", data.country, strict=True):
+            tip, suggested_reply = immigration_scope.refusal(user.get("language")), ""
 
     await db.conversations.insert_one({
         "id": str(uuid.uuid4()), "user_id": user["id"], "session_id": session_id,
@@ -4647,8 +4669,8 @@ async def generate_from_template(data: LetterFromTemplate, user: dict = Depends(
     if not tpl:
         raise HTTPException(400, "Unknown template")
     if tpl["id"] in immigration_scope.BLOCKED_TEMPLATES or \
-            immigration_scope.applies(f"{data.recipient}\n{data.facts}", data.country):
-        raise HTTPException(403, immigration_scope.REFUSAL)
+            await immigration_scope.check(f"{data.recipient}\n{data.facts}", data.country):
+        raise HTTPException(403, immigration_scope.refusal(user.get("language"), data.facts))
     # Premium templates are Pro-only
     if tpl.get("premium") and not tier_has_access(tier, "premium_templates"):
         raise HTTPException(402, "This premium template requires Pro. Upgrade to unlock.")
@@ -4812,8 +4834,8 @@ async def analyze_contract(
         response, _flagged = content_guard.pop_marker(response)
         if _flagged:
             _ck.append("model_reported")
-        if immigration_scope.case_related(response, country):
-            response = immigration_scope.ANALYSIS_LIMIT
+        if await immigration_scope.check(response, country, strict=True):
+            response = immigration_scope.analysis_limit(language)
     except Exception as e:
         logger.exception("Contract analyze error")
         raise HTTPException(500, f"Analysis failed: {str(e)}")
@@ -4854,8 +4876,8 @@ async def generate_letter(data: LegalLetterRequest, user: dict = Depends(get_use
     pub = user_to_public(user)
     if not pub.get("has_access"):
         raise HTTPException(402, "Subscription required.")
-    if immigration_scope.applies(f"{data.letter_type}\n{data.recipient}\n{data.details}", user.get("country")):
-        raise HTTPException(403, immigration_scope.REFUSAL)
+    if await immigration_scope.check(f"{data.letter_type}\n{data.recipient}\n{data.details}", user.get("country")):
+        raise HTTPException(403, immigration_scope.refusal(user.get("language"), data.details))
     _letter_juris = lex_safety.assess_jurisdiction(data.details or "", "", user.get("jurisdiction"), user.get("country"), None)
     _letter_research = {"status": "unavailable", "citations": [], "block": ""}
     try:
@@ -4962,8 +4984,8 @@ async def analyze_recording(
         text=f"Here is the transcript of a legal interaction. Analyse it.\n\nTRANSCRIPT:\n{_tr}"
     ))
     analysis = await _security_notice(analysis, _tk, language, "recording")
-    if immigration_scope.case_related(f"{transcript}\n{analysis}", country):
-        analysis = immigration_scope.ANALYSIS_LIMIT
+    if await immigration_scope.check(f"{transcript}\n{analysis}", country, strict=True):
+        analysis = immigration_scope.analysis_limit(language)
 
     rec = {
         "id": str(uuid.uuid4()),
@@ -6342,8 +6364,8 @@ async def analyze_evidence(
         try: os.unlink(tmp.name)
         except Exception: pass
     analysis = await _security_notice(analysis, _ek, language, "evidence")
-    if immigration_scope.case_related(f"{description}\n{analysis}", country):
-        analysis = immigration_scope.ANALYSIS_LIMIT
+    if await immigration_scope.check(f"{description}\n{analysis}", country, strict=True):
+        analysis = immigration_scope.analysis_limit(language)
 
     doc = {
         "id": str(uuid.uuid4()),
@@ -8436,8 +8458,8 @@ Please:
     except Exception as e:
         raise HTTPException(500, f"Lex analysis failed: {str(e)}")
     analysis = await _security_notice(analysis, _vk, language, "video")
-    if immigration_scope.case_related(f"{transcript}\n{analysis}", country):
-        analysis = immigration_scope.ANALYSIS_LIMIT
+    if await immigration_scope.check(f"{transcript}\n{analysis}", country, strict=True):
+        analysis = immigration_scope.analysis_limit(language)
 
     # Save evidence record
     ev_id = str(uuid.uuid4())
@@ -12270,18 +12292,16 @@ async def export_live_notes_pdf(session_id: str, user: dict = Depends(get_user))
 # council tax demand, employment letter, etc.) — Lex categorises it and drafts
 # an appropriate response in one call.
 
-def _doc_imm_limit(parsed: dict, country: str):
+async def _doc_imm_limit(parsed: dict, country: str, language: str):
     """UK immigration letters: explain what the letter says, but no drafted reply or case-specific steps."""
     blob = f"{parsed.get('summary') or ''}\n{parsed.get('suggested_response') or ''}"
     if (parsed.get("category") == "immigration" and immigration_scope.applies("immigration", country)) or \
-            immigration_scope.case_related(blob, country):
+            await immigration_scope.check(blob, country, strict=True):
         parsed["summary"] = immigration_scope.strip(parsed.get("summary") or "")[0]
-        parsed["suggested_response"] = immigration_scope.REFUSAL
-        parsed["next_steps"] = ["Note any deadline in the letter and contact a regulated immigration adviser or "
-                                "solicitor straight away", "Official guidance: https://www.gov.uk/browse/visas-immigration",
-                                "Find an IAA-regulated adviser: https://www.gov.uk/find-an-immigration-adviser"]
-        parsed["next_steps"] = [f"Time limit mentioned: {d.get('label')} — ask a regulated adviser to confirm the exact date"
-                                for d in parsed.get("deadlines") or [] if d.get("label")][:3] + parsed["next_steps"]
+        parsed["suggested_response"] = immigration_scope.refusal(language)
+        parsed["next_steps"] = [f"{d.get('label')} — ask a regulated adviser to confirm the exact date"
+                                for d in parsed.get("deadlines") or [] if d.get("label")][:3] + \
+            [ln[2:] for ln in immigration_scope.note(language).split("\n") if ln.startswith("- ")]
         parsed["deadlines"] = []
         parsed["immigration_general_only"] = True
 
@@ -12353,7 +12373,7 @@ If the document is NOT a legal/official letter, set category=\"other\", severity
                 })
             except Exception:
                 pass
-    _doc_imm_limit(parsed, country)
+    await _doc_imm_limit(parsed, country, language)
     parsed["case_id"] = case_id
     return parsed
 
@@ -12498,7 +12518,7 @@ If the document is NOT a legal/official letter, set category=\"other\", severity
                 })
             except Exception:
                 pass
-    _doc_imm_limit(parsed, country)
+    await _doc_imm_limit(parsed, country, language)
     parsed["case_id"] = case_id
     return parsed
 
@@ -13056,8 +13076,8 @@ If the document is NOT a contract, set contract_type=\"other\" and verdict_one_l
 """ + content_guard.RULES
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"contract-{uuid.uuid4()}", system_message=sysmsg)\
         .with_model("anthropic", "claude-sonnet-4-5-20250929").with_params(max_tokens=2800)
-    if immigration_scope.case_related(extracted_text[:30000], country):
-        raise HTTPException(403, immigration_scope.REFUSAL)
+    if await immigration_scope.check(extracted_text[:30000], country, strict=True):
+        raise HTTPException(403, immigration_scope.refusal(language))
     try:
         _ctext, _ckinds = content_guard.guard(extracted_text[:30000], "CONTRACT TEXT")
         resp = await chat.send_message(UserMessage(
@@ -13552,8 +13572,8 @@ async def outcome_predict(data: OutcomePredictRequest, user: dict = Depends(get_
         raise HTTPException(402, "Outcome Predictor requires Pro. Upgrade to unlock.")
     if not data.case_summary or len(data.case_summary) < 20:
         raise HTTPException(400, "Please provide more detail (at least 20 chars)")
-    if immigration_scope.applies(data.case_summary, data.country, data.category):
-        raise HTTPException(403, immigration_scope.REFUSAL)
+    if await immigration_scope.check(data.case_summary, data.country, data.category):
+        raise HTTPException(403, immigration_scope.refusal(user.get("language"), data.case_summary))
     await stage3.charge(user, pub["tier"], "doc_analyze")
     lang_name = LANG_NAMES.get(data.language, "English")
     sysmsg = f"""You are AI Advocate's outcome predictor. The user is in {data.country}.
@@ -13788,8 +13808,8 @@ Reply in {lang_name}. Return STRICT JSON:
     except Exception:
         analysis = {"summary": "(could not parse)", "key_points": [], "favourable_moments": [],
                     "unfavourable_moments": [], "next_actions": [], "follow_up_deadlines": []}
-    if immigration_scope.case_related(transcript or "", country):
-        analysis = {"summary": immigration_scope.ANALYSIS_LIMIT, "key_points": [], "favourable_moments": [],
+    if await immigration_scope.check(transcript or "", country, strict=True):
+        analysis = {"summary": immigration_scope.analysis_limit(language), "key_points": [], "favourable_moments": [],
                     "unfavourable_moments": [], "next_actions": [], "follow_up_deadlines": [], "immigration_general_only": True}
 
     now = datetime.now(timezone.utc)
@@ -17052,9 +17072,9 @@ async def letters_counter_ladder(data: CounterLadderRequest, user: dict = Depend
     pub = user_to_public(user)
     if not pub.get("has_access"):
         raise HTTPException(402, "Subscription required.")
-    if data.category == "immigration" or immigration_scope.applies(
+    if data.category == "immigration" or await immigration_scope.check(
             f"{data.received_letter_summary}\n{data.desired_outcome}\n{data.recipient}", user.get("country")):
-        raise HTTPException(403, immigration_scope.REFUSAL)
+        raise HTTPException(403, immigration_scope.refusal(user.get("language"), data.received_letter_summary))
     await stage3.charge(user, pub["tier"], "letters_generate")
     lang_name = LANG_NAMES.get(data.language, "English")
     # Delimiter-based output is far more robust than nested JSON for long letter
@@ -17359,8 +17379,8 @@ async def witness_auto_draft(token: str, data: WitnessAutoDraftRequest):
 
     if not (data.bullet_points or "").strip() and not (inv.get("context_for_witness") or "").strip():
         raise HTTPException(400, "Need either your own notes OR the invite context to draft from.")
-    if immigration_scope.case_related(f"{data.bullet_points}\n{inv.get('context_for_witness') or ''}", "GB"):
-        raise HTTPException(403, immigration_scope.REFUSAL)
+    if await immigration_scope.check(f"{data.bullet_points}\n{inv.get('context_for_witness') or ''}", "GB", strict=True):
+        raise HTTPException(403, immigration_scope.refusal(getattr(data, "language", None)))
 
     lang_name = LANG_NAMES.get(data.language, "English")
     witness_name = data.witness_full_name or inv.get("witness_name") or "[Witness name]"

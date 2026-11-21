@@ -2685,7 +2685,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                           );
                         })()}
                         <div className={m.role === "user" ? "bubble-user" : "bubble-lex"}
-                             data-testid={`msg-${m.role}-${i}`} data-no-translate=""
+                             data-testid={`msg-${m.role}-${i}`} data-no-translate="" dir="auto"
                              style={{ padding: "10px 14px", borderRadius: 14, maxWidth: "82%", whiteSpace: m.role === "user" ? "pre-wrap" : "normal", lineHeight: 1.5, fontSize: 14 }}>
                           {m.role === "lex"
                             ? renderLexMarkdown(meta.body, (txt, k) => (Array.isArray(m.citations) && m.citations.length > 0
