@@ -321,7 +321,7 @@ def _as_source(r: dict, j: str, how: str) -> dict:
     law = "US federal law" if j == "US" else "UK legislation" if j == "GB" else \
         f"{STATES[j[3:]][0]} state law" if j.startswith("US-") else f"{NAMES.get(j, j)} national law"
     return {"title": f"{r['label']} ({law} — official text from {src}; {found}; status: {status}; "
-                     f"{r.get('version', '')}{ext}; retrieved in the original language)",
+                     f"{r.get('version', '')}{ext}; retrieved {r.get('retrieved') or 'date not recorded'} in the original language)",
             "url": r["url"], "content": r.get("text", ""), "national": j}
 
 

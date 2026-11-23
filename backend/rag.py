@@ -347,6 +347,9 @@ async def research(message: str, country: str = "GB", db=None, context: str = ""
     # Official topic sources cover UK statute questions, so skip the general (non-official) web search for them.
     statute_topic = (country or "GB").upper() == "GB" and bool(legal_research.match_topics(f"{message}\n{context}"))
 
+    # A jurisdiction whose official database is not connected gets only a short wait for general web results.
+    web_wait = 4.0 if foreign and global_law.coverage(plan["primary"], plan.get("us_state")) != "verified" else 8.5
+
     async def _paid(include_domains, n):
         if paid != "ok":
             return [], paid
@@ -356,17 +359,26 @@ async def research(message: str, country: str = "GB", db=None, context: str = ""
             return [], "skipped_official"  # UK sites do not answer another country's law; national sources run instead
         try:
             return await asyncio.wait_for(_tavily_search_ex(base_q, include_domains=include_domains, max_results=n,
-                                                            search_depth="basic"), timeout=8.5)
+                                                            search_depth="basic"), timeout=web_wait)
         except asyncio.TimeoutError:
             return [], "unavailable"
 
     try:
-        (official, s1), (web, s2), statute, (guidance, g_failed), topic, eu, glob = await asyncio.wait_for(asyncio.gather(
-            _paid(AUTHORITY_DOMAINS, 3), _paid(None, 2), _statute(), _guidance(), _topic(), _eu(), _global(),
-        ), timeout=9.5)
-    except asyncio.TimeoutError:
-        logger.warning("Tavily RAG block timed out — continuing without grounding.")
-        return {**res, "status": "unavailable"}
+        # One slow source must not discard the others: keep whatever finished within the overall budget.
+        tasks = [asyncio.ensure_future(c) for c in (_paid(AUTHORITY_DOMAINS, 3), _paid(None, 2), _statute(), _guidance(),
+                                                    _topic(), _eu(), _global())]
+        done, pending = await asyncio.wait(tasks, timeout=9.5)
+        for t in pending:
+            t.cancel()
+        empty = [([], "unavailable"), ([], "unavailable"), [], ([], []), {"sources": [], "topics": [], "status": "unavailable"},
+                 {"sources": [], "status": "unavailable", "note": ""},
+                 {"sources": [], "tavily_calls": 0, "meta": {"all": plan["all"], "error": "timeout"}, "national_ok": {},
+                  "notes": ["SOURCE LIMITS: the national-law research for this question did not finish in time. Give clearly "
+                            "labelled general information only for non-UK law; never invent citations."] if foreign else []}]
+        if pending:
+            logger.warning("research: %d of 7 lookups did not finish in time — continuing with the rest", len(pending))
+        (official, s1), (web, s2), statute, (guidance, g_failed), topic, eu, glob = [
+            t.result() if t in done and not t.exception() else e for t, e in zip(tasks, empty)]
     except Exception as e:
         logger.warning("RAG gather failed: %s", e)
         return {**res, "status": "unavailable"}
@@ -375,6 +387,9 @@ async def research(message: str, country: str = "GB", db=None, context: str = ""
         _quota_until[0] = time.time() + QUOTA_COOLDOWN
     national = glob.get("notes", []) if glob.get("meta", {}).get("all") else [eu_law.national_gap_note(country)]
     notes = [n for n in [eu.get("note")] + national if n]
+    notes.append("SOURCE DATES: each official source above shows the date Lex retrieved it from the official database. When "
+                 "you rely on one, say it was checked on that date; never call it current beyond that date, and say plainly "
+                 "if a source shows changes pending, was not retrieved, or has no retrieval date.")
     if topic["status"] in ("no_match", "search_only", "unavailable") and not foreign and not glob.get("national_ok", {}).get("GB"):
         notes.append("LEGISLATION COVERAGE: Lex's topic search did not retrieve the wording of a specific provision for this "
                      "question" + (" (the official lookup failed)" if topic["status"] == "unavailable" else "") +
@@ -411,7 +426,9 @@ async def research(message: str, country: str = "GB", db=None, context: str = ""
     notes_txt = ("\n\n" + "\n".join(notes)) if notes else ""
     await global_law.record_metrics(db, {**(glob.get("meta") or {}), "uk_topic_status": topic["status"], "eu_status": eu["status"],
                                          "official_count": len(official), "web_count": len(web),
-                                         "uk_paid_calls": sum(1 for st in (s1, s2) if st == "ok")},
+                                         "uk_paid_calls": sum(1 for st in (s1, s2) if st == "ok"),
+                                         "verifications": [{"url": it.get("url"), "label": (it.get("title") or "")[:300]}
+                                                           for it in official][:12]},
                                     int((time.monotonic() - t_start) * 1000), g_meta["paid_search"])
     if not official and not web:
         failed = {s1, s2} - {"ok", "skipped_official"}
@@ -428,7 +445,7 @@ async def research(message: str, country: str = "GB", db=None, context: str = ""
         for it in items:
             citations.append({"n": next_idx, "title": it.get("title") or "(untitled)", "url": it.get("url") or "",
                               "source": "official_site_search" if it.get("site_search") else kind})
-            sources.append({"n": next_idx, "title": it.get("title") or "", "content": it.get("content") or "",
+            sources.append({"n": next_idx, "title": it.get("title") or "", "content": it.get("content") or "", "url": it.get("url") or "",
                             "guidance": bool(it.get("acas_key"))})
             next_idx += 1
     body = content_guard.fence("\n\n".join(blocks), "RETRIEVED RESEARCH (web pages and official records)")
@@ -437,7 +454,7 @@ async def research(message: str, country: str = "GB", db=None, context: str = ""
                  "answer — wider research could not be run. Rely on these sources for what they cover; for anything else, "
                  "say plainly that it could not be checked against current sources just now.")
     block = (
-        "\n\n=== LIVE LEGAL RESEARCH (retrieved just now) ===\n"
+        "\n\n=== LEGAL RESEARCH (official records — each shows its own retrieval date) ===\n"
         f"{body}{notes_txt}\n\n"
         "USE THESE SOURCES: Ground your answer in the material above. When you state "
         "a rule, cite the source like [1] or [2] matching the numbered list — only numbers 1 to "

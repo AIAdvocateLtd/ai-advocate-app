@@ -295,7 +295,8 @@ def parse_section(xml: str, section: str) -> dict:
     pending = bool(re.search(rf'AffectedProvisions="[^"]*\bss?\. (?:[\w(), ]*\b)?{re.escape(section)}\b', xml))
     valid = re.search(r"<dct:valid>([^<]+)", xml)
     return {"status": status, "extent": ext, "text": text[:TEXT_CAP], "truncated": len(text) > TEXT_CAP, "detail": detail,
-            "pending_changes": pending, "version_date": valid.group(1) if valid else ""}
+            "pending_changes": pending, "version_date": valid.group(1) if valid else "",
+            "retrieved": time.strftime("%d %B %Y", time.gmtime())}
 
 
 async def check_ref(ref: dict, nation: Optional[str]) -> dict:

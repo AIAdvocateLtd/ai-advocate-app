@@ -35,8 +35,8 @@ def depth(message: str, context: str = "", hs: Optional[dict] = None, has_eviden
 
 
 LABEL_RULES = (
-    "Start each key legal point with ONE label: 'Current law (checked)' — only when that exact Act/section is in the "
-    "retrieved legislation.gov.uk records and cited [n]; 'Official guidance' — only with a citation [n] to retrieved "
+    "Start each key legal point with ONE label: 'Current law (checked)' — only when that exact provision is in the "
+    "retrieved official legislation records, shown as in force, and cited [n]; 'Official guidance' — only with a citation [n] to retrieved "
     "official guidance; 'Case law (checked)' — only for a case in the retrieved records; 'Your facts'; 'Our reading' "
     "(interpretation); 'Not confirmed'. The app re-checks every label against its records claim by claim and downgrades "
     "any it cannot match. When you rely on statutory wording, quote the exact words from the retrieved record in "
@@ -150,12 +150,12 @@ def _law_verified(unit: str, leg_results: Dict[tuple, dict], by_n: Dict[int, dic
     text_located = in force + its cited provision text retrieved; status_only = in force only; unverified otherwise."""
     refs = legal_sources.extract_refs(unit)
     if not refs:
-        return "unverified", "no Act/section named in this claim"
+        return _official_cited(unit, by_n, src_by_url) or ("unverified", "no Act/section named in this claim")
     own_urls = set()
     for r in refs:
         res = leg_results.get(_key(r)) or leg_results.get(_key({**r, "section": None})) or {}
         if res.get("verdict") not in ("in_force", "changes_pending"):
-            return "unverified", f"{r['label']}: {res.get('verdict') or 'not checked'}"
+            return _official_cited(unit, by_n, src_by_url) or ("unverified", f"{r['label']}: {res.get('verdict') or 'not checked'}")
         own_urls.add((res.get("url") or "").rstrip("/").lower())
     located = False
     for n in map(int, _CITE.findall(unit)):
@@ -169,6 +169,27 @@ def _law_verified(unit: str, leg_results: Dict[tuple, dict], by_n: Dict[int, dic
     if located:
         return "text_located", "in force; cited provision text retrieved; interpretation not verified"
     return "status_only", "in force here, but the cited wording was not retrieved"
+
+
+_IN_FORCE = re.compile(r"status: in force(?! —)|; in force in the EU", _I)
+
+
+def _official_cited(unit: str, by_n: Dict[int, dict], src_by_url: Dict[str, str]) -> Optional[Tuple[str, str]]:
+    """Non-UK official legislation (EU law, connected national and US databases): the claim's own citation must be an
+    official legislation record shown as in force, with its text retrieved."""
+    located = False
+    for n in map(int, _CITE.findall(unit)):
+        c = by_n.get(n) or {}
+        url = (c.get("url") or "").rstrip("/")
+        if c.get("source") != "official" or not content_guard.official_url(url) or not _IN_FORCE.search(c.get("title") or ""):
+            continue
+        content = src_by_url.get(url, "")
+        if not content:
+            continue
+        if _quote_verified(unit, content) and "original version as adopted" not in (c.get("title") or ""):
+            return "verified", "quoted wording matches the cited official record"
+        located = True
+    return ("text_located", "in force on the official record; text retrieved; interpretation not verified") if located else None
 
 
 def _guidance_verified(unit: str, by_n: Dict[int, dict], src_by_url: Dict[str, str]) -> bool:

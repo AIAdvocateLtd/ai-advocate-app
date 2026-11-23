@@ -149,7 +149,8 @@ def as_source(r: dict, nation: Optional[str], unconfirmed: bool = False) -> dict
     ver = f"; revised text current to {r['version_date']}" if r.get("version_date") else ""
     return {"title": f"{r['label']} (legislation.gov.uk — found from the topic of the question; status: "
                      f"{STATUS_WORDS.get(r['verdict'], r['verdict'])}; {wording}; territorial extent: "
-                     f"{L.extent_words(r.get('extent')) or 'not stated'}{ver}{guess})",
+                     f"{L.extent_words(r.get('extent')) or 'not stated'}{ver}"
+                     f"{'; retrieved ' + r['retrieved'] if r.get('retrieved') else ''}{guess})",
             "url": r["url"], "content": f"{r.get('detail', '')} {r.get('text', '')}".strip(), "topic_found": True}
 
 

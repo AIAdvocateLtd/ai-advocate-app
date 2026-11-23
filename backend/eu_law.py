@@ -13,7 +13,11 @@ CELLAR = "https://publications.europa.eu/resource/celex/"
 SPARQL = "https://publications.europa.eu/webapi/rdf/sparql"
 EURLEX = "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:"
 UA = {"User-Agent": "AIAdvocate/1.0 (+https://aiadvocate.co.uk; support@aiadvocate.co.uk)"}
-EU_COUNTRIES = {"ES": "Spain", "FR": "France", "PL": "Poland", "DE": "Germany", "IT": "Italy", "PT": "Portugal"}
+EU_COUNTRIES = {"ES": "Spain", "FR": "France", "PL": "Poland", "DE": "Germany", "IT": "Italy", "PT": "Portugal", "AT": "Austria",
+                "BE": "Belgium", "BG": "Bulgaria", "HR": "Croatia", "CY": "Cyprus", "CZ": "Czechia", "DK": "Denmark", "EE": "Estonia",
+                "FI": "Finland", "GR": "Greece", "HU": "Hungary", "IE": "Ireland", "LV": "Latvia", "LT": "Lithuania",
+                "LU": "Luxembourg", "MT": "Malta", "NL": "the Netherlands", "RO": "Romania", "SK": "Slovakia", "SI": "Slovenia",
+                "SE": "Sweden"}
 TTL, FAIL_TTL, MAX_ACTS, TEXT_CAP = 7 * 86400, 600, 2, 2500
 FETCH_TIMEOUT = httpx.Timeout(30.0, connect=6.0)  # EU documents can be several MB; download runs in the background
 WAIT = 5.0  # how long a customer answer waits for an uncached EU text before saying it could not be retrieved

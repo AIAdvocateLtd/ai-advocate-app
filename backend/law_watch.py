@@ -125,9 +125,10 @@ async def switch_state(db) -> dict:
 
 
 async def schedule_state(db) -> dict:
-    """Daily monitoring switch, stored in law_watch_settings. Absent = OFF. The kill switch always wins."""
+    """Daily monitoring: ON by default once released (owner-authorised); an admin can turn it OFF, and the emergency stop
+    always wins. It only runs while the 17-law starting record is complete."""
     doc = await db.law_watch_settings.find_one({"_id": "schedule"}) or {}
-    return {"enabled": bool(doc.get("enabled")) and not await stopped(db), "scope": SCHEDULE_SCOPE, "time": "06:00 Europe/London",
+    return {"enabled": bool(doc.get("enabled", True)) and not await stopped(db), "scope": SCHEDULE_SCOPE, "time": "06:00 Europe/London",
             "changed_by": doc.get("by"), "changed_at": doc.get("at"), "last_run": doc.get("last_run")}
 
 
@@ -211,6 +212,16 @@ async def scheduled_run(db, run_id: str, fetch=None, notify=None) -> dict:
     genuine changes go to the professional review queue as awaiting review — never approved."""
     if not (await schedule_state(db))["enabled"]:
         return {"skipped": "schedule_off"}
+    missing = await baseline_missing(db)
+    if missing:
+        if notify:
+            try:
+                await notify("AI Advocate law tracker: daily check not run",
+                             f"<p>The 17-law starting record is incomplete ({len(missing)} missing), so the daily check did "
+                             "not run. Save the starting record in Admin → Law tracker → Maintenance.</p>")
+            except Exception:
+                pass
+        return {"skipped": "baseline_incomplete", "missing": len(missing)}
     day = _london_day()
     try:
         await db.law_watch_audit.insert_one({"_id": f"daily:{day}", "at": _now().isoformat(), "actor": "scheduler",

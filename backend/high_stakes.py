@@ -205,8 +205,8 @@ def prompt_block(hs: dict, nation_known: bool, country: Optional[str]) -> str:
         f"\n\nHIGH-STAKES MATTER ({hs['level'].upper()}: {', '.join(doms)}). The customer is personally affected. Stay helpful — "
         "do NOT refuse or give a vague answer; give real, practical general legal information. Structure the answer:",
         "1. Their position in plain language (what is happening legally, what it means for them).",
-        "2. Label the basis of each key point: 'Current law (checked)' only for provisions in the retrieved legislation.gov.uk "
-        "records or app-signed-off facts; 'Official guidance' for retrieved official guidance; 'Your facts' for what the "
+        "2. Label the basis of each key point: 'Current law (checked)' only for provisions in the retrieved official "
+        "legislation records (legislation.gov.uk, EU law or a connected national/US database) or app-signed-off facts; 'Official guidance' for retrieved official guidance; 'Your facts' for what the "
         "customer told you; 'Our reading' for interpretation; 'Not confirmed' for anything you could not check. Never invent "
         "legislation, sections, cases, citations or court decisions; if unsure, say so and name the official source to check.",
         "3. Deadlines: distinguish statutory time limits from court-ordered or case-specific deadlines (the papers or order "
