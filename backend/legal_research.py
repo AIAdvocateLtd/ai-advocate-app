@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 EW, S, NI = ("england", "wales"), ("scotland",), ("northern_ireland",)
 GB = EW + S
 ALL = GB + NI
-MAX_PROVISIONS, SEARCH_RESULTS, TIMEOUT = 4, 3, 7.0
+MAX_PROVISIONS, SEARCH_RESULTS, TIMEOUT = 8, 3, 7.0
 
 
 def P(path, label, nations):
@@ -21,11 +21,23 @@ def P(path, label, nations):
 
 # Each topic: trigger pattern + provisions in priority order. Every path is checked live by tests/test_legal_research.py.
 TOPICS = [
+    ("whistleblowing", r"whistle-?blow|protected disclosure|disclos\w+ (?:of )?(?:wrongdoing|fraud|safety)|reported (?:a |the |an )?"
+                       r"(?:safety|accident|fraud|wrongdoing|breach|hazard|injur)|raised (?:a |my )?(?:safety |health and safety )?concern", [
+        P("ukpga/1996/18/section/103A", "Employment Rights Act 1996 s.103A (dismissal for protected disclosure)", GB),
+        P("ukpga/1996/18/section/43B", "Employment Rights Act 1996 s.43B (qualifying disclosures)", GB),
+        P("ukpga/1996/18/section/128", "Employment Rights Act 1996 s.128 (interim relief — 7-day time limit)", GB)]),
+    ("health_safety_dismissal", r"health (?:and|&) safety|dangerous|unsafe|hazard|refus\w* to (?:operate|use|work|do)|safety rep|"
+                                r"accident|serious and imminent danger", [
+        P("ukpga/1996/18/section/100", "Employment Rights Act 1996 s.100 (health and safety dismissal)", GB),
+        P("ukpga/1996/18/section/128", "Employment Rights Act 1996 s.128 (interim relief — 7-day time limit)", GB)]),
+    ("interim_relief", r"interim relief", [
+        P("ukpga/1996/18/section/128", "Employment Rights Act 1996 s.128 (interim relief — 7-day time limit)", GB),
+        P("ukpga/1996/18/section/129", "Employment Rights Act 1996 s.129 (interim relief hearing)", GB)]),
     ("unfair_dismissal", r"dismiss|sacked|fired\b|let go|terminat\w* (?:my|me|from)|lost my job|disciplinary", [
         P("ukpga/1996/18/section/94", "Employment Rights Act 1996 s.94 (right not to be unfairly dismissed)", GB),
-        P("ukpga/1996/18/section/98", "Employment Rights Act 1996 s.98 (fairness of dismissal)", GB),
         P("ukpga/1996/18/section/108", "Employment Rights Act 1996 s.108 (qualifying period)", GB),
         P("ukpga/1996/18/section/111", "Employment Rights Act 1996 s.111 (time limit for claims)", GB),
+        P("ukpga/1996/18/section/98", "Employment Rights Act 1996 s.98 (fairness of dismissal)", GB),
         P("nisi/1996/1919/article/126", "Employment Rights (Northern Ireland) Order 1996 art.126", NI),
         P("nisi/1996/1919/article/130", "Employment Rights (Northern Ireland) Order 1996 art.130 (fairness)", NI),
         P("nisi/1996/1919/article/145", "Employment Rights (Northern Ireland) Order 1996 art.145 (time limit)", NI)]),
@@ -100,10 +112,13 @@ def match_topics(text: str) -> List[str]:
 def pick(text: str, nation: Optional[str]) -> List[dict]:
     """Provisions for the matched topics that apply in the customer's nation (England if unknown)."""
     nat = nation or "england"
-    out = []
-    for k, rx, items in _COMPILED:
-        if rx.search(text or ""):
-            out += [{**it, "topic": k} for it in items if nat in it["nations"] and it not in out]
+    lists = [[{**it, "topic": k} for it in items if nat in it["nations"]] for k, rx, items in _COMPILED if rx.search(text or "")]
+    out, seen = [], set()
+    for rank in range(max((len(x) for x in lists), default=0)):  # round-robin so one topic cannot crowd out the others
+        for lst in lists:
+            if rank < len(lst) and lst[rank]["path"] not in seen:
+                seen.add(lst[rank]["path"])
+                out.append(lst[rank])
     return out[:MAX_PROVISIONS]
 
 

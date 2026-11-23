@@ -2623,6 +2623,10 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                   {(m.deadlines || []).map((dl, di) => (
                     <div key={di} style={{ marginBottom: 6 }}>
                       <div style={{ color: "var(--text)", fontSize: 13, fontWeight: 600 }}>{dl.title}</div>
+                      <span data-testid={`deadline-status-${i}-${di}`} style={{ display: "inline-block", fontSize: 10, fontWeight: 700, padding: "1px 8px", borderRadius: 999, marginBottom: 4,
+                        background: dl.estimate ? "rgba(234,179,8,0.18)" : "rgba(34,197,94,0.15)", color: dl.estimate ? "#facc15" : "#86efac" }}>
+                        {dl.estimate ? "Estimate — depends on facts not yet confirmed" : "Calculated from the rule and the dates you gave"}
+                      </span>
                       <div style={{ color: "var(--text-muted)", fontSize: 11, marginBottom: 4 }}>
                         {dl.deadline_label
                           ? <span data-testid={`deadline-label-${i}-${di}`}>Legal deadline: {dl.deadline_label}</span>
@@ -15442,6 +15446,7 @@ function LetterReaderModal({ lang, country, onClose, initialDoc = null }) {
                 {result.deadlines.map((d, i) => (
                   <div key={i} style={{ background: "var(--bg-card)", border: "1px solid var(--gold-deep)", borderRadius: 10, padding: 10, marginBottom: 6, fontSize: 13 }}>
                     <strong style={{ color: "var(--gold)" }}>{d.date_iso}</strong> — {d.label}
+                    {d.estimate && <div data-testid={`doc-deadline-estimate-${i}`} style={{ color: "#facc15", fontSize: 11, marginTop: 4 }}>Estimate — {d.basis}</div>}
                   </div>
                 ))}
               </>

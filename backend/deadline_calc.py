@@ -155,6 +155,20 @@ def _et(c) -> List[Item]:
         return [(f"UK nation of the workplace not confirmed. {gb_text} {ni_text} Until confirmed, treat {fmt(safe)} as the "
                  "safe date.", "Latest date to start ACAS/LRA early conciliation (safe date)", safe)]
     out: List[Item] = [(gb_text, "Latest date to start ACAS Early Conciliation", limit)]
+    edt = _d(c.get("termination_date")) or ev
+    if (c.get("interim_relief") or "none") != "none" and (c.get("dismissed") or ct in ("unfair_dismissal", "whistleblowing", "unknown")):
+        ir = edt + timedelta(days=7)
+        out.append((f"URGENT — INTERIM RELIEF (only if eligible): an application must be presented to the tribunal before the end "
+                    f"of the 7 days immediately following the effective date of termination (Employment Rights Act 1996 "
+                    f"s.128(2)) — with a termination date of {fmt(edt)} that is by {fmt(ir)}. It is only available where the "
+                    "claimed reason for dismissal is one listed in s.128(1): a protected disclosure (whistleblowing, s.103A), "
+                    "acting as a designated health-and-safety person or safety representative (s.100(1)(a) or (b) only), and "
+                    "certain trade union, employee-representative and pension-trustee reasons. Refusing dangerous work or "
+                    "leaving an unsafe workplace (s.100(1)(c)-(e)) does NOT qualify on its own. ACAS Early Conciliation is not "
+                    "required for interim relief and does NOT extend this 7-day limit. The claim (ET1) itself must be presented "
+                    "with or before the application. Whether this customer is eligible is NOT confirmed — explain the deadline "
+                    "prominently but conditionally, and urge immediate specialist advice." + _closed_day_note(ir),
+                    "Interim relief application (only if eligible) — estimate, check", ir))
     a, b = _d(c.get("acas_date")), _d(c.get("certificate_date"))
     if a and a > limit:
         out.append((f"ACAS was contacted on {fmt(a)}, after the normal time limit ended — the early-conciliation extension does "
@@ -508,7 +522,8 @@ Each date field must come from the customer's words about THAT event: acas_date 
 ACAS (or the LRA) and when; certificate_date only if they mention the certificate and its date; mrn_date only for a mandatory
 reconsideration notice. Never copy the dismissal/decision/notice date into another field — use null.
 Reply ONLY with JSON: {"calcs": [ ... ]} — empty list if none. Allowed items:
-{"type":"employment_tribunal","event_date":"YYYY-MM-DD","acas_date":"YYYY-MM-DD|null","certificate_date":"YYYY-MM-DD|null","claim_type":"unfair_dismissal|wages|discrimination|breach_of_contract|redundancy_pay|equal_pay|whistleblowing|unknown","jurisdiction":"..."}
+{"type":"employment_tribunal","event_date":"YYYY-MM-DD","acas_date":"YYYY-MM-DD|null","certificate_date":"YYYY-MM-DD|null","claim_type":"unfair_dismissal|wages|discrimination|breach_of_contract|redundancy_pay|equal_pay|whistleblowing|unknown","jurisdiction":"...","dismissed":true|false,"termination_date":"YYYY-MM-DD|null","interim_relief":"whistleblowing|health_safety_rep|trade_union|possible|none"}
+(One item per dismissal: do NOT add a second employment_tribunal item for the same dismissal date just because several claims are possible — use claim_type "unknown". interim_relief: "whistleblowing" if the customer links the dismissal to reporting wrongdoing/safety/accidents; "health_safety_rep" only if they say they were a designated safety person or representative; "possible" if unclear; "none" if unrelated. termination_date = the effective date their employment ended, if stated.)
 (claim_type only if the customer's facts clearly point to one claim; several possible claims or unclear → "unknown". Add one item per clearly different claim type if they have different trigger dates)
 {"type":"citizenship_after_ilr","ilr_date":"YYYY-MM-DD","married_to_british":true|false}
 {"type":"ilr_eligibility","route_start_date":"YYYY-MM-DD","qualifying_years":5|10}
@@ -530,6 +545,12 @@ _REL = re.compile(r"\b(?:(a|an|one|two|three|four|five|six|seven|eight|nine|ten|
                   r"\s+ago|yesterday|last (week|month))\b", re.I)
 _NUM = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
         "ten": 10, "eleven": 11, "twelve": 12}
+
+
+_NON_UK = re.compile(r"\b(jersey|guernsey|alderney|sark|isle of man|manx|gibraltar|channel islands)\b", re.I)
+_IR_Q = re.compile(r"whistle-?blow|protected disclosure|reported (?:a |the |an )?(?:safety|accident|fraud|wrongdoing|breach|hazard|"
+                   r"injur)|safety rep|raised (?:a |my )?(?:safety )?concern|health (?:and|&) safety", re.I)
+_DISMISS_Q = re.compile(r"dismiss|sacked|fired\b|terminat|let go|lost my job", re.I)
 
 
 def relative_dates(text: str, today: date) -> List[str]:
@@ -572,6 +593,8 @@ def annotate(kind: str, items: List[Item], today: date, approx: bool) -> List[It
             text += f" URGENT: only {(d - today).days} day(s) left (today is {fmt(today)}) — say this prominently."
         if approx and d:
             text += " This is based on an APPROXIMATE date worked out from the customer's wording — ask for the exact date."
+        if d and title and (approx or "nation of the workplace not confirmed" in text) and "estimate" not in title:
+            title += " — estimate, check"
         if kind in REVIEW_KINDS and d:
             text += (f" INDEPENDENT CHECK: this is a high-risk {REVIEW_KINDS[kind]} worked out by the app — tell the customer to "
                      "have it confirmed by the court/tribunal, Acas/LRA, or a solicitor or adviser before relying on it.")
@@ -636,7 +659,20 @@ async def build_deadlines(message: str, context: str, api_key: str, jurisdiction
     if rel:
         facts += ("RELATIVE DATES (approximate, worked out by the app from today's date): " + "; ".join(rel) +
                   ". Use these only as approximate dates and ask the customer for the exact date before relying on a deadline.\n")
-    items = compute_annotated(calcs, today)
+    if _NON_UK.search(f"{context or ''}\n{message}"):  # UK rules only: Crown Dependencies etc. have their own law
+        return NO_CALC_BLOCK + facts + ("OUTSIDE THE UK: the matter appears to be in a place with its own laws (for example "
+                                        "Jersey, Guernsey, the Isle of Man or Gibraltar). The app has NOT calculated any date — "
+                                        "UK time limits do not apply there; do not state any UK date as their deadline.\n"), []
+    for c in calcs:  # backstop: a safety/wrongdoing report linked to a dismissal flags possible interim relief
+        if (c or {}).get("type") == "employment_tribunal" and (c.get("interim_relief") in (None, "", "none")) and \
+                _IR_Q.search(f"{context or ''}\n{message}") and _DISMISS_Q.search(message or ""):
+            c["interim_relief"], c["dismissed"] = "possible", True
+    items, seen = [], set()
+    for it in compute_annotated(calcs, today):  # the same dismissal extracted twice must not produce duplicate cards
+        key = (it[1], it[2]) if it[1] else it[0]
+        if key not in seen:
+            seen.add(key)
+            items.append(it)
     if not items:
         return NO_CALC_BLOCK + facts, []
     block = ("\n\nEXACT DATES CALCULATED BY THE APP — use these dates exactly, do not recalculate or round them. "
@@ -695,7 +731,8 @@ def ensure_et_points(answer: str, message: str, nation: Optional[str]) -> Tuple[
     """Deterministic completeness check for GB employment-tribunal time limits: adds only the official-source points the
     answer left out (date-of-act rule, series of deductions, continuing conduct). Never adds a calendar date."""
     rep = {"added": []}
-    if nation == "northern_ireland" or not _ET_Q.search(message or "") or not re.search(r"\btribunal\b|time limit", answer or "", re.I):
+    if nation == "northern_ireland" or _NON_UK.search(message or "") or not _ET_Q.search(message or "") or \
+            not re.search(r"\btribunal\b|time limit", answer or "", re.I):
         return answer, rep
     a, pts = answer or "", []
     if not (re.search(r"\b(6|six) months\b", a, re.I) and re.search(r"\b(3|three) months\b", a, re.I)):

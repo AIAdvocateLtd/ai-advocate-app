@@ -8497,8 +8497,13 @@ _HYPOTHETICAL_NOTE = ("\nThis looks like a hypothetical or example scenario: exp
 
 def _propose_reminders(items: list) -> list:
     """Lex-calculated deadlines are only OFFERED — nothing is saved or emailed until the customer confirms."""
-    return [{"title": r["title"], "due_at": deadline_iso(r["due"]), "kind": "deadline", "note": r["note"],
-             **deadline_label(r["due"], r["title"])} for r in items[:6]]
+    seen, out = set(), []
+    for r in items:
+        if (r["title"], r["due"]) not in seen:
+            seen.add((r["title"], r["due"]))
+            out.append({"title": r["title"], "due_at": deadline_iso(r["due"]), "kind": "deadline", "note": r["note"],
+                        "estimate": "estimate" in r["title"], **deadline_label(r["due"], r["title"])})
+    return out[:6]
 
 
 @api_router.post("/reminders")
@@ -8519,6 +8524,10 @@ async def create_reminder(data: ReminderCreate, user: dict = Depends(get_user)):
     if data.deadline_label:
         doc.update(deadline_label=data.deadline_label[:120], deadline_basis=(data.deadline_basis or "")[:400],
                    deadline_time_confirmed=bool(data.deadline_time_confirmed))
+    dup = await db.reminders.find_one({"user_id": user["id"], "title": doc["title"], "due_at": data.due_at,
+                                       "status": "pending"}, {"_id": 0})
+    if dup:  # saving the same deadline twice (double tap, repeat processing) keeps one reminder and one set of emails
+        return dup
     await db.reminders.insert_one(doc)
     doc.pop("_id", None)
     return doc
@@ -8792,7 +8801,13 @@ If a relative date is mentioned (e.g. "within 14 days"), compute it from today.
     except Exception as e:
         logger.warning(f"Deadline detect parse err: {e}")
         deadlines = []
-    return {"deadlines": deadlines[:5]}
+    # AI-read dates, not calculated from a verified rule: always offered as estimates, one card per title and date.
+    seen, out = set(), []
+    for d in deadlines:
+        if isinstance(d, dict) and d.get("title") and (d["title"], d.get("due_at")) not in seen:
+            seen.add((d["title"], d.get("due_at")))
+            out.append({**d, "estimate": True, "title": d["title"] if "estimate" in d["title"] else f"{d['title']} — estimate, check"})
+    return {"deadlines": out[:5]}
 
 
 # ==================== PASSWORD RESET + 2FA ====================
@@ -12374,6 +12389,10 @@ If the document is NOT a legal/official letter, set category=\"other\", severity
                 })
             except Exception:
                 pass
+    for _dl in parsed.get("deadlines") or []:  # read from the letter by AI, not calculated from a verified rule
+        if isinstance(_dl, dict):
+            _dl["estimate"] = True
+            _dl["basis"] = "Read from the document by AI — check the exact date against the letter and with an adviser"
     await _doc_imm_limit(parsed, country, language)
     parsed["case_id"] = case_id
     return parsed
@@ -12519,6 +12538,10 @@ If the document is NOT a legal/official letter, set category=\"other\", severity
                 })
             except Exception:
                 pass
+    for _dl in parsed.get("deadlines") or []:  # read from the letter by AI, not calculated from a verified rule
+        if isinstance(_dl, dict):
+            _dl["estimate"] = True
+            _dl["basis"] = "Read from the document by AI — check the exact date against the letter and with an adviser"
     await _doc_imm_limit(parsed, country, language)
     parsed["case_id"] = case_id
     return parsed

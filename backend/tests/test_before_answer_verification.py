@@ -51,3 +51,35 @@ def test_non_uk_official_citation_is_recognised():
     eu = {1: {"n": 1, "source": "official", "url": "https://eur-lex.europa.eu/x", "title": "GDPR — Art 15 (official EU text; original version as adopted, later amendments may not be shown; in force in the EU)"}}
     assert R._law_verified("Current law (checked): \"The data subject shall have the right to obtain confirmation\" [1].", {}, eu,
                            {"https://eur-lex.europa.eu/x": "The data subject shall have the right to obtain confirmation"})[0] == "text_located"
+
+
+def test_dismissal_with_safety_report_retrieves_s100_103A_128():
+    import legal_research as LR
+    q = ("I reported an accident and safety breach on 10 November 2026, refused to operate dangerous equipment on 16 November "
+         "and was dismissed without notice on 20 November 2026 in England.")
+    paths = [p["path"].rsplit("/", 1)[-1] for p in LR.pick(q, "england")]
+    for s in ("103A", "100", "128", "94", "108"):
+        assert s in paths, (s, paths)
+
+
+def test_interim_relief_deadline_and_no_duplicates():
+    from datetime import date
+    import deadline_calc as D
+    c = {"type": "employment_tribunal", "event_date": "2026-11-20", "claim_type": "unknown", "jurisdiction": "england",
+         "dismissed": True, "interim_relief": "possible"}
+    items = D.compute_annotated([c, dict(c)], date(2026, 11, 21))
+    ir = [i for i in items if i[1] and i[1].startswith("Interim relief")]
+    assert ir and ir[0][2] == date(2026, 11, 27) and "s.128(2)" in ir[0][0] and "does NOT extend" in ir[0][0]
+    acas = [i for i in items if i[1] and "ACAS" in i[1]]
+    assert acas[0][2] == date(2027, 5, 19)  # 6 months less one day (ERA 2025, dismissal on/after 1 Oct 2026)
+    assert "estimate" in ir[0][1] and "estimate" not in acas[0][1]  # eligibility unknown → estimate; general rule → calculated
+    approx = D.compute_annotated([{**c, "approx": True}], date(2026, 11, 21))
+    assert all("estimate" in i[1] for i in approx if i[1])
+    none = D.compute_annotated([{**c, "interim_relief": "none"}], date(2026, 11, 21))
+    assert not any(i[1] and i[1].startswith("Interim relief") for i in none)
+
+
+def test_no_uk_deadline_for_crown_dependency():
+    import deadline_calc as D
+    out, rep = D.ensure_et_points("The tribunal time limit is unclear.", "I was dismissed in Jersey, what is the time limit?", None)
+    assert rep["added"] == [] and out == "The tribunal time limit is unclear."
