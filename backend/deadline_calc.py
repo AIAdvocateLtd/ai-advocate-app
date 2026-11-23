@@ -592,7 +592,8 @@ def annotate(kind: str, items: List[Item], today: date, approx: bool) -> List[It
         elif d and (d - today).days <= 7:
             text += f" URGENT: only {(d - today).days} day(s) left (today is {fmt(today)}) — say this prominently."
         if approx and d:
-            text += " This is based on an APPROXIMATE date worked out from the customer's wording — ask for the exact date."
+            text += (" PROVISIONAL: this is based on an APPROXIMATE date worked out from the customer's wording. Say "
+                     "prominently that the date is provisional, ask for the exact date, and do not present it as a confirmed deadline.")
         if d and title and (approx or "nation of the workplace not confirmed" in text) and "estimate" not in title:
             title += " — estimate, check"
         if kind in REVIEW_KINDS and d:
