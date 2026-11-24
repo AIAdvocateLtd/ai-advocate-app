@@ -7971,7 +7971,7 @@ async def vault_wipe(user: dict = Depends(get_user)):
     """
     await db.vault_items.update_many(
         {"user_id": user["id"]},
-        {"$set": {"deleted": True, "deleted_at": datetime.now(timezone.utc).isoformat(), "wiped": True}},
+        {"$set": {"deleted": True, "deleted_at": datetime.now(timezone.utc).isoformat(), "wiped": True, "purge_after_24h": True}},
     )
     await db.vault_meta.delete_one({"user_id": user["id"]})
     return {"wiped": True}
@@ -16933,10 +16933,10 @@ async def _recycle_bin_sweeper():
             continue
     if total:
         logger.info(f"[recycle-bin] swept {total} expired soft-deleted items")
-    # Panic-wiped vault items keep a 24-hour recovery window, then are removed for good.
+    # Vault items wiped from this release on keep a 24-hour recovery window, then are removed (legacy items untouched).
     try:
         wcut = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
-        rv = await db.vault_items.delete_many({"deleted": True, "deleted_at": {"$lt": wcut}})
+        rv = await db.vault_items.delete_many({"deleted": True, "purge_after_24h": True, "deleted_at": {"$lt": wcut}})
         total += rv.deleted_count
     except Exception as e:
         logger.warning(f"[recycle-bin] vault purge failed: {e!r}")

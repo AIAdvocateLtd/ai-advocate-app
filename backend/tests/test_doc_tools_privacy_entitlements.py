@@ -85,11 +85,12 @@ def test_vault_delete_removes_item_and_other_users_cannot_delete():
 def test_wiped_vault_items_purged_after_24h_only():
     old = (datetime.now(timezone.utc) - timedelta(hours=25)).isoformat()
     new = datetime.now(timezone.utc).isoformat()
-    run(TDB.vault_items.insert_many([{"id": "old", "user_id": A["id"], "deleted": True, "deleted_at": old},
-                                     {"id": "new", "user_id": A["id"], "deleted": True, "deleted_at": new},
+    run(TDB.vault_items.insert_many([{"id": "old", "user_id": A["id"], "deleted": True, "deleted_at": old, "purge_after_24h": True},
+                                     {"id": "new", "user_id": A["id"], "deleted": True, "deleted_at": new, "purge_after_24h": True},
+                                     {"id": "legacy", "user_id": A["id"], "deleted": True, "deleted_at": old},
                                      {"id": "live", "user_id": A["id"], "deleted": False}]))
     run(server._recycle_bin_sweeper())
-    assert sorted(d["id"] for d in run(TDB.vault_items.find({}).to_list(10))) == ["live", "new"]
+    assert sorted(d["id"] for d in run(TDB.vault_items.find({}).to_list(10))) == ["legacy", "live", "new"]
 
 
 # ------------------------------------------------------------------ Priority 2: document-tool legal checks
