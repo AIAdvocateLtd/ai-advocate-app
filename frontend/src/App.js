@@ -1,3 +1,4 @@
+import { LegalVerificationNote } from "./components/LegalVerificationNote";
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import "@/App.css";
 import axios from "axios";
@@ -12585,8 +12586,9 @@ function OutcomeModal({ lang, country, onClose }) {
     } catch (e) { setErr(e?.response?.data?.detail || "Failed"); }
     finally { setBusy(false); }
   };
-  const pct = r?.success_probability_pct ?? 0;
-  const ringColor = pct >= 70 ? "#22c55e" : pct >= 40 ? "#f7c948" : "#ef4444";
+  const OUTLOOK = { stronger: ["Stronger position", "#22c55e"], balanced: ["Finely balanced", "#f7c948"],
+                    weaker: ["Weaker position", "#ef4444"], unclear: ["Unclear — more facts needed", "#94a3b8"] };
+  const [outlookLabel, ringColor] = OUTLOOK[r?.outlook] || OUTLOOK.unclear;
   return (
     <div className="modal-bg" data-testid="outcome-modal">
       <div className="modal-card" style={{ padding: 20, overflowY: "auto" }}>
@@ -12596,7 +12598,7 @@ function OutcomeModal({ lang, country, onClose }) {
         </div>
         {!r ? (
           <>
-            <p style={{ color: "var(--text-dim)", fontSize: 13, marginBottom: 12 }}>Describe your case in your own words. Lex gives a realistic % chance and cites similar past cases.</p>
+            <p style={{ color: "var(--text-dim)", fontSize: 13, marginBottom: 12 }}>Describe your case in your own words. Lex gives an honest outlook in words (no percentage guesses), checks the law against official sources and only lists similar cases it can verify.</p>
             <textarea className="input" rows={6} value={summary} onChange={(e) => setSummary(e.target.value)} data-testid="outcome-summary" placeholder="e.g. My landlord didn't protect my deposit in a scheme and only returned it 6 months after I moved out…" style={{ marginBottom: 8 }} />
             <input className="input" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Category (employment / property / immigration…)" data-testid="outcome-category" style={{ marginBottom: 8 }} />
             {err && <div style={{ color: "#fca5a5", fontSize: 13, marginBottom: 8 }}>{err}</div>}
@@ -12607,13 +12609,14 @@ function OutcomeModal({ lang, country, onClose }) {
         ) : (
           <div data-testid="outcome-result">
             <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}>
-              <div style={{ width: 130, height: 130, borderRadius: "50%", border: `8px solid ${ringColor}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-                <div style={{ fontSize: 32, fontWeight: 700, color: ringColor }}>{pct}%</div>
-                <div style={{ fontSize: 11, color: "var(--text-muted)" }}>chance of success</div>
+              <div data-testid="outcome-outlook" style={{ border: `2px solid ${ringColor}`, borderRadius: 999, padding: "8px 18px", textAlign: "center" }}>
+                <div style={{ fontSize: 16, fontWeight: 700, color: ringColor }}>{outlookLabel}</div>
+                <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Outlook in words — no reliable percentage can be given</div>
               </div>
             </div>
             <div style={{ color: "var(--gold)", fontSize: 13, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", marginBottom: 6 }}>Strategy</div>
             <p style={{ color: "var(--text)", fontSize: 14, lineHeight: 1.6, marginBottom: 14 }}>{r.recommended_strategy}</p>
+            <LegalVerificationNote v={r.legal_verification} testid="outcome-legal-verification" />
             {r.key_factors_for?.length > 0 && (
               <>
                 <div style={{ color: "#22c55e", fontSize: 12, fontWeight: 700, textTransform: "uppercase", margin: "10px 0 6px" }}>Working for you</div>
@@ -12633,8 +12636,16 @@ function OutcomeModal({ lang, country, onClose }) {
                   <div key={i} style={{ background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: 10, padding: 10, marginBottom: 6 }}>
                     <div style={{ color: "var(--gold)", fontSize: 13, fontWeight: 600 }}>{c.name}</div>
                     <div style={{ color: "var(--text-dim)", fontSize: 12, marginTop: 2 }}>{c.outcome}</div>
+                    {c.verified && <div data-testid={`outcome-case-verified-${i}`} style={{ color: "var(--text-muted)", fontSize: 11, marginTop: 4 }}>{c.verified}</div>}
                   </div>
                 ))}
+              </>
+            )}
+            {r.cases_note && <div data-testid="outcome-cases-note" style={{ color: "var(--text-muted)", fontSize: 11, marginTop: 6 }}>{r.cases_note}</div>}
+            {r.missing_facts?.length > 0 && (
+              <>
+                <div style={{ color: "var(--gold)", fontSize: 12, fontWeight: 700, textTransform: "uppercase", margin: "14px 0 6px" }}>Facts that could change this</div>
+                <ul data-testid="outcome-missing-facts" style={{ color: "var(--text-dim)", fontSize: 13, paddingLeft: 18, lineHeight: 1.6 }}>{r.missing_facts.map((s, i) => <li key={i}>{s}</li>)}</ul>
               </>
             )}
             <button className="btn-ghost w-full" onClick={() => { setR(null); setSummary(""); setCategory(""); }} style={{ marginTop: 14 }}>Predict another case</button>
@@ -15439,6 +15450,7 @@ function LetterReaderModal({ lang, country, onClose, initialDoc = null }) {
             <LetterThreatMeter severity={result.severity} />
 
             <div style={{ color: "var(--text)", fontSize: 14, lineHeight: 1.6, marginBottom: 14 }}>{result.summary}</div>
+            <LegalVerificationNote v={result.legal_verification} testid="letter-legal-verification" />
 
             {result.deadlines?.length > 0 && (
               <>

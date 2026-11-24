@@ -1,8 +1,8 @@
 {
   "id": "/?source=pwa",
-  "name": "AI Advocate — AI Lawyer in your Pocket",
+  "name": "AI Advocate — AI Legal Assistant in your Pocket",
   "short_name": "AI Advocate",
-  "description": "Your AI lawyer in your pocket. Get instant legal guidance, analyse evidence, draft letters, manage case files, find legal aid, and get a Solicitor Sanity Check — all in plain English, tailored to UK law (England, Wales, Scotland & Northern Ireland).",
+  "description": "Your AI legal information assistant in your pocket. Get instant legal guidance, analyse evidence, draft letters, manage case files, find legal aid, and get a Solicitor Sanity Check — all in plain English, tailored to UK law (England, Wales, Scotland & Northern Ireland).",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",

@@ -2217,7 +2217,7 @@ async def lex_chat(data: ChatMessage, user: dict = Depends(get_user)):
 
     # Deep Think is Pro-only (and trial_pro)
     if data.deep_think and tier not in ("pro", "yearly", "trial_pro"):
-        raise HTTPException(402, "Deep Think requires Pro. Upgrade to unlock King's Counsel-grade reasoning.")
+        raise HTTPException(402, "Deep Think requires Pro. Upgrade for deeper step-by-step reasoning on complex questions.")
     await stage3.pre_chat(user, tier, data.message, stream=False)
 
     # 🧠 Smart auto-router — Pro users who left Deep Think OFF get it auto-invoked
@@ -2458,7 +2458,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
         if not tier_has_access(tier, "court_categories"):
             raise HTTPException(402, "This category requires Plus or Pro. Upgrade to unlock.")
     if data.deep_think and tier not in ("pro", "yearly", "trial_pro"):
-        raise HTTPException(402, "Deep Think requires Pro. Upgrade to unlock King's Counsel-grade reasoning.")
+        raise HTTPException(402, "Deep Think requires Pro. Upgrade for deeper step-by-step reasoning on complex questions.")
     await stage3.pre_chat(user, tier, data.message, stream=True)
 
     # 🧠 Smart auto-router — mirrors /lex/chat behaviour on the streaming path.
@@ -3251,7 +3251,7 @@ async def lex_do_nothing_sim(data: DoNothingRequest, user: dict = Depends(get_us
         )
         if not existing:
             raise HTTPException(404, "Document not found")
-        source_text = (existing.get("text") or "")[:30000]
+        source_text = (decrypt_text(existing.get("text")) or "")[:30000]
     if not source_text:
         raise HTTPException(400, "Provide either `doc_id` or `text`")
     if await immigration_scope.check(source_text, data.country):
@@ -3312,6 +3312,7 @@ async def case_bundle(case_id: str, user: dict = Depends(get_user)):
                                           {"_id": 0}).sort("due_at", 1).to_list(100)
     uploads = await db.lex_uploads.find({"user_id": user["id"], "case_id": case_id},
                                           {"_id": 0, "filename": 1, "text": 1, "created_at": 1, "id": 1}).to_list(100)
+    uploads = _dec_uploads(uploads)
 
     sections = []
     sections.append(f"# Case Bundle — {case.get('title', 'Untitled case')}")
@@ -4879,6 +4880,8 @@ async def generate_letter(data: LegalLetterRequest, user: dict = Depends(get_use
         raise HTTPException(402, "Subscription required.")
     if await immigration_scope.check(f"{data.letter_type}\n{data.recipient}\n{data.details}", user.get("country")):
         raise HTTPException(403, immigration_scope.refusal(user.get("language"), data.details))
+    if pub["tier"] == "free":  # counts toward the 2 lifetime Free actions (refunded automatically if generation fails)
+        await stage3.charge(user, "free", "letters_generate")
     _letter_juris = lex_safety.assess_jurisdiction(data.details or "", "", user.get("jurisdiction"), user.get("country"), None)
     _letter_research = {"status": "unavailable", "citations": [], "block": ""}
     try:
@@ -4955,6 +4958,8 @@ async def analyze_recording(
     pub = user_to_public(user)
     if not pub.get("has_access"):
         raise HTTPException(402, "Subscription required.")
+    if pub["tier"] == "free":  # counts toward the 2 lifetime Free actions (refunded automatically on failure)
+        await stage3.charge(user, "free", "evidence_analyze")
 
     contents = await audio.read()
     fname = (audio.filename or "rec.webm").lower()
@@ -6286,9 +6291,9 @@ async def get_tiers():
                             "Outcome Predictor + Contract Drafter + Negotiate",
                             "Live Hearing Recorder (5 hours / month)", "Live Legal Assist (6 sessions / month, up to 3 a day, 60 responses each)",
                             "Read-Aloud: 150 replies / month", "Translation Mode: 150 / month",
-                            "🧠 Deep Think — 30 / month (King's Counsel-grade reasoning)",
-                            "Priority AI processing", "Premium court templates",
-                            "Advanced document review", "Unlimited files", "Priority email support"]},
+                            "🧠 Deep Think — 30 / month (deeper step-by-step reasoning for complex questions)",
+                            "Premium court templates",
+                            "Long documents — up to 100 pages each, no daily upload limit", "Unlimited files", "Priority email support"]},
             {"id": "yearly", "name": "Yearly Pro", "price_gbp": 319.99, "period": "year",
              "best_value": True, "savings_pct": 24,
              "highlights": ["Everything in Pro", "🧠 Deep Think — 50 / month (bigger cap)",
@@ -7270,6 +7275,7 @@ async def _build_attached_docs_block(doc_ids: list, user_id: str) -> tuple:
             {"id": {"$in": list(doc_ids)[:5]}, "user_id": user_id},
             {"_id": 0, "filename": 1, "pages": 1, "doc_type": 1, "text": 1},
         ).to_list(length=5)
+        attached = _dec_uploads(attached)
     except Exception as e:
         logger.warning(f"attached-docs lookup failed: {e}")
         return "", []
@@ -7950,11 +7956,9 @@ async def vault_add_item(data: VaultItemCreate, user: dict = Depends(get_user)):
 
 @api_router.delete("/vault/items/{item_id}")
 async def vault_delete_item(item_id: str, user: dict = Depends(get_user)):
-    r = await db.vault_items.update_one(
-        {"id": item_id, "user_id": user["id"]},
-        {"$set": {"deleted": True, "deleted_at": datetime.now(timezone.utc).isoformat()}}
-    )
-    if r.modified_count == 0:
+    # The app tells customers this "cannot be undone", so the encrypted file is removed, not just hidden.
+    r = await db.vault_items.delete_one({"id": item_id, "user_id": user["id"], "deleted": {"$ne": True}})
+    if r.deleted_count == 0:
         raise HTTPException(404, "Item not found")
     await db.vault_meta.update_one({"user_id": user["id"]}, {"$inc": {"items_count": -1}})
     return {"deleted": True}
@@ -12308,6 +12312,130 @@ async def export_live_notes_pdf(session_id: str, user: dict = Depends(get_user))
 # council tax demand, employment letter, etc.) — Lex categorises it and drafts
 # an appropriate response in one call.
 
+def _json_obj(text: str) -> dict:
+    """The JSON object in a model reply, even if a jurisdiction note or fence surrounds it."""
+    try:
+        return json.loads(text)
+    except Exception:
+        a, b = text.find("{"), text.rfind("}")
+        if a < 0 or b <= a:
+            raise
+        return json.loads(text[a:b + 1])
+
+
+_TOOL_RULES = ("\n\nLEGAL ACCURACY: only name an Act, section, regulation, case or time limit if it appears in the LEGAL RESEARCH "
+               "above or in the customer's document; otherwise describe the rule in general terms and say it could not be "
+               "checked. Never invent citations, cases, URLs or numbers. Keep what an official source says separate from your "
+               "own interpretation.")
+
+
+async def _tool_research(query: str, country: str) -> tuple:
+    """Ask Lex's official-source research, reused by the document tools. Never raises."""
+    juris = lex_safety.assess_jurisdiction(query or "", "", None, country, None)
+    research = {"status": "unavailable", "citations": [], "sources": [], "block": ""}
+    try:
+        research = await rag_research((query or "")[:2000], country=country or "GB", db=db, nation=_juris_nation(juris))
+    except Exception as e:
+        logger.warning(f"document-tool research failed (continuing without): {e!r}")
+    block = (research.get("block") or "").replace(
+        "cite the source like [1] or [2] matching the numbered list", "rely on these sources (do not print [n] markers)") \
+        + juris.get("block", "") + _TOOL_RULES
+    return research, juris, block
+
+
+async def _tool_check(text: str, research: dict, juris: dict) -> str:
+    """Same citation + legislation checks as legal letters (unsupported markers removed, Acts checked on legislation.gov.uk)."""
+    if not text:
+        return text
+    try:
+        text, _ = lex_safety.verify_citations(text, research.get("citations") or [], [])
+        text, _ = await legal_sources.check_answer(text, _juris_nation(juris), [], document=True)
+    except Exception as e:
+        logger.warning(f"document-tool legislation check failed (text unchanged): {e!r}")
+    return text
+
+
+def _tool_verification(research: dict) -> dict:
+    today = datetime.now(timezone.utc).date().isoformat()
+    official = [{"title": c.get("title"), "url": c.get("url")} for c in research.get("citations") or []
+                if c.get("source") == "official" and c.get("url")][:6]
+    if official:
+        return {"status": "official_sources_checked", "checked_on": today, "sources": official,
+                "note": f"Legal references were checked against the official sources below on {today}. The sources show "
+                        "the law as retrieved; how it applies to your situation is AI interpretation, not verified legal advice."}
+    return {"status": "unavailable", "checked_on": today, "sources": [],
+            "note": "Official-source verification was not available for this analysis, so any legal references have not "
+                    "been checked against current law. Check them with an adviser before relying on them."}
+
+
+_MONTHS = ("january february march april may june july august september october november december").split()
+
+
+def _date_in_text(iso: str, text: str) -> Optional[bool]:
+    """True if the extracted date appears in the letter's own text (several UK/ISO formats)."""
+    try:
+        d = datetime.fromisoformat(str(iso)[:10]).date()
+    except Exception:
+        return None
+    t = (text or "").lower()
+    y2 = f"{d.year % 100:02d}"
+    if any(p in t for p in (d.isoformat(), f"{d.day:02d}/{d.month:02d}/{d.year}", f"{d.day}/{d.month}/{d.year}",
+                            f"{d.day:02d}.{d.month:02d}.{d.year}", f"{d.day}.{d.month}.{d.year}", f"{d.day:02d}-{d.month:02d}-{d.year}",
+                            f"{d.day:02d}/{d.month:02d}/{y2}", f"{d.day}/{d.month}/{y2}")):
+        return True
+    m = _MONTHS[d.month - 1]
+    mm = f"(?:{m}|{m[:3]})"
+    return bool(re.search(rf"\b0?{d.day}(?:st|nd|rd|th)?\s+(?:of\s+)?{mm}\.?,?\s+{d.year}\b", t)
+                or re.search(rf"\b{mm}\.?\s+0?{d.day}(?:st|nd|rd|th)?,?\s+{d.year}\b", t))
+
+
+async def _doc_finish(parsed: dict, letter_text: Optional[str], research: Optional[dict], juris: Optional[dict],
+                      country: str, language: str, case_id: Optional[str], user_id: str) -> dict:
+    """Letter analyser post-processing: legal checks, deadline labels, immigration limit, then saving."""
+    if research is None:  # photo path: research on what the AI read, then check its legal references
+        research, juris, _ = await _tool_research(f"{parsed.get('category') or ''}: {parsed.get('summary') or ''}", country)
+    for k in ("summary", "suggested_response"):
+        if isinstance(parsed.get(k), str):
+            parsed[k] = await _tool_check(parsed[k], research, juris)
+    parsed["legal_verification"] = _tool_verification(research)
+    for _dl in parsed.get("deadlines") or []:  # read from the letter by AI, not calculated from a verified rule
+        if not isinstance(_dl, dict):
+            continue
+        _dl["estimate"] = True
+        found = _date_in_text(_dl.get("date_iso"), letter_text) if letter_text else None
+        _dl["stated_in_letter"] = found
+        _dl["basis"] = (
+            "Date stated in the letter (read by AI) — not checked against the legal rule; confirm it with an adviser"
+            if found else
+            "Not found word-for-word in the letter — the AI may have inferred or calculated it; do not rely on it until checked"
+            if found is False else
+            "Read from the document by AI — check the exact date against the letter and with an adviser")
+    await _doc_imm_limit(parsed, country, language)
+    if case_id:
+        await db.case_items.insert_one({
+            "id": str(uuid.uuid4()), "case_id": case_id, "user_id": user_id,
+            "kind": "document_analysis", "title": parsed.get("category", "document"),
+            "data": parsed, "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+        for dl in parsed.get("deadlines") or []:
+            try:
+                due = datetime.fromisoformat(dl["date_iso"]).replace(tzinfo=timezone.utc).isoformat()
+                title = f"{dl.get('label') or 'Deadline'} (estimate — check)"
+                if await db.reminders.find_one({"user_id": user_id, "case_id": case_id, "title": title, "due_at": due}):
+                    continue
+                await db.reminders.insert_one({
+                    "id": str(uuid.uuid4()), "user_id": user_id, "case_id": case_id,
+                    "title": title, "description": dl.get("basis") or "",
+                    "due_at": due, "kind": "deadline", "estimate": True,
+                    "status": "pending", "source": "doc_auto",
+                    "created_at": datetime.now(timezone.utc).isoformat(),
+                })
+            except Exception:
+                pass
+    parsed["case_id"] = case_id
+    return parsed
+
+
 async def _doc_imm_limit(parsed: dict, country: str, language: str):
     """UK immigration letters: explain what the letter says, but no drafted reply or case-specific steps."""
     blob = f"{parsed.get('summary') or ''}\n{parsed.get('suggested_response') or ''}"
@@ -12352,9 +12480,10 @@ Return STRICT JSON with this exact schema (no markdown, no commentary):
 
 If the document is NOT a legal/official letter, set category=\"other\", severity=\"low\", and suggested_response=\"This does not appear to be a legal document.\"
 """ + content_guard.RULES
-    chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"doc-{uuid.uuid4()}", system_message=sysmsg)\
+    research, juris, rblock = await _tool_research(f"{filename}\n{text[:1500]}", country)
+    chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"doc-{uuid.uuid4()}", system_message=sysmsg + rblock)\
         .with_model("gemini", "gemini-2.5-flash")\
-        .with_params(max_tokens=1500)  # ⚡ Cap output — letter-analysis JSON rarely needs more.
+        .with_params(max_tokens=6000)  # Gemini 2.5 Flash thinking tokens count toward this cap; 1500 cut the JSON short
     _doc, _dkinds = content_guard.guard(f"Filename: {filename}\n\n{text}", "DOCUMENT TEXT")
     try:
         resp = await chat.send_message(UserMessage(text=f"{_doc}\n\nAnalyse this document."))
@@ -12366,36 +12495,12 @@ If the document is NOT a legal/official letter, set category=\"other\", severity
     payload = _re.sub(r"^```(?:json)?\s*", "", payload)
     payload = _re.sub(r"\s*```$", "", payload).strip()
     try:
-        parsed = _json.loads(payload)
+        parsed = _json_obj(payload)
     except Exception:
         parsed = {"category": "other", "summary": payload[:600], "deadlines": [],
                   "suggested_response": "", "next_steps": [], "severity": "low"}
     await _json_security_notice(parsed, "summary", _dkinds, language, "document_analysis")
-    if case_id:
-        await db.case_items.insert_one({
-            "id": str(uuid.uuid4()), "case_id": case_id, "user_id": user_id,
-            "kind": "document_analysis", "title": parsed.get("category", "document"),
-            "data": parsed, "created_at": datetime.now(timezone.utc).isoformat(),
-        })
-        for dl in parsed.get("deadlines", []) or []:
-            try:
-                due = datetime.fromisoformat(dl["date_iso"]).replace(tzinfo=timezone.utc)
-                await db.reminders.insert_one({
-                    "id": str(uuid.uuid4()), "user_id": user_id, "case_id": case_id,
-                    "title": dl.get("label", "Deadline"), "description": "",
-                    "due_at": due.isoformat(), "kind": "deadline",
-                    "status": "pending", "source": "doc_auto",
-                    "created_at": datetime.now(timezone.utc).isoformat(),
-                })
-            except Exception:
-                pass
-    for _dl in parsed.get("deadlines") or []:  # read from the letter by AI, not calculated from a verified rule
-        if isinstance(_dl, dict):
-            _dl["estimate"] = True
-            _dl["basis"] = "Read from the document by AI — check the exact date against the letter and with an adviser"
-    await _doc_imm_limit(parsed, country, language)
-    parsed["case_id"] = case_id
-    return parsed
+    return await _doc_finish(parsed, text, research, juris, country, language, case_id, user_id)
 
 
 
@@ -12433,6 +12538,7 @@ async def document_analyze(
             {"id": {"$in": ids}, "user_id": user["id"]},
             {"_id": 0, "id": 1, "text": 1, "filename": 1},
         ).to_list(20)
+        docs = _dec_uploads(docs)
         if not docs:
             raise HTTPException(404, "None of the documents were found")
         # Preserve the client's submission order so multi-page letters keep page order.
@@ -12457,7 +12563,7 @@ async def document_analyze(
         )
         if not existing:
             raise HTTPException(404, "Document not found")
-        existing_text = (existing.get("text") or "")[:60000]
+        existing_text = (decrypt_text(existing.get("text")) or "")[:60000]
         if not existing_text:
             raise HTTPException(400, "Stored document has no readable text")
         return await _analyse_doc_text_letter(existing_text, existing.get('filename','document'), language, country, case_id, user["id"])
@@ -12488,7 +12594,7 @@ Return STRICT JSON with this exact schema (no markdown, no commentary):
 }}
 
 If the document is NOT a legal/official letter, set category=\"other\", severity=\"low\", and suggested_response=\"This does not appear to be a legal document.\"
-""" + content_guard.RULES + content_guard.FILE_RULES
+""" + content_guard.RULES + content_guard.FILE_RULES + _TOOL_RULES.replace("in the LEGAL RESEARCH above or ", "")
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"doc-{uuid.uuid4()}", system_message=sysmsg)\
         .with_model("gemini", "gemini-2.5-flash")
     _akinds = _prescan_file(raw, file.filename, file.content_type)
@@ -12512,39 +12618,12 @@ If the document is NOT a legal/official letter, set category=\"other\", severity
     payload = _re.sub(r"^```(?:json)?\s*", "", payload)
     payload = _re.sub(r"\s*```$", "", payload).strip()
     try:
-        parsed = _json.loads(payload)
+        parsed = _json_obj(payload)
     except Exception:
         parsed = {"category": "other", "summary": payload[:600], "deadlines": [],
                   "suggested_response": "", "next_steps": [], "severity": "low"}
     await _json_security_notice(parsed, "summary", _akinds, language, "document_analysis")
-
-    # Persist in case_items if a case is linked
-    if case_id:
-        await db.case_items.insert_one({
-            "id": str(uuid.uuid4()), "case_id": case_id, "user_id": user["id"],
-            "kind": "document_analysis", "title": parsed.get("category", "document"),
-            "data": parsed, "created_at": datetime.now(timezone.utc).isoformat(),
-        })
-        # Auto-create deadline reminders for any extracted dates
-        for dl in parsed.get("deadlines", []) or []:
-            try:
-                due = datetime.fromisoformat(dl["date_iso"]).replace(tzinfo=timezone.utc)
-                await db.reminders.insert_one({
-                    "id": str(uuid.uuid4()), "user_id": user["id"], "case_id": case_id,
-                    "title": dl.get("label", "Deadline"), "description": "",
-                    "due_at": due.isoformat(), "kind": "deadline",
-                    "status": "pending", "source": "doc_auto",
-                    "created_at": datetime.now(timezone.utc).isoformat(),
-                })
-            except Exception:
-                pass
-    for _dl in parsed.get("deadlines") or []:  # read from the letter by AI, not calculated from a verified rule
-        if isinstance(_dl, dict):
-            _dl["estimate"] = True
-            _dl["basis"] = "Read from the document by AI — check the exact date against the letter and with an adviser"
-    await _doc_imm_limit(parsed, country, language)
-    parsed["case_id"] = case_id
-    return parsed
+    return await _doc_finish(parsed, None, None, None, country, language, case_id, user["id"])
 
 
 # ==================== Lex Chat — Attach Document ====================
@@ -12556,6 +12635,13 @@ If the document is NOT a legal/official letter, set category=\"other\", severity
 # Tier limits (pages):  free=5  ·  plus=25  ·  pro=100
 # Tier daily quota:     free=1  ·  plus=10  ·  pro=unlimited
 # All limits enforced server-side. Doc Pack £4.99 top-up grants 5 × 100-page docs.
+
+def _dec_uploads(docs: list) -> list:
+    for d in docs:
+        if d.get("text"):
+            d["text"] = decrypt_text(d["text"])
+    return docs
+
 
 LEX_DOC_PAGE_LIMITS = {"free": 5, "plus": 25, "pro": 100, "pro_yearly": 100}
 LEX_DOC_DAILY_QUOTA = {"free": 1, "plus": 10, "pro": 9999, "pro_yearly": 9999}
@@ -12868,7 +12954,7 @@ async def lex_upload_document(file: UploadFile = File(...), user: dict = Depends
         "pages": pages,
         "char_count": len(text),
         "truncated": truncated,
-        "text": text,
+        "text": encrypt_text(text),  # extracted text encrypted at rest like conversations
         "doc_type": doc_type,
         "day": today,
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -12904,7 +12990,7 @@ async def lex_get_upload(doc_id: str, user: dict = Depends(get_user)):
     )
     if not doc:
         raise HTTPException(404, "Document not found")
-    return doc
+    return _dec_uploads([doc])[0]
 
 
 
@@ -13184,6 +13270,7 @@ async def contract_analyze(
             {"id": {"$in": ids}, "user_id": user["id"]},
             {"_id": 0, "id": 1, "text": 1, "filename": 1},
         ).to_list(20)
+        docs = _dec_uploads(docs)
         if not docs:
             raise HTTPException(404, "None of the documents were found")
         by_id = {d["id"]: d for d in docs}
@@ -13600,37 +13687,81 @@ async def outcome_predict(data: OutcomePredictRequest, user: dict = Depends(get_
         raise HTTPException(403, immigration_scope.refusal(user.get("language"), data.case_summary))
     await stage3.charge(user, pub["tier"], "doc_analyze")
     lang_name = LANG_NAMES.get(data.language, "English")
+    research, juris, rblock = await _tool_research(f"{data.category or ''}: {data.case_summary}", data.country)
     sysmsg = f"""You are AI Advocate's outcome predictor. The user is in {data.country}.
 Reply in {lang_name}.
 
 Return STRICT JSON only (no markdown):
 {{
-  "success_probability_pct": <0-100 integer — realistic, conservative>,
+  "outlook": "<one of: stronger, balanced, weaker, unclear>",
   "key_factors_for": ["<factor 1>", "<factor 2>", "..."],
   "key_factors_against": ["<factor 1>", "<factor 2>", "..."],
   "similar_cases": [
-    {{"name": "<e.g. Smith v Jones [2019]>", "outcome": "<who won + why>", "relevance": "<why this matches>"}}
+    {{"name": "<real reported case 'A v B [year] citation' — ONLY if named in the LEGAL RESEARCH below or a well-known landmark case; otherwise leave this list empty>", "outcome": "<who won + why>", "relevance": "<why this matches>"}}
   ],
   "recommended_strategy": "<3-4 sentence honest plan>",
+  "missing_facts": ["<a fact that would change the assessment>"],
   "confidence": "<low|medium|high>"
 }}
 
-Be HONEST. If their case is weak, say so. Never inflate.
-"""
+Be HONEST. If their case is weak, say so. Never inflate. NEVER give a percentage, number or odds for the chance of
+success — no reliable figure can be given; describe the outlook in words only.
+""" + rblock + content_guard.RULES
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"outcome-{uuid.uuid4()}", system_message=sysmsg)\
         .with_model("anthropic", "claude-sonnet-4-5-20250929").with_params(max_tokens=1500)
+    _summary, _okinds = content_guard.guard(data.case_summary, "CUSTOMER CASE SUMMARY", content_guard.CUSTOMER)
     try:
-        resp = await chat.send_message(UserMessage(text=f"Case category: {data.category or 'unspecified'}\n\nCase summary:\n{data.case_summary}"))
+        resp = await chat.send_message(UserMessage(text=f"Case category: {data.category or 'unspecified'}\n\nCase summary:\n{_summary}"))
     except Exception as e:
         logger.exception("outcome predict failed"); raise HTTPException(500, f"AI error: {e}")
     import json as _json, re as _re
     payload = _re.sub(r"^```(?:json)?\s*", "", resp.strip())
     payload = _re.sub(r"\s*```$", "", payload).strip()
     try:
-        return _json.loads(payload)
+        result = _json_obj(payload)
     except Exception:
-        return {"success_probability_pct": 0, "key_factors_for": [], "key_factors_against": [],
-                "similar_cases": [], "recommended_strategy": payload[:400], "confidence": "low"}
+        result = {"outlook": "unclear", "key_factors_for": [], "key_factors_against": [],
+                  "similar_cases": [], "recommended_strategy": payload[:400], "confidence": "low"}
+    return await _outcome_finish(result, research, juris, data.case_summary)
+
+
+def _verified_cases(cases: list, research: dict) -> list:
+    """Keeps a case only if it is on the BAILII-checked landmark list or both parties are named in a retrieved source."""
+    import landmark_cases
+    src = " ".join(f"{s.get('title') or ''} {s.get('content') or ''}" for s in research.get("sources") or []).lower()
+    out = []
+    for c in cases or []:
+        if not isinstance(c, dict):
+            continue
+        sides = re.split(r"\s+v\.?\s+", re.sub(r"[\[(].*$", "", str(c.get("name") or "")).strip(), maxsplit=1, flags=re.I)
+        if len(sides) != 2 or not all(s.strip() for s in sides):
+            continue
+        if landmark_cases.find(sides[0], sides[1]):
+            c["verified"] = "On AI Advocate's checked list of landmark cases (BAILII)"
+        elif sides[0].strip().lower() in src and sides[1].strip().lower() in src:
+            c["verified"] = "Named in a retrieved official source"
+        else:
+            continue
+        out.append(c)
+    return out
+
+
+async def _outcome_finish(result: dict, research: dict, juris: dict, summary: str) -> dict:
+    result.pop("success_probability_pct", None)
+    if result.get("outlook") not in ("stronger", "balanced", "weaker", "unclear"):
+        result["outlook"] = "unclear"
+    for k in ("key_factors_for", "key_factors_against", "missing_facts"):
+        result[k] = [legal_reasoning._PERCENT.sub("a realistic chance (no reliable percentage can be given)", await _tool_check(str(x), research, juris))
+                     for x in result.get(k) or []]
+    result["recommended_strategy"] = legal_reasoning._PERCENT.sub(
+        "a realistic chance (no reliable percentage can be given)",
+        await _tool_check(str(result.get("recommended_strategy") or ""), research, juris))
+    before = len(result.get("similar_cases") or [])
+    result["similar_cases"] = _verified_cases(result.get("similar_cases"), research)
+    if before > len(result["similar_cases"]):
+        result["cases_note"] = "Cases Lex could not verify against an official source or its checked case list were removed."
+    result["legal_verification"] = _tool_verification(research)
+    return result
 
 
 # ==================== Round 2: Lawyer Cost Estimator ====================
@@ -16596,6 +16727,7 @@ async def export_user_data(user: dict = Depends(get_user)):
     async for l in db.letters.find({"user_id": user["id"]}, {"_id": 0}): bundle["letters"].append(l)
     async for r in db.reminders.find({"user_id": user["id"]}, {"_id": 0}): bundle["reminders"].append(r)
     async for r in db.recordings.find({"user_id": user["id"]}, {"_id": 0}): bundle["recordings"].append(r)
+    bundle = account_erasure.clean(bundle, decrypt_text)  # readable export: decrypt stored fields, drop secrets
     import json as _json
     body = _json.dumps(bundle, indent=2, default=str)
     return StreamingResponse(io.BytesIO(body.encode()), media_type="application/json",
@@ -16764,6 +16896,13 @@ async def _recycle_bin_sweeper():
             continue
     if total:
         logger.info(f"[recycle-bin] swept {total} expired soft-deleted items")
+    # Panic-wiped vault items keep a 24-hour recovery window, then are removed for good.
+    try:
+        wcut = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+        rv = await db.vault_items.delete_many({"deleted": True, "deleted_at": {"$lt": wcut}})
+        total += rv.deleted_count
+    except Exception as e:
+        logger.warning(f"[recycle-bin] vault purge failed: {e!r}")
     return total
 
 
