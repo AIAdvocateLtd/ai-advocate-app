@@ -2362,7 +2362,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
 
       // Post-stream side effects (smart category, deep-think usage, reminders/deadlines)
       const finalText = stripMarkers(finalDone?.full_text || assembled);
-      if (finalDone?.deep_think_used) setMessages(ms => ms.map((mm, idx) => idx === lexMsgIndex ? { ...mm, deepThink: true, deepThinkAuto: !!finalDone.deep_think_auto } : mm));
+      if (finalDone?.deep_think_used) setMessages(ms => ms.map((mm, idx) => idx === lexMsgIndex ? { ...mm, deepThink: true, deepThinkLive: true, deepThinkAuto: !!finalDone.deep_think_auto } : mm));
       const data = { response: finalText, reply_language: finalMeta?.reply_language, model: finalMeta?.model };
       if (category === "ask_lex" && !classifiedRef.current && onSwitchCategory) {
         classifiedRef.current = true;
@@ -2403,7 +2403,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
         });
         setSessionId(data.session_id);
         const fullText = data.response;
-        const lexMsg = { role: "lex", content: "", _fullContent: fullText, at: new Date().toISOString(), model: data.model, replyLang: data.reply_language, connectedSessionId: data.connected_session_id || null, citations: data.citations || [], savedReminders: data.saved_reminders || [], deepThink: !!data.deep_think_used, deepThinkAuto: !!data.deep_think_auto, _typing: true };
+        const lexMsg = { role: "lex", content: "", _fullContent: fullText, at: new Date().toISOString(), model: data.model, replyLang: data.reply_language, connectedSessionId: data.connected_session_id || null, citations: data.citations || [], savedReminders: data.saved_reminders || [], deepThink: !!data.deep_think_used, deepThinkLive: true, deepThinkAuto: !!data.deep_think_auto, _typing: true };
         setMessages(m => [...m, lexMsg, ...((data.proposed_reminders || []).length ? [{ role: "deadlines", proposed: true, content: "", at: new Date().toISOString(), deadlines: data.proposed_reminders }] : [])]);
         let revealed = 0;
         const step = 30;
@@ -2701,7 +2701,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                                 : linkifyStatutes(txt, `m${i}-${k}`)))
                             : meta.body}
                         </div>
-                        {m.role === "lex" && m.deepThink && isPro && <DeepThinkBadge auto={m.deepThinkAuto} usage={dtUsed} testid={`deep-think-badge-${i}`} />}
+                        {m.role === "lex" && m.deepThink && isPro && <DeepThinkBadge auto={m.deepThinkAuto} usage={m.deepThinkLive ? dtUsed : null} testid={`deep-think-badge-${i}`} />}
                         {/* RAG citations list — appears under the bubble when Tavily returned sources */}
                         {m.role === "lex" && Array.isArray(m.citations) && m.citations.length > 0 && (
                           <div data-testid={`citations-${i}`} style={{

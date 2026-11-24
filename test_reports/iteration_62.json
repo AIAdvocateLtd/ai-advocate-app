@@ -1,0 +1,29 @@
+{
+  "summary": "Tested the Pro enhancements in the preview frontend, plus a small live backend check. All requested checks passed. (1) Pro, case 'Warehouse dismissal (fictional)': case-review-panel shows the title 'One-Tap Case Review' and a PRO tag. The saved review loaded on its own with a GET and no new AI call. The button read 'Open review'. All 13 requested sections showed: outlook 'Finely balanced' in words with no %, summary, issues, authorities, verification ('Official sources checked' with 4 source links), opposing, evidence-against, missing, procedures, deadlines (dates labelled for checking, e.g. ACAS start date 2027-05-16), inaction, questions, disclaimer ('Lex is not a solicitor'). Clicking 'Open review' sent POST refresh=false, which came back with cached=true straight away and no busy state. The refresh button was not clicked. (2) Plus: case-review-panel button says 'Unlock with Pro'. Clicking it opens subscribe-modal with the Pro plan preselected ('Subscribe — £34.99/mo'), and no /review request was sent. (3) Pro Ask Lex 'What is a P45?' (the only AI chat call): answer shown, 0 deep-think-badge-* elements. The code shows the badge only when m.deepThink && isPro. (4) Resumed the warehouse Leeds conversation (af6b9621...) through the in-app aa:continue-case event: deep-think-badge-1 reads 'Deep Think switched on automatically for this complex question · 30/30 this month'. (5) Backend live sanity: POST /api/cases/{id}/review returns 402 for Plus and Free; tier prices 19.99/34.99/319.99 present; Pro POST refresh=false returns cached=true.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Lex chat official-source lookup", "issue": "The simple P45 answer began 'I couldn't check current official sources just now'. The resumed complex answer also lists several statutes as 'could not be checked against legislation.gov.uk just now — treat it as unverified'. The legislation.gov.uk / official-source lookup seems to fail now and then in preview. This is not part of this feature, but worth checking.", "affected_selectors": ["[data-testid^=msg-lex-]"]}
+    ],
+    "design_issues": [
+      {"screen": "Lex chat - DeepThinkBadge", "issues": ["The badge on a past (resumed) message shows the user's current monthly usage ('30/30 this month'), not the usage when that answer was given. Minor and could mislead; consider dropping the usage on past messages."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_case_review_live_sanity.py", "/app/test_reports/pytest/case_review_live.xml"],
+  "action_items": [
+    "Optional: look into why the official-source (legislation.gov.uk) lookup keeps failing in Lex answers ('couldn't check current official sources just now').",
+    "Optional: show DeepThinkBadge usage only on newly streamed messages, not on past ones."
+  ],
+  "critical_code_review_comments": [
+    "CaseReviewPanel: after a review has loaded, 'Open review' POSTs again (refresh=false). This returns the cached review cheaply, but the review is already on screen, so the button does nothing useful. Consider hiding it or changing its label once r is set.",
+    "CaseReviewPanel poll(): there is no cleanup when the case or modal changes while polling. The loop keeps running for up to 4 minutes and may call setR on a different case or an unmounted panel. Add a cancelled ref.",
+    "Clicking nav-lex opens voice mode, which shows 'THINKING…' with nothing entered. Not related to this feature."
+  ],
+  "updated_files": ["/app/backend/tests/test_case_review_live_sanity.py"],
+  "success_rate": {"backend": "100% (4/4 live sanity)", "frontend": "100% (4/4 flows)"},
+  "seed_data_creation": "None. No accounts, cases or reviews created. 1 Lex chat message sent as Pro ('What is a P45?'), which adds one new session to the Pro account's history.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "UI login: fetch /api/auth/login in the page, set localStorage aa_token/aa_welcomed/aa_cookie_consent, go to /app, click non-uk-warning-continue. Case Files = tile-cases, Ask Lex = tile-ask_lex (nav-lex opens voice mode instead). Resume a Lex session: window.dispatchEvent(new CustomEvent('aa:continue-case',{detail:{session_id}})). Pro warehouse case id 18d049ba-7647-4ff1-b173-140258082c6a has a saved review; Deep Think session af6b9621-08a2-463a-84f6-44708b7efa94. Do not click case-review-refresh-btn (paid)."
+}
