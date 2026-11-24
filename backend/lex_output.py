@@ -3,6 +3,7 @@
 # Measured 5 Nov 2026 (preview): Haiku 5.5 honours thinking=disabled; Sonnet 5.5 ignores it but honours a (soft) budget.
 SONNET_BUDGET = {False: 1024, True: 1500}
 SONNET_MAX = {False: 2600, True: 4000}
+PRO_COMPLEX_MAX = 4000  # Pro complex questions: room for the full analysis (thinking budget unchanged)
 FREE_MAX = 2000  # founder-approved 5 Nov 2026 (was 1200); Hindi/Urdu/Welsh need ~1.8k even when concise
 
 

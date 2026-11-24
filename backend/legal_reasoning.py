@@ -64,6 +64,13 @@ _COMPLEX = (
     "solicitor or regulated adviser is advisable. Lex cannot itself contact anyone, submit forms or start proceedings.\n"
     "You are an AI legal information assistant, not a solicitor; do not guarantee outcomes. "
 ) + LABEL_RULES
+PRO_DETAIL = (
+    "\n\nPRO DETAILED ANALYSIS (complex question): be complete rather than brief. Within the structure above, make sure "
+    "you cover — only where relevant — the statutory exceptions and qualifying conditions, the procedural steps and who "
+    "decides, the other side's arguments and how to answer them, the evidence that would prove or undermine each point, "
+    "what remains uncertain, and every deadline the customer must check (app-calculated dates only). Do not pad, repeat "
+    "points or restate the question; roughly 700-1,100 words is usually enough."
+)
 _EVIDENCE = (
     "\n\nEVIDENCE ANALYSIS (attached documents / case file): work only from the material actually supplied. Where relevant: "
     "identify each document's type and apparent date; key factual assertions; a short chronological timeline; "

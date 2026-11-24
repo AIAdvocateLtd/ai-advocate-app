@@ -890,6 +890,7 @@ FEATURE_MIN_TIER = {
     "contract_draft": "pro",
     "contract_negotiate": "pro",
     "outcome_predict": "pro",
+    "case_review": "pro",
     "hearing_transcribe": "pro",
     "practice": "plus",
     "live_assist": "pro",
@@ -2322,6 +2323,9 @@ async def lex_chat(data: ChatMessage, user: dict = Depends(get_user)):
         juris["depth"] = legal_reasoning.depth(data.message, _ctx, _hs, _evidence)
         juris["evidence_text"] = _untrusted_block
         system_msg = system_msg + legal_reasoning.prompt_block(juris["depth"], _evidence, high_stakes.is_high(_hs))
+        if tier in ("pro", "yearly", "trial_pro") and juris["depth"] == "complex":  # Pro: fuller analysis of complex questions only
+            system_msg += legal_reasoning.PRO_DETAIL
+            gen_max = max(gen_max, lex_output.PRO_COMPLEX_MAX)
         _dl_block, auto_reminders = await build_deadlines(data.message, _ctx, EMERGENT_LLM_KEY, juris["deadline_jurisdiction"])
         juris["deadline_text"] = _dl_block
         juris["deadline_items"] = auto_reminders
@@ -2391,6 +2395,7 @@ async def lex_chat(data: ChatMessage, user: dict = Depends(get_user)):
         "model_used": model_id,
         "deep_think": data.deep_think,
         "deep_think_auto": deep_think_auto,
+        "deep_think_used": bool(data.deep_think),
         "citations": citations,
         "safety_checks": safety_rep,
         "linked_case_id": data.case_id or None,  # 💬 attach to case if continuing a Case File
@@ -2424,6 +2429,7 @@ async def lex_chat(data: ChatMessage, user: dict = Depends(get_user)):
         "reply_language": reply_language,
         "model": model_id,
         "deep_think_auto": deep_think_auto,
+        "deep_think_used": bool(data.deep_think),
         "connected_session_id": connected_session_id,
         "proposed_reminders": _propose_reminders(auto_reminders),
         "hypothetical": bool(_HYPOTHETICAL_RE.search(data.message or "")),
@@ -2546,6 +2552,9 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
         juris["depth"] = legal_reasoning.depth(data.message, _ctx, _hs, _evidence)
         juris["evidence_text"] = _untrusted_block
         system_msg = system_msg + legal_reasoning.prompt_block(juris["depth"], _evidence, high_stakes.is_high(_hs))
+        if tier in ("pro", "yearly", "trial_pro") and juris["depth"] == "complex":  # Pro: fuller analysis of complex questions only
+            system_msg += legal_reasoning.PRO_DETAIL
+            gen_max = max(gen_max, lex_output.PRO_COMPLEX_MAX)
         _dl_block, auto_reminders = await build_deadlines(data.message, _ctx, EMERGENT_LLM_KEY, juris["deadline_jurisdiction"])
         juris["deadline_text"] = _dl_block
         juris["deadline_items"] = auto_reminders
@@ -2650,6 +2659,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
                 yield f"data: {_json.dumps({'type':'error','code':'lex_incomplete','message':lex_output.FAILED_MSG})}\n\n"
                 yield f"data: {_json.dumps({'type':'done'})}\n\n"
                 return
+        _dt_used = bool(data.deep_think) and not _stream_usage.get("served_model")  # fallback model = no Deep Think
         if _stream_usage.get("finish") == "length":
             full_text_parts.append("\n\n" + lex_safety.note("cut", reply_language))
 
@@ -2680,6 +2690,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
                 "model_used": model_id,
                 "deep_think": data.deep_think,
                 "deep_think_auto": deep_think_auto,
+                "deep_think_used": _dt_used,
                 "citations": citations,
                 "safety_checks": safety_rep,
                 "linked_case_id": data.case_id or None,  # 💬 attach to case (streamed path)
@@ -2690,7 +2701,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
 
         # Final event with metadata that needed the full text to compute
         _done = {'type': 'done', 'connected_session_id': connected_session_id, 'full_text': full_text, 'citations': citations,
-                 'deep_think_auto': deep_think_auto, 'proposed_reminders': _propose_reminders(auto_reminders),
+                 'deep_think_auto': deep_think_auto and _dt_used, 'deep_think_used': _dt_used, 'proposed_reminders': _propose_reminders(auto_reminders),
                  'hypothetical': bool(_HYPOTHETICAL_RE.search(data.message or "")),
                  'jurisdiction_check': bool(juris.get("conflict")), 'home_nation_prompt': _home_nation_prompt(user, juris)}
         yield f"data: {_json.dumps(_done)}\n\n"
@@ -7749,6 +7760,29 @@ async def export_case_pdf(case_id: str, user: dict = Depends(get_user)):
             ).hexdigest()[:16]
             story.append(Paragraph(f"Evidence hash: {h}", styles["EventMeta"]))
         story.append(Spacer(1, 0.15*cm))
+
+    # ---- Latest One-Tap Case Review (Pro), if the customer ran one ----
+    rv = await db.case_items.find_one({"case_id": case_id, "user_id": user["id"], "kind": "case_review",
+                                       "status": {"$in": ["done", None]}}, {"_id": 0}, sort=[("created_at", -1)])
+    if rv:
+        from xml.sax.saxutils import escape as _esc
+        r = rv.get("data") or {}
+        story.append(PageBreak())
+        story.append(Paragraph("One-Tap Case Review (AI legal information — not legal advice)", styles["Section"]))
+        story.append(Paragraph(f"Prepared {(rv.get('created_at') or '')[:10]} · Outlook: {r.get('outlook', 'unclear')} (in words; no percentage can be given)", styles["EventMeta"]))
+        story.append(Paragraph(_esc(r.get("summary_for_professional") or ""), styles["EventBody"]))
+        for title, key in (("Legal issues", "legal_issues"), ("Missing information", "missing_information"),
+                           ("Uncertainties for professional assessment", "uncertainties"),
+                           ("Questions for your adviser", "questions_for_professional")):
+            if r.get(key):
+                story.append(Paragraph(title, styles["EventTitle"]))
+                for x in r[key]:
+                    story.append(Paragraph("• " + _esc(str(x)), styles["EventBody"]))
+        if r.get("authorities"):
+            story.append(Paragraph("Authorities named in official sources or the documents", styles["EventTitle"]))
+            for x in r["authorities"]:
+                story.append(Paragraph("• " + _esc(f"{x.get('name')}: {x.get('point')}"), styles["EventBody"]))
+        story.append(Paragraph(_esc((r.get("legal_verification") or {}).get("note") or ""), styles["Disclaimer"]))
 
     # ---- Solicitor handover panel ----
     story.append(PageBreak())
@@ -13756,6 +13790,195 @@ success — no reliable figure can be given; describe the outlook in words only.
         result = {"outlook": "unclear", "key_factors_for": [], "key_factors_against": [],
                   "similar_cases": [], "recommended_strategy": payload[:400], "confidence": "low"}
     return await _outcome_finish(result, research, juris, data.case_summary)
+
+
+class CaseReviewRequest(BaseModel):
+    language: str = "en-GB"
+    country: Optional[str] = None
+    refresh: bool = False
+
+
+CASE_REVIEW_DAILY_MAX = 5  # new (uncached) reviews per customer per UK day — cached repeats are free
+
+
+async def _case_review_facts(case_id: str, user: dict) -> tuple:
+    """Owner-only case material: customer statements, document analyses, uploaded text and saved reminders (no Lex replies)."""
+    feed = await _build_case_timeline(case_id, user)  # 404 unless this customer owns the case
+    case = await db.cases.find_one({"id": case_id, "user_id": user["id"]}, {"_id": 0})
+    parts = [f"CASE: {case.get('name')} (category: {case.get('category') or 'general'})"]
+    if case.get("summary"):
+        parts.append(f"CUSTOMER SUMMARY: {decrypt_text(case['summary'])}")
+    sessions = set()
+    for e in feed["events"]:
+        day = (e.get("at") or "")[:10]
+        if e["kind"] == "lex_turn" and e.get("user_message"):
+            sessions.add(e.get("session_id"))
+            parts.append(f"[{day}] Customer told Lex: {e['user_message']}")
+        elif e["kind"] == "deadline":
+            parts.append(f"[{day}] Saved reminder: {e.get('title')} (due {(e.get('due_at') or '')[:10]})")
+        elif e["kind"].startswith("item_") and e.get("title") != "One-Tap Case Review" and (e.get("preview") or e.get("title")):
+            parts.append(f"[{day}] Case item — {e.get('title')}: {e.get('preview') or ''}")
+    async for conv in db.conversations.find({"user_id": user["id"], "linked_case_id": case_id}, {"_id": 0}).sort("created_at", 1).limit(20):
+        if conv.get("session_id") not in sessions:
+            parts.append(f"[{(conv.get('created_at') or '')[:10]}] Customer told Lex: {(decrypt_text(conv.get('user_message')) or '')[:600]}")
+    async for it in db.case_items.find({"case_id": case_id, "user_id": user["id"], "kind": "document_analysis"}, {"_id": 0}).limit(10):
+        d = it.get("data") or {}
+        dls = "; ".join(f"{x.get('label')} {x.get('date_iso')} ({x.get('basis') or 'read by AI'})" for x in d.get("deadlines") or [] if isinstance(x, dict))
+        parts.append(f"[{(it.get('created_at') or '')[:10]}] Letter analysis ({d.get('category')}): {d.get('summary') or ''}" + (f" Dates in letter: {dls}" if dls else ""))
+    ups = _dec_uploads(await db.lex_uploads.find({"user_id": user["id"], "case_id": case_id},
+                                                {"_id": 0, "filename": 1, "text": 1, "created_at": 1}).to_list(4))
+    for u in ups:
+        parts.append(f"DOCUMENT '{u.get('filename')}' ({(u.get('created_at') or '')[:10]}):\n{(u.get('text') or '')[:3500]}")
+    return case, "\n".join(parts)[:16000]
+
+
+_REVIEW_SCHEMA = """Return STRICT JSON only (no markdown):
+{
+  "legal_issues": ["<each legal question raised>"],
+  "jurisdiction": "<which law applies and why; say if it could not be confirmed>",
+  "authorities": [{"name": "<Act/section, regulation or case — ONLY if in the LEGAL RESEARCH or the customer's documents>", "point": "<what it says, briefly>"}],
+  "strengths": ["<point in the customer's favour, with the fact or document it rests on>"],
+  "weaknesses": ["<honest weakness>"],
+  "opposing_arguments": [{"argument": "<what the other side will likely say>", "response": "<how the customer could answer it>"}],
+  "evidence_supporting": ["<document or fact that helps>"],
+  "evidence_weakening": ["<document or fact that hurts, or conflicts with the customer's account>"],
+  "conflicts": ["<where documents or statements contradict each other>"],
+  "missing_information": ["<fact or document needed>"],
+  "procedures": ["<relevant procedure or step, who decides, and the rule for its time limit (no calendar dates unless app-calculated)>"],
+  "risks_of_inaction": ["<realistic consequence of doing nothing, in words>"],
+  "uncertainties": ["<what needs professional assessment>"],
+  "outlook": "<one of: stronger, balanced, weaker, unclear>",
+  "summary_for_professional": "<neutral 6-10 sentence briefing a solicitor or regulated adviser could read first>",
+  "questions_for_professional": ["<question to ask the adviser>"]
+}"""
+
+
+def _review_out(rv: Optional[dict]) -> dict:
+    if not rv:
+        return {"none": True}
+    st = rv.get("status") or "done"
+    if st == "running" and rv.get("created_at", "") < (datetime.now(timezone.utc) - timedelta(minutes=6)).isoformat():
+        st = "failed"
+    if st == "done":
+        return {**(rv.get("data") or {}), "status": "done", "created_at": rv["created_at"]}
+    return {"status": st, "created_at": rv.get("created_at"),
+            "detail": rv.get("error") or ("Lex couldn't complete the review. Nothing was used from your allowance." if st == "failed" else "")}
+
+
+@api_router.get("/cases/{case_id}/review")
+async def case_review_latest(case_id: str, user: dict = Depends(get_user)):
+    await _build_case_timeline(case_id, user)  # 404 unless owner
+    rv = await db.case_items.find_one({"case_id": case_id, "user_id": user["id"], "kind": "case_review"}, {"_id": 0},
+                                      sort=[("created_at", -1)])
+    return _review_out(rv)
+
+
+@api_router.post("/cases/{case_id}/review")
+async def case_review(case_id: str, data: CaseReviewRequest, user: dict = Depends(get_user)):
+    """Pro One-Tap Case Review. Starts the review and returns at once (it can take over a minute); the app polls GET."""
+    import hashlib
+    from zoneinfo import ZoneInfo
+    pub = user_to_public(user)
+    if not tier_has_access(pub["tier"], "case_review"):
+        raise HTTPException(402, "One-Tap Case Review is a Pro feature. Upgrade to Pro to review a whole case in one step.")
+    case, facts = await _case_review_facts(case_id, user)
+    if len(facts) < 120:
+        raise HTTPException(400, "Add some details, a document or a Lex conversation to this case before requesting a review.")
+    country = data.country or case.get("country") or user.get("country") or "GB"
+    if await immigration_scope.check(facts, country, case.get("category")):
+        raise HTTPException(403, immigration_scope.refusal(user.get("language"), facts))
+    ihash = hashlib.sha256(f"{facts}|{country}|{data.language}".encode()).hexdigest()
+    base = {"case_id": case_id, "user_id": user["id"], "kind": "case_review"}
+    fresh = (datetime.now(timezone.utc) - timedelta(minutes=6)).isoformat()
+    running = await db.case_items.find_one({**base, "status": "running", "created_at": {"$gte": fresh}}, {"_id": 0})
+    if running:  # never start a second paid review of the same case while one is in progress
+        return _review_out(running)
+    since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+    cached = await db.case_items.find_one({**base, "input_hash": ihash, "status": {"$in": ["done", None]}, "created_at": {"$gte": since}},
+                                          {"_id": 0}, sort=[("created_at", -1)])
+    if cached and not data.refresh:
+        return {**_review_out(cached), "cached": True}
+    day0 = datetime.now(ZoneInfo("Europe/London")).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc).isoformat()
+    if await db.case_items.count_documents({"user_id": user["id"], "kind": "case_review", "created_at": {"$gte": day0},
+                                            "$or": [{"status": {"$in": ["done", None]}},
+                                                    {"status": "running", "created_at": {"$gte": fresh}}]}) >= CASE_REVIEW_DAILY_MAX:
+        raise HTTPException(429, f"You've run {CASE_REVIEW_DAILY_MAX} new case reviews today. Saved reviews stay available; new ones reset at midnight UK time.")
+    await stage3.charge(user, pub["tier"], "doc_analyze")  # one review = one analysis from the Pro allowance
+    job = {**base, "id": str(uuid.uuid4()), "title": "One-Tap Case Review", "input_hash": ihash, "status": "running",
+           "created_at": datetime.now(timezone.utc).isoformat()}
+    await db.case_items.insert_one(dict(job))
+    asyncio.create_task(_run_case_review(job["id"], user, case, facts, country, data.language))
+    return {"status": "running", "created_at": job["created_at"]}
+
+
+async def _run_case_review(job_id: str, user: dict, case: dict, facts: str, country: str, language: str):
+    try:
+        research, juris, rblock = await _tool_research(facts[:2000], country)
+        dl_block, dl_items = await asyncio.to_thread(lambda: asyncio.run(
+            build_deadlines(facts[:3000], "", EMERGENT_LLM_KEY, juris.get("deadline_jurisdiction"))))
+        _facts, _kinds = content_guard.guard(facts, "CUSTOMER CASE FILE", content_guard.CUSTOMER)
+        lang_name = LANG_NAMES.get(language, "English")
+        sysmsg = (f"You are Lex, AI Advocate's legal information assistant (not a solicitor), preparing a structured review of a "
+                  f"customer's whole case file. The customer is in {country}. Reply in {lang_name}.\n\n{_REVIEW_SCHEMA}\n\n"
+                  "Reply with the JSON object only — no text before or after it, no headings, and do not ask the customer "
+                  "questions: put any jurisdiction assumption in the 'jurisdiction' field and open questions in "
+                  "'missing_information'. At most 6 items per list, each one or two "
+                  "sentences. Work only from the case file and never invent facts, dates, documents or events; if the file is thin, "
+                  "say so and list what is needed. Separate the customer's facts from your interpretation; never treat "
+                  "an allegation as proven; name honest weaknesses and the other side's strongest arguments. Never give a "
+                  "percentage, number or odds for the chance of success. Never state a calendar deadline unless it is one of the "
+                  "EXACT DATES CALCULATED BY THE APP; otherwise explain the rule and say the date must be confirmed. Inside JSON "
+                  "text values use single quotes, never unescaped double quotes."
+                  + (dl_block or "") + rblock + content_guard.RULES)
+        chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"case-review-{uuid.uuid4()}", system_message=sysmsg)\
+            .with_model("anthropic", "claude-sonnet-4-5-20250929").with_params(max_tokens=4000)
+        # Own thread + loop: this long call was measured holding the server's event loop for ~75s in preview.
+        resp = await asyncio.to_thread(lambda: asyncio.run(chat.send_message(UserMessage(text=_facts))))
+        review = _extract_json_object(resp)
+        if not isinstance(review, dict):
+            logger.warning(f"case review not JSON (len={len(resp or '')}): {(resp or '')[:300]!r}")
+            raise ValueError("review was not valid JSON")
+        review = await _review_finish(review, research, juris, facts, dl_items)
+        review.update({"case_id": case["id"], "case_name": case.get("name"), "country": country, "cached": False})
+        await db.case_items.update_one({"id": job_id}, {"$set": {"status": "done", "data": review}})
+    except Exception:
+        logger.exception("case review failed")
+        await db.case_items.update_one({"id": job_id}, {"$set": {"status": "failed"}})
+        try:
+            await stage3.refund(user["id"], "doc_analyze")
+        except Exception:
+            logger.warning("case review refund failed")
+
+
+async def _review_finish(review: dict, research: dict, juris: dict, facts: str, dl_items: list) -> dict:
+    no_pct = "a realistic chance (no reliable percentage can be given)"
+    acc: dict = {}
+
+    async def clean(x) -> str:
+        t = legal_reasoning._PERCENT.sub(no_pct, await _tool_check(str(x or ""), research, juris, acc))
+        return date_guard.guard_answer(t, facts)[0]
+    for k in ("legal_issues", "strengths", "weaknesses", "evidence_supporting", "evidence_weakening", "conflicts",
+              "missing_information", "procedures", "risks_of_inaction", "uncertainties", "questions_for_professional"):
+        review[k] = [await clean(x) for x in review.get(k) or [] if str(x or "").strip()][:10]
+    review["opposing_arguments"] = [{"argument": await clean(o.get("argument")), "response": await clean(o.get("response"))}
+                                    for o in review.get("opposing_arguments") or [] if isinstance(o, dict)][:6]
+    for k in ("jurisdiction", "summary_for_professional"):
+        review[k] = await clean(review.get(k))
+    named = " ".join(f"{s.get('title') or ''} {s.get('content') or ''}" for s in research.get("sources") or []).lower() + " " + facts.lower()
+    auths = []
+    for a in review.get("authorities") or []:
+        nm = str((a or {}).get("name") or "").strip()
+        act = _act_of(nm)
+        if nm and act and act in named:
+            auths.append({"name": nm, "point": await clean(a.get("point")), "basis": "Named in a retrieved official source or your documents"})
+    review["authorities"] = auths[:8]
+    if review.get("outlook") not in ("stronger", "balanced", "weaker", "unclear"):
+        review["outlook"] = "unclear"
+    review["deadlines"] = _propose_reminders(dl_items)  # app-calculated only; offered, never auto-saved
+    review["legal_verification"] = _tool_verification(research, acc)
+    review["disclaimer"] = ("AI legal information from AI Advocate, not legal advice. Lex is not a solicitor; take this review "
+                            "to a solicitor or regulated adviser before acting.")
+    return review
 
 
 def _verified_cases(cases: list, research: dict) -> list:

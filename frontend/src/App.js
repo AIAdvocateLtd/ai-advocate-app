@@ -1,4 +1,6 @@
 import { LegalVerificationNote } from "./components/LegalVerificationNote";
+import { CaseReviewPanel } from "./components/CaseReviewPanel";
+import { DeepThinkBadge } from "./components/DeepThinkBadge";
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import "@/App.css";
 import axios from "axios";
@@ -2150,7 +2152,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
         if (t.user_message) hydrated.push({ role: "user", content: t.user_message, at: t.created_at });
         if (t.assistant_response) hydrated.push({
           role: "lex", content: t.assistant_response, at: t.created_at,
-          model: t.model_used, replyLang: t.language, citations: t.citations || [],
+          model: t.model_used, replyLang: t.language, citations: t.citations || [], deepThink: !!t.deep_think_used, deepThinkAuto: !!t.deep_think_auto,
         });
       }
       setMessages(hydrated);
@@ -2360,6 +2362,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
 
       // Post-stream side effects (smart category, deep-think usage, reminders/deadlines)
       const finalText = stripMarkers(finalDone?.full_text || assembled);
+      if (finalDone?.deep_think_used) setMessages(ms => ms.map((mm, idx) => idx === lexMsgIndex ? { ...mm, deepThink: true, deepThinkAuto: !!finalDone.deep_think_auto } : mm));
       const data = { response: finalText, reply_language: finalMeta?.reply_language, model: finalMeta?.model };
       if (category === "ask_lex" && !classifiedRef.current && onSwitchCategory) {
         classifiedRef.current = true;
@@ -2369,7 +2372,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
           if (d && d.confidence !== "low" && known[d.category]) setSmartCat({ category: d.category, mapped: known[d.category] });
         }).catch(() => {});
       }
-      if (isPro && deepThink) {
+      if (isPro && (deepThink || finalDone?.deep_think_used)) {
         api.get("/subscription/usage").then(r => {
           const u = r.data?.usage?.deep_think;
           if (u) setDtUsed({ used: u.used, limit: u.limit });
@@ -2400,7 +2403,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
         });
         setSessionId(data.session_id);
         const fullText = data.response;
-        const lexMsg = { role: "lex", content: "", _fullContent: fullText, at: new Date().toISOString(), model: data.model, replyLang: data.reply_language, connectedSessionId: data.connected_session_id || null, citations: data.citations || [], savedReminders: data.saved_reminders || [], _typing: true };
+        const lexMsg = { role: "lex", content: "", _fullContent: fullText, at: new Date().toISOString(), model: data.model, replyLang: data.reply_language, connectedSessionId: data.connected_session_id || null, citations: data.citations || [], savedReminders: data.saved_reminders || [], deepThink: !!data.deep_think_used, deepThinkAuto: !!data.deep_think_auto, _typing: true };
         setMessages(m => [...m, lexMsg, ...((data.proposed_reminders || []).length ? [{ role: "deadlines", proposed: true, content: "", at: new Date().toISOString(), deadlines: data.proposed_reminders }] : [])]);
         let revealed = 0;
         const step = 30;
@@ -2698,6 +2701,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                                 : linkifyStatutes(txt, `m${i}-${k}`)))
                             : meta.body}
                         </div>
+                        {m.role === "lex" && m.deepThink && isPro && <DeepThinkBadge auto={m.deepThinkAuto} usage={dtUsed} testid={`deep-think-badge-${i}`} />}
                         {/* RAG citations list — appears under the bubble when Tavily returned sources */}
                         {m.role === "lex" && Array.isArray(m.citations) && m.citations.length > 0 && (
                           <div data-testid={`citations-${i}`} style={{
@@ -6384,7 +6388,7 @@ function EvidencePublicPage() {
   );
 }
 
-function CaseFilesModal({ lang, onClose, openCaseId }) {
+function CaseFilesModal({ lang, onClose, openCaseId, isPro, onUpgrade }) {
   const [showExplain, setShowExplain] = useState(false);
   const [cases, setCases] = useState([]);
   const [open, setOpen] = useState(null);
@@ -6735,6 +6739,7 @@ function CaseFilesModal({ lang, onClose, openCaseId }) {
 
             {tab === "witness" && <CaseWitnessTab caseId={open?.id} lang={lang} />}
 
+            {tab === "items" && <CaseReviewPanel api={api} caseId={open?.id} isPro={isPro} onUpgrade={onUpgrade} onToast={aaToast} />}
             {tab === "items" && <>
             {/* Upload to case — accepts document/photo/audio/video. Stored as a case_item with SHA256 + timestamp. */}
             <input ref={uploadRef} type="file" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt"
@@ -12514,7 +12519,7 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
       {modal?.type === "courtroom" && <CourtroomModal lang={lang} country={country} onClose={() => setModal(null)} />}
       {modal?.type === "letter_lib" && <LetterLibraryModal lang={lang} country={country} onClose={() => setModal(null)} />}
       {modal?.type === "files" && <FilesModal lang={lang} onClose={() => setModal(null)} />}
-      {modal?.type === "cases" && <CaseFilesModal lang={lang} openCaseId={modal._openCaseId} onClose={() => setModal(null)} />}
+      {modal?.type === "cases" && <CaseFilesModal lang={lang} openCaseId={modal._openCaseId} isPro={hasTier("pro")} onUpgrade={() => { setSubPreset("pro"); setShowSub(true); }} onClose={() => setModal(null)} />}
       {modal?.type === "reminders" && <RemindersModal lang={lang} onClose={() => setModal(null)} />}
       {modal?.type === "recycle" && <RecycleBinModal lang={lang} onClose={() => setModal(null)} />}
       {modal?.type === "letter" && <LegalLetterModal lang={lang} country={country} onClose={() => setModal(null)} />}
