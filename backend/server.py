@@ -12343,29 +12343,55 @@ async def _tool_research(query: str, country: str) -> tuple:
     return research, juris, block
 
 
-async def _tool_check(text: str, research: dict, juris: dict) -> str:
-    """Same citation + legislation checks as legal letters (unsupported markers removed, Acts checked on legislation.gov.uk)."""
+async def _tool_check(text: str, research: dict, juris: dict, acc: Optional[dict] = None) -> str:
+    """Same citation + legislation checks as legal letters. Check notes and status-checked Acts go to `acc`, not the text."""
     if not text:
         return text
+    cites: list = []
     try:
         text, _ = lex_safety.verify_citations(text, research.get("citations") or [], [])
-        text, _ = await legal_sources.check_answer(text, _juris_nation(juris), [], document=True)
+        text, _ = await legal_sources.check_answer(text, _juris_nation(juris), cites, document=True)
     except Exception as e:
         logger.warning(f"document-tool legislation check failed (text unchanged): {e!r}")
-    return text
+    notes = []
+    if "\n\n-----\n\n**" in text:
+        text, block = text.split("\n\n-----\n\n**", 1)
+        notes = [ln[2:].strip() for ln in block.splitlines() if ln.startswith("- ")]
+    if acc is not None:
+        acc.setdefault("notes", []).extend(n for n in notes if n not in acc["notes"])
+        acc.setdefault("checked", []).extend(cites)
+        acc.setdefault("text", []).append(text)
+    return text.rstrip()
 
 
-def _tool_verification(research: dict) -> dict:
+def _act_of(title: str) -> str:
+    m = re.match(r"(.+?\b(?:1[89]|20)\d{2})\b", title or "")
+    return (m.group(1) if m else (title or "").split(" (")[0]).strip().lower()
+
+
+def _tool_verification(research: dict, acc: Optional[dict] = None) -> dict:
+    """Only sources the analysis actually relies on count as checked; unrelated retrieved sources are not shown."""
+    acc = acc or {}
     today = datetime.now(timezone.utc).date().isoformat()
-    official = [{"title": c.get("title"), "url": c.get("url")} for c in research.get("citations") or []
-                if c.get("source") == "official" and c.get("url")][:6]
-    if official:
-        return {"status": "official_sources_checked", "checked_on": today, "sources": official,
-                "note": f"Legal references were checked against the official sources below on {today}. The sources show "
-                        "the law as retrieved; how it applies to your situation is AI interpretation, not verified legal advice."}
-    return {"status": "unavailable", "checked_on": today, "sources": [],
-            "note": "Official-source verification was not available for this analysis, so any legal references have not "
-                    "been checked against current law. Check them with an adviser before relying on them."}
+    used = " ".join(acc.get("text") or []).lower()
+    official = [c for c in research.get("citations") or [] if c.get("source") == "official" and c.get("url")]
+    picked, seen = [], set()
+    for c in [c for c in official if _act_of(c.get("title")) and _act_of(c.get("title")) in used] + list(acc.get("checked") or []):
+        if c.get("url") and c["url"] not in seen:
+            seen.add(c["url"])
+            picked.append({"title": c.get("title"), "url": c["url"]})
+    notes = list(acc.get("notes") or [])
+    if picked:
+        return {"status": "official_sources_checked", "checked_on": today, "sources": picked[:6], "notes": notes,
+                "note": f"The legal references below were found in, or status-checked against, official sources on {today}. "
+                        "How they apply to your situation is AI interpretation, not verified legal advice."}
+    return {"status": "not_checked" if official or notes else "unavailable", "checked_on": today, "sources": [], "notes": notes,
+            "note": ("Some legal references were checked on legislation.gov.uk (see the notes below); the rest of this analysis "
+                     "has not been checked against current law." if notes else
+                     "Official sources were retrieved for this topic, but this analysis does not rely on a specific one, so "
+                     "its legal statements have not been checked against current law." if official else
+                     "Official-source verification was not available for this analysis, so any legal references have not "
+                     "been checked against current law.") + " Check them with an adviser before relying on them."}
 
 
 _MONTHS = ("january february march april may june july august september october november december").split()
@@ -12394,10 +12420,11 @@ async def _doc_finish(parsed: dict, letter_text: Optional[str], research: Option
     """Letter analyser post-processing: legal checks, deadline labels, immigration limit, then saving."""
     if research is None:  # photo path: research on what the AI read, then check its legal references
         research, juris, _ = await _tool_research(f"{parsed.get('category') or ''}: {parsed.get('summary') or ''}", country)
+    acc: dict = {}
     for k in ("summary", "suggested_response"):
         if isinstance(parsed.get(k), str):
-            parsed[k] = await _tool_check(parsed[k], research, juris)
-    parsed["legal_verification"] = _tool_verification(research)
+            parsed[k] = await _tool_check(parsed[k], research, juris, acc)
+    parsed["legal_verification"] = _tool_verification(research, acc)
     for _dl in parsed.get("deadlines") or []:  # read from the letter by AI, not calculated from a verified rule
         if not isinstance(_dl, dict):
             continue
@@ -12623,7 +12650,13 @@ If the document is NOT a legal/official letter, set category=\"other\", severity
         parsed = {"category": "other", "summary": payload[:600], "deadlines": [],
                   "suggested_response": "", "next_steps": [], "severity": "low"}
     await _json_security_notice(parsed, "summary", _akinds, language, "document_analysis")
-    return await _doc_finish(parsed, None, None, None, country, language, case_id, user["id"])
+    letter_text = None
+    if not (file.content_type or "").startswith("image/"):
+        try:
+            letter_text = _extract_text_from_bytes(raw, file.filename, file.content_type or "")[0] or None
+        except Exception:
+            letter_text = None
+    return await _doc_finish(parsed, letter_text, None, None, country, language, case_id, user["id"])
 
 
 # ==================== Lex Chat — Attach Document ====================
@@ -13738,7 +13771,7 @@ def _verified_cases(cases: list, research: dict) -> list:
             continue
         if landmark_cases.find(sides[0], sides[1]):
             c["verified"] = "On AI Advocate's checked list of landmark cases (BAILII)"
-        elif sides[0].strip().lower() in src and sides[1].strip().lower() in src:
+        elif all(len(x.strip()) >= 4 and re.search(rf"\b{re.escape(x.strip().lower())}\b", src) for x in sides):
             c["verified"] = "Named in a retrieved official source"
         else:
             continue
@@ -13750,17 +13783,21 @@ async def _outcome_finish(result: dict, research: dict, juris: dict, summary: st
     result.pop("success_probability_pct", None)
     if result.get("outlook") not in ("stronger", "balanced", "weaker", "unclear"):
         result["outlook"] = "unclear"
+    acc: dict = {}
+    no_pct = "a realistic chance (no reliable percentage can be given)"
     for k in ("key_factors_for", "key_factors_against", "missing_facts"):
-        result[k] = [legal_reasoning._PERCENT.sub("a realistic chance (no reliable percentage can be given)", await _tool_check(str(x), research, juris))
-                     for x in result.get(k) or []]
+        result[k] = [legal_reasoning._PERCENT.sub(no_pct, await _tool_check(str(x), research, juris, acc)) for x in result.get(k) or []]
     result["recommended_strategy"] = legal_reasoning._PERCENT.sub(
-        "a realistic chance (no reliable percentage can be given)",
-        await _tool_check(str(result.get("recommended_strategy") or ""), research, juris))
+        no_pct, await _tool_check(str(result.get("recommended_strategy") or ""), research, juris, acc))
+    for c in result.get("similar_cases") or []:
+        if isinstance(c, dict):
+            for f in ("outcome", "relevance"):
+                c[f] = legal_reasoning._PERCENT.sub(no_pct, str(c.get(f) or ""))
     before = len(result.get("similar_cases") or [])
     result["similar_cases"] = _verified_cases(result.get("similar_cases"), research)
     if before > len(result["similar_cases"]):
         result["cases_note"] = "Cases Lex could not verify against an official source or its checked case list were removed."
-    result["legal_verification"] = _tool_verification(research)
+    result["legal_verification"] = _tool_verification(research, acc)
     return result
 
 

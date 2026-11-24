@@ -1,0 +1,46 @@
+{
+  "summary": "Tested the doc-security, legal-verification and Free-allowance fixes in preview (no deploy). Backend: 14/14 isolated unit tests pass (test_doc_tools_privacy_entitlements.py). I also wrote a new live-HTTP suite, test_iter61_doc_security_live.py, and all 10 of its tests pass: tiers highlights, Free used-up 429 on /legal-letter and /record/analyze, 402 on /outcome/predict for Plus and Free, vault delete by another user returns 404 and the owner's delete is a hard delete (GET is 404 afterwards), backup export for Plus/Pro is readable (no enc:v1:, no password_hash), backup export for Free returns 402, and a /lex/upload doc can be read by its owner but returns 404 for another user. Frontend (real AI calls: 1 letter analysis, 1 outcome prediction): the Letter Reader shows the category, summary, letter-legal-verification with 'Official sources checked' and 3 legislation.gov.uk source links, and a deadline estimate label. The deadline label FAILS the spec: it says 'Read from the document by AI' instead of 'Date stated in the letter', even though '16 November 2026' appears word-for-word in the uploaded .txt. Outcome Predictor: the outlook badge is in words ('Stronger position'), there is no numeric % anywhere, the response has no success_probability_pct, outcome-legal-verification and outcome-missing-facts are both shown, and similar_cases was empty (nothing unverified shown). The subscribe modal is correct: no King's Counsel, Priority AI processing or Advanced document review; it shows 'Long documents — up to 100 pages each' and 'Free: 2 free Lex questions (lifetime ...)'. /welcome.html is correct: the title says 'AI Legal Assistant', 'AI Lawyer' does not appear, the tenancy/immigration sentence is present, it says '11 languages', and the selector has 11 options including 中文.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/document/analyze (single-file mode A)", "issue": "letter_text is passed as None to _doc_finish, so _date_in_text never runs. Every deadline from a single uploaded file (txt/pdf/image) gets stated_in_letter=null and the basis 'Read from the document by AI — check the exact date...', never 'Date stated in the letter'. Only the doc_id/doc_ids paths (and unit tests) set it. Reproduced with a Section 8 .txt containing 'pay ... by 16 November 2026': deadline 2026-11-16 was labelled 'Read from the document by AI'."},
+      {"endpoint": "/api/outcome/predict + /api/document/analyze", "issue": "_tool_check -> legal_sources.check_answer(document=True) appends a raw markdown block ('----- **Notes for you — not part of the letter:** - ... _Contains public sector information..._') into recommended_strategy and summary. In the Outcome Predictor it wrongly says 'not part of the letter', and both UIs render the raw ** / _ / ----- characters."},
+      {"endpoint": "/api/outcome/predict", "issue": "The verification sources include irrelevant results: a deposit-protection case listed Consumer Rights Act 2015 s.9/20/22/24 (quality of goods / right to reject) as 'Official sources checked'. This implies those sources were checked for this case."},
+      {"endpoint": "_verified_cases", "issue": "Party-name substring match against the retrieved source text is weak. For example, 'R v X' passes the 'r' side trivially, and short or common party names can falsely get 'Named in a retrieved official source'. Consider whole-word matching and a minimum length, or matching the case name/citation."},
+      {"endpoint": "_outcome_finish", "issue": "similar_cases[].outcome and .relevance are not passed through _PERCENT/_tool_check. _PERCENT only catches 'N% chance/likelihood/prospects' forms; phrases like 'success likelihood: 70%' or '70% likely' would slip through. The docstring still says 'Give a realistic % chance of success'."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "LetterReader deadlines", "issue": "Shows 'Estimate — Read from the document by AI ...' even when the date is stated verbatim in the letter (root cause is the backend mode A, see above). The spec expects 'Date stated in the letter'.", "selector": "[data-testid='doc-deadline-estimate-0']", "priority": "MEDIUM"},
+      {"component": "OutcomeModal strategy / LetterReader summary", "issue": "The raw markdown legal-check notes ('-----', '**', '_..._') render as plain text inside the strategy/summary paragraph.", "selector": "[data-testid='outcome-result'] p, [data-testid='letter-result']", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "LegalVerificationNote (letter + outcome)", "issues": ["Each source link title holds a long metadata string (status; wording retrieved; territorial extent; revised text current to...; retrieved...; 'customer's UK nation is NOT confirmed...'). Up to 6 of these make a wall of gold text. Show a short title and put the metadata in a smaller muted line."]},
+      {"screen": "OutcomeModal", "issues": ["The close X button and the 'Predict another case' button have no data-testid.", "The Playwright normal click on outcome-run-btn reported 'Element is outside of the viewport' even though it was visible (modal scroll container). dispatch_event worked. Real users are probably unaffected."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter61_doc_security_live.py", "/app/backend/tests/test_doc_tools_privacy_entitlements.py", "/app/test_reports/pytest/iter61_live.xml"],
+  "action_items": [
+    "In /document/analyze mode A, pass the extracted text to _doc_finish so stated_in_letter/'Date stated in the letter' works for single uploads. Options: route text-extractable files (txt/pdf/docx) through the same extractor as /lex/upload, or have the frontend's single-file path upload via /lex/upload and then use doc_id.",
+    "Stop the raw markdown 'Notes for you — not part of the letter' block from being added to Outcome strategy and Letter summary. Return the notes as a separate field rendered as a list, or use non-letter wording, and strip the markdown.",
+    "Filter the verification sources down to citations relevant to the topic (e.g. drop Consumer Rights Act goods sections for tenancy deposit cases), or label them 'retrieved', not 'checked'.",
+    "Tighten _verified_cases matching (whole words, minimum party length, citation match). Also scrub similar_cases outcome/relevance and widen _PERCENT.",
+    "Shorten the source link titles in LegalVerificationNote. Add data-testids to the OutcomeModal close button and the 'Predict another case' button."
+  ],
+  "critical_code_review_comments": [
+    "server.py is 18.6k lines, far over the 700-line guideline. Document tools, outcome and vault should be moved into modules.",
+    "outcome_predict calls stage3.charge before the AI call. If the AI fails with a 500, the allowance is still consumed. document_analyze increments its quota before analysis in the same way.",
+    "document_analyze accepts any case_id without checking ownership. It inserts case_items/reminders under the attacker's user_id with the victim's case_id. This is low risk if every read filters by user_id, but it should be validated.",
+    "Backup export does not include lex_uploads (the uploaded document text) or vault metadata. Confirm with the owner whether the readable export should include uploaded documents."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter61_doc_security_live.py"],
+  "success_rate": {"backend": "100% (24/24: 14 unit + 10 live)", "frontend": "~85% (all four flows render and integrate; the deadline 'Date stated in the letter' label fails, and raw markdown shows in the result text)"},
+  "seed_data_creation": "None. Temporary data was created and then removed: one TEST_vault_item, deleted by the owner during the test, and one lex_upload TEST_letter.txt (id 2653100c-1f1c-490f-a5cb-26a98b3acca8, Pro QA account), deleted by id. The Letter Reader run used no case_id, so nothing was saved. One outcome prediction consumed one Pro doc_analyze allowance unit.",
+  "test_credentials": "Preview QA accounts from /app/memory/test_credentials.md (Pro/Plus/Free used-up). Note: /app needs localStorage aa_token, and a 'non-uk-warning-continue' geo modal must be dismissed.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "To log in on the UI, fetch /api/auth/login in the page, set localStorage aa_token, aa_welcomed and aa_cookie_consent, go to /app, then click [data-testid=non-uk-warning-continue]. Tiles: tile-letter_reader, tile-outcome. Use dispatch_event('click') on outcome-run-btn. AI budget already used this run: 1 letter analysis and 1 outcome prediction. Re-test the deadline label after the mode A fix.",
+  "rca of the issue": "Deadline label: LetterReaderModal sends a single file as multipart 'file' to /document/analyze, which takes mode A (Gemini file attachment). Mode A calls _doc_finish(parsed, None, ...), so letter_text=None, found=None, and the basis falls back to 'Read from the document by AI'. Markdown notes: legal_sources.check_answer(document=True) appends a letter-oriented markdown notes block, and _tool_check reuses it for the summary/strategy fields, which the UI renders as plain text."
+}

@@ -12594,7 +12594,7 @@ function OutcomeModal({ lang, country, onClose }) {
       <div className="modal-card" style={{ padding: 20, overflowY: "auto" }}>
         <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
           <h2 className="brand-font gold" style={{ fontSize: 20 }}>{t(lang, "outcomeTitle")}</h2>
-          <button onClick={onClose} style={{ background: "transparent", border: "none", color: "var(--text)", cursor: "pointer" }}><X size={24} /></button>
+          <button onClick={onClose} data-testid="outcome-close" style={{ background: "transparent", border: "none", color: "var(--text)", cursor: "pointer" }}><X size={24} /></button>
         </div>
         {!r ? (
           <>
@@ -12648,7 +12648,7 @@ function OutcomeModal({ lang, country, onClose }) {
                 <ul data-testid="outcome-missing-facts" style={{ color: "var(--text-dim)", fontSize: 13, paddingLeft: 18, lineHeight: 1.6 }}>{r.missing_facts.map((s, i) => <li key={i}>{s}</li>)}</ul>
               </>
             )}
-            <button className="btn-ghost w-full" onClick={() => { setR(null); setSummary(""); setCategory(""); }} style={{ marginTop: 14 }}>Predict another case</button>
+            <button className="btn-ghost w-full" data-testid="outcome-predict-another" onClick={() => { setR(null); setSummary(""); setCategory(""); }} style={{ marginTop: 14 }}>Predict another case</button>
           </div>
         )}
       </div>

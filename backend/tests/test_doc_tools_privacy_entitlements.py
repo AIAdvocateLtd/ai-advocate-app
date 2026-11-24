@@ -104,16 +104,31 @@ def test_date_in_letter_detection():
 def test_verification_label_states_when_unavailable():
     v = server._tool_verification(NO_RESEARCH)
     assert v["status"] == "unavailable" and "not available" in v["note"]
-    ok = server._tool_verification({"citations": [{"n": 1, "title": "Housing Act 1988 s.8", "url": "https://www.legislation.gov.uk/ukpga/1988/50/section/8", "source": "official"},
-                                                  {"n": 2, "title": "blog", "url": "https://blog.example", "source": "web"}]})
-    assert ok["status"] == "official_sources_checked" and len(ok["sources"]) == 1
+    research = {"citations": [{"n": 1, "title": "Housing Act 1988 s.8 (legislation.gov.uk)", "url": "https://www.legislation.gov.uk/ukpga/1988/50/section/8", "source": "official"},
+                              {"n": 2, "title": "Consumer Rights Act 2015 s.9", "url": "https://www.legislation.gov.uk/ukpga/2015/15/section/9", "source": "official"},
+                              {"n": 3, "title": "blog", "url": "https://blog.example", "source": "web"}]}
+    ok = server._tool_verification(research, {"text": ["Your landlord relies on the Housing Act 1988."]})
+    assert ok["status"] == "official_sources_checked" and [s["url"][-9:] for s in ok["sources"]] == ["section/8"]
+    assert server._tool_verification(research, {"text": ["General advice only."]})["status"] == "not_checked"
+
+
+def test_check_notes_are_split_from_the_text(monkeypatch):
+    async def fake_check(text, nation, cites, document=False):
+        cites.append({"title": "Housing Act 1988 s.21", "url": "https://www.legislation.gov.uk/ukpga/1988/50/section/21"})
+        return text + "\n\n-----\n\n**Notes for you — not part of the letter:**\n- s.21 is repealed.\n_OGL_", {}
+    monkeypatch.setattr(server.legal_sources, "check_answer", fake_check)
+    acc = {}
+    out = run(server._tool_check("Section 21 of the Housing Act 1988 applies.", NO_RESEARCH, {"block": ""}, acc))
+    assert out == "Section 21 of the Housing Act 1988 applies." and acc["notes"] == ["s.21 is repealed."]
+    v = server._tool_verification(NO_RESEARCH, acc)
+    assert v["status"] == "official_sources_checked" and v["notes"] == ["s.21 is repealed."]
 
 
 def _stub_checks(monkeypatch, immigration=False):
     async def research(q, c):
         return NO_RESEARCH, {"block": ""}, ""
 
-    async def check(text, r, j):
+    async def check(text, r, j, acc=None):
         return text
 
     async def imm(*a, **k):
