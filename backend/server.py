@@ -12360,7 +12360,9 @@ def _json_obj(text: str) -> dict:
 _TOOL_RULES = ("\n\nLEGAL ACCURACY: only name an Act, section, regulation, case or time limit if it appears in the LEGAL RESEARCH "
                "above or in the customer's document; otherwise describe the rule in general terms and say it could not be "
                "checked. Never invent citations, cases, URLs or numbers. Keep what an official source says separate from your "
-               "own interpretation.")
+               "own interpretation. This is a one-off written analysis, not a chat: never ask the customer questions or ask "
+               "them to confirm where they live — use the place named in the document or case if there is one, otherwise "
+               "state your assumption in one short sentence and continue.")
 
 
 async def _tool_research(query: str, country: str) -> tuple:
@@ -13967,7 +13969,7 @@ async def _review_finish(review: dict, research: dict, juris: dict, facts: str, 
     named = " ".join(f"{s.get('title') or ''} {s.get('content') or ''}" for s in research.get("sources") or []).lower() + " " + facts.lower()
     auths = []
     for a in review.get("authorities") or []:
-        nm = str((a or {}).get("name") or "").strip()
+        nm = re.sub(r"\s*\((?:checked|retrieved|verified)[^)]*\)", "", str((a or {}).get("name") or "")).strip()
         act = _act_of(nm)
         if nm and act and act in named:
             auths.append({"name": nm, "point": await clean(a.get("point")), "basis": "Named in a retrieved official source or your documents"})

@@ -157,7 +157,8 @@ def install(db, rates: dict) -> None:
     orig_exec = LlmChat._execute_completion
 
     async def _execute_completion(self, messages):
-        resp = await orig_exec(self, messages)
+        # The library makes a blocking HTTP call here; run it in a worker thread so one slow AI reply never freezes the server.
+        resp = await asyncio.to_thread(lambda: asyncio.run(orig_exec(self, messages)))
         try:
             u = getattr(resp, "usage", None)
             det = getattr(u, "completion_tokens_details", None)
