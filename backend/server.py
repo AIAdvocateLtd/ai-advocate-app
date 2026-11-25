@@ -1658,6 +1658,7 @@ async def signup(data: UserSignup, request: Request):
         "launch_promo_code": None,
     }
     await db.users.insert_one(user_doc)
+    await _set_new_account_class(user_doc)
     if data.marketing_opt_in:
         await email_prefs.record_signup_consent(db, user_doc, "email")
 
@@ -1923,6 +1924,7 @@ async def google_login(data: GoogleLogin):
             "email_verified": True,
         }
         await db.users.insert_one(user)
+        await _set_new_account_class(user)
         if data.marketing_opt_in:
             await email_prefs.record_signup_consent(db, user, "google")
     else:
@@ -2035,6 +2037,7 @@ async def apple_login(data: AppleLogin):
             "email_verified": True,
         }
         await db.users.insert_one(user)
+        await _set_new_account_class(user)
         if data.marketing_opt_in:
             await email_prefs.record_signup_consent(db, user, "apple")
     else:
@@ -6263,6 +6266,8 @@ async def stripe_webhook(request: Request):
 
     elif etype == "charge.dispute.created":
         n = await stage3.revoke_credits(obj.get("payment_intent"), "disputed")
+        await _cc_alert("billing", "urgent", "A customer opened a payment dispute", "Review it in your Stripe dashboard. Disputes need a human decision.",
+                        key=f"dispute:{obj.get('id')}")
         return {"received": True, "credit_lots_updated": n}
 
     elif etype == "invoice.payment_failed":
@@ -6275,6 +6280,8 @@ async def stripe_webhook(request: Request):
                                               {"$set": {"billing_status": "past_due",
                                                         "subscription_updated_at": now_iso}})
             logger.warning(f"Payment failed for customer {customer_id}")
+            await _cc_alert("billing", "warning", "A subscription payment failed", "Stripe will retry automatically; the account is marked past due.",
+                            key=f"payfail:{obj.get('id')}")
     return {"received": True}
 
 @api_router.get("/subscription/status")
@@ -9349,12 +9356,12 @@ async def founder_overview(_: dict = Depends(_check_founder_only)):
     EXCLUDE_EMAILS = {"admin@aiadvocate.co.uk", "test@advocate.app",
                        "samuel.malick@aiadvocate.co.uk"}
     total_users = await db.users.count_documents({
-        "email": {"$nin": list(EXCLUDE_EMAILS)},
+        "account_class": "customer",
         "auth_provider": {"$ne": "system"},  # excludes any system-seeded rows
     })
     new_24h_users = await db.users.count_documents({
         "created_at": {"$gte": iso_24h},
-        "email": {"$nin": list(EXCLUDE_EMAILS)},
+        "account_class": "customer",
     })
 
     # Stripe MRR — sum of monthly recurring revenue across active subs
@@ -9542,13 +9549,13 @@ async def founder_activity(_: dict = Depends(_check_founder_only)):
     EXCLUDE = ["admin@aiadvocate.co.uk", "test@advocate.app", "samuel.malick@aiadvocate.co.uk"]
     # Recent signups
     signups = await db.users.find(
-        {"email": {"$nin": EXCLUDE}},
+        {"account_class": "customer"},
         {"_id": 0, "email": 1, "tier": 1, "country": 1, "partner_code": 1, "created_at": 1},
     ).sort("created_at", -1).limit(15).to_list(15)
     # Recent tier upgrades / status changes
     upgrades = await db.users.find(
         {
-            "email": {"$nin": EXCLUDE},
+            "account_class": "customer",
             "subscription_status": {"$in": ["active", "trialing"]},
             "stripe_subscription_id": {"$exists": True, "$nin": [None, ""]},
         },
@@ -9558,7 +9565,7 @@ async def founder_activity(_: dict = Depends(_check_founder_only)):
     # Recent cancellations
     cancelled = await db.users.find(
         {
-            "email": {"$nin": EXCLUDE},
+            "account_class": "customer",
             "$or": [
                 {"subscription_status": "canceled"},
                 {"cancel_at_period_end": True},
@@ -9638,10 +9645,10 @@ async def _job_founder_weekly_digest():
 
         EXCLUDE = ["admin@aiadvocate.co.uk", "test@advocate.app", "samuel.malick@aiadvocate.co.uk"]
         new_signups = await db.users.count_documents({
-            "email": {"$nin": EXCLUDE}, "created_at": {"$gte": week_ago},
+            "account_class": "customer", "created_at": {"$gte": week_ago},
         })
         new_paying = await db.users.count_documents({
-            "email": {"$nin": EXCLUDE},
+            "account_class": "customer",
             "stripe_subscription_id": {"$exists": True, "$nin": [None, ""]},
             "subscription_status": {"$in": ["active", "trialing"]},
             "created_at": {"$gte": week_ago},
@@ -9769,7 +9776,7 @@ async def _compute_daily_brief_snapshot() -> dict:
     two_days_ago = (now - timedelta(days=2)).isoformat()
 
     EXCLUDE = ["admin@aiadvocate.co.uk", "test@advocate.app", "samuel.malick@aiadvocate.co.uk"]
-    base_user_filter = {"email": {"$nin": EXCLUDE}}
+    base_user_filter = {"account_class": "customer"}
 
     new_24h = await db.users.count_documents({**base_user_filter, "created_at": {"$gte": day_ago}})
     new_prev_24h = await db.users.count_documents({
@@ -15004,6 +15011,19 @@ async def public_stats():
 # ==================== ADMIN DASHBOARD ====================
 ADMIN_EMAILS = [e.strip().lower() for e in (os.environ.get("ADMIN_EMAILS") or "admin@aiadvocate.co.uk").split(",") if e.strip()]
 
+
+async def _set_new_account_class(u: dict):
+    cls, why = control_centre.class_for_new(u.get("email") or "", ADMIN_EMAILS)
+    await db.users.update_one({"id": u["id"]}, {"$set": {"account_class": cls, "account_class_reason": why,
+                                                         "account_class_source": "auto", "account_class_at": datetime.now(timezone.utc).isoformat()}})
+
+
+async def _cc_alert(kind: str, severity: str, title: str, detail: str = "", key: Optional[str] = None):
+    try:
+        await _cc_state["raise_alert"](kind, severity, title, detail, key)
+    except Exception:
+        logger.exception("control-centre alert failed")
+
 async def require_admin(user: dict = Depends(get_user)):
     if user.get("email", "").lower() not in ADMIN_EMAILS:
         raise HTTPException(403, "Admin only")
@@ -15172,8 +15192,15 @@ async def _job_law_watch(run_id: str):
     try:
         rep = await law_watch.scheduled_run(db, run_id, notify=_law_watch_notify)
         logger.info(f"law-watch scheduled run: {rep}")
+        rep = rep if isinstance(rep, dict) else {}
+        if rep.get("failed") or rep.get("result") == "error":
+            await _cc_alert("legal_compliance", "urgent", "Law monitoring run had failed checks", f"{rep.get('failed')} failed", key=f"lawfail:{run_id}")
+        if rep.get("proposed"):
+            await _cc_alert("legal_compliance", "urgent", "Legal change detected — professional review needed",
+                            f"{rep.get('proposed')} change(s) queued in Legal Compliance", key=f"lawchange:{run_id}")
     except Exception as e:
         logger.warning(f"law-watch scheduled run failed: {e!r}")
+        await _cc_alert("legal_compliance", "urgent", "Law monitoring run crashed", type(e).__name__, key=f"lawcrash:{run_id}")
 
 
 @api_router.post("/cron/law-watch")
@@ -15256,11 +15283,11 @@ async def admin_law_watch_review(key: str, data: LawWatchReview, admin: dict = D
 @api_router.get("/admin/stats")
 async def admin_stats(_: dict = Depends(require_admin)):
     return {
-        "users_total": await db.users.count_documents({}),
-        "users_trial": await db.users.count_documents({"tier": "trial_pro"}),
-        "users_plus": await db.users.count_documents({"tier": "plus", "subscription_status": "active"}),
-        "users_pro": await db.users.count_documents({"tier": "pro", "subscription_status": "active"}),
-        "users_yearly": await db.users.count_documents({"tier": "yearly", "subscription_status": "active"}),
+        "users_total": await db.users.count_documents({"account_class": "customer", "deleted": {"$ne": True}}),
+        "users_trial": await db.users.count_documents({"account_class": "customer", "tier": "trial_pro"}),
+        "users_plus": await db.users.count_documents({"account_class": "customer", "tier": "plus", "subscription_status": "active"}),
+        "users_pro": await db.users.count_documents({"account_class": "customer", "tier": "pro", "subscription_status": "active"}),
+        "users_yearly": await db.users.count_documents({"account_class": "customer", "tier": "yearly", "subscription_status": "active"}),
         "firms_pending": await db.firm_accounts.count_documents({"status": "pending_review"}),
         "firms_approved": await db.firm_accounts.count_documents({"status": "approved"}),
         "chats_today": await db.conversations.count_documents({"created_at": {"$gte": datetime.now(timezone.utc).date().isoformat()}}),
@@ -15297,14 +15324,14 @@ async def admin_founder_finance(_: dict = Depends(require_admin)):
     counts = {}
     for tier in ("free", "plus", "pro", "yearly", "trial_pro", "trial_plus"):
         if tier in ("plus", "pro", "yearly"):
-            counts[tier] = await db.users.count_documents({"tier": tier, "subscription_status": "active"})
+            counts[tier] = await db.users.count_documents({"account_class": "customer", "tier": tier, "subscription_status": "active"})
         elif tier == "free":
-            counts[tier] = await db.users.count_documents({"$or": [
+            counts[tier] = await db.users.count_documents({"account_class": "customer", "$or": [
                 {"tier": "free"}, {"tier": {"$exists": False}}, {"tier": None},
             ]})
         else:
-            counts[tier] = await db.users.count_documents({"tier": tier})
-    total_users = await db.users.count_documents({})
+            counts[tier] = await db.users.count_documents({"account_class": "customer", "tier": tier})
+    total_users = await db.users.count_documents({"account_class": "customer", "deleted": {"$ne": True}})
 
     mrr_total = (
         counts.get("plus", 0) * TIER_PRICE_GBP["plus"] +
@@ -16182,9 +16209,11 @@ PLAN_PRICE_GBP = {"plus": 19.99, "pro": 34.99, "yearly": 319.99}
 PAYING_STATUSES = ["active", "trialing", "past_due", "unpaid", "incomplete"]
 
 @api_router.get("/admin/subscribers")
-async def admin_list_subscribers(_: dict = Depends(require_admin)):
-    """Every consumer with a Stripe subscription that hasn't ended."""
+async def admin_list_subscribers(include_test: bool = False, _: dict = Depends(require_admin)):
+    """Every consumer with a Stripe subscription that hasn't ended (genuine customers unless include_test)."""
     q = {"stripe_subscription_id": {"$nin": [None, ""]}, "subscription_status": {"$in": PAYING_STATUSES}}
+    if not include_test:
+        q["account_class"] = "customer"
     proj = {"_id": 0, "id": 1, "email": 1, "full_name": 1, "tier": 1, "subscription_status": 1, "subscription_started_at": 1,
             "stripe_customer_id": 1, "stripe_subscription_id": 1, "cancel_at_period_end": 1, "current_period_end": 1,
             "subscription_paused": 1, "subscription_plan": 1}
@@ -18559,9 +18588,30 @@ async def admin_fair_use_exempt(data: FairUseUser, _: dict = Depends(require_adm
 app.include_router(api_router)
 import research_admin  # noqa: E402
 import email_prefs  # noqa: E402
+import control_centre  # noqa: E402
 import email_helper as _email_helper_mod  # noqa: E402
 app.include_router(research_admin.build_router(db, require_admin), prefix="/api")
 app.include_router(email_prefs.build_router(db, get_user, require_admin), prefix="/api")
+
+
+async def _cc_cron_auth(request: Request) -> bool:
+    secret = os.environ.get("WEBHOOK_CRON_SECRET") or ""
+    auth = request.headers.get("authorization") or ""
+    token = auth[7:] if auth.lower().startswith("bearer ") else ""
+    if not secret or not token or not _secrets.compare_digest(token, secret):
+        raise HTTPException(401, "Unauthorized")
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(400, "Invalid body")
+    run_id = request.headers.get("x-webhook-id") or (body or {}).get("run_id") or str(uuid.uuid4())
+    await db.cron_runs.update_one({"_id": f"admin-hourly:{run_id}"}, {"$setOnInsert": {"at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+    return True
+
+_cc_router, _cc_state = control_centre.build(
+    db, require_admin, admin_emails=ADMIN_EMAILS, stripe_mod=stripe, stripe_key=STRIPE_API_KEY, stage3=stage3,
+    law_watch=law_watch, send_email=_email_helper_mod.send_email, cron_secret_ok=_cc_cron_auth)
+app.include_router(_cc_router, prefix="/api")
 _email_helper_mod.set_marketing_gate(email_prefs.make_gate(db))
 
 # 🤝 Partner Programme — referral attribution + monthly commission ledger.
@@ -18615,6 +18665,12 @@ async def startup():
         await content_guard.ensure_indexes(db)
     except Exception:
         logger.exception("Stage 3 index setup failed (non-fatal)")
+    try:
+        n = await control_centre.classify_missing(db, ADMIN_EMAILS)
+        if n:
+            logger.info(f"account classification: {n} account(s) classified")
+    except Exception:
+        logger.exception("account classification failed (non-fatal)")
     from email_helper import set_email_translation
     set_email_translation(_email_lang_for, _translate_email)
     import eu_law
@@ -18891,21 +18947,9 @@ async def startup():
 
         # ☕ CEO Monday Briefing — auto-emails the founder every Monday 09:00 UTC
         # with the week's metrics, churn signals, deadlines, and partner status.
-        sched.add_job(
-            _job_founder_weekly_digest,
-            CronTrigger(day_of_week="mon", hour=9, minute=0),
-            id="aa_founder_weekly",
-            replace_existing=True,
-        )
 
         # ☀️ Daily growth brief — emails the founder every day at 07:00 UTC
         # (= 7am GMT / 8am BST) so he can see yesterday's numbers with coffee.
-        sched.add_job(
-            _job_founder_daily_brief,
-            CronTrigger(hour=7, minute=0),
-            id="aa_founder_daily_brief",
-            replace_existing=True,
-        )
 
         # 🤖 Content autopilot — generates 3 fresh social-media drafts every
         # day at 06:00 UTC so they're waiting in the queue before the brief

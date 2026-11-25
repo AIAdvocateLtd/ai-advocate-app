@@ -27,6 +27,7 @@ import { AdminStripeResyncCard } from "@/AdminStripeResync";
 import { AdminSubscribersCard } from "@/AdminSubscribers";
 import { AdminEmailPreferencesCard } from "@/AdminEmailPreferences";
 import { EmailPreferences } from "@/EmailPreferences";
+import { ControlCentre } from "@/ControlCentre";
 import { AdminFinanceCard } from "@/AdminFinance";
 import { AdminFairUseCard } from "@/AdminFairUse";
 import { FairUseNotice } from "@/FairUseNotice";
@@ -7650,6 +7651,7 @@ function AdvertiseModal({ lang, onClose }) {
 
 // ---------- Settings ----------
 function SettingsModal({ lang, country, user, onClose, onUpdate, setLang, setCountry }) {
+  const [ccOpen, setCcOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [locOn, setLocOn] = useState(!!user.location_enabled);
   // Proper React state for each Settings toggle — fixes stale-localStorage render bug
@@ -7993,31 +7995,24 @@ function SettingsModal({ lang, country, user, onClose, onUpdate, setLang, setCou
             any one card cannot blank the entire Settings modal (defense-in-depth). */}
         <SecuritySettingsCard api={api} onToken={(tk) => { if (tk) { localStorage.setItem("aa_token", tk); setAuthHeader(tk); } }} />
         {user?.is_owner && (
+          <div data-testid="settings-control-centre" style={{ background: "var(--bg-card)", border: "1px solid rgba(247,201,72,0.35)", borderRadius: 14, padding: 16, marginBottom: 12 }}>
+            <div style={{ fontWeight: 700, color: "var(--gold)", marginBottom: 4 }}>Business Control Centre</div>
+            <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 10 }}>Customers, billing, reports, automation, legal monitoring and all admin tools.</div>
+            <button className="btn-gold" data-testid="open-control-centre-btn" onClick={() => setCcOpen(true)} style={{ padding: "9px 16px" }}>Open Control Centre</button>
+          </div>
+        )}
+        {user?.is_owner && ccOpen && (
           <AdminSafeBoundary>
-            {/* 🎁 OWNER ONLY — comp Pro access for family / friends / customer service */}
-            <CompProAdminCard lang={lang} />
-            {/* 📬 OWNER ONLY — Suggestions inbox from "Missing a legal area?" submissions */}
-            <AdminSuggestionsCard lang={lang} />
-            {/* 📄 OWNER ONLY — Solicitor brief download */}
-            <AdminSolicitorBriefCard lang={lang} />
-            {/* 🏛 OWNER ONLY — comp tier access for law firms (founding-firm cohort) */}
-            <CompFirmAdminCard lang={lang} />
-            {/* 💷 OWNER ONLY — commission ledger + Stripe auto-invoicing for firms */}
-            <AdminCommissionsCard />
-            {/* 💰 OWNER ONLY — verify every STRIPE_PRICE_* env var resolves to the right amount */}
-            <AdminStripePriceAuditCard />
-            <AdminTestimonialsCard api={api} toast={aaToast} />
-            <AdminSubscribersCard api={api} toast={aaToast} />
-            <AdminEmailPreferencesCard api={api} toast={aaToast} />
-            <LawMonitoringCard api={api} />
-            <ResearchHealthCard api={api} />
-            <AdminFairUseCard api={api} toast={aaToast} prompt={aaPrompt} confirm={aaConfirm} />
-            <AdminFinanceCard api={api} toast={aaToast} />
-            <AdminStripeResyncCard api={api} toast={aaToast} />
-            {/* 💷 OWNER ONLY — founder cost dashboard: MRR, Stripe fees, LLM burn, net margin */}
-            <AdminFounderFinanceCard />
-            {/* ✍️ OWNER ONLY — default founder signature for auto-fire Founding Firm Agreements */}
-            <AdminFounderSignatureCard />
+            <ControlCentre api={api} toast={aaToast} prompt={aaPrompt} confirm={aaConfirm} onClose={() => setCcOpen(false)} slots={{
+              compPro: <CompProAdminCard lang={lang} />, suggestions: <AdminSuggestionsCard lang={lang} />,
+              solicitorBrief: <AdminSolicitorBriefCard lang={lang} />, compFirm: <CompFirmAdminCard lang={lang} />,
+              commissions: <AdminCommissionsCard />, priceAudit: <AdminStripePriceAuditCard />,
+              testimonials: <AdminTestimonialsCard api={api} toast={aaToast} />, subscribers: <AdminSubscribersCard api={api} toast={aaToast} />,
+              emailPrefs: <AdminEmailPreferencesCard api={api} toast={aaToast} />, lawMonitoring: <LawMonitoringCard api={api} />,
+              research: <ResearchHealthCard api={api} />, fairUse: <AdminFairUseCard api={api} toast={aaToast} prompt={aaPrompt} confirm={aaConfirm} />,
+              finance: <AdminFinanceCard api={api} toast={aaToast} />, stripeResync: <AdminStripeResyncCard api={api} toast={aaToast} />,
+              founderFinance: <AdminFounderFinanceCard />, signature: <AdminFounderSignatureCard />,
+            }} />
           </AdminSafeBoundary>
         )}
 

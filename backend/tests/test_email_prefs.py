@@ -14,7 +14,7 @@ load_dotenv(os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env"))
 import email_helper as EH  # noqa: E402
 import email_prefs as EP  # noqa: E402
 
-USER = {"id": "u-ep-1", "email": "ep.tester@example.org", "full_name": "EP Tester"}
+USER = {"id": "u-ep-1", "email": "ep.tester@example.org", "full_name": "EP Tester", "account_class": "customer"}
 ADMIN = {"id": "a-1", "email": "admin@aiadvocate.co.uk"}
 
 
@@ -153,3 +153,12 @@ def test_repeat_unsubscribe_keeps_original_date_and_mixed_case_lookup(env):
     assert run(EP.suppress(db, USER["email"], "again", USER["id"])) is False
     assert run(db.email_prefs.find_one({"user_id": USER["id"]}))["unsubscribed_at"] == first
     assert run(db.email_consent_log.count_documents({"action": "withdraw"})) == 1
+
+
+def test_non_customer_accounts_never_get_marketing(env):
+    db, run, c, gate = env
+    run(EP.record_signup_consent(db, USER, "email"))
+    assert run(gate(USER["email"], None)) is not None
+    for cls in ("test", "internal", "demo", "unverified"):
+        run(db.users.update_one({"id": USER["id"]}, {"$set": {"account_class": cls}}))
+        assert run(gate(USER["email"], None)) is None

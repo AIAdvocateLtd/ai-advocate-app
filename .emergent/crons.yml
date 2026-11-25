@@ -23,3 +23,10 @@ crons:
     endpoint: "{{BASE_URL}}/api/cron/law-watch"
     method: POST
     enabled: true
+  - name: admin-hourly
+    description: "Hourly: sends due daily/weekly business reports and raises urgent admin alerts"
+    cron: "0 * * * *"
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    endpoint: "{{BASE_URL}}/api/cron/admin-hourly"
+    method: POST
+    enabled: true

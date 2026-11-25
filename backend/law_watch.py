@@ -195,7 +195,8 @@ async def overview(db) -> dict:
                                        {"_id": 1, "at": 1, "result": 1, "failed": 1}).sort("at", -1).to_list(1)
     return {"monitoring_on": sched["enabled"], "time": sched["time"], "emergency_stop": await stopped(db),
             "server_kill_switch": kill_switch(), "baseline_complete": not await baseline_missing(db),
-            "records": await db.law_watch_records.count_documents({}), "last_run": last or None,
+            "records": await db.law_watch_records.count_documents({}),
+            "last_run": last or ({"day": ok[0]["_id"][6:], "result": ok[0]["result"], "failed": ok[0].get("failed", 0), "at": ok[0].get("at")} if ok else None),
             "last_successful_check": (ok[0]["at"] if ok else None), "last_failures": last.get("failed", 0),
             "awaiting_review": await db.law_update_proposals.count_documents({"status": "awaiting_review"}),
             "pending_amendments": await db.law_watch_records.count_documents({"pending_effects.0": {"$exists": True}}),
@@ -241,7 +242,7 @@ async def scheduled_run(db, run_id: str, fetch=None, notify=None) -> dict:
         rep, problems = None, []
         out = {"day": day, "result": "error", "error": type(e).__name__, "failed": len(scope_items(sc)), "proposed": 0, "saved": 0}
     await db.law_watch_audit.update_one({"_id": f"daily:{day}"}, {"$set": out})
-    await db.law_watch_settings.update_one({"_id": "schedule"}, {"$set": {"last_run": {**out, "at": _now().isoformat()}}})
+    await db.law_watch_settings.update_one({"_id": "schedule"}, {"$set": {"last_run": {**out, "at": _now().isoformat()}}}, upsert=True)
     if notify and (out["failed"] or out["proposed"]):
         try:
             await notify(*alert_email(out, rep, problems))

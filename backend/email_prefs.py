@@ -100,10 +100,10 @@ def make_gate(db):
     async def gate(email: str, category: Optional[str]):
         if await is_suppressed(db, email):
             return None
-        user = await db.users.find_one({"email": email, "deleted": {"$ne": True}}, {"_id": 0, "id": 1}) or \
+        user = await db.users.find_one({"email": email, "deleted": {"$ne": True}}, {"_id": 0, "id": 1, "account_class": 1}) or \
             await db.users.find_one({"email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}, "deleted": {"$ne": True}},
-                                    {"_id": 0, "id": 1})
-        if not user:
+                                    {"_id": 0, "id": 1, "account_class": 1})
+        if not user or user.get("account_class") != "customer":  # test, internal and unverified accounts never get marketing
             return None
         doc = await db.email_prefs.find_one({"user_id": user["id"]}, {"_id": 0})
         if not doc or not doc.get("marketing") or (category and not doc.get(category)):
@@ -197,8 +197,9 @@ def build_router(db, get_user, require_admin) -> APIRouter:
             await _log(db, "update", h, "account_settings", user["id"], prefs)
         return await my_prefs(user)
 
-    async def _rows():
-        users = await db.users.find({"deleted": {"$ne": True}}, {"_id": 0, "id": 1, "email": 1, "full_name": 1}).to_list(20000)
+    async def _rows(all_classes: bool = False):
+        f = {"deleted": {"$ne": True}} if all_classes else {"deleted": {"$ne": True}, "account_class": "customer"}
+        users = await db.users.find(f, {"_id": 0, "id": 1, "email": 1, "full_name": 1, "account_class": 1}).to_list(20000)
         prefs = {p["user_id"]: p async for p in db.email_prefs.find({}, {"_id": 0})}
         supp = {s["_id"]: s async for s in db.email_suppression.find({})}
         out = []
@@ -206,6 +207,7 @@ def build_router(db, get_user, require_admin) -> APIRouter:
             s = supp.get(email_hash(u.get("email", "")))
             shaped = _shape(prefs.get(u["id"]), bool(s))
             out.append({"user_id": u["id"], "email": u.get("email"), "name": u.get("full_name") or "",
+                        "account_class": u.get("account_class") or "unverified",
                         **shaped, "unsubscribed_at": (s or {}).get("at") or shaped["unsubscribed_at"],
                         "unsubscribe_source": (s or {}).get("source")})
         return out
@@ -213,6 +215,7 @@ def build_router(db, get_user, require_admin) -> APIRouter:
     @r.get("/admin/email-preferences")
     async def admin_list(q: str = "", _: dict = Depends(require_admin)):
         rows = await _rows()
+        found = await _rows(all_classes=True) if q.strip() else rows  # support lookups reach every account
         since = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
         stats = {
             "accounts": len(rows), "subscribed": sum(1 for x in rows if x["marketing"]),
@@ -224,7 +227,7 @@ def build_router(db, get_user, require_admin) -> APIRouter:
             "unsubscribes_30d": await db.email_consent_log.count_documents({"action": "withdraw", "at": {"$gte": since}}),
         }
         ql = q.strip().lower()
-        items = [x for x in rows if not ql or ql in (x["email"] or "").lower() or ql in x["name"].lower()]
+        items = [x for x in found if not ql or ql in (x["email"] or "").lower() or ql in x["name"].lower()]
         items.sort(key=lambda x: (x["unsubscribed_at"] or x["consented_at"] or ""), reverse=True)
         return {"stats": stats, "items": items[:200], "total": len(items)}
 
