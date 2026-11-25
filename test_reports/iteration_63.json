@@ -1,0 +1,28 @@
+{
+  "summary": "Verified removal of Lex's Brain feature. Backend: 8/8 new regression tests pass (5 removed routes return 404 with and without admin token; /api/admin/law-watch/status + /overview 200 for admin; POST /api/cron/law-watch without secret 401; /api/lex/chat/stream answers unfair-dismissal question with official legislation.gov.uk + Acas citations). Frontend: admin Settings modal loads with no page errors and no admin-cards error boundary; no 'Lex's Brain', 'Add a lesson', 'Check for new lessons now' text and no data-testid starting with 'lesson-'/containing 'lex-lesson'; LawMonitoringCard ('Automatic law monitoring', 0 of 17 provisions) and ResearchHealthCard ('Lex legal research') render. Ask Lex chat UI (admin) streamed a full answer with 9 citation pills and legislation links, no errors. Mongo lex_lessons count 53 total / 15 pending before AND after testing (unchanged).",
+  "backend_issues": {"critical": [], "minor": [
+    {"endpoint": "GET /api/admin/law-watch", "issue": "No bare route exists (404); review request listed it but only /admin/law-watch/status, /overview, /records, /history, /runs exist. Not a regression (no such route in code) — tested /status and /overview instead."}
+  ]},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [{"screen": "Ask Lex modal (desktop 1920x1080, empty state)", "issues": ["Before the first message, modal is vertically offset and extends past viewport: send-btn sits at y≈1786 on a 1080px viewport so Playwright could not click it ('outside of viewport'). After the first message the modal re-fits. Pre-existing, unrelated to this change."]}]
+  },
+  "test_report_links": ["/app/backend/tests/test_lex_brain_removal.py", "/app/test_reports/pytest/lex_brain_removal.xml"],
+  "action_items": [
+    "Optional: /app/backend/tests/token_calibration.py line 18 opens deleted fact_packs.py — will crash if run; delete or update the helper.",
+    "Optional: law_watch.py still reads/updates db.lex_lessons (needs_review flag on linked facts) — intended per preserved law monitor, just confirm this is desired now that the lessons UI is gone (no UI to review those withheld facts other than LawUpdateReview 'fact(s) withheld' count).",
+    "Optional (pre-existing): Ask Lex modal empty-state overflows 1080px viewport on desktop."
+  ],
+  "critical_code_review_comments": [
+    "No remaining imports of lex_lessons/fact_packs/fact_review modules in backend or frontend source; server boots cleanly.",
+    "Stale comment in server.py ~line 1143 references fact_review.LAW_NOTES which no longer exists — cosmetic.",
+    "test_user test@advocate.app is out of free Lex questions (429 'used your 2 free Lex questions'); chat tests used admin instead."
+  ],
+  "updated_files": ["/app/backend/tests/test_lex_brain_removal.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "None. Only one Ask Lex chat message created by admin account (normal chat history).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Use REACT_APP_BACKEND_URL=... pytest tests/test_lex_brain_removal.py -p no:xdist. For UI: login via API, set localStorage aa_token, aa_terms=1, aa_welcomed=1, aa_cookie_consent=essential, aa_uk_scope_ack=1, aa_lex_upl_ack=1 then goto /app to skip lang/terms/cookie screens. Settings via [data-testid=settings-btn]; Ask Lex via tile-ask_lex; send via JS click on send-btn. lex_lessons baseline: 53 total / 15 pending."
+}

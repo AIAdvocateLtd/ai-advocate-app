@@ -1314,3 +1314,10 @@ Production redeploy required. All env vars unchanged.
 - The expired item, the `writes` doc (until 2026-11-19T21:49Z), is the admin's 30-minute manual window (SWITCH_MINUTES=30). It covers only manual dry-run saves (authorised_write) and manual professional-review recording. The scheduled run calls run_check(dry_run=False, scheduled=True), which records changes, history and awaiting_review proposals, flags linked lessons and emails the admin no matter what the window says.
 - Verified in preview: with an expired window, the scheduled run saved a detected amendment and queued it as awaiting_review. The admin was alerted and the audit result was "checked".
 - Backlog: 2 stale tests in test_lex2_17_law_tracker.py still assume the old schedule-off default. One 401 on /api/cron/law-watch came from 104.22.62.20; it was rejected and caused no harm.
+
+## 2026-11-25 — Lex's Brain removed (approved)
+- Deleted: lex_lessons.py, fact_packs.py, fact_review.py and AdminLexLessons.js, plus the lesson/fact-pack prompt hooks, the /api/admin/lex-lessons* routes, /api/lex/feedback, /api/cron/lex-learning and the lex-learning cron.
+- Kept: the lex_lessons DB records as inactive history; nothing reads them except law_watch's withholding of linked lessons, which has no effect now. The 17-law monitor, research engine, official-source rules and Law Tracker are unchanged.
+- Tests: focused pytest 61 passed (the 2 known stale law-tracker tests still fail). iteration_63 passed 100% for backend and frontend.
+- A production deployment was dispatched; post-deploy verification is pending.
+- Pre-existing issue, not fixed: before the first message, the Ask Lex modal on desktop extends past the viewport.
