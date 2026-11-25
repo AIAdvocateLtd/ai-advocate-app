@@ -1308,3 +1308,9 @@ Production redeploy required. All env vars unchanged.
 - Monitoring: daily:2026-11-25 not yet due at check time (prod clock <06:00 UTC); 11-24 run 17/17 OK. law_watch_settings writes authorisation expired 2026-11-19 → runs are check-only (no auto-writes), as designed.
 - /backup/export (Plus Cloud Backup) does not include legal_files letters (pre-existing scope; full account export /users/me/export does).
 - 2026-11-25: PROD LIVE run 5bab9173-9843-4e31-8570-68d6be3b7982 (image sha256:8488b6ea…) completed ~05:32 UTC; all code/API checks PASS; legacy legal_files 42 / lex_uploads 48 unchanged; vault 7; 1 real paid sub. daily:2026-11-25 not yet run at inspection (~before 06:00 UTC). Release closed.
+
+## 2026-11-25 — Law monitoring permission check (no code changes)
+- Production daily:2026-11-25: scheduler, checked, 17/17 unchanged, 0 failed, cron 200. Schedule on, no emergency stop. Next run 26 Nov 06:00 London.
+- The expired item, the `writes` doc (until 2026-11-19T21:49Z), is the admin's 30-minute manual window (SWITCH_MINUTES=30). It covers only manual dry-run saves (authorised_write) and manual professional-review recording. The scheduled run calls run_check(dry_run=False, scheduled=True), which records changes, history and awaiting_review proposals, flags linked lessons and emails the admin no matter what the window says.
+- Verified in preview: with an expired window, the scheduled run saved a detected amendment and queued it as awaiting_review. The admin was alerted and the audit result was "checked".
+- Backlog: 2 stale tests in test_lex2_17_law_tracker.py still assume the old schedule-off default. One 401 on /api/cron/law-watch came from 104.22.62.20; it was rejected and caused no harm.
