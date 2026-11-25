@@ -158,6 +158,7 @@ class UserSignup(BaseModel):
     device_id: Optional[str] = None  # client-side UUID for abuse fingerprinting
     turnstile_token: Optional[str] = None  # Cloudflare Turnstile token (bot-shield)
     partner_code: Optional[str] = None  # B2B referral attribution (?ref=LAMBETH-CAB)
+    marketing_opt_in: bool = False  # unticked-by-default marketing consent checkbox
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -172,10 +173,12 @@ class GoogleLogin(BaseModel):
     email: Optional[EmailStr] = None
     name: Optional[str] = ""
     google_id: Optional[str] = None
+    marketing_opt_in: bool = False
 
 class AppleLogin(BaseModel):
     identity_token: str
     user: Optional[dict] = None  # First-time only: {"name": {"firstName": "...", "lastName": "..."}}
+    marketing_opt_in: bool = False
 
 class TokenResp(BaseModel):
     access_token: str
@@ -1579,6 +1582,8 @@ async def admin_waitlist_csv(user: dict = Depends(get_user)):
     w = _csv.writer(buf)
     w.writerow(["email", "full_name", "country", "source", "interests", "joined_at"])
     async for r in db.waitlist.find({}, {"_id": 0}).sort("created_at", -1):
+        if await email_prefs.is_suppressed(db, r.get("email", "")):
+            continue  # never re-add unsubscribed contacts to a blast list
         w.writerow([
             r.get("email", ""),
             r.get("full_name", ""),
@@ -1653,6 +1658,8 @@ async def signup(data: UserSignup, request: Request):
         "launch_promo_code": None,
     }
     await db.users.insert_one(user_doc)
+    if data.marketing_opt_in:
+        await email_prefs.record_signup_consent(db, user_doc, "email")
 
     # 📧 Email verification: generate a one-time token, store the HASH (not the
     # raw token — defence-in-depth if the DB ever leaks), and email the
@@ -1916,6 +1923,8 @@ async def google_login(data: GoogleLogin):
             "email_verified": True,
         }
         await db.users.insert_one(user)
+        if data.marketing_opt_in:
+            await email_prefs.record_signup_consent(db, user, "google")
     else:
         # Link google_id if missing
         if not user.get("google_id"):
@@ -2026,6 +2035,8 @@ async def apple_login(data: AppleLogin):
             "email_verified": True,
         }
         await db.users.insert_one(user)
+        if data.marketing_opt_in:
+            await email_prefs.record_signup_consent(db, user, "apple")
     else:
         if not user.get("apple_id"):
             await db.users.update_one({"id": user["id"]}, {"$set": {"apple_id": apple_sub}})
@@ -10235,6 +10246,7 @@ class BroadcastPayload(BaseModel):
     partner_code: Optional[str] = None  # Required when audience="partner"
     subject: str
     body_html: str
+    category: Literal["newsletters", "offers", "announcements", "tips"] = "announcements"
 
 @api_router.post("/founder/broadcast")
 async def founder_broadcast(data: BroadcastPayload, _: dict = Depends(_check_founder_only)):
@@ -10266,14 +10278,18 @@ async def founder_broadcast(data: BroadcastPayload, _: dict = Depends(_check_fou
         return {"ok": True, "sent": 0, "message": "No users matched audience filter"}
 
     # Send via Resend
-    sent = failed = 0
+    sent = failed = skipped = 0
     try:
-        from email_helper import send_email
+        from email_helper import send_marketing
         for u in users:
             try:
-                await send_email(to=u["email"], kind="user",
-                                 subject=data.subject, body_html=data.body_html)
-                sent += 1
+                r = await send_marketing(u["email"], data.subject, data.body_html, category=data.category)
+                if r is None:
+                    skipped += 1
+                elif r:
+                    sent += 1
+                else:
+                    failed += 1
             except Exception:
                 failed += 1
     except Exception as e:
@@ -10282,10 +10298,11 @@ async def founder_broadcast(data: BroadcastPayload, _: dict = Depends(_check_fou
     await db.founder_actions.insert_one({
         "id": str(uuid.uuid4()), "action": "broadcast",
         "audience": data.audience, "partner_code": data.partner_code,
-        "subject": data.subject, "sent": sent, "failed": failed,
-        "ts": datetime.now(timezone.utc).isoformat(),
+        "subject": data.subject, "sent": sent, "failed": failed, "skipped_no_consent": skipped,
+        "category": data.category, "ts": datetime.now(timezone.utc).isoformat(),
     })
-    return {"ok": True, "audience": data.audience, "matched": len(users), "sent": sent, "failed": failed}
+    return {"ok": True, "audience": data.audience, "matched": len(users), "sent": sent, "failed": failed,
+            "skipped_no_consent": skipped}
 
 
 # 🚨 Anomaly detection — hourly watchdog for signup/refund/churn spikes.
@@ -18541,7 +18558,11 @@ async def admin_fair_use_exempt(data: FairUseUser, _: dict = Depends(require_adm
 
 app.include_router(api_router)
 import research_admin  # noqa: E402
+import email_prefs  # noqa: E402
+import email_helper as _email_helper_mod  # noqa: E402
 app.include_router(research_admin.build_router(db, require_admin), prefix="/api")
+app.include_router(email_prefs.build_router(db, get_user, require_admin), prefix="/api")
+_email_helper_mod.set_marketing_gate(email_prefs.make_gate(db))
 
 # 🤝 Partner Programme — referral attribution + monthly commission ledger.
 # Keeps the B2B partner code separated from the consumer code path.

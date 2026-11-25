@@ -25,6 +25,8 @@ import { useFormDraft, clearAllFormDrafts, DraftNotice } from "@/FormDrafts";
 import { MyLetters } from "@/MyLetters";
 import { AdminStripeResyncCard } from "@/AdminStripeResync";
 import { AdminSubscribersCard } from "@/AdminSubscribers";
+import { AdminEmailPreferencesCard } from "@/AdminEmailPreferences";
+import { EmailPreferences } from "@/EmailPreferences";
 import { AdminFinanceCard } from "@/AdminFinance";
 import { AdminFairUseCard } from "@/AdminFairUse";
 import { FairUseNotice } from "@/FairUseNotice";
@@ -528,6 +530,8 @@ function AuthScreen({ lang, country, onAuth }) {
   const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [name, setName] = useState(""); const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [marketingOptIn, setMarketingOptIn] = useState(false); // optional, unticked by default
+  const optIn = mode === "signup" && marketingOptIn;
   const [providers, setProviders] = useState({ google_enabled: false, apple_enabled: false });
 
   // 🛡 Cloudflare Turnstile (bot-shield on signup). The widget renders only if
@@ -659,7 +663,7 @@ function AuthScreen({ lang, country, onAuth }) {
         }
       } catch { /* localStorage blocked — pass empty, backend is permissive */ }
       const body = mode === "signup"
-        ? { email, password, full_name: name, language: lang, country, device_id: deviceId, turnstile_token: turnstileToken, partner_code: partnerCode || undefined }
+        ? { email, password, full_name: name, language: lang, country, device_id: deviceId, turnstile_token: turnstileToken, partner_code: partnerCode || undefined, marketing_opt_in: marketingOptIn }
         : { email, password };
       const { data } = await api.post(path, body);
       // 🔐 2FA gate — if the account has TOTP enabled, the backend returns
@@ -743,7 +747,7 @@ function AuthScreen({ lang, country, onAuth }) {
           if (resp.error) { setErr(`Google sign-in failed: ${resp.error}`); return; }
           if (!resp.access_token) { setErr("Google sign-in failed: no access token returned"); return; }
           try {
-            const { data } = await api.post("/auth/google", { access_token: resp.access_token });
+            const { data } = await api.post("/auth/google", { access_token: resp.access_token, marketing_opt_in: optIn });
             if (data?.requires_2fa && data.tmp_token) { setTwofa({ tmp_token: data.tmp_token, email: data.email, method: data.method }); return; }
             onAuth(data);
           } catch (e) { setErr(e?.response?.data?.detail || "Google sign-in failed"); }
@@ -762,7 +766,7 @@ function AuthScreen({ lang, country, onAuth }) {
     setBusy(true); setErr("");
     try {
       const fakeId = "g_" + Math.random().toString(36).slice(2);
-      const { data } = await api.post("/auth/google", { email: `demo.${fakeId.slice(0,6)}@gmail.com`, name: "Google User", google_id: fakeId });
+      const { data } = await api.post("/auth/google", { email: `demo.${fakeId.slice(0,6)}@gmail.com`, name: "Google User", google_id: fakeId, marketing_opt_in: optIn });
       onAuth(data);
     } catch (e) { setErr(e?.response?.data?.detail || "Google sign-in failed"); }
     finally { setBusy(false); }
@@ -781,6 +785,7 @@ function AuthScreen({ lang, country, onAuth }) {
       const { data } = await api.post("/auth/apple", {
         identity_token: idToken,
         user: r.user,
+        marketing_opt_in: optIn,
       });
       if (data?.requires_2fa && data.tmp_token) { setTwofa({ tmp_token: data.tmp_token, email: data.email, method: data.method }); return; }
       onAuth(data);
@@ -891,6 +896,13 @@ function AuthScreen({ lang, country, onAuth }) {
           }}>
             🤝 Referred by <strong style={{ color: "var(--gold)" }}>{partnerCode}</strong>
           </div>
+        )}
+        {mode === "signup" && (
+          <label data-testid="marketing-consent-label" style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, color: "var(--text-muted)", lineHeight: 1.45, marginBottom: 10, cursor: "pointer", textAlign: "left" }}>
+            <input type="checkbox" data-testid="marketing-consent-checkbox" checked={marketingOptIn}
+                   onChange={(e) => setMarketingOptIn(e.target.checked)} style={{ marginTop: 2, accentColor: "var(--gold)", flexShrink: 0 }} />
+            <span>Optional: Yes, send me occasional AI Advocate emails about news, offers, new features and legal tips. I can unsubscribe at any time.</span>
+          </label>
         )}
         {mode === "signup" && TURNSTILE_SITE_KEY && !IS_NATIVE && (
           <div ref={turnstileRef} data-testid="turnstile-widget" style={{ marginBottom: 10, display: "flex", justifyContent: "center" }} />
@@ -7996,6 +8008,7 @@ function SettingsModal({ lang, country, user, onClose, onUpdate, setLang, setCou
             <AdminStripePriceAuditCard />
             <AdminTestimonialsCard api={api} toast={aaToast} />
             <AdminSubscribersCard api={api} toast={aaToast} />
+            <AdminEmailPreferencesCard api={api} toast={aaToast} />
             <LawMonitoringCard api={api} />
             <ResearchHealthCard api={api} />
             <AdminFairUseCard api={api} toast={aaToast} prompt={aaPrompt} confirm={aaConfirm} />
@@ -8077,6 +8090,8 @@ function SettingsModal({ lang, country, user, onClose, onUpdate, setLang, setCou
             📥 {t(lang, "downloadBackup")}
           </button>
         </div>
+
+        <EmailPreferences api={api} toast={aaToast} />
 
         {/* 🤝 Referral programme transparency — SRA / CMA compliance (2026-02) */}
         <div data-testid="settings-referral-transparency" style={{ background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: 14, padding: 16, marginBottom: 12 }}>

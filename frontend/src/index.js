@@ -8,9 +8,11 @@ import "@/index.css";
 import App from "@/App";
 import FirmPortal from "@/FirmPortal";
 import FirmSign from "@/FirmSign";
+import Unsubscribe from "@/Unsubscribe";
 
 const path = window.location.pathname || "";
 const isFirmSign = path.startsWith("/firm-sign/");
+const isUnsubscribe = path.replace(/\/+$/, "") === "/unsubscribe";
 // Match /firm-portal exactly + any sub-paths. /firm-sign/* must NOT route to portal.
 const isFirmPortal = !isFirmSign && (path.startsWith("/firm-portal") || path === "/firm" || path.startsWith("/firm/"));
 
@@ -21,7 +23,7 @@ const root = ReactDOM.createRoot(document.getElementById("root"), {
 });
 root.render(
   <React.StrictMode>
-    {isFirmSign ? <FirmSign /> : isFirmPortal ? <FirmPortal /> : <App />}
+    {isUnsubscribe ? <Unsubscribe /> : isFirmSign ? <FirmSign /> : isFirmPortal ? <FirmPortal /> : <App />}
   </React.StrictMode>,
 );
 

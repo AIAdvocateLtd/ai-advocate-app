@@ -18,7 +18,7 @@ DELETE_BY_USER_ID = [
     "security_events", "engagement_files", "wills", "emergency_profile", "emergency_events", "emergency_tracks",
     "evidence", "evidence_files", "evidence_invites", "witness_statements", "witness_invites", "form_drafts",
     "form_ocr_scans", "live_notes", "contract_analyses", "share_tokens", "feedback", "lex_feedback", "s3_flags",
-    "law_firm_inquiries",
+    "law_firm_inquiries", "email_prefs",
 ]
 DELETE_BY_EMAIL = ["password_reset_tokens", "email_verify_log", "pending_comp_grants", "s3_flags"]
 DELETE_OTHER = [("taster_answers", "claimed_by")]
@@ -29,6 +29,7 @@ ANONYMISE = [
     ("gift_topups", "recipient_user_id", "recipient_email", "financial record of a paid gift (UK tax: 6 years)"),
     ("comp_audit", "target_id", "target_email", "admin audit trail of complimentary access"),
     ("privacy_analytics_deletions", "user_id", "user_email", "accountability record of an analytics erasure"),
+    ("email_consent_log", "user_id", None, "marketing consent and unsubscribe audit trail (PECR / UK GDPR)"),
 ]
 EXPORT_EXTRA = [
     "lex_uploads", "emergency_profile", "emergency_events", "emergency_tracks", "evidence", "evidence_files",

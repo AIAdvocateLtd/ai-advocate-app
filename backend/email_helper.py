@@ -45,7 +45,7 @@ def _reply_to() -> str:
     return (os.environ.get("RESEND_REPLY_TO") or "").strip() or "support@aiadvocate.co.uk"
 
 
-def _wrap(html_body: str, preview: str = "", kind: str = "user") -> str:
+def _wrap(html_body: str, preview: str = "", kind: str = "user", unsubscribe_url: str = "") -> str:
     """Standard email shell: gold-accent header, dark card on white, footer.
 
     kind: "user" (default) → user-facing footer with support@ contact
@@ -70,6 +70,13 @@ def _wrap(html_body: str, preview: str = "", kind: str = "user") -> str:
             '<a href="https://aiadvocate.co.uk" style="color:#b8860b; text-decoration:none;">aiadvocate.co.uk</a><br>'
             "Questions? Email "
             '<a href="mailto:support@aiadvocate.co.uk" style="color:#b8860b; text-decoration:none;">support@aiadvocate.co.uk</a>.'
+        )
+    if unsubscribe_url:
+        footer_html += (
+            '<br>You are receiving this because you chose to get AI Advocate marketing emails. '
+            f'<a href="{unsubscribe_url}" style="color:#b8860b;">Unsubscribe</a> · '
+            '<a href="https://aiadvocate.co.uk/app" style="color:#b8860b;">Manage email preferences</a>. '
+            'Unsubscribing does not affect your account or subscription.'
         )
 
     return f"""<!doctype html>
@@ -125,7 +132,28 @@ async def _localise(to_email: str, subject: str, html: str):
 _UNDELIVERABLE_DOMAINS = {"example.com", "example.org", "example.net", "test.com", "advocate.app"}
 
 
-async def _send(to_email: str, subject: str, html: str, attachments: Optional[list] = None, reply_to_override: Optional[str] = None) -> bool:
+_marketing_gate = None
+
+
+def set_marketing_gate(gate) -> None:
+    global _marketing_gate
+    _marketing_gate = gate
+
+
+async def send_marketing(to: str, subject: str, body_html: str, category: Optional[str] = None,
+                         preview: str = "") -> Optional[bool]:
+    """Marketing-only send. Returns None (skipped) unless the recipient has opted in and isn't suppressed."""
+    links = await _marketing_gate(to, category) if _marketing_gate else None
+    if not links:
+        logger.info(f"[email-marketing-skip] {to} | {subject!r} (no consent or unsubscribed)")
+        return None
+    html = _wrap(body_html, preview=preview or subject[:80], unsubscribe_url=links["page"])
+    headers = {"List-Unsubscribe": f"<{links['one_click']}>", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}
+    return await _send(to, subject, html, headers=headers)
+
+
+async def _send(to_email: str, subject: str, html: str, attachments: Optional[list] = None, reply_to_override: Optional[str] = None,
+                headers: Optional[dict] = None) -> bool:
     """Low-level async send. Returns False (never raises) so callers can fire-and-forget safely.
 
     attachments: optional list of {filename, content} dicts. `content` must be a
@@ -151,6 +179,8 @@ async def _send(to_email: str, subject: str, html: str, attachments: Optional[li
         }
         if attachments:
             params["attachments"] = attachments
+        if headers:
+            params["headers"] = headers
         result = await asyncio.to_thread(resend.Emails.send, params)
         eid = result.get("id") if isinstance(result, dict) else None
         logger.info(f"[email-sent] {to_email} | {subject!r} | id={eid}")
@@ -235,9 +265,9 @@ async def send_deadline_reminder(email: str, full_name: str, title: str, due_lab
     return await _send(email, f"⏰ Reminder: {title} is due {when}", html)
 
 
-async def send_review_request(email: str, full_name: str, trustpilot_url: str) -> bool:
+async def send_review_request(email: str, full_name: str, trustpilot_url: str) -> Optional[bool]:
     name = _html.escape((full_name or "").strip().split(" ")[0] or "there")
-    html = _wrap(f"""
+    return await send_marketing(email, "Did Lex help? A quick favour", f"""
       <h2 style="margin:0 0 12px 0; color:#1a1300; font-size:22px;">How's Lex been for you, {name}?</h2>
       <p>It's been about a week since you first asked Lex for help. I hope it made things a little clearer.</p>
       <p>AI Advocate is a small UK company, and most people find us through word of mouth. If Lex helped, a quick review on Trustpilot would mean a lot. It takes under a minute and helps other people find free legal help when they need it.</p>
@@ -247,7 +277,6 @@ async def send_review_request(email: str, full_name: str, trustpilot_url: str) -
       <p style="font-size:14px; line-height:1.6;">If something didn't work the way you hoped, I'd really like to know. Just reply to this email or write to <a href="mailto:support@aiadvocate.co.uk" style="color:#b8860b;">support@aiadvocate.co.uk</a>. I read every message.</p>
       <p style="margin:18px 0 0 0;">Thank you,<br>Samuel Malick<br>Founder, AI Advocate Ltd.</p>
     """, preview="Did Lex help? A quick Trustpilot review would mean a lot.")
-    return await _send(email, "Did Lex help? A quick favour", html)
 
 
 async def send_verify_email_link(email: str, full_name: str, verify_url: str) -> bool:
