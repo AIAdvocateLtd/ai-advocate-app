@@ -37,6 +37,7 @@ function Reports({ api, toast }) {
       <div style={{ fontSize: 11, color: "var(--text-dim)", margin: "4px 0 10px" }}>UK time (Europe/London). Urgent security, spending, system and legal alerts are emailed immediately.</div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
         <button className="btn-ghost" data-testid="cc-report-test-daily" disabled={sending} onClick={() => { setSending(true); api.post("/admin/control/reports/test", null, { params: { kind: "daily" } }).finally(() => setSending(false)).then(r => { toast(r.data.ok ? "Test report sent" : `Not sent: ${r.data.reason || "failed"}`); load(); }).catch(err); }} style={{ padding: "6px 12px", fontSize: 12 }}>{sending ? "Sending…" : "Send test daily report"}</button>
+        <button className="btn-ghost" data-testid="cc-alert-test" onClick={() => api.post("/admin/control/alerts/test").then(r => toast(`Test alert sent to ${r.data.sent_to}`)).catch(err)} style={{ padding: "6px 12px", fontSize: 12 }}>Send test urgent alert</button>
         <button className="btn-ghost" data-testid="cc-report-test-weekly" disabled={sending} onClick={() => { setSending(true); api.post("/admin/control/reports/test", null, { params: { kind: "weekly" } }).finally(() => setSending(false)).then(r => { toast(r.data.ok ? "Test report sent" : "Not sent"); load(); }).catch(err); }} style={{ padding: "6px 12px", fontSize: 12 }}>{sending ? "Sending…" : "Send test weekly report"}</button>
       </div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

@@ -101,10 +101,13 @@ def test_baseline_records_pending_effects_without_review_item():
     assert rec["pending_effects"] and rec["review_pending"] is False and count("law_update_proposals") == 0
 
 
-def test_schedule_off_does_nothing_and_fetches_nothing():
+def test_schedule_default_on_but_off_does_nothing_and_fetches_nothing():
+    assert run(W.schedule_state(TDB))["enabled"] is True  # intended production default: monitoring on unless stopped
+    run(W.set_schedule(TDB, False, ADMIN))
     src = Src(pages())
     assert daily(src) == {"skipped": "schedule_off"}
-    assert src.calls == [] and all(count(c) == 0 for c in COLLS)
+    assert src.calls == [] and all(count(c) == 0 for c in COLLS if c not in ("law_watch_audit", "law_watch_settings"))
+    assert {a["action"] for a in run(TDB.law_watch_audit.find({}).to_list(10))} == {"schedule_off"}  # only the deliberate stop
 
 
 def test_schedule_enable_gates():
@@ -225,6 +228,7 @@ def test_cron_endpoint_auth_and_off_state():
 
 
 def test_one_switch_monitoring_on_off_and_emergency_stop():
+    run(W.set_schedule(TDB, False, ADMIN))  # start from a deliberate stop to exercise the switch-on gates
     assert "incomplete" in run(W.enable_monitoring(TDB, ADMIN, fetch=Src(pages())))["refused"]
     baseline()
     bad = run(W.enable_monitoring(TDB, ADMIN, fetch=Src(pages({"ukpga/2010/15/section/13": (503, "")}))))

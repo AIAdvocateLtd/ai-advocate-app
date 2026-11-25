@@ -10316,7 +10316,6 @@ async def founder_broadcast(data: BroadcastPayload, _: dict = Depends(_check_fou
 async def _job_anomaly_watchdog():
     """Compares last hour vs previous 24h average. Emails founder on significant spikes."""
     try:
-        founder_email = (os.environ.get("FOUNDER_EMAIL") or "samuel.malick@aiadvocate.co.uk").lower()
         now = datetime.now(timezone.utc)
         hour_ago = (now - timedelta(hours=1)).isoformat()
         day_ago = (now - timedelta(hours=24)).isoformat()
@@ -10353,10 +10352,8 @@ async def _job_anomaly_watchdog():
             "<p>Open the founder dashboard: <a href='https://aiadvocate.co.uk/founder'>aiadvocate.co.uk/founder</a></p>"
             "</div>"
         )
-        from email_helper import send_email
-        await send_email(to=founder_email, kind="firm",
-                         subject="🚨 AI Advocate — anomaly detected",
-                         body_html=body_html)
+        await _cc_alert("security", "urgent", "Unusual activity detected", f"{len(alerts)} anomaly signal(s)",
+                        key=f"anomaly:{now:%Y-%m-%d-%H}", html=body_html)
         await db.system_alerts.insert_one({
             "id": str(uuid.uuid4()), "type": "anomaly", "alerts": alerts,
             "ts": now.isoformat(),
@@ -15018,9 +15015,10 @@ async def _set_new_account_class(u: dict):
                                                          "account_class_source": "auto", "account_class_at": datetime.now(timezone.utc).isoformat()}})
 
 
-async def _cc_alert(kind: str, severity: str, title: str, detail: str = "", key: Optional[str] = None):
+async def _cc_alert(kind: str, severity: str, title: str, detail: str = "", key: Optional[str] = None, html: Optional[str] = None):
+    """Central admin alert: always visible in the Attention Centre; urgent ones emailed once per key to the report recipient."""
     try:
-        await _cc_state["raise_alert"](kind, severity, title, detail, key)
+        await _cc_state["raise_alert"](kind, severity, title, detail, key, html)
     except Exception:
         logger.exception("control-centre alert failed")
 
@@ -15194,9 +15192,9 @@ async def _job_law_watch(run_id: str):
         logger.info(f"law-watch scheduled run: {rep}")
         rep = rep if isinstance(rep, dict) else {}
         if rep.get("failed") or rep.get("result") == "error":
-            await _cc_alert("legal_compliance", "urgent", "Law monitoring run had failed checks", f"{rep.get('failed')} failed", key=f"lawfail:{run_id}")
+            await _cc_alert("legal_compliance", "warning", "Law monitoring run had failed checks", f"{rep.get('failed')} failed", key=f"lawfail:{run_id}")
         if rep.get("proposed"):
-            await _cc_alert("legal_compliance", "urgent", "Legal change detected — professional review needed",
+            await _cc_alert("legal_compliance", "warning", "Legal change detected — professional review needed",
                             f"{rep.get('proposed')} change(s) queued in Legal Compliance", key=f"lawchange:{run_id}")
     except Exception as e:
         logger.warning(f"law-watch scheduled run failed: {e!r}")
@@ -18915,12 +18913,8 @@ async def startup():
                     f"This alert only fires once per 24h.</p>"
                 )
                 try:
-                    admin_emails = [e.strip() for e in (os.environ.get("ADMIN_EMAILS") or "samuel.malick@aiadvocate.co.uk").split(",") if e.strip()]
-                    from email_helper import send_email
-                    for ae in admin_emails:
-                        await send_email(to=ae, kind="firm",
-                            subject=f"⚠️ AI Advocate — LLM spend £{total_gbp:.2f} in last 24h",
-                            body_html=body_html)
+                    await _cc_alert("spending", "urgent", f"AI spending £{total_gbp:.2f} in the last 24 hours (budget £{threshold:.2f})",
+                                    f"{calls} AI calls", key=f"llmspend:{datetime.now(timezone.utc):%Y-%m-%d}", html=body_html)
                     await db.system_alerts.insert_one({
                         "type": "llm_spend_alert",
                         "ts": datetime.now(timezone.utc).isoformat(),

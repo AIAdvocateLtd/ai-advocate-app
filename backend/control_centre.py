@@ -34,6 +34,11 @@ _TEST_RX = re.compile(r"^(firmpytest|giftclaim_|recipient_|firmtest|shottest|pyt
 _DEV_DOMAINS = ("@advocate.app", "@test.com", "@test.app", "@advocate.dev", "@aiadvocate.dev", "@adv.dev", "@example-fake.com")
 
 
+def is_live() -> bool:
+    """Preview pods must never send scheduled reports or automatic alert emails (only explicit admin tests)."""
+    return "preview.emergentagent.com" not in (os.environ.get("FRONTEND_URL") or "")
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -214,21 +219,22 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
         return bool(await db.users.find_one({"email": e, "deleted": {"$ne": True},
                                              "$or": [{"is_owner": True}, {"is_admin": True}]}, {"_id": 1}))
 
-    async def raise_alert(kind: str, severity: str, title: str, detail: str = "", key: Optional[str] = None):
-        """Deduplicated alert; urgent ones are emailed immediately to the verified report recipient."""
+    async def raise_alert(kind: str, severity: str, title: str, detail: str = "", key: Optional[str] = None, html: Optional[str] = None,
+                          force_email: bool = False):
+        """Deduplicated alert; urgent ones are emailed immediately (once per key) to the verified report recipient."""
         key = key or f"{kind}:{title}"
         res = await db.admin_alerts.update_one(
             {"key": key}, {"$setOnInsert": {"id": str(uuid.uuid4()), "key": key, "kind": kind, "severity": severity,
                                             "title": title[:200], "detail": detail[:800], "at": _now().isoformat(),
                                             "acknowledged": False}}, upsert=True)
-        if res.upserted_id is None or severity != "urgent":
+        if res.upserted_id is None or severity != "urgent" or not (is_live() or force_email):
             return
         s = await report_settings()
         if s["recipient_verified"] and await authorised(s["recipient"]):
             try:
                 await send_email(to=s["recipient"], subject=f"[AI Advocate urgent] {title}"[:140], kind="admin",
-                                 body_html=f"<p><strong>{title}</strong></p><p>{detail}</p>"
-                                           "<p>Open the Business Control Centre → Overview to review.</p>")
+                                 body_html=(html or f"<p><strong>{title}</strong></p><p>{detail}</p>")
+                                 + "<p>Open the Business Control Centre → Overview to review.</p>")
             except Exception:
                 pass
         await audit("alerts", f"urgent alert: {title}", "sent")
@@ -359,7 +365,10 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
         keys = [os.environ.get(k) for k in ("ATLAS_PUBLIC_KEY", "ATLAS_PRIVATE_KEY", "ATLAS_PROJECT_ID", "ATLAS_CLUSTER_NAME")]
         if not all(keys):
             return {"connected": False, "status": "not_verified",
-                    "note": "Atlas read-only API access is not connected, so backup status cannot be verified automatically."}
+                    "note": "Production MongoDB is managed by Emergent, whose stated policy is hourly, daily, weekly and monthly "
+                            "encrypted backups with 7-day point-in-time recovery. This app cannot read that backup status, so it stays "
+                            "NOT VERIFIED until Emergent support (support@emergent.sh) confirms it. Vault files, uploads and legal "
+                            "documents are stored inside MongoDB, so they are covered by the same backups."}
         pub, priv, proj, cluster = keys
         base = f"https://cloud.mongodb.com/api/atlas/v2/groups/{proj}/clusters/{cluster}/backup"
         hdr = {"Accept": "application/vnd.atlas.2023-01-01+json"}
@@ -485,6 +494,8 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
         """Hourly: reports when due (catches up after a missed hour), health sweep alerts."""
         uk = _uk(_now())
         s = await report_settings()
+        if not is_live():
+            return
         try:
             if s["daily_enabled"] and uk.hour >= s["daily_hour"]:
                 await send_report("daily", f"daily:{uk.date().isoformat()}")
@@ -520,6 +531,15 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
             raise HTTPException(404, "Alert not found")
         await audit("alerts", "acknowledged", detail=alert_id, actor=admin.get("email"))
         return {"ok": True}
+
+    @r.post("/admin/control/alerts/test")
+    async def test_alert(admin: dict = Depends(require_admin)):
+        key = f"test:{uuid.uuid4()}"
+        await raise_alert("test", "urgent", "TEST — urgent alert delivery check",
+                          "Controlled administrator-only test. No customer received this.", key=key, force_email=True)
+        s = await report_settings()
+        await audit("alerts", "test urgent alert", detail=s["recipient"], actor=admin.get("email"))
+        return {"ok": True, "sent_to": s["recipient"], "key": key}
 
     @r.get("/admin/control/audit")
     async def audit_list(q: str = "", _: dict = Depends(require_admin)):

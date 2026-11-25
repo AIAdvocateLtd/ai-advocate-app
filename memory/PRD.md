@@ -1360,3 +1360,10 @@ Production redeploy required. All env vars unchanged.
 - Frontend: ControlCentre.jsx + cc/*.jsx with .cc-* CSS. Settings now has an "Open Control Centre" button; all admin cards moved into its sections.
 - Tests: test_control_centre.py (8 passing) plus the testing agent's test_control_centre_api.py and _regression.py (34 passing). iteration_65 passed; minor issues fixed.
 - Classification simulated on production data (327 of 338 rows exported): 42 customers, 277 test, 4 internal, 1 demo, 3 unverified (icloud.com, me.com and yahoo.co.uk signups with unverified emails).
+- 2026-11-25 follow-up (preview, NOT deployed; the user is waiting for backup confirmation):
+  - The hourly AI spend alert and the anomaly watchdog now go through `_cc_alert`: one email per key to the report recipient (admin@aiadvocate.co.uk), and every alert stays visible in the Attention Centre.
+  - Law-change and failure alerts are attention-only, because `_law_watch_notify` already emails admin@.
+  - `control_centre.is_live()` blocks scheduled reports and automatic alert emails on preview pods. POST /admin/control/alerts/test sends one controlled admin-only test.
+  - Fixed the 2 stale law-tracker tests (monitoring is on by default; a deliberate stop is tested explicitly). 93 focused tests pass.
+  - Production MongoDB is Emergent-managed (per support): no Atlas API access for users; confirmations go through support@emergent.sh. All files are stored in MongoDB.
+  - The production export had 327 of 338 rows because the output was truncated; the startup classification runs on all accounts server-side.

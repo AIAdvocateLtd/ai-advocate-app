@@ -64,7 +64,8 @@ class FakeLaw:
 
 
 @pytest.fixture()
-def env():
+def env(monkeypatch):
+    monkeypatch.setattr(CC, "is_live", lambda: True)
     loop = asyncio.new_event_loop()
     db = AsyncIOMotorClient(os.environ["MONGO_URL"], io_loop=loop)["test_control_centre"]
     run = loop.run_until_complete
@@ -180,3 +181,13 @@ def test_signup_customer_kept_on_recheck_and_reset_to_auto(env):
     c.post("/api/admin/control/accounts/classify", json={"user_ids": ["t1"], "account_class": "auto"})
     t = run(db.users.find_one({"id": "t1"}))
     assert t["account_class"] == "test" and t["account_class_source"] == "auto"
+
+
+def test_preview_never_sends_automatic_emails_but_allows_admin_test(env, monkeypatch):
+    db, run, c, state, sent = env
+    monkeypatch.setattr(CC, "is_live", lambda: False)
+    run(state["raise_alert"]("billing", "urgent", "Preview dispute", key="pv1"))
+    run(state["hourly"]())
+    assert not sent and run(db.admin_alerts.count_documents({"key": "pv1"})) == 1  # still visible in the Attention Centre
+    r = c.post("/api/admin/control/alerts/test").json()
+    assert r["ok"] and len(sent) == 1 and sent[0][0] == "admin@aiadvocate.co.uk" and "TEST" in sent[0][1]
