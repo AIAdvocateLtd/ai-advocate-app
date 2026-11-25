@@ -1425,7 +1425,9 @@ LLM_RATES_GBP_PER_1M = {
     ("openai", "gpt-4o-mini"): (0.13, 0.53),
     ("google", "gemini-3-pro"): (1.10, 4.40),
     ("google", "gemini-3-flash"): (0.27, 1.10),
-    ("google", "gemini-2.5-flash"): (0.27, 1.10),
+    # Gemini 2.5 Flash list price $0.30 in / $2.50 out per 1M (output includes thinking tokens), at the table's $→£ 0.88.
+    ("google", "gemini-2.5-flash"): (0.26, 2.20),
+    ("gemini", "gemini-2.5-flash"): (0.26, 2.20),  # LlmChat reports provider "gemini" — previously fell to the default rate
     # Image generation (Gemini Nano Banana / GPT-Image-1) — flat per image
     ("google", "nano-banana"): None,    # tracked separately as per-image cost
     ("openai", "gpt-image-1"): None,
@@ -4714,7 +4716,7 @@ Output the FULL letter, properly formatted (sender block, date, recipient block,
     rec = {
         "id": str(uuid.uuid4()), "user_id": user["id"],
         "kind": "letter", "template_id": data.template_id, "title": tpl["title"],
-        "letter": letter, "language": data.language, "country": data.country,
+        "letter": encrypt_text(letter), "language": data.language, "country": data.country,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.legal_files.insert_one(rec)
@@ -4728,7 +4730,7 @@ async def my_letters(user: dict = Depends(get_user)):
          "$or": [{"kind": "letter"}, {"type": {"$in": ["letter", "legal_letter"]}}]}
     out = []
     async for f in db.legal_files.find(q, {"_id": 0}).sort("created_at", -1).limit(200):
-        body = f.get("letter") or f.get("content") or ""
+        body = decrypt_text(f.get("letter") or f.get("content") or "")
         if not body:
             continue
         title = f.get("title") or (f.get("filename") or "Letter").removesuffix(".txt")
@@ -4881,6 +4883,10 @@ async def list_files(user: dict = Depends(get_user)):
     files = await db.legal_files.find(
         {"user_id": user["id"], "deleted_at": {"$in": [None, "", False]}}, {"_id": 0}
     ).sort("created_at", -1).to_list(100)
+    for f in files:
+        for k in ("letter", "content"):
+            if isinstance(f.get(k), str):
+                f[k] = decrypt_text(f[k])
     return files
 
 # ==================== Legal Letter Generation ====================
@@ -4943,7 +4949,7 @@ Output ONLY the letter (no extra commentary)."""
         "user_id": user["id"],
         "filename": f"{data.letter_type} - {data.recipient}.txt",
         "type": "letter",
-        "content": letter,
+        "content": encrypt_text(letter),  # encrypted at rest like conversations and uploads
         "created_at": datetime.now(timezone.utc).isoformat(),
     })
     return {"letter": letter}
@@ -6795,7 +6801,7 @@ async def pdf_for_file(file_id: str, user: dict = Depends(get_user)):
 
     if ftype == "letter":
         title = "Legal Letter"
-        body = f.get("content", "")
+        body = decrypt_text(f.get("content") or f.get("letter") or "")
         meta = {"Document": fname, "Created": created}
     elif ftype == "evidence":
         title = "Evidence Analysis"
@@ -14422,6 +14428,10 @@ async def legal_aid_draft_application(data: DraftApplicationRequest, user: dict 
     """AI-generated Statement in Support that the user attaches to the official
     CIVAPP1 (civil legal aid) or CRM14 (criminal) form. Lex writes it in formal
     LAA-friendly language with the right sections and citations."""
+    if await immigration_scope.check(f"{data.case_category}\n{data.situation}", user.get("country"), data.case_category):
+        raise HTTPException(403, immigration_scope.refusal(data.language or user.get("language"), data.situation))
+    if user_to_public(user)["tier"] == "free":  # 1 of the 2 lifetime Free actions; refunded automatically if drafting fails
+        await stage3.charge(user, "free", "letters_generate")
     lang_name = LANG_NAMES.get(data.language, "English")
 
     form_name = "CIVAPP1 (Application for civil legal aid)" if data.case_type == "civil" else "CRM14 (Application for legal aid in criminal proceedings)"
@@ -14608,6 +14618,8 @@ def _et1_structure_schema() -> str:
 
 @api_router.post("/forms/et1/draft")
 async def forms_et1_draft(data: ET1DraftRequest, user: dict = Depends(get_user)):
+    if user_to_public(user)["tier"] == "free":  # 1 of the 2 lifetime Free actions; refunded automatically if drafting fails
+        await stage3.charge(user, "free", "letters_generate")
     chat_context = ""
     if data.session_id:
         cursor = db.conversations.find(
@@ -14617,7 +14629,7 @@ async def forms_et1_draft(data: ET1DraftRequest, user: dict = Depends(get_user))
         msgs = [m async for m in cursor]
         msgs.reverse()
         chat_context = "\n\n".join(
-            f"USER: {m['user_message']}\nLEX: {m.get('assistant_response','')[:2500]}" for m in msgs
+            f"USER: {decrypt_text(m['user_message'])}\nLEX: {(decrypt_text(m.get('assistant_response')) or '')[:2500]}" for m in msgs
         )[:18000]
 
     user_overrides = {
