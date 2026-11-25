@@ -14,8 +14,14 @@ function Toggle({ id, label, on, disabled, onChange }) {
     <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "7px 0",
       opacity: disabled ? 0.45 : 1, cursor: disabled ? "not-allowed" : "pointer", fontSize: 13 }}>
       <span>{label}</span>
-      <input type="checkbox" data-testid={`email-pref-${id}`} checked={on} disabled={disabled}
-             onChange={(e) => onChange(e.target.checked)} style={{ width: 18, height: 18, accentColor: "var(--gold)" }} />
+      <span style={{ position: "relative", display: "inline-block", width: 48, height: 26, flexShrink: 0 }}>
+        <input type="checkbox" data-testid={`email-pref-${id}`} checked={on} disabled={disabled}
+               onChange={(e) => onChange(e.target.checked)}
+               style={{ position: "absolute", inset: 0, opacity: 0, margin: 0, width: "100%", height: "100%", cursor: "inherit", zIndex: 1 }} />
+        <span style={{ position: "absolute", inset: 0, background: on ? "var(--gold)" : "var(--line)", borderRadius: 13, transition: "background-color 0.2s" }}>
+          <span style={{ position: "absolute", height: 20, width: 20, left: on ? 25 : 3, top: 3, background: "#000", borderRadius: "50%", transition: "left 0.2s" }} />
+        </span>
+      </span>
     </label>
   );
 }

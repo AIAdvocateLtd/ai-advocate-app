@@ -142,3 +142,14 @@ def test_send_marketing_gated_and_adds_one_click_headers(env, monkeypatch):
     # essential emails are never gated
     assert run(EH.send_password_reset(USER["email"], "https://x/reset")) is True
     assert sent[-1][2] is None
+
+
+def test_repeat_unsubscribe_keeps_original_date_and_mixed_case_lookup(env):
+    db, run, c, gate = env
+    run(EP.record_signup_consent(db, USER, "apple"))
+    assert run(gate("EP.Tester@Example.org", None)) is not None
+    assert run(EP.suppress(db, USER["email"], "first", USER["id"])) is True
+    first = run(db.email_prefs.find_one({"user_id": USER["id"]}))["unsubscribed_at"]
+    assert run(EP.suppress(db, USER["email"], "again", USER["id"])) is False
+    assert run(db.email_prefs.find_one({"user_id": USER["id"]}))["unsubscribed_at"] == first
+    assert run(db.email_consent_log.count_documents({"action": "withdraw"})) == 1

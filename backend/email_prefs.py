@@ -68,8 +68,8 @@ async def suppress(db, email: str, source: str, user_id: Optional[str] = None, a
     h, now = email_hash(email), _now()
     res = await db.email_suppression.update_one({"_id": h}, {"$setOnInsert": {"at": now, "source": source}}, upsert=True)
     q = {"user_id": user_id} if user_id else {"email_hash": h}
-    await db.email_prefs.update_many(q, {"$set": {**_default_prefs(), "unsubscribed_at": now, "updated_at": now}})
     if res.upserted_id is not None:
+        await db.email_prefs.update_many(q, {"$set": {**_default_prefs(), "unsubscribed_at": now, "updated_at": now}})
         await _log(db, "withdraw", h, source, user_id, _default_prefs(), actor)
     return res.upserted_id is not None
 
@@ -100,7 +100,9 @@ def make_gate(db):
     async def gate(email: str, category: Optional[str]):
         if await is_suppressed(db, email):
             return None
-        user = await db.users.find_one({"email": email, "deleted": {"$ne": True}}, {"_id": 0, "id": 1})
+        user = await db.users.find_one({"email": email, "deleted": {"$ne": True}}, {"_id": 0, "id": 1}) or \
+            await db.users.find_one({"email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}, "deleted": {"$ne": True}},
+                                    {"_id": 0, "id": 1})
         if not user:
             return None
         doc = await db.email_prefs.find_one({"user_id": user["id"]}, {"_id": 0})
@@ -139,8 +141,8 @@ def build_router(db, get_user, require_admin) -> APIRouter:
     async def _unsub_by_hash(h: str, source: str):
         now = _now()
         res = await db.email_suppression.update_one({"_id": h}, {"$setOnInsert": {"at": now, "source": source}}, upsert=True)
-        await db.email_prefs.update_many({"email_hash": h}, {"$set": {**_default_prefs(), "unsubscribed_at": now, "updated_at": now}})
         if res.upserted_id is not None:
+            await db.email_prefs.update_many({"email_hash": h}, {"$set": {**_default_prefs(), "unsubscribed_at": now, "updated_at": now}})
             row = await db.email_prefs.find_one({"email_hash": h}, {"user_id": 1})
             await _log(db, "withdraw", h, source, (row or {}).get("user_id"), _default_prefs())
 

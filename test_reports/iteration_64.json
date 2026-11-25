@@ -1,0 +1,37 @@
+{
+  "summary": "Tested marketing email unsubscribe + preferences end to end. Backend: 15/15 new e2e tests pass (tests/test_email_unsubscribe_e2e.py) and 7/7 existing tests pass (test_email_prefs.py). Covered: signup with marketing_opt_in records prefs and a consent log row (source signup_email, wording, version, time); signup without the flag records no consent; GET one-click returns 303 and changes nothing; POST one-click with no body returns 400, with List-Unsubscribe=One-Click returns 200 and suppresses the user while account fields stay the same; confirm endpoint; bad tokens return 404; Settings PUT keeps category changes, master off suppresses, opting back in is logged with source account_settings; admin list, stats, search, manual unsubscribe (second call returns already=true), CSV header and rows; non-admin gets 403 on all 3 admin routes; bad email returns 422; waitlist CSV leaves out suppressed emails; the gate returns None for suppressed or unknown users and returns page and one-click links otherwise; account erasure removes email_prefs and anonymises the consent log. Frontend: the signup checkbox is unticked, separate, and only shown in sign-up mode. In Settings, category toggles are disabled while master is off; master on turns all on and stays on after reopening; turning off one category stays off; master off shows 'Unsubscribed on' note and a toast; the essential-emails note is present. The /unsubscribe page does not unsubscribe on load; confirm shows the exact required text; revisiting shows success directly; bad or missing token shows the invalid state; no horizontal overflow at 390x844; logo loads. Admin card shows all 6 stats, search, empty state, manual unsubscribe 'Already unsubscribed', invalid-email error toast, and the CSV download. Regression: Lex chat stream suite 8/8; Settings subscription, cloud backup and referral sections and admin subscribers, law monitoring and research cards still render with no page errors. test@advocate.app is left opted out.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/admin/email-preferences/unsubscribe and email_prefs.suppress()", "issue": "If the user is already suppressed, update_many still overwrites email_prefs.unsubscribed_at with the current time, so the user's Settings note shows the latest re-unsubscribe date. The admin row uses the original email_suppression.at. The dates are inconsistent; set unsubscribed_at only when the row is newly suppressed."},
+      {"endpoint": "POST /api/auth/google", "issue": "The review request mentions a demo fallback {email, google_id, marketing_opt_in}. The backend now rejects it with 400 ('Google sign-in requires a valid Google token'). App.js:769 still has a dead demo path that posts this payload. The signup_google consent path could not be tested end to end; it was code-reviewed only (server.py:1926)."},
+      {"endpoint": "account_erasure", "issue": "unsubscribe_tokens and email_suppression rows (email hashes) are kept after erasure. Keeping the suppression row is right for compliance. Tokens are pseudonymous, but they could be purged on erasure. Informational."},
+      {"endpoint": "make_gate", "issue": "db.users.find_one({'email': email}) is case-sensitive, while suppression is hashed in lower case. A mixed-case recipient address is treated as no consent, which fails safe."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Settings > Email preferences", "issues": ["Uses native square checkboxes, while nearby settings (Auto-detect language, Stamp location) use gold pill toggle switches. This is visually inconsistent; consider the same switch component."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_email_unsubscribe_e2e.py", "/app/backend/tests/test_email_prefs.py", "/app/test_reports/pytest/pytest_email_unsub.xml"],
+  "action_items": [
+    "Optional: in suppress() / _unsub_by_hash(), do not overwrite email_prefs.unsubscribed_at when the row is already suppressed",
+    "Optional: remove the dead Google demo fallback in App.js (~769), or note that signup_google consent can only be checked with a real Google token",
+    "Optional: switch the Email preferences checkboxes to the app's toggle switch style"
+  ],
+  "critical_code_review_comments": [
+    "Fails closed: send_marketing skips when there is no gate, the user is unknown, consent is missing, the category is off, or the user is suppressed. List-Unsubscribe and List-Unsubscribe-Post headers and the footer link are added. GET never changes state.",
+    "No other marketing-style send_email calls bypass the gate (checked gifts, sanity checks, invoices, CEO briefing: all transactional or internal). send_review_request and founder_broadcast go through send_marketing.",
+    "admin _rows() loads up to 20000 users plus all prefs into memory on every list or search keystroke, and the admin search input calls the API on every keypress with no debounce. Fine at the current ~170 users; add a debounce and pagination later.",
+    "App.js is about 17.6k lines (existing), well over the 700-line guideline."
+  ],
+  "updated_files": ["/app/backend/tests/test_email_unsubscribe_e2e.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "TEST_ users (test_<hex>@advocate.app, full_name TEST_Mkt) were created per test and erased through DELETE /api/users/me. The test marks its own users email_verified and moves signup_network_ip to 'TEST_runner' so they skip the email-verify gate and don't use up the network signup limit. Their suppression hashes are deleted in teardown. About 5 suppression hashes from my first run, before that cleanup existed, are left in email_suppression for already-erased test users (hashed only). One TEST_WL waitlist row was inserted and deleted.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_email_unsubscribe_e2e.py -p no:xdist. The public signup is limited per network (429), so the test falls back to localhost:8001 for signup only. New users must verify their email (403 email_not_verified) until the test sets email_verified in Mongo. Get tokens with email_prefs.token_for(db, email). The test@advocate.app token is KrdPrHHnK5H-foASPY1TM9RBU3BnIZOJQyQqBcnlM7c, and that user is currently suppressed. For UI: log in via the API, set localStorage aa_token, aa_terms, aa_welcomed, aa_cookie_consent=essential, aa_uk_scope_ack, aa_lex_upl_ack, go to /app, then click settings-btn. Admin login needs no MFA challenge in preview."
+}

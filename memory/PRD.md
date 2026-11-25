@@ -1321,3 +1321,19 @@ Production redeploy required. All env vars unchanged.
 - Tests: focused pytest 61 passed (the 2 known stale law-tracker tests still fail). iteration_63 passed 100% for backend and frontend.
 - Deployed in run 561f5923 (2026-11-25T08:00:07Z). Production verified: the removed routes return 404, the lex-learning cron is gone, the law-watch cron is intact, lex_lessons=50 and the app is healthy. A live chat request was not observed.
 - Pre-existing issue, not fixed: before the first message, the Ask Lex modal on desktop extends past the viewport.
+
+## 2026-11-25 — Marketing email unsubscribe and preferences (preview only, not deployed)
+- New `backend/email_prefs.py` with collections email_prefs (per user), email_suppression (sha256 email hash only), email_consent_log (consent/withdraw/update with source, wording and version) and unsubscribe_tokens (random token → hash).
+- Routes:
+  - Public: GET /api/email/unsubscribe/status and POST /api/email/unsubscribe {token}.
+  - One-click: GET /api/email/one-click only redirects with 303. POST to it needs the body `List-Unsubscribe=One-Click` (RFC 8058).
+  - User: GET/PUT /api/me/email-preferences.
+  - Admin: GET /api/admin/email-preferences (stats, search), POST /api/admin/email-preferences/unsubscribe, GET /api/admin/email-preferences.csv.
+- `email_helper.send_marketing(to, subject, html, category)` sends only with consent and no suppression. It adds a footer link plus the List-Unsubscribe and List-Unsubscribe-Post headers.
+  - It is used by founder_broadcast (new `category` field, default announcements) and by the Trustpilot review request.
+  - Essential, billing, security and deadline-reminder emails are not gated.
+- The waitlist CSV leaves out suppressed emails. Account erasure deletes email_prefs and anonymises email_consent_log.
+- Signup: an optional, unticked checkbox sends `marketing_opt_in` on email, Google and Apple signup. Existing users had no recorded consent, so they are all opted out.
+- Frontend: Unsubscribe.jsx (/unsubscribe page, routed in index.js), EmailPreferences.jsx (Settings) and AdminEmailPreferences.jsx (admin card).
+- Tests: tests/test_email_prefs.py has 8 passing tests. iteration_64 passed 100% for backend and frontend.
+- Not covered end to end: Google/Apple consent (no real token in preview; code-reviewed only).
