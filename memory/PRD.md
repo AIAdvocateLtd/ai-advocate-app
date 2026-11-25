@@ -1322,7 +1322,7 @@ Production redeploy required. All env vars unchanged.
 - Deployed in run 561f5923 (2026-11-25T08:00:07Z). Production verified: the removed routes return 404, the lex-learning cron is gone, the law-watch cron is intact, lex_lessons=50 and the app is healthy. A live chat request was not observed.
 - Pre-existing issue, not fixed: before the first message, the Ask Lex modal on desktop extends past the viewport.
 
-## 2026-11-25 — Marketing email unsubscribe and preferences (preview only, not deployed)
+## 2026-11-25 — Marketing email unsubscribe and preferences (DEPLOYED run 0b950e67, 12:49 UTC; rollback point 561f5923)
 - New `backend/email_prefs.py` with collections email_prefs (per user), email_suppression (sha256 email hash only), email_consent_log (consent/withdraw/update with source, wording and version) and unsubscribe_tokens (random token → hash).
 - Routes:
   - Public: GET /api/email/unsubscribe/status and POST /api/email/unsubscribe {token}.
@@ -1337,3 +1337,10 @@ Production redeploy required. All env vars unchanged.
 - Frontend: Unsubscribe.jsx (/unsubscribe page, routed in index.js), EmailPreferences.jsx (Settings) and AdminEmailPreferences.jsx (admin card).
 - Tests: tests/test_email_prefs.py has 8 passing tests. iteration_64 passed 100% for backend and frontend.
 - Not covered end to end: Google/Apple consent (no real token in preview; code-reviewed only).
+- Production verified:
+  - Health is OK and counts are unchanged (users 338, paying 1, legal_files 42, lex_uploads 49, vault 7, reminders 15, lex_lessons 50).
+  - Public endpoints behave correctly: invalid token 404, GET one-click 303, empty POST 400, no-auth 401.
+  - The test account (test@advocate.app) opted in and then out on production and is left opted out.
+- No production DB backup tool is available. A platform rollback restores code only.
+- Not verified on production: a real-token unsubscribe (tokens are only created when a marketing email is sent), Google/Apple consent (needs real OAuth sign-in), and admin manual unsubscribe on production.
+- The founding-100 thank-you (an admin-triggered personal note) is not gated; the user can decide later.
