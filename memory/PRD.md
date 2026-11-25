@@ -1319,5 +1319,5 @@ Production redeploy required. All env vars unchanged.
 - Deleted: lex_lessons.py, fact_packs.py, fact_review.py and AdminLexLessons.js, plus the lesson/fact-pack prompt hooks, the /api/admin/lex-lessons* routes, /api/lex/feedback, /api/cron/lex-learning and the lex-learning cron.
 - Kept: the lex_lessons DB records as inactive history; nothing reads them except law_watch's withholding of linked lessons, which has no effect now. The 17-law monitor, research engine, official-source rules and Law Tracker are unchanged.
 - Tests: focused pytest 61 passed (the 2 known stale law-tracker tests still fail). iteration_63 passed 100% for backend and frontend.
-- A production deployment was dispatched; post-deploy verification is pending.
+- Deployed in run 561f5923 (2026-11-25T08:00:07Z). Production verified: the removed routes return 404, the lex-learning cron is gone, the law-watch cron is intact, lex_lessons=50 and the app is healthy. A live chat request was not observed.
 - Pre-existing issue, not fixed: before the first message, the Ask Lex modal on desktop extends past the viewport.
