@@ -8,7 +8,6 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import law_watch as W  # noqa: E402
-import lex_lessons  # noqa: E402
 from tests.test_stage3_limits import run, LOOP  # noqa: E402
 from tests.test_lex2_2c_law_watch import TDB, TODAY, clml, effect, Src  # noqa: E402
 
@@ -90,7 +89,7 @@ def test_baseline_records_all_17_without_review_items_and_is_idempotent():
                                     "reviewed_at": "2026-11-01", "why": "https://www.legislation.gov.uk/ukpga/1996/18/section/94"}))
     rep = baseline()
     assert len(rep["saved_keys"]) == 17 and count("law_watch_records") == 17 and count("law_update_proposals") == 0
-    assert lex_lessons.is_signed_off(run(TDB.lex_lessons.find_one({"id": "L1"})))
+    assert not run(TDB.lex_lessons.find_one({"id": "L1"})).get("needs_review")
     again = baseline()
     assert again["saved_keys"] == [] and again["summary"]["unchanged"] == 17
     assert count("law_watch_history") == 17 and count("law_watch_records") == 17

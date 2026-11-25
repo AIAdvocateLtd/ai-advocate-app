@@ -26,7 +26,6 @@ import { MyLetters } from "@/MyLetters";
 import { AdminStripeResyncCard } from "@/AdminStripeResync";
 import { AdminSubscribersCard } from "@/AdminSubscribers";
 import { AdminFinanceCard } from "@/AdminFinance";
-import { AdminLexLessonsCard } from "@/AdminLexLessons";
 import { AdminFairUseCard } from "@/AdminFairUse";
 import { FairUseNotice } from "@/FairUseNotice";
 import { ExtraCreditsCard } from "./components/ExtraCreditsCard";
@@ -7997,7 +7996,6 @@ function SettingsModal({ lang, country, user, onClose, onUpdate, setLang, setCou
             <AdminStripePriceAuditCard />
             <AdminTestimonialsCard api={api} toast={aaToast} />
             <AdminSubscribersCard api={api} toast={aaToast} />
-            <AdminLexLessonsCard api={api} toast={aaToast} prompt={aaPrompt} confirm={aaConfirm} />
             <LawMonitoringCard api={api} />
             <ResearchHealthCard api={api} />
             <AdminFairUseCard api={api} toast={aaToast} prompt={aaPrompt} confirm={aaConfirm} />

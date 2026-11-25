@@ -9,7 +9,6 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import server  # noqa: E402
 import law_watch as W  # noqa: E402
-import lex_lessons  # noqa: E402
 from tests.test_stage3_limits import run, LOOP  # noqa: E402
 from tests.test_lex2_2c_law_watch import TDB, TODAY, ERA, URL, clml, effect, Src, page, check  # noqa: E402
 
@@ -45,7 +44,7 @@ def test_baseline_is_not_a_change_and_creates_no_proposal():
     check(Src(page(clml())))
     assert _props() == []
     assert run(TDB.law_watch_records.find_one({"key": W.item_key(ERA)}))["review_pending"] is False
-    assert lex_lessons.is_signed_off(run(TDB.lex_lessons.find_one({"id": "L1"})))
+    assert not run(TDB.lex_lessons.find_one({"id": "L1"})).get("needs_review")
 
 
 def test_amended_wording_creates_review_proposal_and_withholds_linked_fact():
@@ -55,7 +54,7 @@ def test_amended_wording_creates_review_proposal_and_withholds_linked_fact():
     assert len(props) == 1 and props[0]["status"] == "awaiting_review" and props[0]["interpretation"] == "not assessed"
     assert props[0]["linked_lessons"] == ["L1"]
     lesson = run(TDB.lex_lessons.find_one({"id": "L1"}))
-    assert lesson["needs_review"] is True and not lex_lessons.is_signed_off(lesson)
+    assert lesson["needs_review"] is True
     assert run(TDB.law_watch_records.find_one({"key": W.item_key(ERA)}))["review_pending"] is True
 
 
@@ -110,7 +109,7 @@ def test_signoff_requires_qualified_reviewer_and_does_not_reapprove_facts():
     rec = run(TDB.law_watch_records.find_one({"key": W.item_key(ERA)}))
     assert rec["professional_review"]["registration_number"] == "123456" and rec["review_pending"] is False
     assert rec["verification"]["C_interpretation"]["verified"] is False
-    assert not lex_lessons.is_signed_off(run(TDB.lex_lessons.find_one({"id": "L1"})))  # re-sign separately
+    assert run(TDB.lex_lessons.find_one({"id": "L1"}))["needs_review"] is True  # stays withheld
     assert "already approved" in run(W.decide_update(TDB, pid, "reject", SRA, "", "a"))["refused"]
     assert len(_props()[0]["history"]) == 2
 

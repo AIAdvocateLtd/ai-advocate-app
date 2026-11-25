@@ -112,15 +112,6 @@ def test_partial_claim_reconciled_and_status_not_proof():
     assert any(u.endswith("/section/98") for u in rep["urls"])
 
 
-def test_acas_code_fact_present():
-    import fact_packs
-    import lex_lessons
-    txt = fact_packs.EMPLOYMENT_PACK_V2[0][0]
-    assert "INCLUDE misconduct and/or poor performance" in txt and "capability procedure" in txt
-    assert lex_lessons.PACKS["employment_pack_v2"][0] == "employment"
-    assert "acas.org.uk" in rag.AUTHORITY_DOMAINS
-
-
 def test_source_list_only_used_or_named():
     import server
     cits = [{"n": 1, "title": "ERA s.98", "url": "https://www.legislation.gov.uk/ukpga/1996/18/section/98", "source": "official"},

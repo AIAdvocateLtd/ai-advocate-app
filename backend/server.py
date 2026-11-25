@@ -76,7 +76,6 @@ import deadline_calc  # noqa: E402
 import source_ai_check  # noqa: E402
 from deadline_calc import build_deadlines, deadline_iso, deadline_label, NO_CALC_BLOCK, _HINT_RE as _DEADLINE_CALC_HINT_RE  # noqa: E402
 import legal_sources  # noqa: E402
-from lex_lessons import fact_pack_block as _fact_pack_block, lessons_block as _lessons_block, refresh_if_stale as _lessons_refresh_if_stale  # noqa: E402
 from rag import build_rag_context, research as rag_research, _looks_like_legal_question, is_enabled as rag_enabled, get_usage as rag_get_usage  # noqa: E402
 import lex_safety  # noqa: E402
 import content_guard  # noqa: E402
@@ -1137,7 +1136,7 @@ CONVERSATION MEMORY (CRITICAL):
         "legal_letter": "\n\nYou are now drafting a FORMAL LEGAL LETTER. Use proper structure (sender, recipient, date, subject, body, sign-off). Be firm but professional. Reference the relevant law.",
         "record": "\n\nYou are reviewing a RECORDED LEGAL INTERACTION (police/court transcript). Flag: rights violations, leading questions, things the user should NOT have said, suggested follow-up actions.",
     }
-    return _today_uk_line() + _lessons_block() + base + addons.get(category, "") + immigration_scope.SHORT_RULE + \
+    return _today_uk_line() + base + addons.get(category, "") + immigration_scope.SHORT_RULE + \
         LEX_PDF_INSTRUCTION + content_guard.RULES
 
 
@@ -2266,7 +2265,6 @@ async def lex_chat(data: ChatMessage, user: dict = Depends(get_user)):
     gen_max, gen_extra = lex_output.gen_params(model_id, max_tok, data.deep_think)
 
     session_id = data.session_id or str(uuid.uuid4())
-    await _lessons_refresh_if_stale(db)
     base_system_msg = lex_system_prompt(reply_language, data.country, data.category, user.get("jurisdiction"),
                                         manual_language=not data.auto_detect)
 
@@ -2335,12 +2333,12 @@ async def lex_chat(data: ChatMessage, user: dict = Depends(get_user)):
             auto_reminders = []
             _dl_block += _HYPOTHETICAL_NOTE
             juris["deadline_items"] = []
-        system_msg = system_msg + _fact_pack_block(data.message, _ctx) + lex_guidance.block(
+        system_msg = system_msg + lex_guidance.block(
             data.message, _ctx, _juris_nation(juris) or user.get("jurisdiction"), provider, data.country) + _dl_block
     except Exception as e:
         logger.warning(f"Deadline block failed: {e}")
         if "OFFICIAL-SOURCE RULES" not in system_msg and "SOURCED CASE LIST" not in system_msg:
-            system_msg = system_msg + _fact_pack_block(data.message, _ctx) + lex_guidance.block(
+            system_msg = system_msg + lex_guidance.block(
                 data.message, _ctx, _juris_nation(juris) or user.get("jurisdiction"), provider, data.country)
 
     initial_messages = [{"role": "system", "content": system_msg}] + chat_memory.to_messages(history_ex)
@@ -2503,7 +2501,6 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
     provider, model_id, max_tok = lex_model_for_tier(tier, deep_think=data.deep_think)
     gen_max, gen_extra = lex_output.gen_params(model_id, max_tok, data.deep_think)
     session_id = data.session_id or str(uuid.uuid4())
-    await _lessons_refresh_if_stale(db)
     base_system_msg = lex_system_prompt(reply_language, data.country, data.category, user.get("jurisdiction"),
                                         manual_language=not data.auto_detect)
 
@@ -2564,12 +2561,12 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
             auto_reminders = []
             _dl_block += _HYPOTHETICAL_NOTE
             juris["deadline_items"] = []
-        system_msg = system_msg + _fact_pack_block(data.message, _ctx) + lex_guidance.block(
+        system_msg = system_msg + lex_guidance.block(
             data.message, _ctx, _juris_nation(juris) or user.get("jurisdiction"), provider, data.country) + _dl_block
     except Exception as e:
         logger.warning(f"Deadline block failed: {e}")
         if "OFFICIAL-SOURCE RULES" not in system_msg and "SOURCED CASE LIST" not in system_msg:
-            system_msg = system_msg + _fact_pack_block(data.message, _ctx) + lex_guidance.block(
+            system_msg = system_msg + lex_guidance.block(
                 data.message, _ctx, _juris_nation(juris) or user.get("jurisdiction"), provider, data.country)
 
     messages = [{"role": "system", "content": system_msg}] + chat_memory.to_messages(history_ex)
@@ -2778,7 +2775,7 @@ async def lex_taster(req: Request, data: TasterMessage):
         + juris.get("block", "") + high_stakes.prompt_block(_hs, bool(_juris_nation(juris)), data.country) \
         + (immigration_scope.PROMPT if juris.setdefault("uk_immigration", await immigration_scope.check(text, data.country)) else "") \
         + legal_reasoning.prompt_block(legal_reasoning.depth(text, "", _hs, False), False, high_stakes.is_high(_hs)) \
-        + _fact_pack_block(text, "") + lex_guidance.block(text, "", _juris_nation(juris), None, data.country) \
+        + lex_guidance.block(text, "", _juris_nation(juris), None, data.country) \
         + (NO_CALC_BLOCK if _DEADLINE_CALC_HINT_RE.search(text) else "")
     try:
         chat = LlmChat(
@@ -8819,7 +8816,7 @@ For each deadline found, return a JSON array entry: {{"title": "...", "due_at": 
 If no deadlines found, return [].
 Reply with ONLY valid JSON — no preamble, no explanation.
 If a relative date is mentioned (e.g. "within 14 days"), compute it from today.
-{_lessons_block()}{_today_uk_line()}"""
+{_today_uk_line()}"""
     if not _DEADLINE_HINT_RE.search(message or ""):
         return {"deadlines": []}
     try:
@@ -18448,34 +18445,6 @@ async def conv_suggest(data: ConvSuggest, user: dict = Depends(get_user)):
     return {"suggestion": text, "suggestions_left": left}
 
 
-# 🧠 Lex learning loop — feedback → AI-drafted lessons → founder approval → every Lex prompt.
-from lex_lessons import build_router as _build_lessons_router, refresh_lessons as _refresh_lessons, seed_fact_packs as _seed_fact_packs  # noqa: E402
-from rag import _tavily_search as _rag_tavily_search  # noqa: E402
-_lessons_router, _job_lex_learning = _build_lessons_router(
-    db, get_user, require_admin, encrypt_text, decrypt_text, EMERGENT_LLM_KEY, _today_uk_line, _rag_tavily_search)
-
-
-@api_router.post("/cron/lex-learning")
-async def cron_lex_learning(request: Request):
-    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
-    secret = os.environ.get("WEBHOOK_CRON_SECRET") or ""
-    auth = request.headers.get("authorization") or ""
-    token = auth[7:] if auth.lower().startswith("bearer ") else ""
-    if not secret or not token or not _secrets.compare_digest(token, secret):
-        raise HTTPException(401, "Unauthorized")
-    try:
-        body = await request.json()
-    except Exception:
-        raise HTTPException(400, "Invalid body")
-    run_id = request.headers.get("x-webhook-id") or (body or {}).get("run_id") or str(uuid.uuid4())
-    try:
-        await db.cron_runs.insert_one({"_id": f"lex-learning:{run_id}", "at": datetime.now(timezone.utc).isoformat()})
-    except Exception:
-        return {"ok": True, "duplicate": True}
-    asyncio.create_task(_job_lex_learning())
-    return {"ok": True, "queued": True}
-
-
 # ==================== Stage 3 admin: fair use & spending ====================
 class FairUseBrake(BaseModel):
     action: Literal["pause", "resume", "override"]
@@ -18571,7 +18540,6 @@ async def admin_fair_use_exempt(data: FairUseUser, _: dict = Depends(require_adm
 
 
 app.include_router(api_router)
-app.include_router(_lessons_router, prefix="/api")
 import research_admin  # noqa: E402
 app.include_router(research_admin.build_router(db, require_admin), prefix="/api")
 
@@ -18638,11 +18606,6 @@ async def startup():
         await global_law.ensure_indexes(db)
     except Exception:
         logger.exception("research index setup failed (non-fatal)")
-    try:
-        await _seed_fact_packs(db)
-        await _refresh_lessons(db)
-    except Exception:
-        logger.exception("Lex lessons cache load failed (non-fatal)")
     # 📧 One-time backfill: grandfather every existing account as
     # email_verified=True. This means anyone who signed up before this feature
     # rolled out is not retroactively locked out. New email/password signups

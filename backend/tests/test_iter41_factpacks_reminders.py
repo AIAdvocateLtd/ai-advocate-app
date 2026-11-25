@@ -62,21 +62,6 @@ class TestDeadlineMaths:
         assert "Warning" not in items[0][0]
 
 
-# --- Fact packs seeded and visible to admin
-class TestFactPacks:
-    def test_admin_lessons_counts(self, ah):
-        r = requests.get(f"{BASE}/api/admin/lex-lessons", headers=ah, timeout=30)
-        assert r.status_code == 200, r.text[:200]
-        d = r.json()
-        rows = d.get("lessons") or d.get("items") or d
-        fp = [x for x in rows if x.get("source") == "fact_pack" and x.get("status") == "approved"]
-        counts = {}
-        for x in fp:
-            counts[x["category"]] = counts.get(x["category"], 0) + 1
-        print("COUNTS", counts)
-        assert counts == {"immigration": 13, "employment": 8, "housing": 5, "family": 5, "benefits": 6}
-
-
 # --- Lex chat auto-saved reminders (non-stream)
 class TestAutoReminders:
     def test_acas_reminder_and_no_dup(self, ah):
