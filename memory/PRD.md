@@ -1344,3 +1344,19 @@ Production redeploy required. All env vars unchanged.
 - No production DB backup tool is available. A platform rollback restores code only.
 - Not verified on production: a real-token unsubscribe (tokens are only created when a marketing email is sent), Google/Apple consent (needs real OAuth sign-in), and admin manual unsubscribe on production.
 - The founding-100 thank-you (an admin-triggered personal note) is not gated; the user can decide later.
+
+## 2026-11-25 — Business Control Centre (PREVIEW ONLY, awaiting approval to deploy)
+- Backend `control_centre.py`:
+  - Account classification: users.account_class / _reason / _source (auto|admin), classified at startup and at signup.
+  - Overview metrics: customers only, with actual Stripe BalanceTransactions for collected revenue, refunds and fees.
+  - Expenses: business_expenses collection, soft delete, CSV export.
+  - Reports: admin_report_settings and admin_reports, hourly cron `admin-hourly` (UTC, checks London time), test send, recipient change by emailed code (admin addresses only).
+  - Alerts: admin_alerts, deduplicated; urgent ones are emailed. Audit trail in automation_audit. Atlas backup monitoring runs only if the ATLAS_* env vars are set (currently not set).
+- server.py:
+  - Stats endpoints filter on account_class=customer; the marketing gate now requires account_class customer.
+  - Webhook alerts on payment_failed and disputes; law-watch alerts.
+  - Removed the APScheduler founder daily brief and weekly digest (replaced by the new reports).
+- law_watch.py: last_run is now upserted, and the overview falls back to the latest audit record (fixes "no runs yet").
+- Frontend: ControlCentre.jsx + cc/*.jsx with .cc-* CSS. Settings now has an "Open Control Centre" button; all admin cards moved into its sections.
+- Tests: test_control_centre.py (8 passing) plus the testing agent's test_control_centre_api.py and _regression.py (34 passing). iteration_65 passed; minor issues fixed.
+- Classification simulated on production data (327 of 338 rows exported): 42 customers, 277 test, 4 internal, 1 demo, 3 unverified (icloud.com, me.com and yahoo.co.uk signups with unverified emails).

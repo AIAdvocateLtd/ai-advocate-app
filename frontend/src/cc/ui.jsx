@@ -1,6 +1,6 @@
 import React from "react";
 
-export const money = (v) => (typeof v === "number" ? `£${v.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—");
+export const money = (v) => (typeof v === "number" ? `${v < 0 ? "-" : ""}£${Math.abs(v).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—");
 export const fmtDate = (iso, time) => (iso ? new Date(iso).toLocaleString("en-GB", time ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" }) : "—");
 
 export function Card({ title, testid, right, children }) {

@@ -169,3 +169,14 @@ def test_alerts_dedupe_urgent_email_and_ack(env):
     assert c.post(f"/api/admin/control/alerts/{aid}/ack").json()["ok"]
     assert not any(i.get("alert_id") == aid for i in c.get("/api/admin/control/attention").json()["items"])
     assert c.get("/api/admin/control/audit", params={"q": "acknowledged"}).json()["items"]
+
+
+def test_signup_customer_kept_on_recheck_and_reset_to_auto(env):
+    db, run, c, state, sent = env
+    run(db.users.update_one({"id": "u1"}, {"$set": {"account_class": "customer", "account_class_reason": "normal registration", "account_class_source": "auto"}}))
+    r = c.post("/api/admin/control/classify/run", params={"apply": True}).json()
+    assert run(db.users.find_one({"id": "u1"}))["account_class"] == "customer" and r["stored"]["customer"] == 2
+    c.post("/api/admin/control/accounts/classify", json={"user_ids": ["t1"], "account_class": "customer"})
+    c.post("/api/admin/control/accounts/classify", json={"user_ids": ["t1"], "account_class": "auto"})
+    t = run(db.users.find_one({"id": "t1"}))
+    assert t["account_class"] == "test" and t["account_class_source"] == "auto"

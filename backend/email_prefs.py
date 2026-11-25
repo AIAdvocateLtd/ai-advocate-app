@@ -223,8 +223,8 @@ def build_router(db, get_user, require_admin) -> APIRouter:
             "suppression_list": await db.email_suppression.count_documents({}),
             "no_consent": sum(1 for x in rows if not x["marketing"] and not x["suppressed"]),
             "by_category": {c: sum(1 for x in rows if x[c]) for c in CATEGORIES},
-            "consents_30d": await db.email_consent_log.count_documents({"action": "consent", "at": {"$gte": since}}),
-            "unsubscribes_30d": await db.email_consent_log.count_documents({"action": "withdraw", "at": {"$gte": since}}),
+            "consents_30d": await db.email_consent_log.count_documents({"action": "consent", "at": {"$gte": since}, "user_id": {"$in": [x["user_id"] for x in rows]}}),
+            "unsubscribes_30d": await db.email_consent_log.count_documents({"action": "withdraw", "at": {"$gte": since}, "user_id": {"$in": [x["user_id"] for x in rows]}}),
         }
         ql = q.strip().lower()
         items = [x for x in found if not ql or ql in (x["email"] or "").lower() or ql in x["name"].lower()]

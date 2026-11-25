@@ -1,0 +1,1 @@
+Login snippet: API login -> localStorage aa_token, aa_terms, aa_cookie_consent=essential, aa_welcomed, aa_uk_scope_ack, aa_lex_upl_ack -> /app -> dismiss "I understand — continue" -> settings-btn -> JS click open-control-centre-btn

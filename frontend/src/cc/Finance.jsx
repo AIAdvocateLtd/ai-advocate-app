@@ -26,7 +26,7 @@ function ExpenseForm({ cats, initial, onSave, onCancel }) {
   );
 }
 
-function Expenses({ api, toast, confirm }) {
+function Expenses({ api, toast, confirm, onChange }) {
   const [d, setD] = useState(null);
   const [edit, setEdit] = useState(null);
   const load = () => api.get("/admin/control/expenses").then(r => setD(r.data)).catch(() => setD(false));
@@ -34,12 +34,12 @@ function Expenses({ api, toast, confirm }) {
   const save = async (x) => {
     try {
       if (edit === "new") await api.post("/admin/control/expenses", x); else await api.put(`/admin/control/expenses/${edit.id}`, x);
-      toast("Expense saved"); setEdit(null); load();
+      toast("Expense saved"); setEdit(null); load(); onChange && onChange();
     } catch (e) { toast(e?.response?.data?.detail?.[0]?.msg || "Could not save", "error"); }
   };
   const del = async (x) => {
     if (confirm && !(await confirm(`Remove "${x.description}"?`))) return;
-    try { await api.delete(`/admin/control/expenses/${x.id}`); load(); } catch { toast("Could not remove", "error"); }
+    try { await api.delete(`/admin/control/expenses/${x.id}`); load(); onChange && onChange(); } catch { toast("Could not remove", "error"); }
   };
   const exportCsv = async () => {
     const r = await api.get("/admin/control/expenses.csv", { responseType: "blob" });
@@ -89,7 +89,8 @@ function Months({ api }) {
 }
 
 export function Billing({ api, toast, confirm }) {
-  return <><Expenses api={api} toast={toast} confirm={confirm} /><Months api={api} /></>;
+  const [v, setV] = useState(0);
+  return <><Expenses api={api} toast={toast} confirm={confirm} onChange={() => setV(v + 1)} /><Months key={v} api={api} /></>;
 }
 
 export function Analytics({ api }) {

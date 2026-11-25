@@ -139,7 +139,7 @@ def expense_in_range(x: dict, start: datetime, end: datetime) -> float:
 
 class ClassifyIn(BaseModel):
     user_ids: list[str] = Field(..., min_length=1, max_length=500)
-    account_class: Literal["customer", "test", "demo", "internal", "unverified"]
+    account_class: Literal["customer", "test", "demo", "internal", "unverified", "auto"]
 
 
 class ExpenseIn(BaseModel):
@@ -259,8 +259,8 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
             return {"available": False, "note": "Stripe is not configured."}
         ck = (int(start.timestamp()) // 600, int(end.timestamp()) // 600)
         hit = state["rev_cache"].get(ck)
-        if hit:
-            return hit
+        if hit and hit[0] > _now():
+            return hit[1]
         try:
             data = await asyncio.to_thread(_stripe_sum, start, end)
             data.update(available=True, test_mode=stripe_key.startswith("sk_test"),
@@ -268,7 +268,9 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
                         + ("" if data["currencies"] in ([], ["gbp"]) else f"; currencies: {', '.join(data['currencies'])} (shown unconverted)"))
         except Exception as e:
             data = {"available": False, "note": f"Stripe unavailable: {type(e).__name__}"}
-        state["rev_cache"] = {ck: data}
+        if len(state["rev_cache"]) > 100:
+            state["rev_cache"].clear()
+        state["rev_cache"][ck] = (_now() + timedelta(minutes=10), data)
         return data
 
     async def ai_cost(start: datetime, end: datetime) -> float:
@@ -323,8 +325,13 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
                 "mrr": round(sum(TIER_MONTHLY.get(p.get("tier"), 0) for p in paying), 2),
                 "conversion_pct": round(ever_paid / customers * 100, 1) if customers else None,
                 "unverified_accounts": await db.users.count_documents({"account_class": {"$in": ["unverified", None]}, "deleted": {"$ne": True}}),
-                "marketing_optins": await db.email_consent_log.count_documents({"action": "consent", "at": {"$gte": s}}),
-                "unsubscribes": await db.email_consent_log.count_documents({"action": "withdraw", "at": {"$gte": s}})}
+                **(await _consent_counts(s))}
+
+    async def _consent_counts(since: str) -> dict:
+        ids = [u["id"] for u in await db.users.find(GENUINE, {"_id": 0, "id": 1}).to_list(50000)]
+        f = {"user_id": {"$in": ids}, "at": {"$gte": since}}
+        return {"marketing_optins": await db.email_consent_log.count_documents({**f, "action": "consent"}),
+                "unsubscribes": await db.email_consent_log.count_documents({**f, "action": "withdraw"})}
 
     async def law_summary() -> dict:
         ov = await law_watch.overview(db)
@@ -537,6 +544,8 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
                 counts[u["account_class"]] += 1
                 continue
             cls, why = classify(u, admin_emails)
+            if cls == "unverified" and u.get("account_class") == "customer" and u.get("account_class_reason") == "normal registration":
+                cls, why = "customer", "normal registration"  # signups stay customers; only real evidence can override
             counts[cls] += 1
             if apply and (u.get("account_class") != cls or u.get("account_class_reason") != why):
                 changes += 1
@@ -544,7 +553,10 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
                                                                      "account_class_source": "auto", "account_class_at": _now().isoformat()}})
         if apply:
             await audit("classification", f"automatic classification applied ({changes} changed)", detail=str(counts), actor=admin.get("email"))
-        return {"applied": apply, "counts": counts, "changed": changes}
+        stored = {c: 0 for c in CLASSES}
+        for row in await db.users.aggregate([{"$match": {"deleted": {"$ne": True}}}, {"$group": {"_id": "$account_class", "n": {"$sum": 1}}}]).to_list(10):
+            stored[row["_id"] if row["_id"] in stored else "unverified"] += row["n"]
+        return {"applied": apply, "counts": counts, "stored": stored, "changed": changes}
 
     @r.get("/admin/control/accounts")
     async def accounts(account_class: str = "unverified", q: str = "", page: int = 1, _: dict = Depends(require_admin)):
@@ -559,6 +571,15 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
 
     @r.post("/admin/control/accounts/classify")
     async def classify_manual(data: ClassifyIn, admin: dict = Depends(require_admin)):
+        if data.account_class == "auto":  # hand the account back to evidence-based classification
+            n = 0
+            async for u in db.users.find({"id": {"$in": data.user_ids}}, {"_id": 0}):
+                cls, why = classify(u, admin_emails)
+                await db.users.update_one({"id": u["id"]}, {"$set": {"account_class": cls, "account_class_reason": why,
+                                                                     "account_class_source": "auto", "account_class_at": _now().isoformat()}})
+                n += 1
+            await audit("classification", f"{n} account(s) reset to automatic", actor=admin.get("email"))
+            return {"ok": True, "updated": n}
         res = await db.users.update_many({"id": {"$in": data.user_ids}}, {"$set": {
             "account_class": data.account_class, "account_class_reason": f"set by {admin.get('email')}",
             "account_class_source": "admin", "account_class_at": _now().isoformat()}})

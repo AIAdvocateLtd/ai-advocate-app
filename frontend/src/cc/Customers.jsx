@@ -40,6 +40,7 @@ function AccountList({ api, toast, cls, testid, title }) {
             {sel.length ? "Clear" : "Select page"}</button>
           <select className="input" data-testid={`${testid}-target`} value={to} onChange={(e) => setTo(e.target.value)} style={{ width: "auto", fontSize: 12.5 }}>
             {CLASSES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            <option value="auto">Reset to automatic</option>
           </select>
           <button className="btn-gold" data-testid={`${testid}-apply`} disabled={!sel.length} onClick={apply} style={{ padding: "6px 12px", fontSize: 12.5 }}>Classify {sel.length || ""}</button>
         </div>
@@ -59,7 +60,8 @@ export function Customers({ api, toast }) {
             right={<button className="btn-ghost" data-testid="cc-classify-refresh" onClick={() => preview(true)} style={{ padding: "5px 10px", fontSize: 12 }}>Re-check evidence</button>}>
         {!run && <span className="spinner" />}
         {run && <div className="cc-grid">{CLASSES.map(([k, l]) => (
-          <div key={k} className="cc-kpi" data-testid={`cc-class-count-${k}`}><div className="cc-kpi-v">{run.counts[k]}</div><div className="cc-kpi-l">{l}</div></div>))}</div>}
+          <div key={k} className="cc-kpi" data-testid={`cc-class-count-${k}`}><div className="cc-kpi-v">{run.stored[k]}</div><div className="cc-kpi-l">{l}</div>
+            {run.counts[k] !== run.stored[k] && <div className="cc-kpi-t">Re-check would make it {run.counts[k]}</div>}</div>))}</div>}
         <div style={{ fontSize: 11.5, color: "var(--text-dim)", marginTop: 8, lineHeight: 1.5 }}>
           Accounts are classified only from reliable evidence (real Stripe billing, verified registration, test domains and automated-test patterns, staff addresses). Anything else is Unverified. Your manual choices are never overwritten.
         </div>
