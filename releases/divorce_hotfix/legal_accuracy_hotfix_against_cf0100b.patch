@@ -1,0 +1,354 @@
+diff -ruN '--exclude=__pycache__' '--exclude=.pytest_cache' a/backend/lex_guidance.py b/backend/lex_guidance.py
+--- a/backend/lex_guidance.py	2026-11-25 13:00:12.000000000 +0000
++++ b/backend/lex_guidance.py	2026-11-26 21:56:48.007880889 +0000
+@@ -65,11 +65,28 @@
+      "calendar days to consider it; an employer's deadline is not a legal time limit, and tribunal time limits keep running. "
+      "Employers commonly contribute to the adviser's fee. Never tell the customer to sign or not sign.",
+      [f"{LEG}/ukpga/1996/18/section/203", "https://www.acas.org.uk/acas-code-of-practice-settlement-agreements/html"]),
+-    ("divorce_ew", r"divorc", {"england", "wales"},
+-     "Divorce in England & Wales (no-fault since 6 April 2022): wait 20 weeks after the application is issued before "
+-     "applying for the conditional order, then at least 43 days (6 weeks and 1 day) before the final order — at least "
+-     "about 26 weeks overall, often longer. Sort finances (a financial order) before the final order where possible.",
+-     ["https://www.gov.uk/divorce"]),
++    ("divorce_ew", r"divorc|dissolution|\bd8\b|conditional order|final order|decree", {"england", "wales"},
++     "Divorce in England & Wales (checked on GOV.UK 26 November 2026): no-fault since 6 April 2022 — the applicant only "
++     "states that the marriage has broken down irretrievably; there are no fault 'grounds' (adultery, behaviour, "
++     "separation periods) to prove, and the old 'decree nisi' and 'decree absolute' are now the 'conditional order' and "
++     "'final order'. Apply online or by post on form D8; you can apply alone (sole application) or jointly with your "
++     "spouse. The application fee is £628 (Help with Fees may be available on benefits or a low income; on a joint "
++     "application both must apply for help). You need the original marriage certificate or a certified copy (with a "
++     "certified translation if not in English) and proof of any name change. On a sole application the court sends it to "
++     "the spouse, who must respond to the acknowledgement of service within 14 days. Wait 20 weeks after the application "
++     "is issued before applying for the conditional order, then at least 6 weeks and 1 day after the conditional order "
++     "before applying for the final order — about 26 weeks overall at the earliest, often longer. Sort finances (a "
++     "financial order; consent order fee £62) before the final order where possible.",
++     ["https://www.gov.uk/divorce/file-for-divorce",
++      "https://www.gov.uk/government/publications/fees-in-the-civil-and-family-courts-main-fees-ex50/family-court-fees-ex50"]),
++    ("divorce_ni", r"divorc|dissolution|decree", {"northern_ireland"},
++     "Divorce in Northern Ireland (checked 26 November 2026): no-fault divorce has NOT been introduced. Under the "
++     "Matrimonial Causes (Northern Ireland) Order 1978 the petitioner must show irretrievable breakdown by one of five "
++     "facts — adultery, unreasonable behaviour, desertion for 2 years, 2 years' separation with the spouse's written "
++     "consent, or 5 years' separation. Never apply the England & Wales no-fault process, form D8, fee or 20-week period in "
++     "Northern Ireland; signpost the Department of Justice NI / NI Courts and Tribunals Service and a solicitor.",
++     ["https://www.justice-ni.gov.uk/articles/getting-divorce-or-dissolving-civil-partnership",
++      f"{LEG}/nisi/1978/1045/part/II/crossheading/divorce"]),
+     ("limitation_children_capacity", r"injur|negligen|birth|lacks? capacity|too late|limitation",
+      {"england", "wales", None},
+      "Limitation for injury claims (England & Wales): normally 3 years from the injury or date of knowledge (Limitation Act "
+diff -ruN '--exclude=__pycache__' '--exclude=.pytest_cache' a/backend/server.py b/backend/server.py
+--- a/backend/server.py	2026-11-25 13:00:12.000000000 +0000
++++ b/backend/server.py	2026-11-26 21:56:56.213880789 +0000
+@@ -8643,8 +8643,11 @@
+     sys_prompt = f"""{_today_uk_line()}You are Lex, a UK legal-information assistant. The user (country: {country}) has an important date coming up.
+ Write a practical preparation checklist of 6 to 10 items: documents to gather and actions to take before the date.
+ Be specific to the type of date (e.g. for an ILR application: passports, BRPs, Life in the UK certificate, English language evidence, proof of continuous residence, payslips, P60s, relationship evidence).
+-Each item max 15 words, plain {LANG_NAMES.get(user.get("language") or "en", "English")} only. Reply with ONLY a JSON array of strings — no preamble."""
++Each item max 15 words, plain {LANG_NAMES.get(user.get("language") or "en", "English")} only. Reply with ONLY a JSON array of strings — no preamble.
++ACCURACY: court fees, forms, waiting periods and procedures change and differ between England & Wales, Scotland and Northern Ireland. Use a specific fee, form name or time period ONLY if it appears in the OFFICIAL-SOURCE RULES below; otherwise write e.g. "Check the current fee and form on GOV.UK". Never use outdated terms or rules (for England & Wales divorce: no fault 'grounds', 'decree nisi' or 'decree absolute')."""
+     prompt = f"Key date: {rem.get('title')}\nDue: {rem.get('due_at','')[:10]}\nNotes: {rem.get('description') or '-'}\nCase: {(case or {}).get('name') or '-'} ({(case or {}).get('category') or 'general'})"
++    _nation = (user.get("jurisdiction") or "england") if country.upper() in ("GB", "UK") else None
++    sys_prompt += lex_guidance.block(prompt, "", _nation, None, country)
+     try:
+         chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"checklist-{uuid.uuid4()}", system_message=sys_prompt
+                        ).with_model("anthropic", "claude-sonnet-4-5-20250929").with_params(max_tokens=700)
+@@ -15015,6 +15018,18 @@
+     reason: str = Field(..., min_length=5, max_length=300)
+ 
+ 
++@api_router.get("/admin/tips/review")
++async def admin_tips_review(user: dict = Depends(require_admin)):
++    """Accuracy status of every curated tip (verified / corrected / withheld / unverified / general)."""
++    from tips_pool import all_tips_raw
++    import tips_review
++    rows = [{"category": c, "original": t[:160], **tips_review.review(t, c)} for c, t in all_tips_raw()]
++    counts = {}
++    for r in rows:
++        counts[r["status"]] = counts.get(r["status"], 0) + 1
++    return {"checked": tips_review.CHECKED, "counts": counts, "tips": rows}
++
++
+ @api_router.post("/admin/users/reset-2fa")
+ async def admin_users_reset_2fa(data: AdminReset2FA, admin: dict = Depends(require_admin)):
+     """Support-led recovery for a customer who lost their device and recovery codes (after identity checks)."""
+@@ -17418,7 +17433,7 @@
+         "claimant_name", "defendant_name", "claim_amount",
+     ]},
+     "DR1": {"label": "Divorce / Dissolution Application (D8)", "modal": "manual", "fields": [
+-        "applicant_name", "respondent_name", "marriage_date", "grounds",
++        "applicant_name", "respondent_name", "marriage_date", "application_type_sole_or_joint", "case_number",
+     ]},
+ }
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=.pytest_cache' a/backend/tests/test_divorce_hotfix.py b/backend/tests/test_divorce_hotfix.py
+--- a/backend/tests/test_divorce_hotfix.py	1970-01-01 00:00:00.000000000 +0000
++++ b/backend/tests/test_divorce_hotfix.py	2026-11-26 21:56:48.016880889 +0000
+@@ -0,0 +1,32 @@
++"""Urgent divorce accuracy corrections (verified on GOV.UK / NI sources, 26 November 2026). Deterministic, no AI calls."""
++import inspect
++
++import lex_guidance
++
++
++def test_england_wales_divorce_rule_is_current():
++    b = lex_guidance.block("I want a divorce", "", "england")
++    for must in ("£628", "no-fault", "D8", "sole application", "jointly", "conditional order", "final order",
++                 "20 weeks", "6 weeks and 1 day", "14 days", "marriage certificate", "Help with Fees",
++                 "https://www.gov.uk/divorce/file-for-divorce"):
++        assert must in b, must
++    assert "£612" not in b and "£593" not in b
++    assert lex_guidance.block("we want a divorce", "", "wales").count("£628") == 1
++
++
++def test_northern_ireland_is_fault_based_and_never_gets_england_rules():
++    b = lex_guidance.block("I want a divorce", "", "northern_ireland")
++    assert "NOT been introduced" in b and "five" in b and "£628" not in b and "20 weeks" not in b.split("Never apply")[0]
++
++
++def test_scotland_unchanged_and_separate():
++    b = lex_guidance.block("I want a divorce", "", "scotland")
++    assert "Divorce (Scotland) Act 1976" in b and "£628" not in b
++
++
++def test_d8_form_and_checklist_prompt():
++    import server
++    assert "grounds" not in server._KNOWN_FORMS["DR1"]["fields"]
++    assert "application_type_sole_or_joint" in server._KNOWN_FORMS["DR1"]["fields"]
++    src = inspect.getsource(server.generate_reminder_checklist)
++    assert "OFFICIAL-SOURCE RULES" in src and "lex_guidance.block(" in src and "decree nisi" in src
+diff -ruN '--exclude=__pycache__' '--exclude=.pytest_cache' a/backend/tests/test_lex2_phase2e_corrections.py b/backend/tests/test_lex2_phase2e_corrections.py
+--- a/backend/tests/test_lex2_phase2e_corrections.py	2026-11-25 13:00:12.000000000 +0000
++++ b/backend/tests/test_lex2_phase2e_corrections.py	2026-11-26 21:56:48.016880889 +0000
+@@ -209,7 +209,7 @@
+ # ---------------------------------------------------------------- wiring and reference standards
+ def test_server_wiring_and_prompt_example():
+     src = open(os.path.join(os.path.dirname(LS.__file__), "server.py")).read()
+-    assert src.count("lex_guidance.block(") == 5 and "Smith v Jones [2019] EWCA Civ 123" not in src
++    assert src.count("lex_guidance.block(") == 6 and "Smith v Jones [2019] EWCA Civ 123" not in src
+ 
+ 
+ def test_reference_standards_corrected_and_labelled():
+diff -ruN '--exclude=__pycache__' '--exclude=.pytest_cache' a/backend/tests/test_tips_accuracy.py b/backend/tests/test_tips_accuracy.py
+--- a/backend/tests/test_tips_accuracy.py	1970-01-01 00:00:00.000000000 +0000
++++ b/backend/tests/test_tips_accuracy.py	2026-11-26 21:56:56.189880789 +0000
+@@ -0,0 +1,30 @@
++"""Daily tips accuracy control — deterministic, no AI calls."""
++from datetime import date
++
++import tips_pool
++import tips_review as R
++
++
++def test_withheld_and_unverified_tips_are_never_distributed():
++    pool = tips_pool.all_tips()
++    raw = tips_pool.all_tips_raw()
++    assert len(raw) == 120 and 0 < len(pool) < 120
++    joined = "\n".join(pool)
++    for bad in ("£102,400", "Costs £90", "£184.03", "£719", "£1,500 application fee", "3 months LESS ONE DAY of dismissal",
++                "Form 6A", "Small Business Act 2015", "genuine pre-estimate of loss' — otherwise"):
++        assert bad not in joined, bad
++    assert not any(R.review(t, c)["status"] in ("withheld", "unverified") and t in pool for c, t in raw)
++    assert all(R.review(t, c)["status"] == "withheld" for c, t in raw if c == "immigration")
++
++
++def test_corrections_carry_source_and_dates():
++    for k, v in R.CORRECTED.items():
++        assert v[2].startswith("https://") and v[5] > R.CHECKED, k
++    assert any("1 October 2026" in t and "6 months" in t for t in tips_pool.all_tips())
++
++
++def test_expired_verification_withholds_tip_automatically():
++    later = date(2028, 1, 1)
++    assert tips_pool.all_tips() != R.distributable(tips_pool.all_tips_raw(), later)
++    assert all(R.review(t, c, later)["status"] in ("recheck_due", "withheld", "unverified", "general")
++               for c, t in tips_pool.all_tips_raw())
+diff -ruN '--exclude=__pycache__' '--exclude=.pytest_cache' a/backend/tips_pool.py b/backend/tips_pool.py
+--- a/backend/tips_pool.py	2026-11-25 13:00:12.000000000 +0000
++++ b/backend/tips_pool.py	2026-11-26 21:56:56.188880789 +0000
+@@ -174,7 +174,13 @@
+ 
+ 
+ def all_tips() -> list[str]:
+-    """Return a deterministic flat list. Used by daily_tip endpoint."""
++    """Deterministic flat list of tips that passed the accuracy control (tips_review). Used by the daily_tip endpoint."""
++    import tips_review
++    return tips_review.distributable(all_tips_raw())
++
++
++def all_tips_raw() -> list:
++    """(category, original text) for every curated tip, interleaved across categories."""
+     flat = []
+     # Interleave categories so consecutive days span topics (not 16 tenancy in a row)
+     keys = list(TIPS.keys())
+@@ -182,7 +188,7 @@
+     for i in range(max_len):
+         for k in keys:
+             if i < len(TIPS[k]):
+-                flat.append(TIPS[k][i])
++                flat.append((k, TIPS[k][i]))
+     return flat
+ 
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=.pytest_cache' a/backend/tips_review.py b/backend/tips_review.py
+--- a/backend/tips_review.py	1970-01-01 00:00:00.000000000 +0000
++++ b/backend/tips_review.py	2026-11-26 21:56:56.186880789 +0000
+@@ -0,0 +1,160 @@
++"""Accuracy control for the curated daily tips (audit 26 November 2026).
++Rule: a tip containing a date-sensitive figure (money, %, time period, year) is distributed ONLY if it has a current
++verification record here; records expire on `recheck` and the tip is withheld automatically until re-verified.
++Corrected tips replace the original text. Withheld tips are never distributed."""
++import re
++from datetime import date
++
++CHECKED = "2026-11-26"
++DATE_SENSITIVE = re.compile(r"£\s?\d|\d+(?:\.\d+)?\s?%|\b\d+\s*(?:-|–|to)?\s*\d*\s*(?:hours?|days?|weeks?|months?|years?)\b|"
++                            r"\b(?:19|20)\d{2}\b|\b\d+[×x]\b", re.I)
++
++# old-text prefix -> (new text, jurisdiction, official source, effective date, transitional / note, recheck by)
++CORRECTED = {
++    "A Section 21 'no-fault' eviction notice": (
++        "In England, Section 21 'no-fault' evictions were abolished for private tenancies from 1 May 2026 (Renters' Rights "
++        "Act 2025). A landlord now needs a Section 8 ground and must follow the new notice rules. Wales, Scotland and "
++        "Northern Ireland have their own rules.", "England",
++        "https://www.gov.uk/government/publications/renters-rights-act-2025-implementation-roadmap", "2026-05-01",
++        "Section 21 notices served before 1 May 2026 had to be followed by a court claim by 31 July 2026.", "2027-05-01"),
++    "Council tenants: 'Right to Buy' discounts": (
++        "Council tenants in England: Right to Buy discounts were cut on 21 November 2024 to regional maximums between "
++        "£16,000 (London) and £38,000 (South East). Check your area's cap and the qualifying rules on GOV.UK.", "England",
++        "https://www.gov.uk/right-to-buy-buying-your-council-home/discounts", "2024-11-21",
++        "Applications received before 21 November 2024 kept the old caps (£102,400 / £136,400 London).", "2027-04-01"),
++    "Unfair dismissal claims must be filed": (
++        "Employment Tribunal time limits: if the dismissal or act happened on or after 1 October 2026, most claims (including "
++        "unfair dismissal) must be started within 6 months; before that date the old 3-months-less-one-day limit applies. "
++        "You must contact Acas for Early Conciliation first.", "Great Britain",
++        "https://www.legislation.gov.uk/ukpga/2025/36/section/152 ; https://www.legislation.gov.uk/uksi/2026/954",
++        "2026-10-01", "Relevant date (act/omission or effective date of termination) before 1 Oct 2026 = 3 months.",
++        "2027-10-01"),
++    "Statutory Maternity Pay: 90% of weekly": (
++        "Statutory Maternity Pay (from 5 April 2026): 90% of average weekly earnings for 6 weeks, then £194.32 a week (or 90% "
++        "if lower) for 33 weeks. You need 26 weeks' service by the 15th week before the due date.", "Great Britain",
++        "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027", "2026-04-05",
++        "Rates change every April.", "2027-04-05"),
++    "Zero-hours contracts can't have": (
++        "Zero-hours contracts can't stop you working for other employers: exclusivity clauses are unenforceable under "
++        "section 27A Employment Rights Act 1996 (added by the Small Business, Enterprise and Employment Act 2015).",
++        "Great Britain", "https://www.legislation.gov.uk/ukpga/1996/18/section/27A", "2015-05-26", "", "2027-11-26"),
++    "Booked a holiday and the company collapses": (
++        "Holiday company collapsed? ATOL-protected flights and protected package holidays are refundable, and Section 75 "
++        "covers credit card payments over £100 (up to £30,000).", "UK",
++        "https://www.legislation.gov.uk/ukpga/1974/39/section/75", "", "", "2027-11-26"),
++    "Debt Relief Order (DRO)": (
++        "Debt Relief Order (England & Wales): for debts up to £50,000, assets up to £2,000 and spare income up to £75 a "
++        "month. There is no application fee (abolished April 2024). Apply through an approved debt adviser.",
++        "England & Wales", "https://www.gov.uk/options-for-paying-off-your-debts/debt-relief-orders", "2024-04-06",
++        "Debt limit rose from £30,000 to £50,000 on 28 June 2024.", "2027-04-06"),
++    "Council tax arrears can lead to imprisonment": (
++        "In England, prison for council tax arrears is possible only for 'wilful refusal or culpable neglect' — inability to "
++        "pay is a defence. In Wales imprisonment for council tax debt was abolished in 2019. Engage with the council early.",
++        "England & Wales", "https://www.legislation.gov.uk/wsi/2019/154", "2019-04-01", "", "2027-11-26"),
++    "Child maintenance: use the CMS calculator": (
++        "Child maintenance: use the CMS calculator on GOV.UK. The basic rate is 12% of the paying parent's GROSS weekly "
++        "income for 1 child, 16% for 2 and 19% for 3+, reduced for overnight stays.", "Great Britain",
++        "https://www.gov.uk/calculate-child-maintenance", "", "Different rates apply above £800 or below £200 a week.",
++        "2027-11-26"),
++    "Revenge porn / intimate image abuse": (
++        "Sharing — or threatening to share — an intimate image without consent is a criminal offence (Sexual Offences Act "
++        "2003 s.66B, in force since 31 January 2024). Report to police or the Revenge Porn Helpline.", "England & Wales",
++        "https://www.legislation.gov.uk/ukpga/2003/42/section/66B", "2024-01-31", "", "2027-11-26"),
++    "Liquidated damages clauses": (
++        "A fixed-sum damages clause is enforceable unless it is out of all proportion to the innocent party's legitimate "
++        "interest in performance (Cavendish Square v Makdessi [2015] UKSC 67) — not just whether it was a 'pre-estimate'.",
++        "England & Wales", "https://www.supremecourt.uk/cases/uksc-2013-0280", "2015-11-04", "", "2027-11-26"),
++    "Statutory interest on debts": (
++        "Business-to-business late payment: statutory interest is 8% above the Bank of England base rate, plus fixed "
++        "compensation, under the Late Payment of Commercial Debts (Interest) Act 1998.", "UK",
++        "https://www.gov.uk/late-commercial-payments-interest-debt-recovery", "", "", "2027-11-26"),
++}
++
++# old-text prefix -> reason (never distributed until rewritten and verified)
++WITHHELD = {
++    "You have the right to a written tenancy": "Inaccurate; written-statement rules changed under the Renters' Rights Act 2025.",
++    "Section 21 notices need at least 2 months": "Outdated: Section 21 abolished in England 1 May 2026; Section 8 notice periods now vary by ground.",
++    "Your right to repair: if the landlord": "Inaccurate description of repair remedies.",
++    "Statutory redundancy pay: 0.5 weeks": "Weekly cap changes each April; official figure not confirmed in this audit.",
++    "Police can detain you for up to 24 hours": "'Time stops' statement inaccurate.",
++    "Roadside breathalyser refusal": "Inaccurate: refusing a roadside preliminary test is not an obligatory 12-month ban.",
++    "Wrongful arrest claim": "Unverified damages figures.",
++    "Subscription that auto-renewed": "DMCC Act 2024 subscription regime not yet commenced.",
++    "Credit file errors?": "Mis-cited statutory duty.",
++    "Non-Molestation Orders are free": "Legal-aid statement unverified.",
++    "Surrogacy in the UK": "Unverified expense figures.",
++    "Adoption: birth parents have 6 weeks": "Inaccurate statement of consent rules.",
++}
++IMMIGRATION_WITHHELD = "UK immigration tips are withheld: immigration advice is regulated and these figures change often (e.g. citizenship fee now £1,709 + £130 ceremony from 8 October 2026)."
++
++# date-sensitive tips verified as accurate in this audit: prefix -> (jurisdiction, source, recheck by)
++VERIFIED = {
++    "Your landlord MUST protect your deposit": ("England & Wales", "https://www.gov.uk/tenancy-deposit-protection", "2027-11-26"),
++    "Your landlord must give you at least 24": ("England", "https://www.gov.uk/private-renting/your-landlords-safety-responsibilities", "2027-11-26"),
++    "Service charge demands must be issued": ("England & Wales", "https://www.legislation.gov.uk/ukpga/1985/70/section/20B", "2027-11-26"),
++    "Squatting in a residential property": ("England & Wales", "https://www.legislation.gov.uk/ukpga/2012/10/section/144", "2027-11-26"),
++    "Your employer can ONLY deduct": ("Great Britain", "https://www.legislation.gov.uk/ukpga/1996/18/section/13", "2027-11-26"),
++    "Working over 48 hours per week": ("Great Britain", "https://www.gov.uk/maximum-weekly-working-hours", "2027-11-26"),
++    "Spent convictions": ("England & Wales", "https://www.gov.uk/government/publications/new-guidance-on-the-rehabilitation-of-offenders-act-1974", "2027-11-26"),
++    "Faulty goods bought in the last 30 days": ("UK", "https://www.legislation.gov.uk/ukpga/2015/15/part/1/chapter/2", "2027-11-26"),
++    "Section 75 of the Consumer Credit Act": ("UK", "https://www.legislation.gov.uk/ukpga/1974/39/section/75", "2027-11-26"),
++    "Online purchases: 14-day cooling-off": ("UK", "https://www.legislation.gov.uk/uksi/2013/3134", "2027-11-26"),
++    "Pre-paid gym memberships": ("UK", "https://www.legislation.gov.uk/uksi/2013/3134", "2027-11-26"),
++    "Mis-sold financial product?": ("UK", "https://www.financial-ombudsman.org.uk/consumers/how-to-complain", "2027-11-26"),
++    "Statute-barred debt": ("England & Wales", "https://www.legislation.gov.uk/ukpga/1980/58/section/5", "2027-11-26"),
++    "County Court Judgments (CCJs)": ("England & Wales", "https://www.gov.uk/county-court-judgments-ccj-for-debt", "2027-11-26"),
++    "An IVA (Individual Voluntary Arrangement)": ("England & Wales", "https://www.gov.uk/options-for-paying-off-your-debts/individual-voluntary-arrangements", "2027-11-26"),
++    "Bankruptcy in England & Wales lasts 1 year": ("England & Wales", "https://www.gov.uk/bankruptcy", "2027-11-26"),
++    "Payday lenders are capped": ("UK", "https://www.fca.org.uk/consumers/payday-loans", "2027-11-26"),
++    "Divorce in England & Wales is now": ("England & Wales", "https://www.gov.uk/divorce", "2027-11-26"),
++    "Pre-nuptial agreements": ("England & Wales", "https://www.supremecourt.uk/cases/uksc-2009-0031", "2027-11-26"),
++    "Cohabiting couples have NO automatic": ("England & Wales", "https://www.gov.uk/living-together-marriage-civil-partnership", "2027-11-26"),
++    "Children Act 1989": ("England & Wales", "https://www.legislation.gov.uk/ukpga/1989/41/section/1", "2027-11-26"),
++    "Inheritance Act 1975": ("England & Wales", "https://www.legislation.gov.uk/ukpga/1975/63/section/4", "2027-11-26"),
++    "Civil partnerships are open": ("England & Wales", "https://www.gov.uk/marriages-civil-partnerships", "2027-11-26"),
++    "Subject Access Request (SAR)": ("UK", "https://ico.org.uk/for-the-public/getting-copies-of-your-information-subject-access-request/", "2027-11-26"),
++    "Online harassment / stalking": ("England & Wales", "https://www.legislation.gov.uk/ukpga/1997/40", "2027-11-26"),
++    "GDPR fines for UK organisations": ("UK", "https://ico.org.uk/about-the-ico/our-information/our-strategies-and-plans/regulatory-action-policy/", "2027-11-26"),
++    "If a data breach affects you": ("UK", "https://ico.org.uk/for-organisations/report-a-breach/", "2027-11-26"),
++    "Online platforms must remove illegal": ("UK", "https://www.legislation.gov.uk/ukpga/2023/50", "2027-11-26"),
++    "Small claims track: claims under £10,000": ("England & Wales", "https://www.gov.uk/make-court-claim-for-money", "2027-11-26"),
++    "Limitation periods: 6 years": ("England & Wales", "https://www.legislation.gov.uk/ukpga/1980/58", "2027-11-26"),
++    "Pre-Action Protocol: before suing": ("England & Wales", "https://www.justice.gov.uk/courts/procedure-rules/civil/rules/pd_pre-action_conduct", "2027-11-26"),
++    "Mediation before court": ("England & Wales", "https://www.gov.uk/guidance/small-claims-mediation-service", "2027-11-26"),
++    "Default judgment: if the defendant": ("England & Wales", "https://www.justice.gov.uk/courts/procedure-rules/civil/rules/part12", "2027-11-26"),
++}
++
++
++def _match(tip: str, table: dict):
++    return next((v for k, v in table.items() if tip.startswith(k)), None)
++
++
++def review(tip: str, category: str, today: date = None) -> dict:
++    today = today or date.today()
++    if category == "immigration":
++        return {"status": "withheld", "reason": IMMIGRATION_WITHHELD}
++    w = _match(tip, WITHHELD)
++    if w:
++        return {"status": "withheld", "reason": w}
++    c = _match(tip, CORRECTED)
++    if c:
++        live = date.fromisoformat(c[5]) > today
++        return {"status": "corrected" if live else "recheck_due", "text": c[0], "jurisdiction": c[1], "source": c[2],
++                "effective": c[3], "transitional": c[4], "verified": CHECKED, "recheck": c[5]}
++    v = _match(tip, VERIFIED)
++    if v:
++        live = date.fromisoformat(v[2]) > today
++        return {"status": "verified" if live else "recheck_due", "text": tip, "jurisdiction": v[0], "source": v[1],
++                "verified": CHECKED, "recheck": v[2]}
++    if DATE_SENSITIVE.search(tip):
++        return {"status": "unverified", "reason": "Contains a date-sensitive figure without a current verification record."}
++    return {"status": "general", "text": tip}
++
++
++def distributable(text_by_cat: dict, today: date = None) -> list:
++    out = []
++    for cat, tip in text_by_cat:
++        r = review(tip, cat, today)
++        if r["status"] in ("corrected", "verified", "general"):
++            out.append(r["text"])
++    return out

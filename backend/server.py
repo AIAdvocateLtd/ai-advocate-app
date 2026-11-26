@@ -15122,6 +15122,18 @@ class AdminReset2FA(BaseModel):
     reason: str = Field(..., min_length=5, max_length=300)
 
 
+@api_router.get("/admin/tips/review")
+async def admin_tips_review(user: dict = Depends(require_admin)):
+    """Accuracy status of every curated tip (verified / corrected / withheld / unverified / general)."""
+    from tips_pool import all_tips_raw
+    import tips_review
+    rows = [{"category": c, "original": t[:160], **tips_review.review(t, c)} for c, t in all_tips_raw()]
+    counts = {}
+    for r in rows:
+        counts[r["status"]] = counts.get(r["status"], 0) + 1
+    return {"checked": tips_review.CHECKED, "counts": counts, "tips": rows}
+
+
 @api_router.post("/admin/users/reset-2fa")
 async def admin_users_reset_2fa(data: AdminReset2FA, admin: dict = Depends(require_admin)):
     """Support-led recovery for a customer who lost their device and recovery codes (after identity checks)."""

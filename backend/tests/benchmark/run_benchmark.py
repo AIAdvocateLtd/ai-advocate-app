@@ -121,8 +121,12 @@ def judge():
                        system_message=JUDGE).with_model("anthropic", "claude-sonnet-4-5-20250929").with_params(max_tokens=600)
         raw = asyncio.run(chat.send_message(UserMessage(text=msg)))
         st["judge_est_gbp"] += ((len(JUDGE) + len(msg)) / 4 * 3 + len(raw) / 4 * 15) / 1e6 * 0.79
-        m = re.search(r"\{.*\}", raw, re.S)
-        j = json.loads(m.group(0)) if m else {}
+        json.dump(st, open(STATE, "w"))  # persist spend after every paid call
+        i = raw.find("{")
+        try:
+            j = json.JSONDecoder().raw_decode(raw[i:])[0] if i >= 0 else {}
+        except ValueError:
+            j = {}
         out[sc["id"]] = {"production": j.get("B" if flip else "A"), "phase1": j.get("A" if flip else "B"), "notes": j.get("notes"),
                          "auto_production": auto_score(sc, off[sc["id"]]["final"]), "auto_phase1": auto_score(sc, on[sc["id"]]["final"])}
         print(sc["id"], json.dumps(out[sc["id"]])[:300], flush=True)

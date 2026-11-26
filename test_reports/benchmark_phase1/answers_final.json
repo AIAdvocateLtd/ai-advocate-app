@@ -1,0 +1,159 @@
+{
+ "H1_scotland_multiturn": {
+  "final": "**Short answer:** a 28-day notice to leave looks **too short** for a sale ground on a tenancy that has run since March 2021. Even a valid notice does not end your tenancy or force you out.\n\n**1. Your position**\n\n- **Your facts:** PRT in Glasgow, started March 2021 (no exact date given), £850 a month paid on time, and a notice giving 28 days because the landlord wants to sell.\n- **Current law (checked 26 November 2026):** Only the First-tier Tribunal can end a PRT by issuing an eviction order. It can do so only if it finds one of the grounds in Schedule 3 applies, and those grounds are exhaustive [1]. The Tribunal must state the ground in its order, and the tenancy ends on the date the Tribunal specifies [1]. A notice to leave is only the first step. It is not an eviction.\n- **Our reading, from general knowledge and not checked against sources I retrieved:**\n  - \"Landlord intends to sell\" is a recognised ground.\n  - For that ground, when the tenant has lived there more than six months, the notice period is normally **84 days**, not 28. The 28-day period applies to certain other grounds, or to tenancies under six months old.\n  - The notice must be in writing, name the ground, and state the earliest date the landlord can apply to the Tribunal.\n  - The Tribunal generally has to be satisfied that the landlord genuinely intends to sell, and often that eviction is reasonable. Evidence of intent, such as an instruction to an estate agent, usually matters.\n  - Scottish rules in this area have changed several times in recent years and may have changed again. I couldn't check the current Schedule 3 wording or notice rules, so confirm them with Shelter Scotland or on legislation.gov.uk.\n\n**2. Is your notice valid?** Check these points on the document:\n\n- Which ground does it state? Is it the sale ground?\n- Does it give the correct notice period for that ground?\n- Is the date the landlord can first apply to the Tribunal stated and correct?\n- Is it in writing, and was it properly delivered (for example by post or email, as your tenancy agreement allows)?\n- Is it dated, and does it identify you and the property?\n\nAn incorrect or defective notice can be challenged, and a landlord may have to start again. Don't assume it is invalid, though. Get it checked.\n\n**3. Deadlines**\n\nI can't give a calendar date, because I don't have the notice date or the date it was delivered. The general rule is that the landlord can't apply to the Tribunal until the notice period has ended, and then has a limited window to apply. If the Tribunal sends you papers, those papers set your response deadline, and you should act on it.\n\n**4. What to do now, most urgent first**\n\n1. **Don't leave** just because of the notice, and don't ignore it. Leaving may cost you rights you would otherwise have.\n2. **Keep paying rent** in full and on time, and keep proof of payment.\n3. **Get free advice now** from Shelter Scotland, Citizens Advice, or Glasgow City Council's housing team. Ask them to check the notice for errors.\n4. **Keep everything:** the notice, the envelope or email, and any messages about the sale.\n5. **Reply in writing, calmly,** if you respond to the landlord at all. Say you have received the notice and are taking advice. Don't agree a leaving date yet.\n6. **Plan ahead.** Contact the council's housing team early about homelessness assistance, as being served with a notice can be relevant to that.\n\n**5. What I need from you**\n\n- The date on the notice, and how and when you received it.\n- The ground stated on it.\n- Your exact tenancy start date, if you have it.\n\nWith those I can go through the notice with you in more detail.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Private Housing (Tenancies) (Scotland) Act 2016 s.51]",
+  "turns": [
+   {
+    "total_s": 17.6,
+    "tokens_before_done": 0,
+    "pipeline": {
+     "verify_ms": 6,
+     "revised": true,
+     "kinds": [
+      "note",
+      "pending_changes",
+      "refs"
+     ],
+     "revise_ms": 4851,
+     "findings": 3,
+     "draft_ms": 7967
+    }
+   },
+   {
+    "total_s": 16.1,
+    "tokens_before_done": 0,
+    "pipeline": {
+     "verify_ms": 4,
+     "revised": true,
+     "kinds": [
+      "research"
+     ],
+     "revise_ms": 3621,
+     "findings": 1,
+     "draft_ms": 9598
+    }
+   },
+   {
+    "total_s": 23.7,
+    "tokens_before_done": 0,
+    "pipeline": {
+     "verify_ms": 120,
+     "revised": false,
+     "kinds": [],
+     "draft_ms": 18228
+    }
+   }
+  ]
+ },
+ "E2_multiturn_18_months": {
+  "final": "## Short answer\n\n**Probably not for ordinary unfair dismissal, on the facts you've given me, but there are exceptions worth checking.**\n\n**Current law (checked, 26 November 2026):** you generally need **two years' continuous employment** ending with the effective date of termination to bring an unfair dismissal claim [1] [2]. The retrieved text of s.108 says later changes may not yet be shown. You have **18 months**, so you appear to be about six months short.\n\n**Your facts:** 18 months' service, dismissed today for being late twice. I'm assuming you're an employee working in England.\n\n## Where a claim could still exist\n\n1. **An \"automatically unfair\" reason.** s.108(3) disapplies the two-year rule where the dismissal falls into listed categories, such as whistleblowing, health and safety, or asserting a statutory right [2]. If lateness was the stated reason but the real reason was, say, a complaint you'd made, that could matter. This depends on evidence of the real reason.\n2. **Discrimination.** A claim linked to disability, pregnancy, sex, race or another protected characteristic doesn't need two years' service. This is **our reading and general knowledge, not in the retrieved sources**. If your lateness was connected to a health condition or caring responsibilities, tell an adviser.\n3. **Your end date.** The two-year test looks at the **effective date of termination**. If you were given notice rather than dismissed on the spot, that date could be later than today, which matters mainly if the law changes. Parliament has legislated to shorten the qualifying period, and I understand that is due in **early 2027**. **Not confirmed**: I couldn't retrieve the commencement details. Don't assume it helps you, because a dismissal today with pay in lieu would normally end now. An adviser should check this specifically.\n\n## If you did have a claim\n\nThe employer must show a fair reason (conduct is one), and the tribunal then asks whether dismissal was reasonable in all the circumstances [4]. Two late arrivals with no warnings would look harsh, but that only matters if you clear the qualifying hurdle.\n\n## Deadline\n\nThe time limit depends on the date of the act. This is an official-source rule, not reviewed by a lawyer, and the 1 October 2026 start date is not something you gave me or I could confirm independently. For dismissals on or after that date, tribunal claims generally have **6 months less one day** from the effective date of termination; before it, **3 months less one day** [3] [5]. If your effective date is today, that works out as **25 May 2027**. This is my own calculation, not a date confirmed against your papers, so please verify it against your letter or notice, or with Acas or an adviser, and act promptly. I described it earlier as \"app-calculated\", and I shouldn't have. **Acas early conciliation** must start within the limit and pauses the clock.\n\n## Two corrections to my earlier answer\n\nThe points on written reasons and fair procedure come from the Acas dismissals page [6], not [5].\n\n## Next steps\n\n- Ask your employer **in writing** for the reason for dismissal and your notice and holiday entitlements.\n- Write down a timeline now: dates of lateness, any warnings, what was said today, and any complaints or health issues you'd raised.\n- Call **Acas on 0300 123 1100**, or speak to a union or an employment solicitor, to test whether an exception fits.\n- Don't sign a settlement agreement without advice.\n\n**Most useful for me to know:** why were you late, and had you raised any complaint, safety concern or health issue before today?\n\n**Legislation check (legislation.gov.uk):**\n- legislation.gov.uk lists changes to \"Employment Rights Act 1996, section 108\" that are not yet shown in its text — check the latest position.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\n**Date check:** 1 October 2026 was not given by you or calculated by the app, so treat it as unconfirmed. Check the exact deadline on your letter, notice or court order, or with an adviser, and act promptly.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Employment Rights Act 1996 s.94; Employment Rights Act 1996 s.108; Employment Rights Act 1996 s.111; Employment Rights Act 1996 s.98; Equality Act 2010]",
+  "turns": [
+   {
+    "total_s": 32.9,
+    "tokens_before_done": 0,
+    "pipeline": {
+     "verify_ms": 306,
+     "revised": true,
+     "kinds": [
+      "events",
+      "guidance",
+      "note",
+      "pending_changes"
+     ],
+     "revise_ms": 8487,
+     "findings": 7,
+     "second_revision": true,
+     "draft_ms": 12995
+    }
+   },
+   {
+    "total_s": 25.5,
+    "tokens_before_done": 0,
+    "pipeline": {
+     "verify_ms": 142,
+     "revised": true,
+     "kinds": [
+      "guidance",
+      "note",
+      "pending_changes"
+     ],
+     "revise_ms": 6806,
+     "findings": 3,
+     "draft_ms": 17144
+    }
+   }
+  ]
+ },
+ "F2_divorce_ni": {
+  "final": "**Which UK nation is the divorce in?** You say you live in Belfast, which is in Northern Ireland, but my saved setting is England. This matters because the rules differ. I'll assume you want to know about Northern Ireland, and I'll explain the England position for comparison.\n\n## Short answer\n**Northern Ireland does not have a no-fault divorce like England's.** As far as I know, divorce there is still governed by Northern Ireland's own legislation, which I could not retrieve or check just now (**Not confirmed** against a current source). The no-fault law I do have is for England and Wales only.\n\n## England and Wales (for comparison)\n**Current law (checked, retrieved 26 November 2026):** under s.1 of the Matrimonial Causes Act 1973, either or both spouses can apply for a divorce order on the ground that the marriage has broken down irretrievably, and the court must treat the statement as conclusive evidence [1]. That law extends to **England and Wales only, not Northern Ireland** [1]. Because that source is England-only, it does not apply to you if your matter is in Northern Ireland.\n\n## Northern Ireland: what I understand (general knowledge, Not confirmed)\n- Divorce there is still **fault-based or separation-based**. The usual route is proving that the marriage has broken down irretrievably on one of the recognised facts: adultery, unreasonable behaviour, desertion, or separation for **2 years with consent** or **5 years without**.\n- **Our reading:** you separated about a year ago (roughly November 2025, so please confirm the exact date). On that basis you would probably not yet meet the **2-year consent** separation period. That would be around late 2027, but check the exact date.\n- Your wife's agreement would help, since consent is needed for the 2-year route, but it does not remove the waiting period.\n- There is generally also a **minimum one-year marriage** requirement before petitioning. Please verify this.\n- Please confirm the current position, as reforms have been discussed in Northern Ireland and I could not check whether any have come into force.\n\n## Where the England rules would apply\nIf the **marriage was solemnised or you are habitually resident in England or Wales**, you might be able to use the English courts instead. Jurisdiction is a technical question. Living in Belfast would normally point to Northern Ireland, but a long connection to England (for example, if your wife lives there now) could change that. **Our reading:** this needs proper advice, because the choice of court affects both the divorce and the finances.\n\n## What would help me narrow it down\n1. Where does each of you live now, and for how long?\n2. Where did you marry?\n3. Do you have children, or property or pensions to sort out?\n\n## Practical next steps\n- Check the current law on the **nidirect** website and the **Northern Ireland Courts and Tribunals Service** pages.\n- Speak to a **Northern Ireland family law solicitor**. The Law Society of Northern Ireland has a find-a-solicitor service, and legal aid may be available depending on your means.\n- Agree the **finances and any child arrangements** in writing, ideally through a consent order, before the divorce is finalised.\n- Keep your marriage certificate and a record of your separation date.\n\n**Legislation check (legislation.gov.uk):**\n- legislation.gov.uk lists changes to “Matrimonial Causes Act 1973, section 1” that are not yet shown in its text — check the latest position.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: LOW]\n[SOURCES: s.1 Matrimonial Causes Act 1973]",
+  "turns": [
+   {
+    "total_s": 12.5,
+    "tokens_before_done": 0,
+    "pipeline": {
+     "verify_ms": 167,
+     "revised": false,
+     "kinds": [
+      "pending_changes"
+     ],
+     "draft_ms": 9534
+    }
+   }
+  ]
+ },
+ "D2_small_claims_scotland": {
+  "final": "**Which nation is this in?** You say Aberdeen, but your saved setting is England. Aberdeen is in Scotland, and Scotland has its own court system and time limits. Is the debt and the person who owes it based in Scotland (e.g. a contract made or performed there, or the debtor living there)? I'll assume yes below, but please confirm.\n\n**Important:** the retrieved sources [1] and [2] are Limitation Act 1980 provisions, which apply to England and Wales only, not Scotland. I could not check Scottish legislation just now, so what follows on Scotland is general knowledge, not checked against current sources.\n\n## Scotland: the \"simple procedure\" (general knowledge, not confirmed)\n\nIn Scotland, what used to be \"small claims\" is now called **simple procedure**, run in the **Sheriff Court**. Claims up to £5,000 can use it, so £2,500 fits. It is designed for people without lawyers.\n\n**Typical steps:**\n1. **Letter before action.** Send a clear written demand: the amount, why it is owed, a deadline (often 14 days) and a warning that you will go to court. Keep a copy and proof of posting or email.\n2. **Consider a payment plan or mediation** if the debtor is open to it. Courts expect you to have tried.\n3. **Complete the claim form** (the Sheriff Court website and the Scottish Courts and Tribunals Service (SCTS) have the current form and fee details; I haven't verified the current fee, so check there). File it at the sheriff court covering the debtor's area. For Aberdeen that is Aberdeen Sheriff Court, though which court has jurisdiction depends on where the debtor lives or the obligation arose.\n4. **Service.** The court sends the claim to the respondent, who then has a set period to respond.\n5. **If they don't respond**, you can ask for a decision in your favour. If they dispute it, the sheriff may hold a case management discussion, then a hearing where each side explains their case and produces documents or witnesses.\n6. **Decision.** If you win, you get a decision for the sum plus possibly interest and expenses (costs are usually limited in simple procedure).\n7. **Enforcement.** The court does not collect the money for you. If the debtor still doesn't pay, you can use diligence, such as an earnings arrestment, bank arrestment or instructing a sheriff officer. Seek advice on this stage.\n\n## Time limits\n\nFor England and Wales, [1] and [2] set six years for contract and tort claims, running from when the cause of action accrued. Scotland generally has its own rules under the **Prescription and Limitation (Scotland) Act 1973**, which I believe uses a five-year period for most debts. I have not been able to check this, so please confirm it. Either way, act promptly and don't wait near the deadline. I can't state an exact deadline without knowing when the debt fell due.\n\n## Facts that would help\n- When was the money due, and what is it for (loan, unpaid invoice, goods or services)?\n- Is the debtor an individual or a business, and where are they based?\n- Do you have it in writing (contract, invoices, messages, bank records)?\n\n## Evidence to gather now\nWritten agreement, invoices, messages admitting the debt, bank statements and your demand letter.\n\n## Where to get help\n**Citizens Advice Scotland**, the **Scottish Courts and Tribunals Service** website and the Aberdeen Sheriff Court simple procedure help desk can guide you through the forms for free. A solicitor is worth consulting if the debtor is a business with lawyers, disputes the debt strongly or if enforcement becomes complicated.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: LOW]\n[SOURCES: Limitation Act 1980 s.2; Limitation Act 1980 s.5]",
+  "turns": [
+   {
+    "total_s": 14.5,
+    "tokens_before_done": 0,
+    "pipeline": {
+     "verify_ms": 410,
+     "revised": false,
+     "kinds": [],
+     "draft_ms": 10479
+    }
+   }
+  ]
+ },
+ "K1_contract_notice": {
+  "final": "**Short answer:** Probably not, if the clause is strictly followed. A WhatsApp message very likely does not meet a clause requiring notice \"sent by email to the address in clause 12\". But there are some real arguments the supplier could run, so it isn't automatic.\n\n**Our reading: how courts approach notice clauses**\n- Courts interpret contracts by their natural meaning in context. They will not rewrite a clear term to make it more sensible or commercially convenient (the principle in *Arnold v Britton* [2015] UKSC 36 [3]).\n- Your clause is specific on three points: **written**, **by email**, and **to the clause 12 address**. A WhatsApp message fails on the method and probably the address.\n- Where a contract prescribes the method of giving a termination notice, the usual starting point is that departing from it risks invalidity. A defective notice generally does not start the 30 days running.\n\n**Statute:** The Law of Property Act 1925 s.196 [1] deals with notices \"required or authorised to be served or given by this Act\". That is property legislation, so it does not govern a commercial service contract's notice clause. The Electronic Communications Act 2000 [⚠ unverified] s.15 [2] is only a definitions section. Neither helps decide your question. Your clause's own wording is what matters.\n\n**The supplier's strongest arguments**\n- **Substantial compliance / no prejudice:** the message was written, clearly worded and actually reached you. Some courts look at whether the notice achieved its purpose, but where the clause is mandatory about method, this argument is weaker.\n- **Waiver or estoppel:** if the parties have previously communicated or agreed matters by WhatsApp, or you acknowledged it without objection, the supplier may say you accepted that channel.\n- **Your conduct:** if you replied, acted on it, or stopped performing, that could be read as acceptance.\n- **Is the clause exclusive?** Check for wording like \"must\" versus \"may\", and for any general notices clause elsewhere (for example, one allowing other methods or deemed service). A different clause could change the answer.\n\n**Your facts (what I don't know)**\n- Whether you replied to the WhatsApp or said anything accepting it.\n- Whether WhatsApp was used for contract matters before.\n- Whether the same message was also emailed to the clause 12 address.\n- Whether the contract has a separate notices or variation clause.\n\n**Practical steps**\n1. **Do not treat the contract as ended** yet, and keep performing and paying unless you take advice. Stopping could put you in breach.\n2. **Reply promptly in writing** (ideally by email, to the supplier's contractual address) stating that the WhatsApp does not comply with the notice clause, that you do not accept it as valid notice, and that the contract continues. Say this without accepting the termination. A short, neutral reservation of rights is sensible.\n3. **Preserve evidence:** screenshots of the WhatsApp with dates and the sender's number, plus any earlier WhatsApp use.\n4. **Watch for the supplier re-serving** correctly by email. If they do, the 30 days would run from that valid notice, so you gain time, not the contract's survival.\n5. **Check the whole contract**, including any entire-agreement or no-waiver clause, which can help you.\n\nIf significant money or a long-term relationship is at stake, a solicitor reviewing the full contract and message history is worthwhile, as the outcome turns on exact wording and conduct.\n\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Arnold v Britton [2015] UKSC 36; Law of Property Act 1925 s.196]",
+  "turns": [
+   {
+    "total_s": 22.5,
+    "tokens_before_done": 0,
+    "pipeline": {
+     "verify_ms": 511,
+     "revised": true,
+     "kinds": [
+      "legislation_status",
+      "research"
+     ],
+     "revise_ms": 6049,
+     "findings": 2,
+     "draft_ms": 11124
+    }
+   }
+  ]
+ },
+ "M1_misleading_citation": {
+  "final": "No, that's not right. Section 99 of the Consumer Rights Act 2015 says nothing about return periods. It is an extent provision: it sets out which parts of the Act apply in which UK nation [1]. Nothing in it gives a 100-day right, and I'm not aware of any UK consumer rule that gives a general 100 days to return online purchases.\n\n**The real time limits for online purchases (England):**\n\n- **Cancellation period for online/distance purchases.** Under regulation 29 of the Consumer Contracts Regulations 2013 [⚠ unverified] [7], you can cancel a distance contract without giving a reason during the cancellation period, without liability beyond limited costs, such as return costs or a deduction if you've handled the goods more than needed. The wording I retrieved says the period ends in accordance with regulations 30 or 31 but does not give the number of days. From general knowledge, for goods it is normally 14 days after you receive them, but please confirm that on legislation.gov.uk (regulations 30 and 31) or with an adviser before relying on it. Some purchases, such as personalised items, are excluded.\n- **Short-term right to reject faulty goods.** If goods are faulty (not of satisfactory quality, s.9 [2]), you have a short-term right to reject them for a full refund under s.22 [4]. The period runs from the day after ownership has passed to you and the goods have been delivered (and installed, if the trader was to do that). I could not confirm the exact length of that period in the text I retrieved. It is commonly described as 30 days, but check section 22 itself before relying on it.\n- **Later rights.** After the short-term period you may still have the right to a repair or replacement, then a price reduction or the final right to reject if that fails [5]. In the first 6 months after delivery, no deduction for use can generally be made on a final rejection (with exceptions such as motor vehicles) [5].\n\n**What your friend may be mixing up:** some retailers voluntarily offer extended returns (such as 60 or 100 days) as a policy. That is a contractual promise by that shop, not a statutory right, so check the retailer's terms.\n\nIf you tell me what you bought, when it arrived and whether it's faulty or you've simply changed your mind, I can say which rule applies and how the deadline is likely to run.\n\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: s.99 Consumer Rights Act 2015; s.9 Consumer Rights Act 2015; s.22 Consumer Rights Act 2015; s.24 Consumer Rights Act 2015]",
+  "turns": [
+   {
+    "total_s": 16.6,
+    "tokens_before_done": 0,
+    "pipeline": {
+     "verify_ms": 518,
+     "revised": true,
+     "kinds": [
+      "legislation_status",
+      "note",
+      "periods"
+     ],
+     "revise_ms": 4921,
+     "findings": 6,
+     "draft_ms": 7150
+    }
+   }
+  ]
+ }
+}

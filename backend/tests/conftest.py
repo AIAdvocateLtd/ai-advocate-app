@@ -6,9 +6,14 @@ import pytest
 # Automated tests deliberately simulate failures; keep them out of Sentry alerting.
 os.environ["SENTRY_DSN"] = ""
 
-# AIA_NO_PAID=1 blocks every paid or live-app call: real AI models, Tavily search, and HTTP to the preview/live app.
+# Two kinds of testing:
+#  * routine software regression (DEFAULT): every paid or live-app call is blocked — real AI models (LlmChat and
+#    litellm), Tavily search and HTTP to the preview/live app. Tests must mock providers.
+#  * explicitly authorised live AI tests: run with AIA_LIVE_AI=1 (costs money; needs an approved budget).
 # Free public sources (legislation.gov.uk, acas.org.uk) stay allowed. Tests that mock these calls are unaffected.
-NO_PAID = os.environ.get("AIA_NO_PAID") == "1"
+NO_PAID = os.environ.get("AIA_LIVE_AI") != "1"
+if NO_PAID:
+    os.environ["AIA_NO_PAID"] = "1"
 LEGACY_LIVE = {"test_lex_routing.py", "test_deep_think_auto_router.py"}
 
 
@@ -59,7 +64,16 @@ def _no_paid_calls(monkeypatch):
         guard(request.url)
         return orig_req(self, request, *a, **kw)
 
-    monkeypatch.setattr(LlmChat, "send_message", no_llm)
+    import litellm
+
+    async def no_acompletion(*a, **kw):
+        raise RuntimeError("AIA_NO_PAID: real AI call blocked in tests")
+
+    def no_completion(*a, **kw):
+        raise RuntimeError("AIA_NO_PAID: real AI call blocked in tests")
+    monkeypatch.setattr(litellm, "acompletion", no_acompletion)
+    monkeypatch.setattr(litellm, "completion", no_completion)
+    # LlmChat.send_message runs on litellm.completion, so tests that mock litellm keep working; unmocked calls are blocked.
     monkeypatch.setattr(LlmChat, "send_message_multimodal_response", no_llm)
     monkeypatch.setattr(httpx.AsyncClient, "send", a_send)
     monkeypatch.setattr(httpx.Client, "send", s_send)

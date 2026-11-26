@@ -174,7 +174,13 @@ TIPS = {
 
 
 def all_tips() -> list[str]:
-    """Return a deterministic flat list. Used by daily_tip endpoint."""
+    """Deterministic flat list of tips that passed the accuracy control (tips_review). Used by the daily_tip endpoint."""
+    import tips_review
+    return tips_review.distributable(all_tips_raw())
+
+
+def all_tips_raw() -> list:
+    """(category, original text) for every curated tip, interleaved across categories."""
     flat = []
     # Interleave categories so consecutive days span topics (not 16 tenancy in a row)
     keys = list(TIPS.keys())
@@ -182,7 +188,7 @@ def all_tips() -> list[str]:
     for i in range(max_len):
         for k in keys:
             if i < len(TIPS[k]):
-                flat.append(TIPS[k][i])
+                flat.append((k, TIPS[k][i]))
     return flat
 
 

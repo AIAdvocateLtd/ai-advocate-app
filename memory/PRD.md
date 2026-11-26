@@ -1400,3 +1400,11 @@ Production redeploy required. All env vars unchanged.
 - Benchmark: /app/test_reports/benchmark_phase1 (scenarios in backend/tests/benchmark). Judged overall 4.66 (production) vs 4.72 (Phase 1). Warning blocks under answers 16 → 2. Spend £2.41 of £3.
 - Phase 2 plan: /app/memory/PHASE2_PLAN.md.
 - Known: daily tips (backend/tips_pool.py) contain outdated figures (Right to Buy discounts, the old £90 DRO fee, SMP rate, redundancy cap, citizenship fee); fix needs approval. The empty Lex bubble with action buttons shows while waiting (pre-existing UI; fix needs approval).
+
+## 2026-11-26 (late) — Phase 1 completion (PREVIEW ONLY)
+- The empty Lex placeholder bubble is hidden while `_typing` and empty (App.js messages.map wrapper display).
+- Daily tips accuracy control: backend/tips_review.py (CORRECTED / WITHHELD / VERIFIED, with recheck dates). A date-sensitive tip without a current record is withheld automatically. Immigration tips are withheld. tips_pool.all_tips() returns distributable tips only (89/120). Admin JSON: GET /api/admin/tips/review. Tests: tests/test_tips_accuracy.py.
+- The legal-accuracy hotfix package now has two patches: divorce only, and divorce + tips (/app/releases/divorce_hotfix/legal_accuracy_hotfix_against_cf0100b.patch). Both are tested on the production code. NOT deployed.
+- Test cost control: tests/conftest.py blocks real AI (litellm), Tavily and live-app HTTP by DEFAULT. Live tests need AIA_LIVE_AI=1. Mocked calls still write `model: "fake"` rows to llm_usage (not real spend).
+- Preview Tavily counter is at its 900 cap (since 23 Nov), so benchmarks ran without web search (official-source fetches only).
+- Phase 2 NOT started: storage decision needed (see PHASE2_SECURITY.md section A1).

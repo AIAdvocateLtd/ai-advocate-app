@@ -2624,7 +2624,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
             </div>
           )}
           {messages.map((m, i) => (
-            <div key={i} data-msg-index={i} style={{ display: "flex", flexDirection: "column", alignItems: m.role === "user" ? "flex-end" : "flex-start" }}>
+            <div key={i} data-msg-index={i} style={{ display: (m.role === "lex" && m._typing && !m.content) ? "none" : "flex", flexDirection: "column", alignItems: m.role === "user" ? "flex-end" : "flex-start" }}>
               {m._isCaseContext ? (
                 <div data-testid={`case-context-banner-${i}`} style={{ background: "rgba(247,201,72,0.08)", border: "1px solid var(--gold-deep)", borderRadius: 12, padding: 12, width: "100%", marginTop: 4 }}>
                   <div style={{ color: "var(--gold)", fontWeight: 700, fontSize: 11.5, letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 6 }}>📂 Case context loaded</div>
