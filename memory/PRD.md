@@ -1367,3 +1367,11 @@ Production redeploy required. All env vars unchanged.
   - Fixed the 2 stale law-tracker tests (monitoring is on by default; a deliberate stop is tested explicitly). 93 focused tests pass.
   - Production MongoDB is Emergent-managed (per support): no Atlas API access for users; confirmations go through support@emergent.sh. All files are stored in MongoDB.
   - The production export had 327 of 338 rows because the output was truncated; the startup classification runs on all accounts server-side.
+
+## 2026-11-26 — Lex intelligence audit (read-only, no changes)
+- Findings were reported to the user. Key ones:
+  - Models by tier: Pro uses Sonnet 5.5 with a 1,024-token thinking budget (Deep Think 1,500); Plus uses GPT-5.2 with no reasoning effort set; Free uses Haiku 5.5 with thinking off and a 300-word suffix.
+  - The streamed text is replaced by post-processed full_text when the reply finishes.
+  - Case context = titles plus 250-character descriptions only, and case uploads are never text-extracted. Vault is zero-knowledge, so Lex cannot read it.
+  - Research, jurisdiction and deadline checks use only the last 3 user messages.
+- Production over 30 days: 151 conversations; Sonnet 5.5 costs about £0.034 per answer; Tavily used 207 searches this month; 5 of 70 conversations had research quota exhausted.
