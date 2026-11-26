@@ -165,6 +165,7 @@ def test_courtroom_session_history_role_and_facts_locked(mdb):
     assert "£900" in seen[1][0] and "different facts" not in seen[1][0]  # facts locked at session start
     assert [m["content"] for m in seen[1][1]][0] == "Begin." and len(seen[2][1]) == 4  # full history sent back
     assert c["feedback"] is True and "FEEDBACK MODE" in seen[2][0] and seen[2][3] == 1400
+    assert courtroom.NOT_PREDICTION in c["response"]
     assert all(not (r["user_message"] or "").startswith("Begin") for r in rows) or not server.crypto_enabled()
 
 
@@ -209,6 +210,11 @@ def _phase1_stream(monkeypatch, draft, revised):
     monkeypatch.setattr(L, "_fetch", fake_fetch)
     monkeypatch.setattr(server, "LlmChat", FakeChat)
     monkeypatch.setattr(server, "rag_research", _research())
+    import immigration_scope
+
+    async def no_ai(*a, **k):
+        return None
+    monkeypatch.setattr(immigration_scope, "_ask", no_ai)
 
     async def acompletion(**kw):
         async def gen():
@@ -257,3 +263,18 @@ def test_phase1_stream_without_findings_has_no_revision(monkeypatch):
     ev, seen = _phase1_stream(monkeypatch, clean, "SHOULD NOT BE USED")
     assert [e["type"] for e in ev] == ["meta", "done"] and "SHOULD NOT BE USED" not in ev[-1]["full_text"]
     assert "VERIFICATION FINDINGS" not in (seen.get("prompt") or "")
+
+
+def test_immigration_notice_never_triggers_a_rewrite():
+    import immigration_scope
+    raw = "Answer about your tenancy.\n\nDisclaimer: x"
+    checked = lex_safety.insert_before_tail(raw, immigration_scope.note("en-GB"))
+    assert not lex_phase1.needs_revision(raw, checked, {})
+    assert "PREVIOUS ANSWER" in lex_phase1.revise_message("q", "d", ["f"], "earlier answer")
+
+
+def test_courtroom_moves_on_after_repeated_question():
+    h = [{"role": "assistant", "content": "Good morning. Is Mr Example here today?"}, {"role": "user", "content": "I paid him."},
+         {"role": "assistant", "content": "I understand. But is Mr Example here today, or not?"}]
+    assert courtroom._stuck(h)
+    assert not courtroom._stuck(h[:1] + [{"role": "assistant", "content": "What did the contract say about the sink?"}])

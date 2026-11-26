@@ -1,0 +1,38 @@
+{
+  "summary": "Lex 2.0 Phase 1 PREVIEW test (not deployed). AI use: 2 Lex answers, 4 courtroom turns. Ask Lex (Pro, UI): the typing dots showed for about 15s. Then ONE answer appeared through the existing typewriter reveal. Its length only grew and it was never replaced. It says £628 fee, form D8, no-fault, sole/joint, 20 weeks and 6 weeks 1 day, with no £612 or £593 and no separate warning block. The consent order fee of £62 matches the GOV.UK EX50 page. Follow-up 'And how long will it take?' (sent as an SSE stream on the same session): it continued the England divorce matter without asking for the facts again. The stream had only meta and done events, with no token events. Courtroom Trainer (Plus, UI): the role dropdown has the new 'Small Claims Hearing (Judge)' option (8 options in total). The first reply starts with the italic AI role-play / answer truthfully / 'end session' notice. The second turn continued the same hearing. 'end session' returned How it went / What you did well / What to improve / Consistency check / Points to check with an adviser. However, the feedback did NOT say it is not a prediction of a real outcome. Backend live tests: 10 of 10 passed. They cover login for free/plus/pro/admin, the cases list, timeline summarise returning 400 on an empty case and being blocked on another user's case, practice returning 400 for an unknown role and 402 for the free tier, and a foreign practice session_id getting a NEW session_id (the other user's session was not changed and its facts did not leak). UI regression: dashboard for free/plus/pro, Case Files, Lex Vault, Settings and the admin Business Control Centre all load. In the frontend diff only one line changed: the new dropdown option.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "backend/tests/test_lex_phase1.py::test_phase1_stream_without_findings_has_no_revision", "issue": "Fails every time (3 of 3 runs). The review request says all 16 pass, but here 15 pass. Root cause: immigration_scope._ask makes a REAL LLM call (it is not mocked in the test), and it classifies 'My landlord in Edinburgh wants me out' as UK immigration. The keyword check says False and the AI check says True, which I reproduced directly. _lex_finalize then adds the immigration note. lex_phase1.findings() treats that added note line (over 40 chars) as a 'verification note', so needs_revision() is True and the reviser output ('SHOULD NOT BE USED') is released. Real-world impact: an eviction or tenancy question can get the immigration notice plus one extra revision LLM call."},
+      {"endpoint": "lex_phase1.needs_revision / findings", "issue": "Lines added by enforce_async(), the UK immigration note, count as findings and trigger a rewrite pass, even though the comment says the immigration text is final. Exclude the immigration note text (immigration_scope.note(lang)) from the diff-based notes."},
+      {"endpoint": "POST /api/lex/practice (feedback)", "issue": "The 'end session' feedback does not tell the customer it is not a prediction of the real outcome. The model was told this in feedback_prompt but not asked to say it. The reply ended only with 'Remember: in real proceedings always answer truthfully...'. Add a required closing line, e.g. 'This is practice feedback only, not a prediction of how your real case will go.' The feedback also made up an example figure ('total job was quoted at £800') that is not in the facts."},
+      {"endpoint": "courtroom.practice", "issue": "A session with status 'ended' still accepts messages and goes back to role-play. Nothing checks the status. Possibly intended; consider starting a new session after feedback."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Ask Lex answer content", "issues": ["The legislation note ('legislation.gov.uk lists changes to section 1 not yet reflected') is integrated into the body, but it shows up twice in answer 1 (Key points and Timeline). It is then repeated as a whole section in the follow-up answer. This goes against the 'one caveat / don't repeat in follow-ups' instruction and makes a clear answer sound over-hedged."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_lex_phase1_live.py", "/app/test_reports/pytest/lex_phase1_live.xml"],
+  "action_items": [
+    "Courtroom feedback: make the reply state explicitly that it is not a prediction of the real outcome (the expected behaviour in the review request).",
+    "lex_phase1.findings: ignore the immigration safeguard note (and other fixed app notes that need no rewrite) so they do not trigger a revision pass.",
+    "Mock immigration_scope._ask in test_lex_phase1.py so the test is deterministic. Also look at the AI topic classifier's false positive on 'landlord ... wants me out' (eviction, not immigration).",
+    "Optional: stop the law-watch 'pending amendments' caveat from repeating within one answer and across follow-ups."
+  ],
+  "critical_code_review_comments": [
+    "server.py /lex/practice _llm: when there is history, the system prompt is passed both as system_message and as initial_messages[0] with role system. It may be duplicated, depending on how LlmChat merges them.",
+    "courtroom.practice: if is_end() matches on the very first message (no history), it is treated as a normal role-play turn. That is fine, but the opening notice is then added before an in-character reply to 'end session'.",
+    "Keepalive comments are sent only while the release stage runs for more than 8s. During the draft stage itself no bytes are sent for up to about 15s, before the release stage starts. If a proxy has a short idle timeout, consider a keepalive during drafting as well.",
+    "server.py is about 19k lines and App.js about 17.6k lines, well over the size guideline (existing technical debt)."
+  ],
+  "updated_files": ["/app/backend/tests/test_lex_phase1_live.py"],
+  "success_rate": {"backend": "100% live API (10/10); deterministic suite 15/16 (1 failure caused by an unmocked LLM call)", "frontend": "95% (all flows pass; courtroom feedback is missing the 'not a prediction' statement)"},
+  "seed_data_creation": "None. Created 2 TEST_ cases (hard-deleted by id afterwards) and 1 pro practice session from the cross-user test (deleted by id). Lex conversations on qa.pro.preview and the small-claims practice session on qa.plus.preview (synthetic, fictional) remain on these preview QA accounts.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "UI login: POST /api/auth/login gives access_token. Set localStorage aa_token, aa_terms=1, aa_cookie_consent=essential, aa_welcomed=1, aa_uk_scope_ack=1, aa_lex_upl_ack=1, aa_lang=en-GB, then go to /app. Click 'Keep United Kingdom' if the geo banner shows. Open the text Lex chat with tile-ask_lex (nav-lex opens VOICE mode). Courtroom: tile-courtroom, then practice-role / practice-facts / practice-input / practice-send; replies are .bubble-lex[data-pmsg-index]. Tiles below the fold need scroll_into_view_if_needed plus a normal click (force=True on off-screen tiles does nothing). Admin Control Centre: settings-btn, then a JS click on open-control-centre-btn. Phase 1 flag: db.app_flags {_id:'lex_phase1', enabled:true}."
+}

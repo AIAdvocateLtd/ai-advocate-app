@@ -2406,7 +2406,8 @@ async def lex_chat(data: ChatMessage, user: dict = Depends(get_user)):
 
     if _p1:
         response, safety_rep = await _lex_release(response, citations, research, risk, reply_language, data.message, juris,
-                                                  provider, model_id, gen_max, gen_extra)
+                                                  provider, model_id, gen_max, gen_extra,
+                                                  (history_ex[-1].get("assistant") or "") if history_ex else "")
     else:
         response, safety_rep = await _lex_finalize(response, citations, research, risk, reply_language, data.message, juris)
     response = await _security_notice(response, _untrusted_kinds, reply_language, "lex_chat", history_ex)
@@ -2474,7 +2475,7 @@ def _suffix(p1: bool, model_id: str) -> str:
 
 
 async def _lex_release(draft: str, citations: list, research: dict, risk: str, language: str, message: str, juris: dict,
-                       provider: str, model_id: str, gen_max: int, gen_extra: dict):
+                       provider: str, model_id: str, gen_max: int, gen_extra: dict, previous: str = ""):
     """Phase 1: verify the draft (and revise once if the checks flagged anything) before anything is shown."""
     if model_id == "claude-sonnet-4-5-20250929":
         gen_max, gen_extra = 2048, {}
@@ -2486,7 +2487,7 @@ async def _lex_release(draft: str, citations: list, research: dict, risk: str, l
         chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"lex-revise-{uuid.uuid4()}",
                        system_message=lex_phase1.revise_prompt(LANG_NAMES.get(language, "English"))
                        ).with_model(provider, model_id).with_params(max_tokens=gen_max, **gen_extra)
-        out = await chat.send_message(UserMessage(text=lex_phase1.revise_message(message, checked, items)))
+        out = await chat.send_message(UserMessage(text=lex_phase1.revise_message(message, checked, items, previous)))
         return None if lex_output.is_blank(out) else out
     return await lex_phase1.release(draft, fin, rev)
 
@@ -2722,7 +2723,8 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
             _served = _stream_usage.get("served_model") or model_id
             _rel = asyncio.create_task(_lex_release("".join(full_text_parts), citations, research, risk, reply_language,
                                                     data.message, juris, "anthropic" if _stream_usage.get("served_model") else provider,
-                                                    _served, gen_max, gen_extra))
+                                                    _served, gen_max, gen_extra,
+                                                    (history_ex[-1].get("assistant") or "") if history_ex else ""))
             while True:
                 try:
                     full_text, safety_rep = await asyncio.wait_for(asyncio.shield(_rel), 8)

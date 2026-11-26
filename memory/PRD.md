@@ -1383,3 +1383,10 @@ Production redeploy required. All env vars unchanged.
   - **GPT-5.2 never verified:** preview records show only fake (mocked) GPT-5.2 calls, never a real one.
   - **Projections:** an adaptive-reasoning plan costing about £0.06 per paid answer and £0.045 per free answer is profitable from roughly 500 users at 5% conversion, but loses money at 2% conversion.
 - Report delivered; awaiting the founder's approval of phases.
+
+## 2026-11-26 — Lex 2.0 Phase 1 (PREVIEW ONLY, not deployed)
+- Isolation: all intelligence changes are dormant unless the DB record `app_flags {_id:"lex_phase1", enabled:true}` exists. It is set in the PREVIEW DB only, and production has no such record, so if the pending Control Centre release ships, Phase 1 code ships switched off. Rollback point: commit b361dcb.
+- New: backend/lex_phase1.py (consolidated core prompt, customer_context, verify-before-release), backend/courtroom.py (sessions with locked role/facts, feedback, leak filter). Tests: backend/tests/test_lex_phase1.py (18). Live scripts: tests/phase1_live_check.py, consistency_live_check.py, courtroom_live_check.py, casefiles_repro.py.
+- Unflagged corrections: divorce_ew rule (£628, D8, sole/joint, 14-day acknowledgement, 20 weeks + 6 weeks 1 day, consent order £62), new divorce_ni rule (still fault-based), D8 form fields (no "grounds"), key-date checklists and the cost estimator now use the official-source rules, case context states that only titles and descriptions are visible, the legacy practice prompt no longer says "asked twice", timeline summary (no AI call without events, keeps the most recent events, one retry, no raw error text), emergency note idempotent.
+- Measured: a revision is triggered on about 80% of Pro answers in testing and costs about £0.013 (about 6s). Pro draft about £0.026 plus helpers about £0.004. Practice turn about £0.005. Phase 1 testing spent about £0.8 in total.
+- Outstanding: immigration AI audit false positive on an Edinburgh tenancy question (pre-existing); Case Files uploads store no file bytes (Phase 2); GPT-5.2 (Plus) is still unverified live.

@@ -101,11 +101,20 @@ def findings(raw: str, checked: str, rep: dict) -> List[str]:
                    "Explain the rule without that figure and tell the customer where to confirm it.")
     added = [ln[2:].strip() for ln in difflib.ndiff((raw or "").splitlines(), (checked or "").splitlines())
              if ln.startswith("+ ") and ln[2:].strip()]
-    notes = [a for a in added if len(a) > 40 and not a.startswith("[")]
+    notes = [a for a in added if len(a) > 40 and not a.startswith("[") and a not in _fixed_notes()]
     if notes:
         out.append("The app added these verification notes. Integrate each one into the part of the answer it affects — "
                    "correct or qualify that statement in the main text — instead of leaving it as a separate warning:\n  * "
                    + "\n  * ".join(n[:600] for n in notes[:8]))
+    return out
+
+
+def _fixed_notes() -> set:
+    """Standard notices the checks always re-add verbatim (e.g. the UK immigration notice) — never rewritten."""
+    import immigration_scope as imm
+    out = set()
+    for lang in [None] + list(getattr(imm, "_T", {}).keys()):
+        out.update(ln.strip() for ln in imm.note(lang).splitlines() if ln.strip())
     return out
 
 
@@ -121,7 +130,12 @@ def revise_prompt(lang_name: str) -> str:
             f"answer in {lang_name}:\n"
             "- Resolve every finding inside the main answer: correct, qualify or remove the affected statement where it "
             "appears. Do not leave a contradicted statement in the body with a warning underneath.\n"
+            "- Mention each limitation or caveat ONCE, at the single point where it matters most; never repeat it in "
+            "other sections. If the previous answer already told the customer the same caveat, refer to it in a few words "
+            "instead of repeating it.\n"
             "- Where research was incomplete, say so once, naturally, at the point it matters.\n"
+            "- Keep the answer consistent with the previous answer; if it now reaches a different conclusion, say plainly "
+            "what changed and why.\n"
             "- Keep everything that was not affected. Do NOT add any new legal claim, Act, section, case, citation number, "
             "URL, fee, date or deadline that is not already in the draft.\n"
             "- Keep the same structure, tone and language. Keep citation numbers like [1] only where the draft has them.\n"
@@ -131,8 +145,9 @@ def revise_prompt(lang_name: str) -> str:
             "- Output only the final answer — no preface, no mention of drafts, editors or verification findings.")
 
 
-def revise_message(question: str, checked: str, items: List[str]) -> str:
-    return (f"CUSTOMER QUESTION:\n{question[:3000]}\n\nDRAFT ANSWER:\n{checked}\n\nVERIFICATION FINDINGS:\n- "
+def revise_message(question: str, checked: str, items: List[str], previous: str = "") -> str:
+    prev = f"PREVIOUS ANSWER IN THIS CONVERSATION (for consistency only):\n{previous[:3000]}\n\n" if previous else ""
+    return (f"{prev}CUSTOMER QUESTION:\n{question[:3000]}\n\nDRAFT ANSWER:\n{checked}\n\nVERIFICATION FINDINGS:\n- "
             + "\n- ".join(items) + "\n\nWrite the final answer now.")
 
 
