@@ -65,11 +65,28 @@ RULES = [
      "calendar days to consider it; an employer's deadline is not a legal time limit, and tribunal time limits keep running. "
      "Employers commonly contribute to the adviser's fee. Never tell the customer to sign or not sign.",
      [f"{LEG}/ukpga/1996/18/section/203", "https://www.acas.org.uk/acas-code-of-practice-settlement-agreements/html"]),
-    ("divorce_ew", r"divorc", {"england", "wales"},
-     "Divorce in England & Wales (no-fault since 6 April 2022): wait 20 weeks after the application is issued before "
-     "applying for the conditional order, then at least 43 days (6 weeks and 1 day) before the final order — at least "
-     "about 26 weeks overall, often longer. Sort finances (a financial order) before the final order where possible.",
-     ["https://www.gov.uk/divorce"]),
+    ("divorce_ew", r"divorc|dissolution|\bd8\b|conditional order|final order|decree", {"england", "wales"},
+     "Divorce in England & Wales (checked on GOV.UK 26 November 2026): no-fault since 6 April 2022 — the applicant only "
+     "states that the marriage has broken down irretrievably; there are no fault 'grounds' (adultery, behaviour, "
+     "separation periods) to prove, and the old 'decree nisi' and 'decree absolute' are now the 'conditional order' and "
+     "'final order'. Apply online or by post on form D8; you can apply alone (sole application) or jointly with your "
+     "spouse. The application fee is £628 (Help with Fees may be available on benefits or a low income; on a joint "
+     "application both must apply for help). You need the original marriage certificate or a certified copy (with a "
+     "certified translation if not in English) and proof of any name change. On a sole application the court sends it to "
+     "the spouse, who must respond to the acknowledgement of service within 14 days. Wait 20 weeks after the application "
+     "is issued before applying for the conditional order, then at least 6 weeks and 1 day after the conditional order "
+     "before applying for the final order — about 26 weeks overall at the earliest, often longer. Sort finances (a "
+     "financial order; consent order fee £62) before the final order where possible.",
+     ["https://www.gov.uk/divorce/file-for-divorce",
+      "https://www.gov.uk/government/publications/fees-in-the-civil-and-family-courts-main-fees-ex50/family-court-fees-ex50"]),
+    ("divorce_ni", r"divorc|dissolution|decree", {"northern_ireland"},
+     "Divorce in Northern Ireland (checked 26 November 2026): no-fault divorce has NOT been introduced. Under the "
+     "Matrimonial Causes (Northern Ireland) Order 1978 the petitioner must show irretrievable breakdown by one of five "
+     "facts — adultery, unreasonable behaviour, desertion for 2 years, 2 years' separation with the spouse's written "
+     "consent, or 5 years' separation. Never apply the England & Wales no-fault process, form D8, fee or 20-week period in "
+     "Northern Ireland; signpost the Department of Justice NI / NI Courts and Tribunals Service and a solicitor.",
+     ["https://www.justice-ni.gov.uk/articles/getting-divorce-or-dissolving-civil-partnership",
+      f"{LEG}/nisi/1978/1045/part/II/crossheading/divorce"]),
     ("limitation_children_capacity", r"injur|negligen|birth|lacks? capacity|too late|limitation",
      {"england", "wales", None},
      "Limitation for injury claims (England & Wales): normally 3 years from the injury or date of knowledge (Limitation Act "

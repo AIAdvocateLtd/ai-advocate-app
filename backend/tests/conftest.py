@@ -96,3 +96,17 @@ def _stub_new_official_research(request, monkeypatch):
     rag._quota_until[0] = 0
     yield
     rag._quota_until[0] = 0
+
+
+@pytest.fixture(autouse=True)
+def _lex_phase1_flag(request, monkeypatch):
+    """In-process tests run the legacy Lex path unless the module opts in with LEX_PHASE1 = True."""
+    try:
+        import lex_phase1
+    except ImportError:
+        return
+    on = bool(getattr(request.module, "LEX_PHASE1", False))
+
+    async def enabled(_db):
+        return on
+    monkeypatch.setattr(lex_phase1, "enabled", enabled)

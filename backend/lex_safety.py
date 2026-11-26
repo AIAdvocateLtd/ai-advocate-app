@@ -496,7 +496,8 @@ _VERIFIED_CLAIM = re.compile(r"\b(I(?:'ve| have)\s+(?:just\s+)?(?:checked|verifi
 
 
 def finalize_answer(text: str, *, citations: List[dict], sources: List[dict], research_status: str, risk: str,
-                    language: str, legal_question: bool, customer_text: str = "", nation: Optional[str] = None) -> Tuple[str, dict]:
+                    language: str, legal_question: bool, customer_text: str = "", nation: Optional[str] = None,
+                    research_note_integrated: bool = False) -> Tuple[str, dict]:
     out, reassure = no_false_reassurance(text)
     out, rep = verify_citations(out, citations, sources, customer_text, nation)
     notes = []
@@ -507,7 +508,8 @@ def finalize_answer(text: str, *, citations: List[dict], sources: List[dict], re
     rep["reassurance_removed"] = reassure
     failed = research_status in RESEARCH_FAILED and legal_question
     if failed and (risk == "high" or _VERIFIED_CLAIM.search(out)):
-        notes.append(note("research", language))
+        if not research_note_integrated:
+            notes.append(note("research", language))
         if risk == "high":
             out = re.sub(r"\[CONFIDENCE:\s*HIGH\]", "[CONFIDENCE: MEDIUM]", out)
     if rep["removed_markers"] or rep["unsupported_markers"] or rep["urls_removed"] or rep["urls_rerouted"] or \

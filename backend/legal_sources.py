@@ -358,7 +358,8 @@ def _note_line(r: dict, nation: Optional[str]) -> Optional[str]:
     }.get(v)
 
 
-async def check_answer(text: str, nation: Optional[str], citations: List[dict], document: bool = False) -> Tuple[str, dict]:
+async def check_answer(text: str, nation: Optional[str], citations: List[dict], document: bool = False,
+                       skip_lines: Optional[set] = None) -> Tuple[str, dict]:
     """Status-checks every Act/section Lex cites. Problems are qualified inline (chat) and explained in a note;
     in-force sections become 'status checked' citations. Never marks the *claim* as verified."""
     t0 = time.monotonic()
@@ -409,6 +410,9 @@ async def check_answer(text: str, nation: Optional[str], citations: List[dict], 
             lines.append(f"The case citation “{c['citation']}” could not be confirmed on Find Case Law — treat it as unverified.")
             if not document and c["citation"] in out:
                 out = out.replace(c["citation"], f"{c['citation']} [⚠ unverified]", 1)
+    note_lines, lines = list(lines), [ln for ln in lines if ln not in (skip_lines or set())]
+    if skip_lines is not None and not lines and not document:  # notes already worked into the answer (Lex 2.0 Phase 1)
+        out = out.replace(" [⚠ see legislation check]", " [⚠ unverified]")
     if lines:
         head = "Notes for you — not part of the letter" if document else "Legislation check (legislation.gov.uk)"
         block = f"\n\n**{head}:**\n" + "\n".join(f"- {ln}" for ln in lines) + f"\n_{OGL}_"
@@ -419,7 +423,7 @@ async def check_answer(text: str, nation: Optional[str], citations: List[dict], 
         else:
             import lex_safety
             out = lex_safety.insert_before_tail(out, block.strip())
-    rep = {"refs": len(refs), "verdicts": [r["verdict"] for r in results], "urls": [r["url"] for r in results if r.get("url")],
+    rep = {"note_lines": note_lines, "refs": len(refs), "verdicts": [r["verdict"] for r in results], "urls": [r["url"] for r in results if r.get("url")],
            "results": [{"act": r.get("act"), "year": r.get("year"), "section": r.get("section"), "verdict": r["verdict"],
                         "url": r.get("url")}
                        for r in results], "cases": case_results,

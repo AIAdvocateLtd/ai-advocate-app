@@ -372,6 +372,8 @@ def finalize(text: str, hs: Optional[dict], allowed_text: str, language: str, co
         out = insert_before_tail(out, f"**Your rights:** {_HELPLINES['police']}")
         rep["police_note"] = True
     if hs.get("level") == "emergency":
-        out = emergency_note(hs, language, country) + "\n\n" + out
+        note = emergency_note(hs, language, country)
+        if note.strip()[:60] not in out:  # idempotent: a revised answer may already carry it
+            out = note + "\n\n" + out
         rep["emergency_note"] = True
     return out, rep

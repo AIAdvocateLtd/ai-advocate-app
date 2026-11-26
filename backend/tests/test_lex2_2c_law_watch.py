@@ -390,7 +390,7 @@ def test_lex_finalize_adds_law_change_block_after_claim_check(monkeypatch):
     orig = W.annotate
     monkeypatch.setattr(server.law_watch, "annotate", lambda _db, *a, **k: orig(TDB, *a, **k))
 
-    async def fake_check(text, nation, citations, document=False):
+    async def fake_check(text, nation, citations, document=False, skip_lines=None):
         return text, {"refs": 1, "verdicts": ["not_in_force"], "urls": [URL], "results": [], "cases": []}
     monkeypatch.setattr(server.legal_sources, "check_answer", fake_check)
     text = "Under section 94 of the Employment Rights Act 1996 you may have a claim.\n[CONFIDENCE: MEDIUM]"

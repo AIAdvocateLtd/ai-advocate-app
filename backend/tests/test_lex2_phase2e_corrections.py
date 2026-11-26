@@ -209,7 +209,8 @@ def test_no_uk_rules_for_non_uk_country_or_unrelated_question():
 # ---------------------------------------------------------------- wiring and reference standards
 def test_server_wiring_and_prompt_example():
     src = open(os.path.join(os.path.dirname(LS.__file__), "server.py")).read()
-    assert src.count("lex_guidance.block(") == 5 and "Smith v Jones [2019] EWCA Civ 123" not in src
+    # 5 chat/document routes + Phase 1 official-source rules for key-date checklists and the cost estimator
+    assert src.count("lex_guidance.block(") == 7 and "Smith v Jones [2019] EWCA Civ 123" not in src
 
 
 def test_reference_standards_corrected_and_labelled():

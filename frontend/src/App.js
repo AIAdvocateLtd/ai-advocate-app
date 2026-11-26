@@ -3773,6 +3773,7 @@ const PRACTICE_ROLES = [
   { v: "judge", label: "Mitigation Before a Judge" },
   { v: "opposing_counsel", label: "Opposing Counsel (Civil)" },
   { v: "boss_disciplinary", label: "HR Disciplinary Hearing" },
+  { v: "small_claims_judge", label: "Small Claims Hearing (Judge)" },
 ];
 const LIVE_SCENARIOS = [
   { v: "police_interview", label: "Police interview (with rep present)" },

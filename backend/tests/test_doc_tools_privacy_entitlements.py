@@ -114,7 +114,7 @@ def test_verification_label_states_when_unavailable():
 
 
 def test_check_notes_are_split_from_the_text(monkeypatch):
-    async def fake_check(text, nation, cites, document=False):
+    async def fake_check(text, nation, cites, document=False, skip_lines=None):
         cites.append({"title": "Housing Act 1988 s.21", "url": "https://www.legislation.gov.uk/ukpga/1988/50/section/21"})
         return text + "\n\n-----\n\n**Notes for you — not part of the letter:**\n- s.21 is repealed.\n_OGL_", {}
     monkeypatch.setattr(server.legal_sources, "check_answer", fake_check)
