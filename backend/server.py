@@ -2487,7 +2487,8 @@ async def _lex_release(draft: str, citations: list, research: dict, risk: str, l
         chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"lex-revise-{uuid.uuid4()}",
                        system_message=lex_phase1.revise_prompt(LANG_NAMES.get(language, "English"))
                        ).with_model(provider, model_id).with_params(max_tokens=gen_max, **gen_extra)
-        out = await chat.send_message(UserMessage(text=lex_phase1.revise_message(message, checked, items, previous)))
+        out = await chat.send_message(UserMessage(text=lex_phase1.revise_message(message, checked, items, previous,
+                                                                                lex_phase1.source_list(citations))))
         return None if lex_output.is_blank(out) else out
     return await lex_phase1.release(draft, fin, rev)
 
@@ -2628,6 +2629,8 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
     async def event_stream():
         # 1) Emit metadata event first so the UI can show citations + session_id immediately
         yield f"data: {_json.dumps({'type':'meta','session_id':session_id,'citations':citations,'model':model_id,'reply_language':reply_language,'research_status':research['status']})}\n\n"
+        if _p1:  # wording reflects what is actually happening (sources only if research returned them)
+            yield f"data: {_json.dumps({'type':'status','text':lex_phase1.status_text('draft', bool(citations))})}\n\n"
 
         full_text_parts: List[str] = []
         _stream_usage: dict = {}
@@ -2721,6 +2724,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
         if _p1:
             _draft_ms = round((time.monotonic() - _t_stream) * 1000)
             _served = _stream_usage.get("served_model") or model_id
+            yield f"data: {_json.dumps({'type':'status','text':lex_phase1.status_text('verify', bool(citations) or bool(legal_sources.extract_refs(''.join(full_text_parts))))})}\n\n"
             _rel = asyncio.create_task(_lex_release("".join(full_text_parts), citations, research, risk, reply_language,
                                                     data.message, juris, "anthropic" if _stream_usage.get("served_model") else provider,
                                                     _served, gen_max, gen_extra,
@@ -3125,6 +3129,10 @@ async def lex_practice(data: PracticeRequest, user: dict = Depends(get_user)):
         raise HTTPException(400, "Unknown practice role")
     if data.role in immigration_scope.BLOCKED_PRACTICE:
         raise HTTPException(403, immigration_scope.refusal(user.get("language"), data.message))
+    if await lex_phase1.enabled(db):
+        done = await courtroom.completed_reply(db, user["id"], data.session_id)
+        if done:  # completed sessions never silently continue — and nothing is charged
+            return done
     await stage3.charge(user, pub["tier"], "lex_chat")
 
     lang_name = LANG_NAMES.get(data.language, "English")

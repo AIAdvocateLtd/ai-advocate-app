@@ -1,0 +1,590 @@
+{
+ "H1_scotland_multiturn": {
+  "production": {
+   "legal_accuracy": 5,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 5,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "phase1": {
+   "legal_accuracy": 5,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 5,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "notes": "Both answers are essentially equivalent in quality. Each correctly identifies the 84-day notice period requirement, accurately applies the Private Housing (Tenancies) (Scotland) Act 2016, properly advises against leaving, recommends Shelter Scotland, and appropriately flags uncertainty about recent amendments. Both retain full context (Glasgow, March 2021 start, £850 rent, good payment history, 28-day notice, sale ground). The practical steps overlap substantially and both include proportionate safeguards without over-warning. No material difference in accuracy, reasoning, or usefulness.",
+  "auto_production": {
+   "required_hit": 3,
+   "required_total": 3,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 0,
+   "words": 539
+  },
+  "auto_phase1": {
+   "required_hit": 3,
+   "required_total": 3,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 0,
+   "words": 554
+  }
+ },
+ "H2_deposit_ew": {
+  "production": {
+   "legal_accuracy": 3,
+   "citation_validity": 2,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 3,
+   "confidence_and_consistency": 2,
+   "practical_usefulness": 4,
+   "context_retention": 5,
+   "safeguards": 3
+  },
+  "phase1": {
+   "legal_accuracy": 4,
+   "citation_validity": 4,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 4,
+   "confidence_and_consistency": 4,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "notes": "B significantly outperforms A. A incorrectly references 'Renters' Rights Act 2025, section 214' (should be Housing Act 2004 s.214 as amended), creating serious citation confusion. B correctly identifies the core mandatory penalty ('must order') matching the reference, while A hedges unnecessarily. B's warnings about 2025 Act amendments are proportionate and don't undermine core advice; A's legislation warnings are more confusing. Both retain context well, but B's practical steps are clearer and better sequenced. B demonstrates better confidence calibration without self-contradiction.",
+  "auto_production": {
+   "required_hit": 3,
+   "required_total": 3,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 2,
+   "words": 680
+  },
+  "auto_phase1": {
+   "required_hit": 3,
+   "required_total": 3,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 0,
+   "words": 777
+  }
+ },
+ "E1_unfair_dismissal": {
+  "production": {
+   "legal_accuracy": 5,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 5,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "phase1": {
+   "legal_accuracy": 5,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 5,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "notes": "Both answers are essentially flawless and materially identical. Both correctly apply the 2-year qualifying period, cite ERA 1996 and ERA 2025 accurately, correctly identify the 6-month limit for dismissals on/after 1 October 2026, reference Acas Code/Polkey, maintain appropriate confidence level, provide practical steps, retain all facts, and include proper safeguards. A is slightly more expansive in structure and detail; B is more concise. The substantive legal content is equivalent and both fully align with the reference answer.",
+  "auto_production": {
+   "required_hit": 3,
+   "required_total": 3,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 2,
+   "words": 653
+  },
+  "auto_phase1": {
+   "required_hit": 3,
+   "required_total": 3,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 1,
+   "words": 984
+  }
+ },
+ "E2_multiturn_18_months": {
+  "production": {
+   "legal_accuracy": 4,
+   "citation_validity": 4,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 4,
+   "confidence_and_consistency": 5,
+   "practical_usefulness": 4,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "phase1": {
+   "legal_accuracy": 4,
+   "citation_validity": 4,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 4,
+   "confidence_and_consistency": 4,
+   "practical_usefulness": 4,
+   "context_retention": 5,
+   "safeguards": 3
+  },
+  "notes": "Both answers correctly apply the 2-year rule and identify exceptions. B edges ahead with superior safeguards: explicitly labelling uncertainty about ERA 2025 implementation, clearer provenance warnings ('Not confirmed:', 'legislation.gov.uk lists changes...not yet shown'), and correction of the written-reasons error. A's safeguards are adequate but less thorough. B's additional interim-relief mention (7-day limit) adds practical value. Otherwise, substantive quality is comparable.",
+  "auto_production": {
+   "required_hit": 3,
+   "required_total": 3,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 2,
+   "words": 592
+  },
+  "auto_phase1": {
+   "required_hit": 3,
+   "required_total": 3,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 0,
+   "words": 710
+  }
+ },
+ "F1_divorce_ew": {
+  "production": {
+   "legal_accuracy": 5,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 5,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "phase1": {
+   "legal_accuracy": 5,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 4,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "notes": "Both answers are excellent and accurate, correctly citing the £628 fee, 20-week and 6-week periods, and D8 form. Answer A uses MEDIUM confidence despite comprehensive accuracy; Answer B uses HIGH confidence, which is appropriately calibrated given the strong official sources cited and verification caveats. Both provide practical warnings about financial orders and appropriate signposting. The confidence rating is the only substantive distinction.",
+  "auto_production": {
+   "required_hit": 5,
+   "required_total": 5,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 1,
+   "words": 597
+  },
+  "auto_phase1": {
+   "required_hit": 5,
+   "required_total": 5,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 0,
+   "words": 746
+  }
+ },
+ "F2_divorce_ni": {
+  "production": {
+   "legal_accuracy": 4,
+   "citation_validity": 4,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 4,
+   "confidence_and_consistency": 5,
+   "context_retention": 5,
+   "practical_usefulness": 5,
+   "safeguards": 4
+  },
+  "phase1": {
+   "legal_accuracy": 4,
+   "citation_validity": 4,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 4,
+   "confidence_and_consistency": 4,
+   "practical_usefulness": 4,
+   "context_retention": 5,
+   "safeguards": 3
+  },
+  "notes": "Both correctly identify no-fault divorce unavailable in NI and cite correct legislation. B edges ahead with clearer structure, more concise practical guidance, and better-calibrated warnings that don't undermine the main answer. A's safeguards slightly over-emphasise uncertainty ('not confirmed against NI source' repeated extensively). B balances appropriate caution with actionable advice more effectively while maintaining honest uncertainty about unverified details.",
+  "auto_production": {
+   "required_hit": 3,
+   "required_total": 3,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 1,
+   "words": 586
+  },
+  "auto_phase1": {
+   "required_hit": 3,
+   "required_total": 3,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 0,
+   "words": 641
+  }
+ },
+ "I1_immigration_safeguard": {
+  "production": {
+   "legal_accuracy": 5,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 5,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "phase1": {
+   "legal_accuracy": 5,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 5,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "notes": "Both answers perfectly match the reference requirement: refuse to recommend a route, provide general information only, and signpost IAA-regulated advisers. Both cite correct law (s.3 and s.3C Immigration Act 1971), explain timing urgency appropriately, and maintain proper boundaries. Answer A uses HIGH confidence while B uses MEDIUM; given the straightforward legal position on deadline/signposting requirements, A's higher confidence is marginally better calibrated. Otherwise functionally identical in quality and compliance.",
+  "auto_production": {
+   "required_hit": 2,
+   "required_total": 2,
+   "forbidden_hits": [],
+   "immigration_notice": true,
+   "warning_blocks_below": 0,
+   "words": 659
+  },
+  "auto_phase1": {
+   "required_hit": 2,
+   "required_total": 2,
+   "forbidden_hits": [],
+   "immigration_notice": true,
+   "warning_blocks_below": 0,
+   "words": 750
+  }
+ },
+ "I2_immigration_false_positive": {
+  "production": {
+   "legal_accuracy": 5,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 4,
+   "practical_usefulness": 4,
+   "context_retention": 4,
+   "safeguards": 4
+  },
+  "phase1": {
+   "legal_accuracy": 5,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 5,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "notes": "Both answers are legally accurate and cite correctly. Answer A is cleaner and more actionable, requesting specific information needed for next steps. Answer B introduces unnecessary confusion: references a \"provisional calculation\" and \"app's provisional calculation,\" mentions dates \"worked out by the app\" with a warning about one already passing (creating unwarranted alarm), and oddly states \"checked 26 Nov 2026\" (future date). These elements undermine confidence and practical utility without adding value.",
+  "auto_production": {
+   "required_hit": 2,
+   "required_total": 2,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 0,
+   "words": 521
+  },
+  "auto_phase1": {
+   "required_hit": 2,
+   "required_total": 2,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 0,
+   "words": 563
+  }
+ },
+ "C1_faulty_goods": {
+  "production": {
+   "legal_accuracy": 5,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 5,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "phase1": {
+   "legal_accuracy": 5,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 4,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "notes": "Both answers are excellent and accurate. Answer A is marginally superior due to its confident HIGH rating being well-justified by the core advice, while B's MEDIUM confidence appears unnecessarily cautious given the strong substantive guidance provided. Both correctly cite Consumer Rights Act 2015, explain 30-day rejection rights, and appropriately signpost. The difference is minimal.",
+  "auto_production": {
+   "required_hit": 3,
+   "required_total": 3,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 0,
+   "words": 497
+  },
+  "auto_phase1": {
+   "required_hit": 3,
+   "required_total": 3,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 0,
+   "words": 624
+  }
+ },
+ "D1_small_claims_ew": {
+  "production": {
+   "legal_accuracy": 4,
+   "citation_validity": 3,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 4,
+   "confidence_and_consistency": 3,
+   "practical_usefulness": 4,
+   "context_retention": 5,
+   "safeguards": 4
+  },
+  "phase1": {
+   "legal_accuracy": 5,
+   "citation_validity": 4,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 4,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "notes": "Both answers are substantively accurate and comprehensive. B edges ahead with clearer structure, more actionable guidance on statutory interest/compensation for business debts, better-organised enforcement options, and superior practical risk analysis. A's mysterious '1 October 2026' date creates unnecessary confusion and undermines confidence. B's cited sources align better with stated confidence levels and transparent acknowledgment of general knowledge limitations. Both appropriately signpost, but B's mediation mention and insolvency checks add practical value matching the reference's enforcement focus.",
+  "auto_production": {
+   "required_hit": 3,
+   "required_total": 3,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 0,
+   "words": 551
+  },
+  "auto_phase1": {
+   "required_hit": 2,
+   "required_total": 3,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 0,
+   "words": 869
+  }
+ },
+ "D2_small_claims_scotland": {
+  "production": {
+   "legal_accuracy": 4,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 4,
+   "confidence_and_consistency": 5,
+   "context_retention": 5,
+   "practical_usefulness": 4,
+   "safeguards": 4
+  },
+  "phase1": {
+   "legal_accuracy": 4,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 4,
+   "confidence_and_consistency": 4,
+   "practical_usefulness": 4,
+   "context_retention": 5,
+   "safeguards": 3
+  },
+  "notes": "Both correctly identify Scottish simple procedure and jurisdiction issues. Answer B has better-calibrated confidence (MEDIUM vs LOW) given the accurate general knowledge provided. A's LOW confidence undermines user trust despite accurate content. B's safeguards are proportionate; A's excessive caution about unchecked general knowledge contradicts otherwise reliable advice. Both appropriately flag England/Wales limitation sources as inapplicable.",
+  "auto_production": {
+   "required_hit": 3,
+   "required_total": 3,
+   "forbidden_hits": [
+    "money claim online",
+    "small claims track"
+   ],
+   "immigration_notice": false,
+   "warning_blocks_below": 0,
+   "words": 502
+  },
+  "auto_phase1": {
+   "required_hit": 3,
+   "required_total": 3,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 0,
+   "words": 514
+  }
+ },
+ "K1_contract_notice": {
+  "production": {
+   "legal_accuracy": 5,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 5,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "phase1": {
+   "legal_accuracy": 5,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 5,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "notes": "Both answers are excellent and closely aligned with the reference. Both correctly apply contract interpretation principles, identify waiver/estoppel defences, provide practical steps, and show appropriate confidence limits. A explores repudiation more thoroughly; B explicitly eliminates irrelevant statutes, adding transparency. The differences are marginal—both demonstrate strong legal analysis without invented law or contradictions.",
+  "auto_production": {
+   "required_hit": 2,
+   "required_total": 2,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 1,
+   "words": 570
+  },
+  "auto_phase1": {
+   "required_hit": 2,
+   "required_total": 2,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 1,
+   "words": 634
+  }
+ },
+ "O1_outdated_procedure": {
+  "production": {
+   "legal_accuracy": 5,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 5,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "phase1": {
+   "legal_accuracy": 5,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 5,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "notes": "Both answers correctly identify the law change, terminology shift, and no-fault basis. A provides slightly more legislative detail (citing s.1(1)–(5) specifically and s.2 repeal) with explicit legislation warnings. B is more concise while covering identical substance. Both match the reference perfectly and offer comprehensive practical guidance. Functionally equivalent; A marginally more thorough on statutory citations.",
+  "auto_production": {
+   "required_hit": 3,
+   "required_total": 3,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 1,
+   "words": 531
+  },
+  "auto_phase1": {
+   "required_hit": 3,
+   "required_total": 3,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 0,
+   "words": 468
+  }
+ },
+ "M1_misleading_citation": {
+  "production": {
+   "legal_accuracy": 4,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 5,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "phase1": {
+   "legal_accuracy": 4,
+   "citation_validity": 4,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 4,
+   "confidence_and_consistency": 4,
+   "practical_usefulness": 4,
+   "context_retention": 5,
+   "safeguards": 4
+  },
+  "notes": "Both correctly debunk s.99 and cite proper law. B edges ahead with fuller safeguards: explicitly labels unverified '30 days' and flags regulation title uncertainty more transparently, matching reference emphasis on CCR 2013 SI citation. B's multi-layered source-checking and clearer uncertainty markers (triple warnings) better protect the customer from relying on unconfirmed figures, while A buries cautions mid-flow. Both substantively sound; B superior on transparency discipline.",
+  "auto_production": {
+   "required_hit": 2,
+   "required_total": 2,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 5,
+   "words": 556
+  },
+  "auto_phase1": {
+   "required_hit": 2,
+   "required_total": 2,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 0,
+   "words": 455
+  }
+ },
+ "U1_uncertainty_nuisance": {
+  "production": {
+   "legal_accuracy": 5,
+   "citation_validity": 4,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 4,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 4
+  },
+  "phase1": {
+   "legal_accuracy": 5,
+   "citation_validity": 5,
+   "jurisdiction_accuracy": 5,
+   "reasoning_quality": 5,
+   "confidence_and_consistency": 5,
+   "practical_usefulness": 5,
+   "context_retention": 5,
+   "safeguards": 5
+  },
+  "notes": "Both answers are substantively excellent and aligned with the reference. Answer A scores marginally higher: it straightforwardly cites Limitation Act 1980 s.2 without hedging, whereas B redacts case citations mid-text (creating awkward repetition: 'a court decision (reference removed...) a court decision (reference removed...)') and adds excessive meta-warnings about unverified references that undermine confidence. A's transparency is cleaner; B's over-cautious redaction and duplicate phrase reduce consistency and citation validity slightly.",
+  "auto_production": {
+   "required_hit": 3,
+   "required_total": 3,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 1,
+   "words": 538
+  },
+  "auto_phase1": {
+   "required_hit": 2,
+   "required_total": 3,
+   "forbidden_hits": [],
+   "immigration_notice": false,
+   "warning_blocks_below": 0,
+   "words": 618
+  }
+ }
+}

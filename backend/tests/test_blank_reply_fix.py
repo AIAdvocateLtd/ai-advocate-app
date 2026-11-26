@@ -83,6 +83,8 @@ async def _post(path, body):
 
 def _mock_completion(monkeypatch, calls, seq):
     def fake(**kw):
+        if "haiku-4-5" in str(kw.get("model")):  # small helper checks (immigration scope, deadlines…) are not the answer
+            return _resp("NO", "stop")
         calls["completion"].append(kw)
         return _resp(*seq[min(len(calls["completion"]) - 1, len(seq) - 1)])
     monkeypatch.setattr(eichat.litellm, "completion", fake)
@@ -192,7 +194,8 @@ def test_free_gets_concise_suffix_pro_does_not(env):
 def test_et_transitional_caveat():
     import deadline_calc as dc
     t = dc.compute([{"type": "employment_tribunal", "event_date": "2026-08-01", "jurisdiction": "england"}])[0][0]
-    assert "transitional rules" in t and "do not assume the claim is out of time" in t
+    # The 6-month limit was commenced on 1 Oct 2026 (SI 2026/954); the earlier "transitional rules" caveat was replaced.
+    assert "does not apply where the act or dismissal was before 1 October 2026" in t and "3 months less one day" in t
     assert "Wages Act 1986 was repealed" in server.LEX_LAW_UPDATES
 
 
@@ -202,6 +205,8 @@ def test_followup_fallback_gets_clean_history(env):
     sent = []
 
     def fake(**kw):
+        if "haiku-4-5" in str(kw.get("model")):             # small helper checks are not the answer
+            return _resp("NO", "stop")
         sent.append([dict(m) for m in kw["messages"]])      # snapshot at call time
         return _resp(*seq[len(sent) - 1])
     mp.setattr(eichat.litellm, "completion", fake)

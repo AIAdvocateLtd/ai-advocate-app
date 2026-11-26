@@ -450,7 +450,10 @@ def verify_citations(text: str, citations: List[dict], sources: List[dict], cust
     import landmark_cases
     rep["landmark_cases"] = [e[2] for e in marks]
     rep["unverified_case_refs"] = [r for r in rep["unverified_case_refs"]
-                                   if not any(e[0] in r.lower() or e[1] in r.lower() for e in marks)]
+                                   if not any(e[0] in r.lower() or e[1] in r.lower()
+                                              or any(re.sub(r"\s+", " ", c.lower()) == re.sub(r"\s+", " ", r.lower()) for c in e[3])
+                                              for e in marks)]
+    rep["unverified_case_refs_in_text"] = [r for r in rep["unverified_case_refs"] if r in out]
     next_n = max([int(c.get("n", 0)) for c in citations or [] if str(c.get("n", "")).isdigit()] + [0]) + 1
     for e in marks:
         if citations is not None and not any((c.get("url") or "") == e[4] for c in citations):
@@ -512,9 +515,13 @@ def finalize_answer(text: str, *, citations: List[dict], sources: List[dict], re
             notes.append(note("research", language))
         if risk == "high":
             out = re.sub(r"\[CONFIDENCE:\s*HIGH\]", "[CONFIDENCE: MEDIUM]", out)
-    if rep["removed_markers"] or rep["unsupported_markers"] or rep["urls_removed"] or rep["urls_rerouted"] or \
-            rep.get("case_refs_removed") or rep.get("case_refs_labelled") or \
-            (rep["unverified_case_refs"] and (failed or research_status == "ok")):
+    cosmetic = rep["removed_markers"] or rep["unsupported_markers"] or rep["urls_removed"] or rep["urls_rerouted"] or \
+        rep.get("case_refs_removed")
+    unverified = rep.get("unverified_case_refs_in_text") if research_note_integrated else rep["unverified_case_refs"]
+    labelled = rep.get("case_refs_labelled") or (unverified and (failed or research_status == "ok"))
+    # After the pre-release rewrite (Phase 1) the unmatched numbers/links are simply removed from the text; the generic
+    # note is kept only where an unverified case reference is still labelled inline.
+    if labelled or (cosmetic and not research_note_integrated):
         notes.append(note("citations", language))
     if notes:
         out = insert_before_tail(out, "\n\n".join(notes))

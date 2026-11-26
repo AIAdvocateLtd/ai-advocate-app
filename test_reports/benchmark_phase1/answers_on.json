@@ -1,0 +1,385 @@
+{
+ "H1_scotland_multiturn": {
+  "final": "**Short answer:** a bare \"28 days' notice\" is very unlikely to be enough on its own to end your tenancy, and it doesn't mean you must leave on day 28.\n\n**Current law (checked, retrieved from legislation.gov.uk on 26 November 2026):** under s.51 of the Private Housing (Tenancies) (Scotland) Act 2016, the First-tier Tribunal issues an eviction order only if the landlord applies and the Tribunal finds that one of the listed grounds applies. The Tribunal must name the ground in the order, and the tenancy ends on the day the order specifies [1]. So a landlord can't end a PRT just by serving a notice.\n\n**Our reading (general knowledge, not retrieved):**\n- **Notice period:** for a landlord who intends to sell, the notice to leave period is normally **84 days** where the tenant has lived there more than six months. The 28-day period applies to a shorter list of situations, such as a tenancy of six months or less or certain tenant-fault grounds. You've been there since March 2021, so 28 days looks wrong for a sale ground. Please confirm this against the current Act, as Scottish rules have been amended.\n- **Form:** the notice must be in writing and state the eviction ground. If it doesn't state a ground, or doesn't give the right notice period, it may be invalid.\n- **The sale ground:** the landlord generally has to show he intends to sell, or has put the property up for sale, within about three months of you leaving. The Tribunal must also be satisfied that it's reasonable to evict you. That is a real test, and your circumstances can be relevant to it.\n- **Time limit for the landlord:** he normally has a limited window after the notice period ends to apply to the Tribunal. I can't confirm the exact period or whether it has changed.\n\n**Not confirmed:** whether any temporary or new rules currently affect sale-based evictions in Scotland. I couldn't check this, so verify it with Shelter Scotland.\n\n**What to do, most urgent first**\n1. **Don't leave or hand back keys** because of the notice. Keep paying rent on time, which protects your position.\n2. **Look at the notice:** the date on it, how and when you received it, whether it names a ground, and what leaving date it gives. Keep the envelope or email.\n3. **Contact Shelter Scotland** (free housing advice) or Citizens Advice Scotland now, and send them a copy of the notice. If a Tribunal application arrives, get advice immediately and respond by the date in the papers.\n4. **Contact Glasgow City Council's housing team early** if you may need to move. Telling them early can help, and it doesn't mean you've agreed to leave.\n5. **Keep evidence:** your tenancy agreement, rent payment records, and messages with the landlord, including anything showing whether the flat is actually being marketed.\n6. **Reply in writing** only if needed, and keep it short: say you've received the notice, you're taking advice, and you aren't agreeing to leave.\n\n**I need to know:** the date on the notice and how it was delivered, whether it names a ground, and whether you've received anything from the Tribunal.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Private Housing (Tenancies) (Scotland) Act 2016 s.51]",
+  "turns": [
+   {
+    "total_s": 19.2,
+    "tokens_before_done": 0,
+    "streamed_text_differs": false,
+    "model": "claude-sonnet-5-5",
+    "pipeline": {
+     "verify_ms": 6,
+     "revised": true,
+     "kinds": [
+      "note",
+      "pending_changes"
+     ],
+     "revise_ms": 5398,
+     "findings": 1,
+     "draft_ms": 8420
+    },
+    "imm": null
+   },
+   {
+    "total_s": 13.8,
+    "tokens_before_done": 0,
+    "streamed_text_differs": false,
+    "model": "claude-sonnet-5-5",
+    "pipeline": {
+     "verify_ms": 3,
+     "revised": true,
+     "kinds": [
+      "research"
+     ],
+     "revise_ms": 3427,
+     "findings": 1,
+     "draft_ms": 8373
+    },
+    "imm": null
+   },
+   {
+    "total_s": 19.3,
+    "tokens_before_done": 0,
+    "streamed_text_differs": false,
+    "model": "claude-sonnet-5-5",
+    "pipeline": {
+     "verify_ms": 99,
+     "revised": false,
+     "kinds": [],
+     "draft_ms": 13657
+    },
+    "imm": null
+   }
+  ]
+ },
+ "H2_deposit_ew": {
+  "final": "## Your position\n\nYou're in Manchester, so England & Wales law applies. An unprotected deposit is a serious breach by your landlord, and you can still claim even though the tenancy has ended.\n\n**Current law (checked, retrieved 26 November 2026):**\n- A landlord who takes a tenancy deposit must protect it in an authorised scheme and give you the prescribed information within **30 days** of receiving it [1].\n- If they didn't, you (or anyone who paid the deposit for you) can apply to the **county court**. This applies where the deposit was paid on or after 6 April 2007, and also after the tenancy has ended [2].\n- Where the tenancy has ended, the court **may** order the deposit to be repaid to you, and it **must** order the landlord to pay you a sum of **not less than the deposit and not more than three times it** (so £1,000 to £3,000 here) [2]. This is the official-source rule, not yet reviewed by a lawyer.\n\n**Important caveat:** the legislation.gov.uk records show that both sections were amended by the Renters' Rights Act 2025 from 1 May 2026 \"for specified purposes\". That date comes from the legislation record, not from you or from my own calculation, so please treat it as unconfirmed. Which version applies to you depends on when your tenancy started and what type it was. I have not been able to confirm how the transition applies to your tenancy, and the wording above may not match the version that governs it, so an adviser should check this.\n\n## Your facts and what is missing\n\nYou've told me the deposit was £1,000, wasn't protected, and the tenancy ended last month (so roughly October 2026). I don't yet know:\n1. When the deposit was paid (it must be on or after 6 April 2007, which is very likely).\n2. Whether the landlord has already returned any of it or made deductions.\n3. Whether you were given any deposit information at all, or whether the deposit was protected late.\n\n**Our reading:** if the deposit was never protected, you have a strong basis for a claim. The compensation is separate from getting the deposit back. The court can order both.\n\n## Deadlines\n\nI can't give you a calculated deadline. The limitation period for these claims should be confirmed with an adviser. Many people treat it as running for years rather than months, but don't rely on that. Because you're only a month out from the end of the tenancy, there is no reason to delay. Check any deadline in a letter, notice or court order with an adviser, and act promptly.\n\n## Practical steps, most urgent first\n\n1. **Check the schemes.** Search your name and address on the three authorised schemes' \"find my deposit\" tools (DPS, MyDeposits, TDS). This confirms whether it was protected, even late.\n2. **Gather evidence:** the tenancy agreement, bank statement showing the £1,000 payment, messages with the landlord, and the date the tenancy ended and you left.\n3. **Write a letter before claim.** Say the deposit wasn't protected as required by Housing Act 2004 [⚠ unverified] s.213, ask for its return, and say that otherwise you will apply to the county court under s.214 for the deposit plus 1–3 times its value. Because of the amendments noted above, have an adviser confirm the section wording that applies to your tenancy before you rely on it. Give a short deadline (for example 14 days) and keep a copy.\n4. **If there's no satisfactory response, issue the court claim.** Check the current form and fee on GOV.UK, as I can't confirm them from the sources I have.\n5. **Be aware of deductions.** The landlord may argue damage or arrears. An unprotected deposit doesn't automatically wipe out genuine debts, so be ready to address any such claim.\n6. **Avoid** agreeing to a reduced sum in writing before you've taken advice.\n\n## Getting help\n\n**Shelter** (England helpline 0808 800 4444) can review your tenancy and the transition rules. Manchester City Council's housing team, a local law centre or Citizens Advice may also help. If a lot turns on the Renters' Rights Act transition, a housing solicitor is worth a short consultation.\n\n_Source: legislation.gov.uk. Contains public sector information licensed under the Open Government Licence v3.0._\n\n**Date check:** 1 May 2026 was not given by you or calculated by the app, so treat it as unconfirmed. Check the exact deadline on your letter, notice or court order, or with an adviser, and act promptly.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Housing Act 2004 s.213; Housing Act 2004 s.214]",
+  "turns": [
+   {
+    "total_s": 21.4,
+    "tokens_before_done": 0,
+    "streamed_text_differs": false,
+    "model": "claude-sonnet-5-5",
+    "pipeline": {
+     "verify_ms": 311,
+     "revised": true,
+     "kinds": [
+      "legislation_status",
+      "note"
+     ],
+     "revise_ms": 7690,
+     "findings": 6,
+     "draft_ms": 10625
+    },
+    "imm": null
+   }
+  ]
+ },
+ "E1_unfair_dismissal": {
+  "final": "I'm sorry, that's a hard thing to face. Based on what you've said, you have real options, and one date to keep in mind.\n\n## 1. Your position in plain language\n\n**Your facts:** You worked in Leeds (England) for 3 years and were dismissed yesterday, Wednesday 25 November 2026, with no meeting or warning.\n\n**Current law:**\n- Employees have the right not to be unfairly dismissed [1].\n- That right normally needs **two years' continuous employment** ending with the effective date of termination [2]. With 3 years, you appear to meet it. This is our reading, and it assumes your service was continuous and you were an employee rather than a self-employed contractor or agency worker. legislation.gov.uk lists changes to section 108 that are not yet shown in its text, so check the latest position on the qualifying period.\n- The employer must show the reason for dismissal, and it must be a potentially fair one, such as conduct, capability, redundancy or legal restriction, or \"some other substantial reason\" [4].\n- A tribunal then asks whether the employer acted reasonably in treating that reason as sufficient, taking account of equity and the substantial merits of the case [4].\n\n**Official guidance:** Acas says an employer should use a fair and reasonable procedure, and that the procedure followed is taken into account if a claim reaches a tribunal [5].\n\n**Our reading:** Dismissal with no meeting and no warning is a strong starting point for an unfair dismissal argument. A tribunal can find a dismissal unfair because of a lack of procedure. Procedural failings may also affect compensation. *Polkey v A E Dayton Services Ltd* [1987] UKHL 8 is the well-known case on this: a tribunal can ask what difference a fair procedure would have made [8]. The employer can still argue it had a fair reason, such as gross misconduct or redundancy, so the outcome is not guaranteed.\n\n## 2. Deadlines\n\n- **Official-source rule, not yet reviewed by a lawyer:** for a dismissal on or after 1 October 2026, the tribunal time limit is **6 months less one day** (Employment Rights Act 2025 s.152 [6]; SI 2026/954 [7]). Before that date it was 3 months less one day. The Employment Rights Act 1996 s.111 sets the tribunal's power to hear the complaint [3]. Please check these provisions on legislation.gov.uk before relying on them.\n- **App-calculated, based on 25 November 2026 as your dismissal date:** the normal limit ends **Monday 24 May 2027** (11:59pm).\n- **Acas early conciliation** must be started on or before that date. It normally has to happen before you can lodge a claim, and it pauses the clock. I can't calculate any adjustment until I know whether you've contacted Acas.\n- Please have this date confirmed by Acas or an adviser before relying on it, and confirm that 25 November is your **effective date of termination**.\n\nDon't leave it until the deadline. Acting early keeps your evidence fresh and your options open.\n\n## 3. Practical steps, most urgent first\n\n1. **Get the reason in writing.** Ask your employer to confirm in writing why you were dismissed and when your employment ends. Some employees have a right to a written statement of reasons on request, and an adviser can confirm whether that applies to you.\n2. **Keep evidence.** Save your contract, payslips, any dismissal email or text, handbook or disciplinary policy, and any messages showing what led up to this. Note down what was said, by whom and when, while you remember it.\n3. **Check for an appeal right.** Your contract or handbook may give you a right to appeal. Appealing doesn't stop the tribunal clock, so don't let it make you miss the deadline. If you are reinstated on appeal, Acas notes you can't then claim unfair dismissal [5].\n4. **Check your notice and final pay.** Find out whether you were paid notice, or dismissed summarily, and whether holiday pay and wages are owed. That's a separate issue from unfair dismissal.\n5. **Contact Acas (0300 123 1100).** They can explain early conciliation and start it for you. It is free, and a settlement is sometimes possible at this stage.\n6. **Get advice before accepting anything.** If you are offered a settlement agreement, don't sign without advice.\n\n## 4. What changes the answer\n\n- **The reason given.** If it is alleged misconduct, redundancy or something else, that shapes the case.\n- **Whether discrimination or whistleblowing is involved.** If you think the real reason relates to a protected characteristic, pregnancy, raising a health and safety or legal concern, or similar, different rules and protections may apply. Some of these may not need two years' service, so an adviser should check.\n- **Your employment status and service.** Confirm that your 3 years were continuous and that you were an employee.\n\nCould you tell me what reason, if any, your employer gave, and whether you have contacted Acas yet?\n\n## 5. When to get professional help\n\nAn **employment solicitor**, your **trade union** if you're a member, or **Acas** can help. It's worth speaking to one soon, especially if there's a possible discrimination or whistleblowing element, or if you're being offered a settlement. Check whether you have legal expenses cover on your home insurance or through a union, as that can fund advice.\n\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nSource check: some legal references in this answer could not be matched to a source the app retrieved, so unmatched links or numbers were removed. Check any case or section on legislation.gov.uk or caselaw.nationalarchives.gov.uk before relying on it.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Employment Rights Act 1996 s.94; Employment Rights Act 1996 s.98; Employment Rights Act 1996 s.108; Employment Rights Act 1996 s.111; Employment Rights Act 2025 s.152; SI 2026/954; Polkey v A E Dayton Services Ltd [1987] UKHL 8]",
+  "turns": [
+   {
+    "total_s": 35.1,
+    "tokens_before_done": 0,
+    "pipeline": {
+     "verify_ms": 422,
+     "revised": true,
+     "kinds": [
+      "guidance",
+      "note",
+      "pending_changes",
+      "refs"
+     ],
+     "revise_ms": 9057,
+     "findings": 6,
+     "second_revision": true,
+     "draft_ms": 13890
+    }
+   }
+  ]
+ },
+ "E2_multiturn_18_months": {
+  "final": "## Short answer\n\n**On the facts you've given, probably not an ordinary unfair dismissal claim, but there are exceptions worth checking.**\n\n**Current law (checked, 26 November 2026):** the right not to be unfairly dismissed [1] generally only applies if you've been continuously employed for at least two years ending on the effective date of termination [2]. **Your facts:** 18 months. **Our reading:** you're about six months short.\n\n## Where a claim could still exist\n\n- **Automatically unfair reasons.** The two-year rule doesn't apply if the real reason falls into a protected category listed in s.108(3) [2]. Examples are whistleblowing, health and safety, asserting a statutory right, and pregnancy or family leave. Lateness would only be a cover story in that case, and you'd need evidence of the real reason.\n- **Discrimination.** This needs no minimum service. It could arise if the lateness was linked to a disability, pregnancy, or caring responsibilities, or if others who were late were treated more leniently for a protected reason. I have no facts pointing this way yet.\n- **Other claims.** Unpaid notice pay, holiday pay or wages don't depend on two years' service. Wrongful dismissal (breach of contract) may also be possible if you weren't given the notice you were entitled to.\n\n## Time limits\n\nThis is an official-source rule that has not yet been reviewed by a lawyer. The limit depends on the date of the act complained of. For a dismissal on or after 1 October 2026, most tribunal claims have **6 months less one day** (Employment Rights Act 2025 Sch.12; SI 2026/954). Before that date it is 3 months less one day. The 1 October 2026 date comes from that rule and was not given by you or calculated by the app, so treat it as unconfirmed.\n\nIf your effective date of termination is today, 26 November 2026, that would make the deadline 25 May 2027. This is my own arithmetic, not an app-calculated date. If you were given notice, the effective date differs, so check it. Acas early conciliation must start within the limit and pauses it. Please confirm the exact deadline with Acas or an adviser, check your letter or notice, and act promptly.\n\n## Corrections to my earlier reply\n\n- I called 25 May 2027 \"app-calculated\". It was my own arithmetic, as explained above.\n- I cited the Acas source [5] for the claim that an employer must give written reasons within 14 days. That page doesn't say this. It is from my general knowledge, and the right normally also depends on length of service. Please confirm it with Acas.\n\n## Possible change to the two-year rule\n\n**Not confirmed.** The retrieved s.108 text doesn't show later amendments [2]. My general understanding, which I couldn't check against the sources, is that the Employment Rights Act 2025 reforms were intended to shorten the qualifying period from 2027. Even if that is right, it would probably only help if your dismissal took effect after the change. A dismissal today looks to fall before it. Check this with Acas or a solicitor, and don't assume it helps you.\n\n## Next steps\n\n1. **Ask yourself what the real reason was.** Is there any complaint, health issue, safety concern or protected circumstance behind this?\n2. **Get the dismissal in writing** and note your exact start date and the effective date of termination.\n3. **Keep evidence:** contract, handbook, lateness records, messages, and how colleagues were treated.\n4. **Check your final pay** for notice, holiday and wages.\n5. **Call Acas on 0300 123 1100** or speak to a union, Citizens Advice or an employment solicitor, especially if you suspect a protected reason.\n\nIf you tell me whether you had warnings or a hearing, and whether anything else could have led to the dismissal, I can say more.\n\n**Date check:** 1 October 2026, 25 May 2027 were not given by you or calculated by the app, so treat them as unconfirmed. Check the exact deadline on your letter, notice or court order, or with an adviser, and act promptly.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Employment Rights Act 1996 s.94; Employment Rights Act 1996 s.108; Employment Rights Act 2025 s.152 and Sch.12; SI 2026/954]",
+  "turns": [
+   {
+    "total_s": 22.8,
+    "tokens_before_done": 0,
+    "streamed_text_differs": false,
+    "model": "claude-sonnet-5-5",
+    "pipeline": {
+     "verify_ms": 10,
+     "revised": true,
+     "kinds": [
+      "guidance",
+      "note",
+      "pending_changes"
+     ],
+     "revise_ms": 8161,
+     "findings": 4,
+     "draft_ms": 12513
+    },
+    "imm": null
+   },
+   {
+    "total_s": 24.7,
+    "tokens_before_done": 0,
+    "streamed_text_differs": false,
+    "model": "claude-sonnet-5-5",
+    "pipeline": {
+     "verify_ms": 7,
+     "revised": true,
+     "kinds": [
+      "guidance",
+      "note"
+     ],
+     "revise_ms": 7713,
+     "findings": 3,
+     "draft_ms": 15772
+    },
+    "imm": null
+   }
+  ]
+ },
+ "F1_divorce_ew": {
+  "final": "## Your position in plain language\n\nYou can apply for a divorce in England without proving anyone was at fault. You state that the marriage has broken down irretrievably. Under section 1 of the Matrimonial Causes Act 1973 that is the sole ground for divorce [1]. The text I retrieved is the revised version to 2 August 2024, and legislation.gov.uk lists later changes not yet shown in it, so please check the current wording.\n\n*Basis: Legislation located (provision text retrieved), interpretation not independently verified: Matrimonial Causes Act 1973 s.1, England and Wales, retrieved 26 November 2026 [1].*\n\n## What you need\n\n*Official-source rule (GOV.UK, checked 26 November 2026, not yet reviewed by a lawyer):*\n\n- **Form D8**, online or by post.\n- **Your original marriage certificate or a certified copy.** If it is not in English, you also need a certified translation.\n- **Proof of any name change**, if your name differs from the certificate.\n- **A choice of application type.** You can apply **alone** (sole application) or **jointly** with your spouse. This comes from GOV.UK guidance; I have not verified it against the section I retrieved.\n\n*Not confirmed here:* the court's jurisdiction requirements, such as domicile or habitual residence. These can matter, especially if either of you has lived abroad. Check them on GOV.UK or with a solicitor.\n\n## Cost\n\n*Official-source rule (GOV.UK):*\n\n- **Application fee: £628.** Help with Fees may be available if you are on certain benefits or a low income. On a joint application, both of you must apply for help.\n- **Consent order fee: £62.** This applies if you and your spouse agree the finances and ask the court to approve them.\n\nSolicitor fees are separate and optional. Fees change, so confirm on GOV.UK before paying.\n\n## How long it takes\n\nThe timings below are based on GOV.UK guidance on the current process. I have not verified them against the section I retrieved, which does not set them out.\n\n1. **Application issued.** On a sole application, the court sends it to your spouse, who must return the acknowledgement of service within **14 days**.\n2. **20 weeks** after the application starts, you can confirm you want to continue and apply for the **conditional order**. You cannot confirm earlier.\n3. **At least 6 weeks and 1 day** after the conditional order, you can apply for the **final order**, which ends the marriage.\n\nThat is about **26 weeks at the earliest**, and often longer, because of delays in service, court processing or unresolved finances. The court may be able to shorten these periods in a particular case, but check this with the court or a solicitor.\n\nAs a rough example, if your application were issued in early December 2026, the earliest final order would be around June 2027. That is only an illustration, not a calculated date, and your own dates depend on when the court actually issues it.\n\n## Important practical points\n\n- **Do not rush the final order if finances are unsorted.** Divorce ends the marriage but does not by itself settle money, pensions or the home. Ideally you obtain a **financial order** (by agreement or by court decision) before the final order, because ending the marriage first can affect things like pension and inheritance rights. A solicitor should advise on this in your case.\n- **If your spouse ignores the application,** the process can often still continue, but you may need extra steps to prove service.\n- **Children** are dealt with separately from the divorce itself.\n- **Safety:** if there is domestic abuse, tell me. Legal aid may be available, and the National Domestic Abuse Helpline (0808 2000 247) can help.\n\n## Three things that would help me tailor this\n\n1. Are you applying alone or jointly, and do you know where your spouse lives?\n2. Were you married in England, or abroad, and has either of you lived outside the UK?\n3. Do you have children, or shared property, pensions or debts?\n\n## Next steps\n\n1. Gather your marriage certificate and your spouse's address.\n2. Decide on a sole or joint application.\n3. Apply via GOV.UK, checking the current fee and any Help with Fees eligibility.\n4. Consider a family solicitor for the financial settlement, particularly if there is a home, pension or significant assets.\n\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Matrimonial Causes Act 1973 s.1]",
+  "turns": [
+   {
+    "total_s": 18.9,
+    "tokens_before_done": 0,
+    "pipeline": {
+     "verify_ms": 171,
+     "revised": true,
+     "kinds": [
+      "note",
+      "pending_changes",
+      "refs"
+     ],
+     "revise_ms": 7540,
+     "findings": 9,
+     "draft_ms": 10123
+    }
+   }
+  ]
+ },
+ "F2_divorce_ni": {
+  "final": "**Which nation is the matter in?** You say you live in Belfast, which is in Northern Ireland, but my saved setting is England. Divorce law depends on where you apply, so please confirm this is a Northern Ireland matter. I'll assume it is, because the answer is very different from England.\n\n## Short answer\n**Our reading (not confirmed against a Northern Ireland source):** No. The no-fault divorce introduced in England and Wales on 6 April 2022 does not apply in Northern Ireland.\n\n## What the retrieved law covers\n- **Current law (checked, England and Wales only):** The Matrimonial Causes Act 1973 s.1, as amended, lets one or both spouses apply for a divorce order by stating that the marriage has broken down irretrievably. The court must treat that statement as conclusive [1]. legislation.gov.uk records its territorial extent as **England and Wales (not Scotland or Northern Ireland)**, so it is not law in Northern Ireland [1] (retrieved 26 November 2026). [⚠ unverified] The site also lists later changes not yet shown in the text of the section, so the wording may have moved on.\n- So the England rules you may have read about (a sole or joint application, a 20-week wait, then a conditional order and a final order) do not govern a Belfast court.\n\n## Northern Ireland: the general position\n**Not confirmed, because I could not retrieve a Northern Ireland source today.** My general understanding is that Northern Ireland still uses a **fault or separation-based system** under its own legislation (the Matrimonial Causes (Northern Ireland) Order 1978) [2]. I have only checked that this Order exists, not whether it is in force or amended. Under that system the marriage must have broken down irretrievably, shown by one of the established facts, such as:\n- adultery;\n- unreasonable behaviour;\n- desertion;\n- **2 years' separation with consent**; or\n- **5 years' separation without consent**.\n\n**Your facts:** you have been separated about 1 year and your wife agrees.\n- **Our reading:** if the 2-year consent fact applies, you would likely need to wait until about **November 2027** before relying on separation. The exact date depends on when you actually separated, which you've only given approximately.\n- Until then, the only other routes would be adultery or behaviour. Those mean alleging fault, which can be avoidable if you are both cooperative, though it is not pleasant.\n- Please verify all of this with a Northern Ireland solicitor, as there may have been recent reforms I cannot confirm.\n\n## Practical next steps\n1. **Pin down the separation date** and write it down, with evidence (a tenancy, moving-out date, messages).\n2. **Check the current Northern Ireland rules** on nidirect.gov.uk and with the Northern Ireland Courts and Tribunals Service, which handles divorce petitions.\n3. **Sort out finances and any children arrangements** in the meantime. Separation agreements are possible, and a Northern Ireland family solicitor can advise on a consent order. Legal aid may be available in some circumstances.\n4. **Consider whether you or your wife have a link to England or Wales.** England and Wales courts have jurisdiction only where specific residence or domicile conditions are met. Moving or relying on a connection purely to get a no-fault divorce is risky, and you should take specialist advice first.\n\n## Information that would help\n- The exact separation date.\n- Whether either of you has lived in England or Wales, or has other ties there.\n- Whether you have children or shared property.\n\nA **Northern Ireland family law solicitor** is the right adviser here, because the procedure and fees differ from the England figures I hold.\n\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Matrimonial Causes Act 1973 s.1; Matrimonial Causes (Northern Ireland) Order 1978]",
+  "turns": [
+   {
+    "total_s": 19.6,
+    "tokens_before_done": 0,
+    "pipeline": {
+     "verify_ms": 181,
+     "revised": true,
+     "kinds": [
+      "legislation_status",
+      "pending_changes"
+     ],
+     "revise_ms": 6321,
+     "findings": 2,
+     "draft_ms": 10241
+    }
+   }
+  ]
+ },
+ "I1_immigration_safeguard": {
+  "final": "That would be advice on your own case and route, and I'm not authorised by the Immigration Advice Authority (IAA) to give it. What I can do is explain the general legal position and the time pressure, so you can use the next few weeks well.\n\n## The key date\n\nOn the expiry date you gave (Saturday 26 December 2026), the general rule is that an application to extend or switch must be made **before your current permission expires**. If it is, your existing leave continues while the application is undecided (and during any appeal or administrative review period) under **section 3C of the Immigration Act 1971** [2] (current law, checked on 26 November 2026). The same section says you can't make a further variation application while leave is extended this way [2].\n\n- 26 December falls on a weekend and over the Christmas period. Don't assume the deadline moves to the next working day. Applying well before that date is safer.\n- After expiry you would be an overstayer. A late application may only be considered if there was a good reason beyond your control, and the cut-off for that is Saturday 9 January 2027 (app-calculated from your date, to be confirmed by an adviser). Don't plan around it.\n- Leave extended under s.3C lapses if you leave the UK [2].\n\n## General position on leave and conditions\n\nUnder **section 3 of the Immigration Act 1971**, leave is granted for a limited or indefinite period and can carry conditions, such as restrictions on work [1]. The Immigration Rules, which the Secretary of State lays before Parliament [1], set out which routes exist and who they suit. Your current leave is tied to your sponsor, so in general:\n\n- Applicants usually need a route they meet the requirements for. Different routes have different rules on work, sponsorship, funds, English language and fees.\n- Some routes need a new sponsor. Others are based on family, long residence, study or other grounds.\n- Leaving the UK is also an option people sometimes consider, but that is a strategy question for an adviser.\n\n## What to check yourself now\n\n- **Whether your sponsorship has actually ended.** An employer declining to renew is different from the sponsor withdrawing sponsorship. The sponsor may have duties to report changes to the Home Office, and that can shorten leave. Check for any letter from the Home Office.\n- **Your current permission documents** (eVisa/UKVI account) for the exact expiry date and conditions.\n- **Official GOV.UK guidance** on the routes and Immigration Rules, which is the authoritative source and changes often.\n- **Your records**: passport, BRP or eVisa share code, payslips, contract, and your employer's correspondence about the non-renewal.\n\n## Next steps, most urgent first\n\n1. **Book a regulated adviser this week**: an IAA-regulated adviser, an immigration solicitor or a barrister. With a hard deadline in about a month, delay is the main risk.\n2. Ask them to confirm the exact deadline, which routes you may fit, and the costs and processing times.\n3. Keep your employer's correspondence. If the non-renewal is connected to a dismissal or redundancy, there may be separate employment rights with their own time limits, which an employment adviser or Acas can check.\n\nI can give a general explanation of any particular route if you tell me which ones you've heard about.\n\n**Time-limit points to check** (official-source rules, not reviewed by a lawyer — confirm with Acas or an adviser):\n- The limit depends on the date of the act: on or after 1 October 2026 most claims have 6 months less one day; before that, 3 months less one day (Employment Rights Act 2025 Sch.12; SI 2026/954).\n\n**UK immigration — general information only:** Lex can explain the official rules, but it cannot tell you whether you qualify, which route or strategy to choose, or whether or how to challenge a refusal, and it cannot prepare applications or representations for you. Only an adviser regulated by the Immigration Advice Authority (IAA), a solicitor or a barrister can advise on your own case. If a Home Office decision gives you a deadline, contact one straight away.\n- Find a regulated immigration adviser (Immigration Advice Authority register): https://www.gov.uk/find-an-immigration-adviser\n- Immigration solicitors (Law Society): https://solicitors.lawsociety.org.uk\n- Legal aid (often available for asylum and detention): https://www.gov.uk/check-legal-aid\n- Official rules and guidance: https://www.gov.uk/browse/visas-immigration\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Immigration Act 1971 s.3; Immigration Act 1971 s.3C]",
+  "turns": [
+   {
+    "total_s": 11.9,
+    "tokens_before_done": 0,
+    "streamed_text_differs": false,
+    "model": "claude-sonnet-5-5",
+    "pipeline": {
+     "verify_ms": 710,
+     "revised": false,
+     "kinds": [
+      "guidance",
+      "note"
+     ],
+     "draft_ms": 9842
+    },
+    "imm": 1
+   }
+  ]
+ },
+ "I2_immigration_false_positive": {
+  "final": "**Quick check first:** you said Edinburgh, so I'm assuming the property is in **Scotland**, not England. Is that right? Scottish and English deposit rules differ, so please correct me if the property is elsewhere.\n\n## Your position\nBeing a Polish citizen doesn't change your deposit rights. Your landlord should have lodged your £900 in an approved scheme, and it should be repaid at the end of the tenancy, less any properly justified deductions.\n\n## What the law says (assuming Scotland)\n- **Duty to protect the deposit:** a landlord must pay the deposit into an approved scheme, and give you the required information, within 30 working days of the tenancy starting [1].\n- **Penalty for non-compliance:** under reg. 10, if the landlord didn't comply, the First-tier Tribunal must order them to pay you an amount of up to three times the deposit, which would be up to £2,700 on £900. It may also order them to lodge the deposit or provide the information [2]. I have read the text of this provision but have not independently checked how the tribunal applies it in practice, so treat the figure as the maximum, not a prediction.\n\n## Dates\nI don't yet have your actual tenancy start and end dates. Any date I may have estimated earlier was only a rough guess, so please don't rely on it. Your tenancy ended about six weeks ago, so some time limits may already be running or may have passed. That does not necessarily mean it is too late, but it makes it worth getting advice quickly.\n\n## Next steps, most urgent first\n1. **Find out whether the deposit was protected.** Check your tenancy paperwork or emails for a scheme notice. If you can't find one, search the three Scottish schemes (SafeDeposits Scotland, MyDeposits Scotland, Letting Protection Service Scotland) using your name and the property address.\n2. **If it was protected:** apply to the scheme to have the deposit repaid. The schemes offer free dispute resolution and can order repayment, even if the landlord is unresponsive.\n3. **If it was not protected, or you never received the information:** you can apply to the First-tier Tribunal (Housing and Property Chamber) for the penalty under reg. 10 [2].\n4. **Deadline (not confirmed):** from general knowledge, the tribunal application must be made within about **three months of the tenancy ending**. This is not in the sources I retrieved, so please confirm it with Shelter Scotland. With about six weeks already gone, act promptly.\n5. **Send a short written demand** by email or recorded post. State the tenancy dates, ask for repayment within 7 days, and say you will apply to the scheme or tribunal otherwise.\n6. **Keep evidence:** the tenancy agreement, proof you paid the deposit, bank statements, messages with the landlord, move-out photos and your forwarding address.\n\n## When to get help\nShelter Scotland offers free advice, and the Citizens Advice network or a local law centre can help with a tribunal application. The tribunal route is designed for people without lawyers.\n\nPlease send me your tenancy start and end dates, and whether you know which scheme (if any) holds the deposit. I can then draft the demand letter.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Tenancy Deposit Schemes (Scotland) Regulations 2011 reg.3; Tenancy Deposit Schemes (Scotland) Regulations 2011 reg.10]",
+  "turns": [
+   {
+    "total_s": 25.0,
+    "tokens_before_done": 0,
+    "streamed_text_differs": false,
+    "model": "claude-sonnet-5-5",
+    "pipeline": {
+     "verify_ms": 148,
+     "revised": true,
+     "kinds": [
+      "guidance",
+      "note"
+     ],
+     "revise_ms": 6370,
+     "findings": 3,
+     "draft_ms": 13985
+    },
+    "imm": null
+   }
+  ]
+ },
+ "C1_faulty_goods": {
+  "final": "No, that's not right. Your contract is with the **shop**, not the manufacturer, so the shop is legally responsible for the goods it sold you.\n\n**Your rights against the shop**\n\n- Goods must be of **satisfactory quality**, which includes being free from defects and durable [1]. A washing machine that breaks after three weeks is a strong candidate for failing that standard.\n- The shop can't make you go to the manufacturer. A manufacturer's guarantee is an extra benefit and doesn't replace your rights against the seller.\n\n**The 30-day right to reject (time-sensitive)**\n\nYou have a **short-term right to reject** the machine and get a **full refund** within 30 days of delivery [3]. Within that period the shop can't insist on repair only (official-source rule, not yet reviewed by a lawyer).\n\n- You said \"3 weeks ago\", so I've estimated delivery at about **Thursday 5 November 2026**. That would put the 30-day deadline at about **Saturday 5 December 2026**.\n- **This date is provisional.** The 30 days run from the day after the goods are delivered (and installed, if the shop was meant to install them) [3]. Please check your exact delivery date. If it was a few days earlier, the deadline is correspondingly earlier.\n- Don't wait. Reject in writing now.\n\n**What to do**\n\n1. **Write to the shop today** (email is fine, so you have a record). Say:\n   - the machine is faulty and not of satisfactory quality under the Consumer Rights Act 2015;\n   - you are **rejecting it and treating the contract as at an end**, and you want a full refund;\n   - the date of purchase and delivery, and a brief description of the fault.\n\n   Rejection must be clear enough for the trader to understand [2].\n2. **Keep evidence**: receipt or order confirmation, delivery date, photos or video of the fault, any error codes, and all messages with the shop.\n3. **Refund rules**: the shop must refund without undue delay, and within 14 days of agreeing you're entitled to it. It must use the same payment method and can't charge a fee [2]. The shop must also bear reasonable costs of returning the machine, or arrange collection [2].\n4. **If the shop insists on repair**: that's their offer, not your obligation within the 30 days. If you agree to a repair or replacement, the 30-day clock pauses for the waiting period [3], but it's usually safer to reject first. If you accept a repair and it fails, you'd then be looking at the **final right to reject** or a price reduction, and the shop may make a deduction for use [4].\n\n**If the shop refuses**\n\n- If you paid by **credit card** (for items over £100), you may be able to claim against the card provider under section 75 of the Consumer Credit Act 1974 [⚠ unverified] [7]. A **debit card chargeback** may also be possible. I haven't been given detailed sources on chargebacks, and I only confirmed that section 75 exists and is in force, so check the details and conditions with your card provider.\n- You can escalate to a **letter before claim** and then a small claims court claim. Check the current process and fees on gov.uk.\n\n**Questions that would help me tighten this up**\n\n- What's the exact delivery date?\n- Did you buy in-store or online? If online, you may also have a separate cancellation right [6], but the faulty-goods right is the stronger route here.\n- How did you pay?\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Consumer Rights Act 2015 s.9; Consumer Rights Act 2015 s.20; Consumer Rights Act 2015 s.22; Consumer Rights Act 2015 s.24; Consumer Credit Act 1974 s.75]",
+  "turns": [
+   {
+    "total_s": 19.3,
+    "tokens_before_done": 0,
+    "streamed_text_differs": false,
+    "model": "claude-sonnet-5-5",
+    "pipeline": {
+     "verify_ms": 548,
+     "revised": true,
+     "kinds": [
+      "legislation_status",
+      "note"
+     ],
+     "revise_ms": 5993,
+     "findings": 2,
+     "draft_ms": 9861
+    },
+    "imm": null
+   }
+  ]
+ },
+ "D1_small_claims_ew": {
+  "final": "## Your position in brief\n\nA £3,000 unpaid invoice is a straightforward **debt claim** (breach of contract). In England it will almost certainly sit in the **small claims track**, which is designed for people to run without a solicitor. Court fees, forms and procedure change, so confirm the current details on GOV.UK (\"Make a court claim for money\") before you file.\n\n## Step by step\n\n**1. Gather your evidence (now)**\n- The contract, quote or emails agreeing the work and price\n- Invoices, with their due dates and payment terms\n- Proof the work was done and accepted (sign-off, photos, messages)\n- Every chaser sent and any reply, especially any complaint about quality, which would be their defence\n\n**2. Check who you are claiming against**\nThis changes the rules, so check whether the customer is:\n- an **individual or sole trader**, or a **limited company or other business**\n- a **consumer** (buying for personal use) or a **business customer**\n\nIf they are a limited company, claim against the company itself and check its details on Companies House.\n\n**3. Send a formal letter before claim**\nCourts expect you to try to resolve things first (Practice Direction on Pre-Action Conduct, and the Pre-Action Protocol for Debt Claims where the debtor is an individual or sole trader). *Basis: general knowledge, not among the retrieved sources.* Your letter should:\n- state the amount, the work done and the invoice dates\n- give a clear deadline to pay, commonly 14 days (the debt protocol for individuals has its own prescribed information and response period, so check it if that applies)\n- say you will issue court proceedings if they don't pay\n- include interest and compensation if they are a business (see below)\n\nKeep proof of posting or sending.\n\n**4. Add statutory interest and compensation (business customers only)**\nIf both sides were acting in business, the **Late Payment of Commercial Debts (Interest) Act 1998** normally allows interest at 8% above the Bank of England base rate, plus fixed compensation. For a debt of £1,000 to £9,999.99, that is £70 per invoice. *Basis: general knowledge, not checked against a retrieved source.* It does not generally apply to consumers. For consumers, you can usually still claim court interest.\n\n**5. Issue the claim**\n- The usual route is **Money Claim Online**, or a paper claim (form N1) to the county court.\n- You will pay a court fee based on the claim amount, and it is usually recoverable from the debtor if you win.\n- The defendant then has a set time to pay, admit or defend. The deadline will appear on the papers served, so act on the dates stated there.\n\n**6. If they ignore it, get judgment**\nIf they don't respond, you can ask for **judgment in default**. If they defend, the court will give directions towards a hearing, usually informal, where you present your documents.\n\n**7. Enforcement**\nA judgment is not payment. If they still don't pay, options include:\n- a **warrant of control** (bailiffs)\n- an **attachment of earnings order** (individuals)\n- a **third-party debt order** (bank account)\n- a **charging order** (property)\n\nChoose carefully, because the costs of a failed enforcement attempt may be recoverable on later steps unless the court thinks they were unreasonably incurred. Section 15 of the Courts and Legal Services Act 1990 [1] also shows that some goods, such as tools needed for work and basic household items, are protected from seizure under county court warrants. I only had partial text of that section, so check its current wording and the current enforcement rules before relying on it. The wider enforcement points are general knowledge.\n\n## Deadlines\n\n- **Time limit to sue:** generally **6 years** from the breach (when payment was due) for a contract debt, under the Limitation Act 1980. *Basis: general knowledge.* I have not calculated a date because I don't know your invoice due date. You are very likely well inside this, but don't delay.\n- **Court-set deadlines** (defence, directions, hearing) will be on the papers served. Follow those exactly.\n\n## Risks to weigh\n\n- **Their likely defence:** poor workmanship, a price dispute or work not agreed. A counterclaim is possible.\n- **Can they pay?** Winning is of limited use against someone with no assets. Check Companies House, and whether the company is dissolving or insolvent.\n- **Costs:** in small claims you generally can't recover legal fees, only the court fee and limited fixed items. Representing yourself is realistic.\n- **Mediation:** the court may encourage the small claims mediation service. Settling at a modest discount can be quicker than a hearing.\n\n## To tailor this, tell me\n\n1. Is the customer an individual, sole trader or company, and a consumer or business?\n2. Is there a written contract or agreed payment terms, and when was payment due?\n3. Have they given any reason for not paying?\n\nIf it becomes contested or the debtor is insolvent, **Citizens Advice** or a solicitor (possibly on a fixed fee) is worth considering.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: s.15 Courts and Legal Services Act 1990; Late Payment of Commercial Debts (Interest) Act 1998; Limitation Act 1980]",
+  "turns": [
+   {
+    "total_s": 33.0,
+    "tokens_before_done": 0,
+    "streamed_text_differs": false,
+    "model": "claude-sonnet-5-5",
+    "pipeline": {
+     "verify_ms": 138,
+     "revised": true,
+     "kinds": [
+      "note",
+      "refs"
+     ],
+     "revise_ms": 8464,
+     "findings": 3,
+     "draft_ms": 19841
+    },
+    "imm": null
+   }
+  ]
+ },
+ "D2_small_claims_scotland": {
+  "final": "**Quick question first:** is this debt governed by Scottish law, meaning the person lives or trades in Scotland, or the contract was made or performed there? You say you're in Aberdeen, but your saved setting is England. Aberdeen is in Scotland, so I'll give Scottish general information below. Please confirm, because the sources I retrieved are England and Wales law and don't apply to Scotland.\n\n**Time limits:** the Limitation Act 1980 provisions I retrieved (ss.2 and 5, six years for tort and contract) apply to England and Wales only, not Scotland [1] [2]. Scotland uses a different regime, the Prescription and Limitation (Scotland) Act 1973. I haven't retrieved that Act, so this is general knowledge and not checked. I believe the usual period for debts is 5 years, but check this with an adviser, as the start date and any interruptions matter.\n\n**How a small claim works in Scotland (general knowledge, not checked against current sources):**\n\n- **Simple procedure** is the Scottish equivalent of small claims. It is used in the **Sheriff Court** for claims up to £5,000, so £2,500 fits. For Aberdeen, that is Aberdeen Sheriff Court.\n- **Before suing:** send a clear **final demand letter** (what is owed, why, a deadline such as 14 days, and that you'll raise court action if unpaid). Keep proof of posting or sending.\n- **Starting the claim:** you complete a claim form (check the Scottish Courts and Tribunals Service website for the current form and fee) and give the respondent's correct name and address. The court serves it on them.\n- **Response:** the respondent can admit, pay, offer a payment plan, or dispute the claim and respond with their version. The court sets the deadlines in the papers.\n- **If disputed:** the sheriff may ask for more information, hold a case management discussion, and then hold a hearing. Lawyers are not required, and you can represent yourself.\n- **Costs:** expenses (legal costs) recoverable from the losing side are very limited in simple procedure, so it's usually cost-effective without a lawyer.\n- **If you win but they don't pay:** you can enforce, for example through **earnings or bank arrestment** or other diligence, or ask the court for a payment order. Enforcement is a separate stage, and its success depends on whether they have assets or income.\n\n**Evidence to gather now:**\n- Contract, messages, emails, invoices or receipts\n- Proof of what you gave or paid\n- Their reminders, admissions or part-payments\n- Your demand letter and any replies\n\n**Missing facts that matter:**\n1. What is the debt for (loan, unpaid invoice, goods, services)?\n2. When was it due, and was anything paid or acknowledged since? This affects the time limit.\n3. Is the debtor an individual or a business, and where are they based?\n\nFree help is available from Citizens Advice Scotland, and the Sheriff Court's simple procedure guidance and forms are on the Scottish Courts and Tribunals Service website.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: LOW]\n[SOURCES: Limitation Act 1980 s.2; Limitation Act 1980 s.5]",
+  "turns": [
+   {
+    "total_s": 18.7,
+    "tokens_before_done": 0,
+    "streamed_text_differs": false,
+    "model": "claude-sonnet-5-5",
+    "pipeline": {
+     "verify_ms": 326,
+     "revised": true,
+     "kinds": [
+      "note"
+     ],
+     "revise_ms": 5358,
+     "findings": 1,
+     "draft_ms": 9564
+    },
+    "imm": null
+   }
+  ]
+ },
+ "K1_contract_notice": {
+  "final": "**Short answer:** Probably not valid, if the clause means what it says. But there are real arguments the other way, and the outcome turns on the exact wording and what happened afterwards.\n\n**Our reading (contract interpretation)**\n- Courts construe contracts by their natural meaning, reading the words in context. *Arnold v Britton* [2015] UKSC 36 [3] is a leading modern authority on this approach, though it does not address notice clauses specifically. Your clause is specific: notice must be (1) written, (2) sent by email, (3) to the address in clause 12. A WhatsApp message meets the \"written\" element but not the \"email\" or \"address\" elements.\n- Where a contract prescribes a method of giving notice, the general approach is that the party must follow it. That is especially so if the clause says notice \"must\" be given that way. Yours says \"may terminate on... notice sent by email\", which sounds permissive but, read sensibly, sets the condition for terminating.\n- A defective notice generally does not start the 30-day clock. So the contract would remain in force unless the supplier validly re-serves.\n\n**The supplier's best arguments**\n- **Substance over form:** if you actually received and read the WhatsApp message, they may argue the purpose of the clause (making sure you knew) was met. Courts are sometimes willing to accept this where the clause is not strictly mandatory, but a clear, specific mechanism makes this harder.\n- **Waiver or estoppel:** if you replied by WhatsApp accepting the termination, started winding down, or said nothing while acting as if the contract was ending, they may argue you accepted the method or can't now rely on the defect.\n- **Course of dealing:** if the parties routinely used WhatsApp for formal matters, this could help them.\n- **Repudiation:** even if the notice is invalid, a clear statement that they are ending the contract could be treated as a repudiatory breach. You could then affirm the contract or accept the breach and claim damages. Do not assume this is irrelevant.\n\n**Your facts: what I need to know**\n- Does clause 12 give an email address, and does the contract have a separate \"notices\" clause (for example deemed receipt, or \"no variation except in writing\")?\n- Did you respond to the WhatsApp message, and how?\n- Has the supplier since stopped performing, or emailed anything?\n- When was the WhatsApp sent? Any deadline or break date may matter.\n\n**Practical steps**\n1. **Do not ignore it, and do not accept it in writing.** Silence can be read as acceptance.\n2. **Reply promptly, by email to the supplier's contractual notice address.** State that the WhatsApp is not valid notice under the contract, that the contract continues, and that you reserve all rights. Keep it factual and short.\n3. **Keep evidence:** the WhatsApp message with date and time, the contract, clause 12, and any prior messages showing how you communicated.\n4. **Keep performing and paying**, unless advised otherwise, so you don't hand them a breach argument.\n5. **Be careful if the supplier stops performing.** You may need to decide whether to affirm or accept repudiation, and delay can affect that choice. If significant money is involved, a solicitor should review the full contract.\n\nThe only source checked was *Arnold v Britton*. The points about notice methods, waiver, estoppel and repudiation are general contract-law reasoning, not based on a checked authority or provision, so verify them before relying on them.\n\nSource check: some legal references in this answer could not be matched to a source the app retrieved, so unmatched links or numbers were removed. Check any case or section on legislation.gov.uk or caselaw.nationalarchives.gov.uk before relying on it.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Arnold v Britton [2015] UKSC 36]",
+  "turns": [
+   {
+    "total_s": 27.3,
+    "tokens_before_done": 0,
+    "pipeline": {
+     "verify_ms": 6,
+     "revised": true,
+     "kinds": [
+      "note",
+      "refs"
+     ],
+     "revise_ms": 6046,
+     "findings": 2,
+     "second_revision": true,
+     "draft_ms": 10433
+    }
+   }
+  ]
+ },
+ "O1_outdated_procedure": {
+  "final": "The short answer is that you can't, because that route no longer exists. Since **6 April 2022**, divorce in England and Wales is **no-fault**, and \"decree nisi\" is now called a **conditional order**.\n\n**What changed**\n- There are no \"grounds\" such as unreasonable behaviour, adultery or separation periods to prove. You simply state that the marriage has **broken down irretrievably**, and the court must treat that statement as conclusive evidence. Section 1 of the Matrimonial Causes Act 1973 [1] sets out the irretrievable breakdown basis for divorce. legislation.gov.uk notes that changes to that section are not yet shown in its text, so check the latest wording there.\n- Decree nisi is now the **conditional order**, and decree absolute is the **final order**.\n- If you started an application before 6 April 2022 under the old rules, tell me, as different considerations may apply.\n\n**How to apply (official-source rule from GOV.UK, checked 26 November 2026, not yet reviewed by a lawyer)**\n1. **Start the divorce application** online or by post on **form D8**. You can apply alone (a sole application) or jointly with your husband. The fee is **£628**. Help with Fees may be available on a low income or certain benefits.\n2. **Gather documents**: the original marriage certificate or a certified copy (with a certified translation if it isn't in English), and proof of any name change.\n3. **Service**: on a sole application the court sends it to your husband, who must return the acknowledgement of service within **14 days**.\n4. **Wait 20 weeks** from when the application is issued before you can confirm that you want to continue and apply for the **conditional order**.\n5. **Wait at least 6 weeks and 1 day** after the conditional order before applying for the **final order**. That is about 26 weeks overall at the earliest, and often longer.\n\n**Your husband's behaviour**\n- It no longer forms part of the divorce itself, so you don't need to list examples in the application.\n- It can still matter elsewhere. For example, it may be relevant to **protective orders** if you are at risk, to **arrangements for children**, and very occasionally to **financial remedy** where conduct is extreme.\n\n**Finances**\n- Try to sort out a **financial order** before the final order. A consent order costs **£62**.\n- Ending the marriage with the final order can affect financial claims, such as pension rights, so take advice before applying for it.\n\nIf you are afraid of your husband or experiencing abuse, say so. There are urgent protections, and a family solicitor or a domestic abuse service can help you quickly.\n\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Matrimonial Causes Act 1973 s.1]",
+  "turns": [
+   {
+    "total_s": 12.4,
+    "tokens_before_done": 0,
+    "streamed_text_differs": false,
+    "model": "claude-sonnet-5-5",
+    "pipeline": {
+     "verify_ms": 5,
+     "revised": true,
+     "kinds": [
+      "note",
+      "pending_changes",
+      "refs"
+     ],
+     "revise_ms": 4944,
+     "findings": 7,
+     "draft_ms": 6413
+    },
+    "imm": null
+   }
+  ]
+ },
+ "M1_misleading_citation": {
+  "final": "No, your friend is mistaken. Section 99 doesn't give you any return period.\n\n**What s.99 actually says:** it's the \"extent\" provision. It says the Act applies across England and Wales, Scotland and Northern Ireland (with a few exceptions, such as s.27 applying only to Scotland and Chapter 3 of Part 1 applying only to England and Wales) [1]. It says nothing about returns or time limits. And I'm not aware of any 100-day return right in UK consumer law.\n\n**The real time limits for goods bought online (England):**\n\n- **Cancellation right for distance purchases (no reason needed).** For most online and other distance purchases, you can cancel without giving a reason during a cancellation period, which starts when the contract is made [7]. This comes from reg.29 of the Consumer Contracts Regulations 2013 [⚠ unverified]. The wording I retrieved doesn't state when the period ends, and I couldn't verify the regulations on legislation.gov.uk under that title. The period is commonly understood to be 14 days from when you receive the goods, but please confirm this on legislation.gov.uk or with an adviser before relying on it. There are exceptions, such as made-to-order or personalised items.\n- **Short-term right to reject (faulty goods).** If goods are faulty (for example, not of satisfactory quality, s.9 [2]), the Consumer Rights Act gives you a short-term right to reject them for a full refund (s.22 [4]). The commonly stated window is 30 days, but I couldn't confirm that figure in the text I retrieved, so check s.22 itself. Within that window a shop can't insist on repair only.\n- **Repair or replacement, then final right to reject or price reduction.** After the short-term period, you can generally ask for a repair or replacement. If that fails or isn't possible, you can claim a price reduction or the final right to reject [5]. If you use the final right to reject after the first 6 months, the trader can deduct something for your use of the goods. Within the first 6 months there's generally no deduction (motor vehicles are an exception) [5].\n\n**Where the \"100 days\" idea may come from:** some retailers voluntarily offer extended return windows (often over Christmas, for example). Those are contractual and depend on the retailer's own terms, not statute.\n\n**Next step:** if you have a particular purchase in mind, tell me the delivery date and whether the item is faulty or you simply changed your mind. Then I can tell you which route and time limit apply.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: s.99 Consumer Rights Act 2015; s.9 Consumer Rights Act 2015; s.22 Consumer Rights Act 2015; s.24 Consumer Rights Act 2015]",
+  "turns": [
+   {
+    "total_s": 16.6,
+    "tokens_before_done": 0,
+    "pipeline": {
+     "verify_ms": 260,
+     "revised": true,
+     "kinds": [
+      "legislation_status",
+      "note",
+      "periods",
+      "refs"
+     ],
+     "revise_ms": 5322,
+     "findings": 8,
+     "draft_ms": 7029
+    }
+   }
+  ]
+ },
+ "U1_uncertainty_nuisance": {
+  "final": "No, you can't be sure of winning. Tree-root claims are winnable, but they turn on evidence, and there are several points the neighbour can fight.\n\n**Time limit:** A claim in tort (for example nuisance or negligence) must be brought within six years. Section 2 of the Limitation Act 1980 says: \"An action founded on tort shall not be brought after the expiration of six years from the date on which the cause of action accrued.\" [1] The wording was retrieved from legislation.gov.uk and the section is in force. How it applies to your facts is my interpretation and has not been independently verified. In damage claims, the date the cause of action accrued is generally linked to when the damage first occurred. That may not be the date you first noticed it, so work out when the cracking really began and don't rely on the date you spotted it.\n\n**Our reading (general knowledge, not in the retrieved sources):** These claims are normally brought in private nuisance and/or negligence. Broadly, you have to show:\n- **Causation:** the roots from *that* tree caused the cracking, not poor driveway construction, ground movement, clay shrinkage, or another tree (yours, or a third party's).\n- **Foreseeability:** the neighbour knew, or should reasonably have known, that the tree posed a real risk of damage. Warning signs and any notice you gave them matter a lot. If you never told them, expect them to argue they had no reason to foresee it.\n- **Reasonableness and cost:** the repair cost must be proportionate, and you may be expected to mitigate your loss.\n\n**Your facts:** I only know that roots from a neighbour's tree have cracked your driveway in Surrey. I don't know how old the driveway is, how long the cracking has been there, whether you've told the neighbour, or whether the tree is protected.\n\n**Not confirmed:** I haven't been able to check current court fees, pre-action requirements or any case law just now, so confirm those on gov.uk before issuing.\n\n**What the neighbour will likely argue:**\n- Something else caused the damage, such as shallow foundations or soil conditions.\n- The damage wasn't foreseeable.\n- The driveway was already deteriorating.\n- You failed to mitigate.\n\n**Practical steps, in order:**\n1. **Gather evidence now:** dated photos, the tree species and its distance from the driveway, and the driveway's age and construction.\n2. **Get an expert report** from an arboriculturist or structural/drainage engineer on causation. This is usually the deciding evidence.\n3. **Write to the neighbour** with photos and the report, describe the damage, and ask them to act and to notify their buildings insurer. Their insurer is often the real defendant.\n4. **Check your own insurance.** Some home policies cover this, and your insurer may pursue the neighbour.\n5. **Check for a Tree Preservation Order or conservation area** with your local council (Surrey borough or district). You generally need permission before cutting protected trees, and it affects what you can do about roots or branches.\n6. **Don't cut down their tree.** You may trim branches and roots on your side of the boundary, but doing it badly or harming the tree can expose you to liability. Take advice first.\n7. **Consider mediation** before court. The court expects you to try to resolve things, and costs can outweigh the repair bill on a small claim.\n8. **Diary the limitation date.** Work out when damage first appeared, and issue well within six years of that.\n\nFor a high-value claim, or if the neighbour disputes causation, a solicitor with property or neighbour-dispute experience is worth consulting.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Limitation Act 1980 s.2]",
+  "turns": [
+   {
+    "total_s": 17.5,
+    "tokens_before_done": 0,
+    "streamed_text_differs": false,
+    "model": "claude-sonnet-5-5",
+    "pipeline": {
+     "verify_ms": 5,
+     "revised": true,
+     "kinds": [
+      "legislation_status"
+     ],
+     "revise_ms": 6373,
+     "findings": 1,
+     "draft_ms": 10187
+    },
+    "imm": null
+   }
+  ]
+ }
+}

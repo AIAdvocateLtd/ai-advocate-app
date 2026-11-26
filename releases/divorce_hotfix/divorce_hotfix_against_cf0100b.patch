@@ -1,0 +1,110 @@
+diff -ruN '--exclude=__pycache__' '--exclude=.pytest_cache' prod_orig_backend/lex_guidance.py prod/backend/lex_guidance.py
+--- prod_orig_backend/lex_guidance.py	2026-11-26 15:13:37.335858182 +0000
++++ prod/backend/lex_guidance.py	2026-11-26 15:13:37.345858186 +0000
+@@ -65,11 +65,28 @@
+      "calendar days to consider it; an employer's deadline is not a legal time limit, and tribunal time limits keep running. "
+      "Employers commonly contribute to the adviser's fee. Never tell the customer to sign or not sign.",
+      [f"{LEG}/ukpga/1996/18/section/203", "https://www.acas.org.uk/acas-code-of-practice-settlement-agreements/html"]),
+-    ("divorce_ew", r"divorc", {"england", "wales"},
+-     "Divorce in England & Wales (no-fault since 6 April 2022): wait 20 weeks after the application is issued before "
+-     "applying for the conditional order, then at least 43 days (6 weeks and 1 day) before the final order — at least "
+-     "about 26 weeks overall, often longer. Sort finances (a financial order) before the final order where possible.",
+-     ["https://www.gov.uk/divorce"]),
++    ("divorce_ew", r"divorc|dissolution|\bd8\b|conditional order|final order|decree", {"england", "wales"},
++     "Divorce in England & Wales (checked on GOV.UK 26 November 2026): no-fault since 6 April 2022 — the applicant only "
++     "states that the marriage has broken down irretrievably; there are no fault 'grounds' (adultery, behaviour, "
++     "separation periods) to prove, and the old 'decree nisi' and 'decree absolute' are now the 'conditional order' and "
++     "'final order'. Apply online or by post on form D8; you can apply alone (sole application) or jointly with your "
++     "spouse. The application fee is £628 (Help with Fees may be available on benefits or a low income; on a joint "
++     "application both must apply for help). You need the original marriage certificate or a certified copy (with a "
++     "certified translation if not in English) and proof of any name change. On a sole application the court sends it to "
++     "the spouse, who must respond to the acknowledgement of service within 14 days. Wait 20 weeks after the application "
++     "is issued before applying for the conditional order, then at least 6 weeks and 1 day after the conditional order "
++     "before applying for the final order — about 26 weeks overall at the earliest, often longer. Sort finances (a "
++     "financial order; consent order fee £62) before the final order where possible.",
++     ["https://www.gov.uk/divorce/file-for-divorce",
++      "https://www.gov.uk/government/publications/fees-in-the-civil-and-family-courts-main-fees-ex50/family-court-fees-ex50"]),
++    ("divorce_ni", r"divorc|dissolution|decree", {"northern_ireland"},
++     "Divorce in Northern Ireland (checked 26 November 2026): no-fault divorce has NOT been introduced. Under the "
++     "Matrimonial Causes (Northern Ireland) Order 1978 the petitioner must show irretrievable breakdown by one of five "
++     "facts — adultery, unreasonable behaviour, desertion for 2 years, 2 years' separation with the spouse's written "
++     "consent, or 5 years' separation. Never apply the England & Wales no-fault process, form D8, fee or 20-week period in "
++     "Northern Ireland; signpost the Department of Justice NI / NI Courts and Tribunals Service and a solicitor.",
++     ["https://www.justice-ni.gov.uk/articles/getting-divorce-or-dissolving-civil-partnership",
++      f"{LEG}/nisi/1978/1045/part/II/crossheading/divorce"]),
+     ("limitation_children_capacity", r"injur|negligen|birth|lacks? capacity|too late|limitation",
+      {"england", "wales", None},
+      "Limitation for injury claims (England & Wales): normally 3 years from the injury or date of knowledge (Limitation Act "
+diff -ruN '--exclude=__pycache__' '--exclude=.pytest_cache' prod_orig_backend/server.py prod/backend/server.py
+--- prod_orig_backend/server.py	2026-11-26 15:13:37.336858182 +0000
++++ prod/backend/server.py	2026-11-26 15:13:37.372858199 +0000
+@@ -8643,8 +8643,11 @@
+     sys_prompt = f"""{_today_uk_line()}You are Lex, a UK legal-information assistant. The user (country: {country}) has an important date coming up.
+ Write a practical preparation checklist of 6 to 10 items: documents to gather and actions to take before the date.
+ Be specific to the type of date (e.g. for an ILR application: passports, BRPs, Life in the UK certificate, English language evidence, proof of continuous residence, payslips, P60s, relationship evidence).
+-Each item max 15 words, plain {LANG_NAMES.get(user.get("language") or "en", "English")} only. Reply with ONLY a JSON array of strings — no preamble."""
++Each item max 15 words, plain {LANG_NAMES.get(user.get("language") or "en", "English")} only. Reply with ONLY a JSON array of strings — no preamble.
++ACCURACY: court fees, forms, waiting periods and procedures change and differ between England & Wales, Scotland and Northern Ireland. Use a specific fee, form name or time period ONLY if it appears in the OFFICIAL-SOURCE RULES below; otherwise write e.g. "Check the current fee and form on GOV.UK". Never use outdated terms or rules (for England & Wales divorce: no fault 'grounds', 'decree nisi' or 'decree absolute')."""
+     prompt = f"Key date: {rem.get('title')}\nDue: {rem.get('due_at','')[:10]}\nNotes: {rem.get('description') or '-'}\nCase: {(case or {}).get('name') or '-'} ({(case or {}).get('category') or 'general'})"
++    _nation = (user.get("jurisdiction") or "england") if country.upper() in ("GB", "UK") else None
++    sys_prompt += lex_guidance.block(prompt, "", _nation, None, country)
+     try:
+         chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"checklist-{uuid.uuid4()}", system_message=sys_prompt
+                        ).with_model("anthropic", "claude-sonnet-4-5-20250929").with_params(max_tokens=700)
+@@ -17418,7 +17421,7 @@
+         "claimant_name", "defendant_name", "claim_amount",
+     ]},
+     "DR1": {"label": "Divorce / Dissolution Application (D8)", "modal": "manual", "fields": [
+-        "applicant_name", "respondent_name", "marriage_date", "grounds",
++        "applicant_name", "respondent_name", "marriage_date", "application_type_sole_or_joint", "case_number",
+     ]},
+ }
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=.pytest_cache' prod_orig_backend/tests/test_divorce_hotfix.py prod/backend/tests/test_divorce_hotfix.py
+--- prod_orig_backend/tests/test_divorce_hotfix.py	1970-01-01 00:00:00.000000000 +0000
++++ prod/backend/tests/test_divorce_hotfix.py	2026-11-26 15:13:58.202868158 +0000
+@@ -0,0 +1,32 @@
++"""Urgent divorce accuracy corrections (verified on GOV.UK / NI sources, 26 November 2026). Deterministic, no AI calls."""
++import inspect
++
++import lex_guidance
++
++
++def test_england_wales_divorce_rule_is_current():
++    b = lex_guidance.block("I want a divorce", "", "england")
++    for must in ("£628", "no-fault", "D8", "sole application", "jointly", "conditional order", "final order",
++                 "20 weeks", "6 weeks and 1 day", "14 days", "marriage certificate", "Help with Fees",
++                 "https://www.gov.uk/divorce/file-for-divorce"):
++        assert must in b, must
++    assert "£612" not in b and "£593" not in b
++    assert lex_guidance.block("we want a divorce", "", "wales").count("£628") == 1
++
++
++def test_northern_ireland_is_fault_based_and_never_gets_england_rules():
++    b = lex_guidance.block("I want a divorce", "", "northern_ireland")
++    assert "NOT been introduced" in b and "five" in b and "£628" not in b and "20 weeks" not in b.split("Never apply")[0]
++
++
++def test_scotland_unchanged_and_separate():
++    b = lex_guidance.block("I want a divorce", "", "scotland")
++    assert "Divorce (Scotland) Act 1976" in b and "£628" not in b
++
++
++def test_d8_form_and_checklist_prompt():
++    import server
++    assert "grounds" not in server._KNOWN_FORMS["DR1"]["fields"]
++    assert "application_type_sole_or_joint" in server._KNOWN_FORMS["DR1"]["fields"]
++    src = inspect.getsource(server.generate_reminder_checklist)
++    assert "OFFICIAL-SOURCE RULES" in src and "lex_guidance.block(" in src and "decree nisi" in src
+diff -ruN '--exclude=__pycache__' '--exclude=.pytest_cache' prod_orig_backend/tests/test_lex2_phase2e_corrections.py prod/backend/tests/test_lex2_phase2e_corrections.py
+--- prod_orig_backend/tests/test_lex2_phase2e_corrections.py	2026-11-26 15:13:37.340858184 +0000
++++ prod/backend/tests/test_lex2_phase2e_corrections.py	2026-11-26 15:13:58.205868159 +0000
+@@ -209,7 +209,7 @@
+ # ---------------------------------------------------------------- wiring and reference standards
+ def test_server_wiring_and_prompt_example():
+     src = open(os.path.join(os.path.dirname(LS.__file__), "server.py")).read()
+-    assert src.count("lex_guidance.block(") == 5 and "Smith v Jones [2019] EWCA Civ 123" not in src
++    assert src.count("lex_guidance.block(") == 6 and "Smith v Jones [2019] EWCA Civ 123" not in src
+ 
+ 
+ def test_reference_standards_corrected_and_labelled():

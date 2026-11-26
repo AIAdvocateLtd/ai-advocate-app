@@ -217,8 +217,12 @@ _TOPIC = ("You screen messages for a UK legal app. Messages may be in any langua
           "Reply YES if the message concerns UK immigration in any way (visas or permission to enter, stay, work or study "
           "in the UK, settlement/ILR, EU Settlement Scheme, asylum or refugee status, British citizenship or naturalisation, "
           "deportation, removal or immigration detention, Home Office or UKVI decisions, immigration appeals or tribunal), "
-          "or if it is unclear whether it does. Reply NO only if it clearly does not, or clearly concerns another "
-          "country's immigration only. Reply with exactly one word: YES or NO.")
+          "including when it is implied (being told to leave the country, papers or permission to stay running out, "
+          "'my status', being sent back home). Being asked to leave a home, rented property, job or premises (eviction, "
+          "notice to quit, dismissal) is NOT immigration, and neither is merely mentioning a nationality or where someone "
+          "is from. Decide from the whole conversation provided. If it is still genuinely unclear whether it concerns "
+          "UK immigration, reply YES. Reply NO if it clearly does not, or clearly concerns another country's immigration "
+          "only. Reply with exactly one word: YES or NO.")
 _STRICT = ("You screen material uploaded to a UK legal app (any language). Reply YES if it is about a UK immigration case, "
            "decision, application, appeal, asylum claim, interview or removal (for example a Home Office or UKVI letter), "
            "or if that is unclear. Reply NO if immigration is absent or only mentioned in passing (for example a "

@@ -1390,3 +1390,13 @@ Production redeploy required. All env vars unchanged.
 - Unflagged corrections: divorce_ew rule (£628, D8, sole/joint, 14-day acknowledgement, 20 weeks + 6 weeks 1 day, consent order £62), new divorce_ni rule (still fault-based), D8 form fields (no "grounds"), key-date checklists and the cost estimator now use the official-source rules, case context states that only titles and descriptions are visible, the legacy practice prompt no longer says "asked twice", timeline summary (no AI call without events, keeps the most recent events, one retry, no raw error text), emergency note idempotent.
 - Measured: a revision is triggered on about 80% of Pro answers in testing and costs about £0.013 (about 6s). Pro draft about £0.026 plus helpers about £0.004. Practice turn about £0.005. Phase 1 testing spent about £0.8 in total.
 - Outstanding: immigration AI audit false positive on an Edinburgh tenancy question (pre-existing); Case Files uploads store no file bytes (Phase 2); GPT-5.2 (Plus) is still unverified live.
+
+## 2026-11-26 — Phase 1 finalisation (PREVIEW ONLY, not deployed)
+- Typing indicator status (SSE `status` event; LexChat `lexStatus`): wording mentions legal sources only when sources were retrieved or the draft cites legislation.
+- Rewrites: findings now classified by kind (refs/periods/events/legislation_status/guidance/research/note/pending_changes). pending_changes and the OGL notice never trigger a rewrite. The rewrite receives the list of retrieved sources and the previous answer. A corrective second rewrite runs if unmatched references or periods remain. On the integrated pass, no generic citation warning is added for refs that were simply removed. Landmark cases with correct neutral citations are no longer flagged (lex_safety bug).
+- Immigration: the AI topic check no longer treats eviction, dismissal or nationality as immigration (immigration_scope._TOPIC). 9/9 probes correct.
+- Courtroom: sessions are marked `completed` (+completed_at) after feedback. Later messages get a fixed closed reply, are not charged and are not sent to the AI.
+- Divorce hotfix package: /app/releases/divorce_hotfix (patch against production cf0100b, README, tests). NOT deployed.
+- Benchmark: /app/test_reports/benchmark_phase1 (scenarios in backend/tests/benchmark). Judged overall 4.66 (production) vs 4.72 (Phase 1). Warning blocks under answers 16 → 2. Spend £2.41 of £3.
+- Phase 2 plan: /app/memory/PHASE2_PLAN.md.
+- Known: daily tips (backend/tips_pool.py) contain outdated figures (Right to Buy discounts, the old £90 DRO fee, SMP rate, redundancy cap, citizenship fee); fix needs approval. The empty Lex bubble with action buttons shows while waiting (pre-existing UI; fix needs approval).

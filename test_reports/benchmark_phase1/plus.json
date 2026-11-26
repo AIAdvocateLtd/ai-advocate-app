@@ -1,0 +1,100 @@
+[
+ {
+  "q": "I live in England and want a divorce. What do I need, what does it cost and how ",
+  "total_s": 38.9,
+  "model_used_recorded": "gpt-5.2",
+  "words": 715,
+  "cut_short": false,
+  "pipeline": {
+   "verify_ms": 7,
+   "revised": true,
+   "kinds": [
+    "note",
+    "pending_changes"
+   ],
+   "revise_ms": 10611,
+   "findings": 1,
+   "second_revision": true,
+   "draft_ms": 15702
+  },
+  "usage": [
+   {
+    "feature": "lex_chat_stream",
+    "model": "claude-haiku-4-5-20251001",
+    "output_chars": 2,
+    "cost_gbp": 0.000251
+   },
+   {
+    "feature": "lex_chat_stream",
+    "model": "gpt-5.2",
+    "output_chars": 4166,
+    "cost_gbp": 0.025085
+   },
+   {
+    "feature": "lex_chat_stream",
+    "model": "gpt-5.2",
+    "output_chars": 4592,
+    "cost_gbp": 0.018019
+   },
+   {
+    "feature": "lex_chat_stream",
+    "model": "gpt-5.2",
+    "output_chars": 4568,
+    "cost_gbp": 0.0174
+   }
+  ],
+  "final": "## 1) Your position (plain English)\nIn **England & Wales** you can get a **no‑fault divorce**. That means you do **not** have to prove adultery, unreasonable behaviour, or separation periods. You apply on the basis of a statement that the marriage has **broken down irretrievably**, and the court must accept that statement as conclusive. **The divorce itself is separate from sorting finances and arrangements for children**, although those often run alongside it.\n\nUnder the Matrimonial Causes Act 1973, the ground is that the marriage has broken down irretrievably. **Because the only source the app retrieved is section 1 of that Act (and legislation.gov.uk notes changes affecting it are not yet shown in the text), I can’t verify specific modern procedure/timetable details or fee figures from an official source here**—so treat the practical figures below as indicative unless you confirm the current court process/fees.\n\n## 2) What you need to apply\n- **Marriage certificate** (original or certified copy). If it is not in English, you will usually need a **certified translation**.\n- **Proof of any name change** (if your current name differs from the marriage certificate).\n- Decide whether to apply as:\n  - a **sole application** (you apply on your own), or\n  - a **joint application** (you apply together).\n- You usually apply **online** or by post using the standard divorce application form.\n\n## 3) What it costs\n- There is a **court fee** to start the divorce application (people commonly pay **£628**, but you should **check the current fee** before applying).\n- You may be eligible for **Help with Fees** if you are on certain benefits or a low income.\n- If you reach agreement on finances and want a court-approved **consent order**, there is usually a **separate court fee** for that application (often quoted as **£62**, but again **check the current figure**).\n\n(If you instruct solicitors as well, their fees are separate and vary; you’d need quotes.)\n\n## 4) How long it takes (minimum and typical)\nBecause the app’s retrieved legislation text is not showing all amendments, **I can’t reliably confirm the exact statutory minimum waiting periods from this source alone** [1]. In general terms, there is typically:\n- a waiting period between starting the application and being able to move to the **conditional order**, and\n- a further minimum wait between the **conditional order** and applying for the **final order**.\n\nIn practice, people often describe the earliest completion as **around 26 weeks**, but it can be **longer** depending on court capacity, how quickly paperwork is dealt with, and whether there are any service/engagement problems.\n\nIf you apply **solely**, the court needs to ensure your spouse is served with the papers and they have a chance to respond; delays often happen if they are hard to serve or do not engage.\n\n## 5) Important practical point: finances before final order\nWhere possible, sort out finances and get a **financial order/consent order** in place **before** applying for the **final order**. The key reason is to avoid being divorced without a sealed court order that finally resolves financial claims.\n\n## 6) Next steps (ranked, practical)\n1. **Find your marriage certificate** (or order a certified copy) and any **name-change evidence**.\n2. Decide **sole vs joint** application (joint can reduce friction; sole is fine if your spouse won’t co-operate).\n3. Budget for the **court fee** and check **Help with Fees** eligibility.\n4. If you have assets/pensions/property or any disagreement about money, plan for a **financial settlement** (often with legal advice) alongside the divorce, and aim for a **consent order** if you agree.\n5. If there are children, consider how you will manage arrangements; divorce doesn’t itself decide child arrangements.\n\n## 7) One question that affects the “how long” in practice\nDo you expect your spouse to **co-operate with service and paperwork**, or are you likely to have difficulties contacting them/they may ignore the documents? That’s the most common reason an “around 26-week” timeline becomes much longer.\n\n**Legislation check (legislation.gov.uk):**\n- legislation.gov.uk lists changes to “Matrimonial Causes Act 1973, section 1” that are not yet shown in its text — check the latest position.  \n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.  \n[CONFIDENCE: LOW]  \n[SOURCES: Matrimonial Causes Act 1973 s.1]"
+ },
+ {
+  "q": "I bought a washing machine 3 weeks ago from a shop and it's already broken. The ",
+  "total_s": 31.5,
+  "model_used_recorded": "gpt-5.2",
+  "words": 492,
+  "cut_short": false,
+  "pipeline": {
+   "verify_ms": 308,
+   "revised": true,
+   "kinds": [
+    "note",
+    "refs"
+   ],
+   "revise_ms": 8205,
+   "findings": 7,
+   "second_revision": true,
+   "draft_ms": 9205
+  },
+  "usage": [
+   {
+    "feature": "lex_chat_stream",
+    "model": "claude-haiku-4-5-20251001",
+    "output_chars": 2,
+    "cost_gbp": 0.000259
+   },
+   {
+    "feature": "lex_chat_stream",
+    "model": "claude-haiku-4-5-20251001",
+    "output_chars": 196,
+    "cost_gbp": 0.001453
+   },
+   {
+    "feature": "lex_chat_stream",
+    "model": "gpt-5.2",
+    "output_chars": 2255,
+    "cost_gbp": 0.025795
+   },
+   {
+    "feature": "lex_chat_stream",
+    "model": "gpt-5.2",
+    "output_chars": 2545,
+    "cost_gbp": 0.013066
+   },
+   {
+    "feature": "lex_chat_stream",
+    "model": "gpt-5.2",
+    "output_chars": 2985,
+    "cost_gbp": 0.013297
+   }
+  ],
+  "final": "No. In England, your contract is with the **shop (the retailer)**, so it is the shop that must sort out a remedy. They generally can’t insist you deal with the manufacturer instead.\n\n- A washing machine that breaks after only a few weeks is very likely **not of satisfactory quality** (including durability), so the retailer is likely in breach of the implied term in the **Consumer Rights Act 2015** [1]. A manufacturer’s warranty may be an extra option, but it doesn’t replace the retailer’s responsibilities.\n- If you are still within the **first 30 days** from delivery, you normally have the **short‑term right to reject** and claim a refund under the Act [3]. (The detailed mechanics of the “right to reject” are set out across the Act, and the app only retrieved part of s.20, so if the shop disputes the position it’s worth checking the full official wording or getting advice before relying on a summary.) [2]\n- If you are **outside the 30 days**, the next steps are still pursued **with the retailer**. The Act provides for a **price reduction or a final right to reject** in certain circumstances [4]. (This draft can’t confirm any specific *time period* said to apply under [4], because that wording wasn’t found in the retrieved text, so don’t rely on any deadline linked to [4] without checking the official wording or getting advice.)\n\n**Your likely deadline (provisional):** I can’t reliably calculate exact calendar dates from “3 weeks ago” (and today’s date may not match your purchase date), so treat any specific deadline as **to be confirmed**. What matters is that the **30‑day period runs from delivery**, so if you tell me the exact delivery/collection date I can pin it down precisely [3].\n\n**What to do now (practical):**\n1. **Write to the shop** (email is fine): say the machine is faulty and you are asserting your rights under the **Consumer Rights Act 2015**; require either:\n   - **a refund** (if within 30 days), or\n   - if you prefer, a **repair or replacement**—but make clear you are dealing with the retailer, not the manufacturer.\n2. **Keep evidence**: receipt/order confirmation, delivery date, photos/video of the fault, error codes, and a short log of what happened.\n3. **Do not be bounced**: if they repeat “manufacturer only”, ask them to confirm that refusal **in writing**.\n\n**One question (so I can confirm your best remedy):** what was the **exact date you took delivery/collected** the washing machine?\n\n**Dates worked out by the app** (from the dates you gave — not legally confirmed; check them on your papers or with the court/tribunal, Acas/LRA or an adviser before relying on them):\n- Last day to reject faulty goods — estimate, check: **Saturday 05 December 2026**\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.  \n[CONFIDENCE: MEDIUM]  \n[SOURCES: Consumer Rights Act 2015 s.9; Consumer Rights Act 2015 s.20; Consumer Rights Act 2015 s.22; Consumer Rights Act 2015 s.24]"
+ }
+]

@@ -2,6 +2,7 @@
 Everything here is dormant unless the `app_flags` record `lex_phase1` is enabled in that environment's database."""
 import difflib
 import logging
+import re
 import time
 from typing import Awaitable, Callable, List, Optional, Tuple
 
@@ -32,6 +33,8 @@ def core_body(lang_name: str, country: str) -> str:
 
 ACCURACY (NON-NEGOTIABLE):
 - Never invent legislation, section numbers, cases, citations, quotations, evidence, facts, dates or outcomes. If you are unsure of an exact citation, say so rather than guessing. Your training memory is not a checked source: rely first on the official sources and app-calculated facts provided, and say when you are relying on general knowledge.
+- Citation discipline: use [n] numbers only for the numbered sources provided, and give a case name, section number or link only when it appears in those sources or the OFFICIAL-SOURCE RULES (or you are certain it exists and applies in this jurisdiction). Otherwise name the Act without a section number or state the principle — an unverifiable reference is removed by the app's checks and weakens the answer.
+- Before you name a provision, check it applies in the customer's jurisdiction (England & Wales, Scotland and Northern Ireland often differ).
 - Court fees, forms, thresholds and procedures change. State a specific fee, form or procedural requirement only when it appears in the OFFICIAL-SOURCE RULES or retrieved sources provided; otherwise name the official page to confirm it.
 - Never say or imply that you read, reviewed or checked a document, source or record you were not actually given. If only a file's title or description is available, say that is all you can see.
 - Keep conclusions consistent across the conversation. If new facts — or a genuine mistake — change an earlier conclusion, say plainly what changed and why. Correct mistakes honestly; never silently contradict yourself.
@@ -73,6 +76,13 @@ def concise_suffix(model_id: str) -> str:
     return ADAPTIVE_SUFFIX if model_id == "claude-haiku-5-5" else ""
 
 
+def status_text(stage: str, sources: bool) -> str:
+    """Typing-indicator wording. Only mentions legal sources when they are really being used or checked."""
+    if stage == "draft":
+        return "Reading the legal sources found and preparing your answer…" if sources else "Preparing your answer…"
+    return "Checking legal sources and reviewing your answer…" if sources else "Reviewing your answer…"
+
+
 # ---------------------------------------------------------------- research context
 def customer_context(history_ex: List[dict], cap: int = 6000) -> str:
     """Every customer message in the loaded conversation (oldest first); oldest dropped first if over the cap."""
@@ -87,26 +97,56 @@ def customer_context(history_ex: List[dict], cap: int = 6000) -> str:
 
 
 # ---------------------------------------------------------------- verify before release
-def findings(raw: str, checked: str, rep: dict) -> List[str]:
-    """What the automatic checks changed or flagged in the draft (counts and app notes only)."""
+INFO_KINDS = {"pending_changes"}  # informational source notes: kept as a short footnote, never trigger a rewrite
+
+
+def _kind(line: str) -> Optional[str]:
+    low = line.lower()
+    if "open government licence" in low or re.fullmatch(r"\*\*[^*]+:\*\*", line.strip()):
+        return None
+    if "not yet shown in its text" in low or "not yet shown in the text" in low:
+        return "pending_changes"
+    if "law-change" in low or "amended" in low or "repealed" in low or "not in force" in low or "in force" in low:
+        return "legislation_status"
+    if "territorial extent" in low or "could not be found on legislation.gov.uk" in low or "find case law" in low \
+            or "treat it as unverified" in low:
+        return "legislation_status"
+    if "official sources" in low or "research" in low:
+        return "research"
+    if "acas" in low:
+        return "guidance"
+    return "note"
+
+
+def classify(raw: str, checked: str, rep: dict) -> List[Tuple[str, str]]:
+    """(kind, instruction) for everything the automatic checks changed or flagged in the draft."""
     out = []
     if rep.get("removed_markers") or rep.get("unsupported_markers") or rep.get("urls_removed") or rep.get("unverified_case_refs"):
-        out.append("Some legal references, citation numbers or links could not be matched to a source the app retrieved and "
-                   "were removed or marked. Rewrite those points without them, or state plainly that the point is not confirmed.")
+        out.append(("refs", "Some legal references, citation numbers or links could not be matched to a source the app "
+                    "retrieved and were removed or marked. Do not present them as verified: remove them, or keep the point "
+                    "only as general guidance without the reference. Reconsider any conclusion that depended on them."))
     if rep.get("unstated_event_claims_fixed"):
-        out.append("The draft assumed events or dates the customer never stated; the app corrected them. Do not reintroduce them.")
+        out.append(("events", "The draft assumed events or dates the customer never stated; the app corrected them. "
+                    "Do not reintroduce them."))
     leg = rep.get("legislation") or {}
     if leg.get("national_dates_removed") or leg.get("periods_flagged"):
-        out.append("A deadline or time period in the draft was not supported by the retrieved sources; it was removed or flagged. "
-                   "Explain the rule without that figure and tell the customer where to confirm it.")
+        out.append(("periods", "A deadline or time period in the draft was not supported by the retrieved sources; it was "
+                    "removed or flagged. Explain the rule without that figure and say where to confirm it."))
     added = [ln[2:].strip() for ln in difflib.ndiff((raw or "").splitlines(), (checked or "").splitlines())
              if ln.startswith("+ ") and ln[2:].strip()]
-    notes = [a for a in added if len(a) > 40 and not a.startswith("[") and a not in _fixed_notes()]
-    if notes:
-        out.append("The app added these verification notes. Integrate each one into the part of the answer it affects — "
-                   "correct or qualify that statement in the main text — instead of leaving it as a separate warning:\n  * "
-                   + "\n  * ".join(n[:600] for n in notes[:8]))
+    fixed = _fixed_notes()
+    for a in added:
+        if len(a) <= 40 or a.startswith("[") or a in fixed:
+            continue
+        k = _kind(a)
+        if k:
+            out.append((k, "App verification note — work it into the part of the answer it affects (correct or qualify "
+                           "that statement in the main text) instead of leaving it as a separate warning: " + a[:600]))
     return out
+
+
+def findings(raw: str, checked: str, rep: dict) -> List[str]:
+    return [t for k, t in classify(raw, checked, rep) if k not in INFO_KINDS]
 
 
 def _fixed_notes() -> set:
@@ -124,6 +164,11 @@ def needs_revision(raw: str, checked: str, rep: dict) -> bool:
     return bool(findings(raw, checked, rep))
 
 
+def source_list(citations: List[dict]) -> str:
+    return "\n".join(f"[{c.get('n')}] {(c.get('title') or '')[:160]} {c.get('url') or ''}".strip()
+                     for c in (citations or [])[:15])
+
+
 def revise_prompt(lang_name: str) -> str:
     return (f"You are the final-answer editor for Lex, an AI legal assistant. You receive Lex's draft answer (already "
             f"corrected by the app's automatic source checks) and the verification findings. Produce ONE coherent final "
@@ -138,16 +183,23 @@ def revise_prompt(lang_name: str) -> str:
             "what changed and why.\n"
             "- Keep everything that was not affected. Do NOT add any new legal claim, Act, section, case, citation number, "
             "URL, fee, date or deadline that is not already in the draft.\n"
+            "- A case name, section number or link may stay only if it is in the SOURCES list or the draft's official-source "
+            "rules; otherwise state the principle without the reference (also remove it from the [SOURCES] line).\n"
             "- Keep the same structure, tone and language. Keep citation numbers like [1] only where the draft has them.\n"
-            "- Adjust the [CONFIDENCE] line if the findings reduce certainty.\n"
+            "- Stay confident and direct wherever the content is supported. A finding about one point affects only that "
+            "point: do not add caveats elsewhere, do not repeat 'not confirmed' labels, and do not lower the overall "
+            "confidence unless a central conclusion was affected.\n"
+            "- Adjust the [CONFIDENCE] line only if a central conclusion became less certain.\n"
             "- Keep the disclaimer line and the [CONFIDENCE]/[SOURCES]/[CONNECTED_TO]/[[PDF: ...]] lines exactly at the end "
             "as in the draft.\n"
             "- Output only the final answer — no preface, no mention of drafts, editors or verification findings.")
 
 
-def revise_message(question: str, checked: str, items: List[str], previous: str = "") -> str:
+def revise_message(question: str, checked: str, items: List[str], previous: str = "", sources: str = "") -> str:
     prev = f"PREVIOUS ANSWER IN THIS CONVERSATION (for consistency only):\n{previous[:3000]}\n\n" if previous else ""
-    return (f"{prev}CUSTOMER QUESTION:\n{question[:3000]}\n\nDRAFT ANSWER:\n{checked}\n\nVERIFICATION FINDINGS:\n- "
+    src = (f"SOURCES THE APP RETRIEVED OR CHECKED (the only references that may be cited; [n] numbers refer to these):\n"
+           f"{sources}\n\n") if sources else ""
+    return (f"{prev}{src}CUSTOMER QUESTION:\n{question[:3000]}\n\nDRAFT ANSWER:\n{checked}\n\nVERIFICATION FINDINGS:\n- "
             + "\n- ".join(items) + "\n\nWrite the final answer now.")
 
 
@@ -156,7 +208,8 @@ async def release(raw: str, finalize: Callable[[str, bool], Awaitable[Tuple[str,
     """draft → automatic checks → (if anything was flagged) one revision → checks again → one final answer."""
     t0 = time.monotonic()
     checked, rep = await finalize(raw, False)
-    timing = {"verify_ms": round((time.monotonic() - t0) * 1000), "revised": False}
+    timing = {"verify_ms": round((time.monotonic() - t0) * 1000), "revised": False,
+              "kinds": sorted({k for k, _ in classify(raw, checked, rep)})}
     if needs_revision(raw, checked, rep):
         items = findings(raw, checked, rep)
         t1 = time.monotonic()
@@ -169,6 +222,16 @@ async def release(raw: str, finalize: Callable[[str, bool], Awaitable[Tuple[str,
         timing["findings"] = len(items)
         if revised and revised.strip():
             final, rep2 = await finalize(revised, True)
+            left = [t for k, t in classify(revised, final, rep2)
+                    if k in ("refs", "periods") or "source check" in t.lower()]
+            if left and not rep2.get("uk_immigration_removed"):  # the rewrite kept an unmatched reference: one corrective pass
+                try:
+                    again = await revise(final, left)
+                    if again and again.strip():
+                        final, rep2 = await finalize(again, True)
+                        timing["second_revision"] = True
+                except Exception as e:
+                    logger.warning(f"corrective revision failed (checked answer released): {e!r}")
             rep2["first_pass"] = {k: rep.get(k) for k in ("notes_added", "removed_markers", "unsupported_markers",
                                                          "urls_removed", "unverified_case_refs", "law_watch_notes")}
             timing["revised"] = True

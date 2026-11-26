@@ -1947,6 +1947,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [lexStatus, setLexStatus] = useState("");
   const [sessionId, setSessionId] = useState(null);
   const [deepThink, setDeepThink] = useState(false);
   const [dtUsed, setDtUsed] = useState(null); // {used, limit}
@@ -2240,7 +2241,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
 
   const send = async (text) => {
     if (!text.trim()) return;
-    setMessages(m => [...m, { role: "user", content: text, at: new Date().toISOString() }]); setInput(""); setBusy(true);
+    setMessages(m => [...m, { role: "user", content: text, at: new Date().toISOString() }]); setInput(""); setBusy(true); setLexStatus("");
 
     const autoDetect = localStorage.getItem("aa_autodetect") !== "0";
     // 🚀 Real SSE streaming — tokens render as the LLM produces them.
@@ -2343,6 +2344,8 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
             setMessages(ms => ms.map((mm, idx) => idx === lexMsgIndex
               ? { ...mm, citations: payload.citations || [], model: payload.model, replyLang: payload.reply_language }
               : mm));
+          } else if (payload.type === "status") {
+            setLexStatus(payload.text || "");
           } else if (payload.type === "token") {
             // Just accumulate — the typewriter loop drives the visual reveal.
             // (Currently Emergent's proxy buffers and emits the whole response
@@ -2952,7 +2955,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
             <div className="bubble-lex aa-lex-typing" style={{ alignSelf: "flex-start", padding: "10px 14px", borderRadius: 14, display: "inline-flex", alignItems: "center", gap: 8 }}>
               <span className="aa-typing-dots"><span /><span /><span /></span>
               <span style={{ color: "var(--text-dim)", fontSize: 13 }}>
-                {messages.length > 1 ? "Lex is reading the conversation…" : "Lex is thinking…"}
+                {lexStatus || (messages.length > 1 ? "Lex is reading the conversation…" : "Lex is thinking…")}
               </span>
             </div>
           )}

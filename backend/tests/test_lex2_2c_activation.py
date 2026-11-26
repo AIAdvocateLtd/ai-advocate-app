@@ -88,7 +88,8 @@ def test_non_admin_rejected():
 def test_writes_off_by_default_and_dry_run_writes_nothing(monkeypatch):
     use(monkeypatch, nine_pages())
     st = run(server.admin_law_watch_status(_=ADMIN))
-    assert st["enabled"] is False and st["monitoring_scheduled"] is False and st["customer_notifications"] is False
+    # Daily monitoring is scheduled by owner decision (Nov 2026); writes and customer notifications stay off by default.
+    assert st["enabled"] is False and isinstance(st["monitoring_scheduled"], bool) and st["customer_notifications"] is False
     d = dry()
     assert d["dry_run"] and d["summary"]["to_write"] == 9 and d["token"] and d["expires_at"]
     assert all(run(TDB[c].count_documents({})) == 0 for c in COLLS)

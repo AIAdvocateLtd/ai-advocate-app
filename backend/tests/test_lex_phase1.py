@@ -67,7 +67,7 @@ def test_release_revises_when_checks_add_notes_and_second_pass_is_integrated():
         return text, {"notes_added": 0}
 
     async def rev(checked, items):
-        assert "Integrate each one" in items[-1] and "Section 21" in items[-1]
+        assert "work it into" in items[-1] and "Section 21" in items[-1]
         return "Final coherent answer.\n\nDisclaimer: x\n[CONFIDENCE: MEDIUM]"
     out, rep = _run(lex_phase1.release("Draft answer.\n\nDisclaimer: x\n[CONFIDENCE: HIGH]", fin, rev))
     assert out.startswith("Final coherent answer") and calls == [False, True]
@@ -155,6 +155,11 @@ def test_courtroom_session_history_role_and_facts_locked(mdb):
                                      "en-GB", "English", server.PRACTICE_ROLES, server.encrypt_text, server.decrypt_text, llm)
         c = await courtroom.practice(mdb, user, "small_claims_judge", "end session", a["session_id"], None,
                                      "en-GB", "English", server.PRACTICE_ROLES, server.encrypt_text, server.decrypt_text, llm)
+        d = await courtroom.completed_reply(mdb, user["id"], a["session_id"])
+        assert d and d["completed"] and "complete" in d["response"]
+        assert await courtroom.completed_reply(mdb, {"id": "someone-else"}["id"], a["session_id"]) is None
+        sess = await mdb.practice_sessions.find_one({"session_id": a["session_id"]})
+        assert sess["status"] == "completed" and sess.get("completed_at")
         rows = await mdb.conversations.find({"user_id": user["id"]}).to_list(10)
         await mdb.conversations.delete_many({"user_id": user["id"]})
         await mdb.practice_sessions.delete_many({"user_id": user["id"]})
@@ -165,7 +170,7 @@ def test_courtroom_session_history_role_and_facts_locked(mdb):
     assert "£900" in seen[1][0] and "different facts" not in seen[1][0]  # facts locked at session start
     assert [m["content"] for m in seen[1][1]][0] == "Begin." and len(seen[2][1]) == 4  # full history sent back
     assert c["feedback"] is True and "FEEDBACK MODE" in seen[2][0] and seen[2][3] == 1400
-    assert courtroom.NOT_PREDICTION in c["response"]
+    assert courtroom.NOT_PREDICTION in c["response"] and c["completed"] is True
     assert all(not (r["user_message"] or "").startswith("Begin") for r in rows) or not server.crypto_enabled()
 
 
@@ -251,7 +256,9 @@ def test_phase1_stream_shows_only_the_verified_answer(monkeypatch):
                "employees.\n\n[CONFIDENCE: MEDIUM]")
     ev, seen = _phase1_stream(monkeypatch, MIXED, revised)
     types = [e["type"] for e in ev]
-    assert types == ["meta", "done"]  # no unverified tokens are ever sent
+    assert [t for t in types if t != "status"] == ["meta", "done"]  # no unverified tokens are ever sent
+    st = [e["text"] for e in ev if e["type"] == "status"]
+    assert st and st[-1] == "Checking legal sources and reviewing your answer…"
     final = ev[-1]["full_text"]
     assert final.startswith("Your landlord mentioned section 21") and "does not extend to Scotland" in final
     assert "**Legislation check" not in final  # the finding was worked into the answer, not left as a warning below
@@ -261,7 +268,7 @@ def test_phase1_stream_shows_only_the_verified_answer(monkeypatch):
 def test_phase1_stream_without_findings_has_no_revision(monkeypatch):
     clean = "Check your tenancy agreement and keep copies of every message.\n\n[CONFIDENCE: MEDIUM]"
     ev, seen = _phase1_stream(monkeypatch, clean, "SHOULD NOT BE USED")
-    assert [e["type"] for e in ev] == ["meta", "done"] and "SHOULD NOT BE USED" not in ev[-1]["full_text"]
+    assert [e["type"] for e in ev if e["type"] != "status"] == ["meta", "done"] and "SHOULD NOT BE USED" not in ev[-1]["full_text"]
     assert "VERIFICATION FINDINGS" not in (seen.get("prompt") or "")
 
 
@@ -278,3 +285,51 @@ def test_courtroom_moves_on_after_repeated_question():
          {"role": "assistant", "content": "I understand. But is Mr Example here today, or not?"}]
     assert courtroom._stuck(h)
     assert not courtroom._stuck(h[:1] + [{"role": "assistant", "content": "What did the contract say about the sink?"}])
+
+
+def test_status_wording_only_mentions_sources_when_used():
+    assert "legal sources" not in lex_phase1.status_text("verify", False)
+    assert "legal sources" not in lex_phase1.status_text("draft", False)
+    assert lex_phase1.status_text("verify", True) == "Checking legal sources and reviewing your answer…"
+
+
+def test_informational_source_notes_do_not_trigger_rewrite():
+    raw = "Answer.\n\nDisclaimer: x"
+    checked = lex_safety.insert_before_tail(raw, "**Legislation check (legislation.gov.uk):**\n- legislation.gov.uk lists "
+                                            "changes to “Matrimonial Causes Act 1973, section 1” that are not yet shown in its "
+                                            "text — check the latest position.\n_Contains public sector information licensed "
+                                            "under the Open Government Licence v3.0._")
+    assert not lex_phase1.needs_revision(raw, checked, {})
+    bad = lex_safety.insert_before_tail(raw, "- “Housing Act 1988, section 21” does not extend to Scotland (territorial "
+                                        "extent: England and Wales) — it does not apply here.")
+    assert lex_phase1.needs_revision(raw, bad, {})
+
+
+def test_corrective_second_revision_when_rewrite_keeps_unmatched_reference():
+    calls = []
+
+    async def fin(text, integrated):
+        calls.append(text)
+        if text == "draft":
+            return "draft checked", {"removed_markers": 1}
+        if text == "rev1":
+            return "rev1 checked", {"removed_markers": 1}
+        return text, {}
+
+    revs = iter(["rev1", "rev2 clean"])
+
+    async def rev(checked, items):
+        return next(revs)
+    out, rep = _run(lex_phase1.release("draft", fin, rev))
+    assert out == "rev2 clean" and rep["pipeline"]["second_revision"] is True
+
+
+def test_integrated_pass_does_not_append_generic_citation_warning_for_removed_refs():
+    kw = dict(citations=[{"n": 1, "title": "GOV.UK divorce", "url": "https://www.gov.uk/divorce"}],
+              sources=[{"n": 1, "title": "GOV.UK divorce", "content": "apply for a divorce online", "url": "https://www.gov.uk/divorce"}],
+              research_status="ok", risk="low", language="en", legal_question=True)
+    txt = "You can apply online [1]. See Fictional v Invented [2031] UKSC 99 for the rule [7].\n\nDisclaimer: x"
+    legacy, _ = lex_safety.finalize_answer(txt, **kw)
+    p1, rep = lex_safety.finalize_answer(txt, research_note_integrated=True, **kw)
+    assert "Source check" in legacy and "Source check" not in p1
+    assert "Fictional v Invented" not in p1 and "[7]" not in p1  # the unverifiable reference is still removed

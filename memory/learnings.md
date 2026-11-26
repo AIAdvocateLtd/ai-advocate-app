@@ -1,0 +1,2 @@
+- Benchmarks: run regression suites per file (shared motor loops break when files run together). Some suites make REAL Haiku helper calls (immigration_scope/deadline) unless mocked, so they cost money.
+- Screenshot UI checks of streaming: patch window.fetch with add_init_script (route.fulfill closes the stream).
