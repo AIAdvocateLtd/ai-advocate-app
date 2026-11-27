@@ -10,17 +10,34 @@ function _crashOptedOut() {
   try { return localStorage.getItem("aa_crash_off") === "1"; } catch (e) { return false; }
 }
 
+// Privacy: technical context only — no customer content, credentials or identifiers.
+function _scrub(event) {
+  try {
+    delete event.user;
+    delete event.extra;
+    if (event.request) event.request = { url: String(event.request.url || "").split("?")[0].split("#")[0] };
+    (event.breadcrumbs || []).forEach((b) => { if (b && b.data) { delete b.data.body; } });
+  } catch (e) { /* no-op */ }
+  return event;
+}
+
 if (dsn && !_crashOptedOut()) {
   Sentry.init({
     dsn,
-    sendDefaultPii: true,
+    sendDefaultPii: false,
     environment: process.env.NODE_ENV || "production",
     tracesSampleRate: 0.2,
     integrations: [
       Sentry.browserTracingIntegration(),
     ],
     // Drop events on the floor if the user has flipped the toggle since init
-    beforeSend: (event) => (_crashOptedOut() ? null : event),
+    beforeSend: (event) => (_crashOptedOut() ? null : _scrub(event)),
+    beforeBreadcrumb: (crumb) => {
+      if (crumb.category === "ui.input" || crumb.category === "console") return null;
+      if (crumb.data) { delete crumb.data.body; delete crumb.data.request_body; delete crumb.data.response_body; }
+      if (crumb.category === "ui.click") crumb.message = undefined;  // element text may be legal content
+      return crumb;
+    },
     ignoreErrors: [
       "ResizeObserver loop limit exceeded",
       "Non-Error promise rejection captured",

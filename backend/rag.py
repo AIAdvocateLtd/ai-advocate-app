@@ -117,6 +117,8 @@ async def _tavily_search_ex(
     search_depth: str = "basic",
 ):
     """One Tavily API call. Returns (results, status) — status: ok | not_configured | quota_exhausted | unavailable."""
+    import privacy_scrub
+    query = privacy_scrub.scrub_query(query)
     key = _get_key()
     if not key:
         return [], "not_configured"

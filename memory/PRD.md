@@ -1427,3 +1427,16 @@ Production redeploy required. All env vars unchanged.
 ## 2026-11-27 — Phase 3 planning & investigation (no code changes)
 - Report: memory/PHASE3_PLAN.md (models, adaptive reasoning S/M/C/X, Deep Think, critic, research, benchmark ≈ £16, storage options, data-processing review).
 - URGENT owner items found: unconditional US PostHog snippet in public/index.html (pre-consent, also live), Sentry send_default_pii, plaintext chat/transcript previews in case_items, all AI content via Emergent proxy (DPA 4.6).
+
+## 27 Nov 2026 — Lex 2.0 Phase 3 (PREVIEW ONLY, nothing deployed)
+- Privacy fixes: pre-consent PostHog removed; analytics consent-gated + minimised (no autocapture/recordings/free text);
+  Sentry front/back scrubbed (no PII, bodies, inputs); Case Files previews now encrypted on write; search queries
+  scrubbed of names/addresses/contacts/refs (privacy_scrub.py). Release candidate + dry-run remediation script in
+  /app/releases/privacy_fix/ (not applied to production; 49 old plaintext previews in preview untouched).
+- Phase 3 flag app_flags.lex_phase3 (preview ON): task-level routing S/M/C/X (not by tier), adaptive reasoning,
+  stronger Deep Think (Opus 5.5, same button/counter/quota), GPT-6 Sol cross-check on complex/high-risk answers,
+  internal-wording backstop, clause/page vs statute fix, Housing Act amended-section fix. lex_phase3.py.
+- Benchmark: 24 fictional scenarios, 9 configurations, £14.37 of £18 spent. Results: /app/memory/PHASE3_RESULTS.md,
+  raw: /app/test_reports/phase3_bench/results.jsonl. Synthetic case cleaned up.
+- Clause 4.6 interim controls: proposals only (PHASE3_RESULTS.md) — awaiting approval.
+- Tests: test_lex_phase3.py, test_privacy_fixes.py, conftest keeps Phase 3 off in-process unless opted in.

@@ -124,3 +124,17 @@ def _lex_phase1_flag(request, monkeypatch):
     async def enabled(_db):
         return on
     monkeypatch.setattr(lex_phase1, "enabled", enabled)
+
+
+@pytest.fixture(autouse=True)
+def _lex_phase3_flag(request, monkeypatch):
+    """Phase 3 routing stays off in-process unless the module opts in with LEX_PHASE3 = True."""
+    try:
+        import lex_phase3
+    except ImportError:
+        return
+    if getattr(request.module, "LEX_PHASE3", False):
+        return
+    async def settings(_db):
+        return None
+    monkeypatch.setattr(lex_phase3, "settings", settings)

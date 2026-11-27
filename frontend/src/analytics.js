@@ -25,14 +25,19 @@ function ensureInit() {
   try {
     posthog.init(TOKEN, {
       api_host: HOST,
-      autocapture: true,
+      autocapture: false,                 // no click/element text capture — legal content must never reach analytics
       capture_pageview: true,
-      capture_pageleave: true,
-      disable_session_recording: true,    // privacy-first — turn on later if needed
+      capture_pageleave: false,
+      disable_session_recording: true,
+      disable_surveys: true,
+      enable_heatmaps: false,
+      capture_dead_clicks: false,
+      mask_all_element_attributes: true,
+      sanitize_properties: _sanitize,
       persistence: "localStorage+cookie",
       respect_dnt: true,                  // honour browser Do-Not-Track
       // Mask any sensitive form fields by default (PINs, passwords, vault content)
-      mask_all_text: false,
+      mask_all_text: true,
       mask_personal_data_properties: true,
       // Bootstrap the session_id from localStorage when present (avoids splitting users across tabs)
       loaded: () => { initialized = true; },
@@ -49,16 +54,35 @@ function ensureInit() {
 // first time the user clicks "Accept all" in the cookie banner.
 // ensureInit();  // disabled — analytics now opt-in only per UK PECR
 
+// Only short, non-sensitive values leave the device: no free text, names, contact details or case content.
+const _BLOCKED = /text|message|content|note|desc|statement|name|email|phone|address|postcode|question|answer|title|query|file|case|letter|summary/i;
+function _clean(props) {
+  const out = {};
+  Object.entries(props || {}).forEach(([k, v]) => {
+    if (_BLOCKED.test(k)) return;
+    if (typeof v === "number" || typeof v === "boolean") out[k] = v;
+    else if (typeof v === "string" && v.length <= 40 && !/[@\s]{1}.*[@\s]/.test(v)) out[k] = v;
+  });
+  return out;
+}
+function _sanitize(properties) {
+  const p = { ...properties };
+  ["$current_url", "$referrer", "$initial_referrer", "$initial_current_url"].forEach((k) => {
+    if (typeof p[k] === "string") p[k] = p[k].split("?")[0].split("#")[0];
+  });
+  delete p.$el_text; delete p.$elements; delete p.$elements_chain;
+  return p;
+}
+
 export function track(event, props = {}) {
   if (!ensureInit()) return;
-  try { posthog.capture(event, props); } catch (e) { /* no-op */ }
+  try { posthog.capture(event, _clean(props)); } catch (e) { /* no-op */ }
 }
 
 export function identify(user) {
   if (!ensureInit() || !user || !user.id) return;
   try {
     posthog.identify(String(user.id), {
-      email: user.email,
       tier: user.tier,
       country: user.country,
       language: user.language,

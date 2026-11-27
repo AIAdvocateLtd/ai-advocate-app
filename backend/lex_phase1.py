@@ -192,7 +192,13 @@ def revise_prompt(lang_name: str) -> str:
             "- Adjust the [CONFIDENCE] line only if a central conclusion became less certain.\n"
             "- Keep the disclaimer line and the [CONFIDENCE]/[SOURCES]/[CONNECTED_TO]/[[PDF: ...]] lines exactly at the end "
             "as in the draft.\n"
-            "- Output only the final answer — no preface, no mention of drafts, editors or verification findings.")
+            "- Findings marked INDEPENDENT REVIEW come from a second legal reviewer: fix each one only if its basis (a "
+            "listed source, the case evidence or a well-established principle) supports it; you MAY add the missing issue, "
+            "argument or correction in that case (still citing only listed sources). Ignore findings without support.\n"
+            "- Cite case documents exactly as their passages are labelled (p. N for pages, s. N only for Word/text "
+            "sections; contract clauses as cl. N).\n"
+            "- Output only the final answer — no preface, and never mention drafts, notes, an earlier note, editors, "
+            "reviewers, revisions or verification findings.")
 
 
 def revise_message(question: str, checked: str, items: List[str], previous: str = "", sources: str = "") -> str:
@@ -203,15 +209,34 @@ def revise_message(question: str, checked: str, items: List[str], previous: str 
             + "\n- ".join(items) + "\n\nWrite the final answer now.")
 
 
+_INTERNAL = re.compile(r"[^.\n]*\b(?:an? earlier note|the earlier note|previous draft|earlier draft|the draft answer|"
+                       r"independent review(?:er)?|verification findings?|the reviewer)\b[^.\n]*\.?\s*", re.I)
+
+
+def strip_internal(text: str) -> str:
+    """Deterministic backstop: internal pipeline wording never reaches the customer."""
+    return _INTERNAL.sub("", text or "")
+
+
 async def release(raw: str, finalize: Callable[[str, bool], Awaitable[Tuple[str, dict]]],
-                  revise: Callable[[str, List[str]], Awaitable[Optional[str]]]) -> Tuple[str, dict]:
-    """draft → automatic checks → (if anything was flagged) one revision → checks again → one final answer."""
+                  revise: Callable[[str, List[str]], Awaitable[Optional[str]]],
+                  critic: Optional[Callable[[str], Awaitable[List[str]]]] = None) -> Tuple[str, dict]:
+    """draft → automatic checks (+ Phase 3 independent review) → (if anything was flagged) one revision → checks again
+    → one final answer."""
     t0 = time.monotonic()
     checked, rep = await finalize(raw, False)
     timing = {"verify_ms": round((time.monotonic() - t0) * 1000), "revised": False,
               "kinds": sorted({k for k, _ in classify(raw, checked, rep)})}
-    if needs_revision(raw, checked, rep):
-        items = findings(raw, checked, rep)
+    review = []
+    if critic:
+        t2 = time.monotonic()
+        try:
+            review = await critic(checked)
+        except Exception as e:
+            logger.warning(f"independent review failed (continuing): {type(e).__name__}")
+        timing.update(critic_ms=round((time.monotonic() - t2) * 1000), critic_findings=len(review))
+    if needs_revision(raw, checked, rep) or review:
+        items = (findings(raw, checked, rep) if needs_revision(raw, checked, rep) else []) + review
         t1 = time.monotonic()
         revised = None
         try:
@@ -236,6 +261,6 @@ async def release(raw: str, finalize: Callable[[str, bool], Awaitable[Tuple[str,
                                                          "urls_removed", "unverified_case_refs", "law_watch_notes")}
             timing["revised"] = True
             rep2["pipeline"] = timing
-            return final, rep2
+            return strip_internal(final), rep2
     rep["pipeline"] = timing
-    return checked, rep
+    return strip_internal(checked), rep

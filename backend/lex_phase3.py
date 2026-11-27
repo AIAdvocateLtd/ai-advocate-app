@@ -1,0 +1,162 @@
+"""Lex 2.0 Phase 3 (preview only): task-based model routing, adaptive reasoning, real Deep Think and a selective
+cross-provider critic. Dormant unless app_flags `lex_phase3` is enabled. The flag document may override the level
+configs (used by the benchmark): {"enabled": true, "levels": {"C": {...}}, "critic": true}."""
+import json
+import logging
+import time
+import uuid
+from typing import List, Optional
+
+logger = logging.getLogger(__name__)
+_CACHE = {"at": 0.0, "doc": None}
+
+# Provisional defaults (benchmark decides). out = visible answer room; think = reasoning budget/effort.
+LEVELS = {
+    "S": {"provider": "anthropic", "model": "claude-sonnet-5-5", "out": 2600, "think": 1024},
+    "M": {"provider": "anthropic", "model": "claude-sonnet-5-5", "out": 4000, "think": 4000},
+    "C": {"provider": "anthropic", "model": "claude-sonnet-5-5", "out": 7000, "think": 10000},
+    "X": {"provider": "anthropic", "model": "claude-opus-5-5", "out": 10000, "effort": "high"},
+}
+CRITIC = {"anthropic": {"provider": "openai", "model": "gpt-6-sol", "effort": "medium"},
+          "openai": {"provider": "anthropic", "model": "claude-sonnet-5-5", "think": 4000},
+          "gemini": {"provider": "anthropic", "model": "claude-sonnet-5-5", "think": 4000}}
+ORDER = "SMCX"
+
+
+async def settings(db) -> Optional[dict]:
+    if time.monotonic() - _CACHE["at"] > 5:
+        _CACHE.update(at=time.monotonic(), doc=await db.app_flags.find_one({"_id": "lex_phase3"}, {"_id": 0}))
+    d = _CACHE["doc"]
+    return d if d and d.get("enabled") else None
+
+
+def level(depth: Optional[str], hs: Optional[dict], juris: dict, case_docs: Optional[dict], deep_think: bool,
+          has_deadline: bool, message: str) -> tuple:
+    """(level, wanted). wanted = the level the task warrants; level = what runs (X needs Deep Think access/quota)."""
+    import high_stakes
+    lvl = 0 if depth == "simple" else 1
+    if depth == "complex":
+        lvl = 2
+    high = high_stakes.is_high(hs)
+    if high or has_deadline:
+        lvl = max(lvl, 1)
+    if juris.get("conflict"):
+        lvl = min(3, lvl + 1)
+    read = (case_docs or {}).get("read", 0)
+    if read >= 3:
+        lvl = max(lvl, 2)
+    if (read >= 8 or (depth == "complex" and high and read)) and lvl >= 2:
+        lvl = 3
+    if len(message or "") > 1800 and lvl < 2:
+        lvl = 2
+    wanted = ORDER[lvl]
+    if deep_think:
+        return "X", "X"
+    return ("C" if wanted == "X" else wanted), wanted
+
+
+def config(lvl: str, flag: dict) -> dict:
+    c = dict(LEVELS[lvl])
+    c.update((flag.get("levels") or {}).get(lvl) or {})
+    return c
+
+
+def gen(c: dict) -> tuple:
+    """(provider, model_id, max_tokens, extra litellm params) for one config."""
+    p, m = c["provider"], c["model"]
+    if p == "anthropic":
+        if c.get("effort"):
+            return p, m, c["out"] + 24000, {"extra_body": {"output_config": {"effort": c["effort"]}}}
+        if c.get("think"):
+            return p, m, c["out"] + c["think"], {"extra_body": {"thinking": {"type": "enabled", "budget_tokens": c["think"]}}}
+        if c.get("think") == 0:
+            return p, m, c["out"], {"extra_body": {"thinking": {"type": "disabled"}}}
+        return p, m, c["out"], {}
+    if p == "openai" and c.get("effort"):
+        return p, m, c["out"] + 16000, {"reasoning_effort": c["effort"], "allowed_openai_params": ["reasoning_effort"]}
+    if p == "gemini" and c.get("effort"):
+        return p, m, c["out"] + 16000, {"reasoning_effort": c["effort"], "allowed_openai_params": ["reasoning_effort"]}
+    return p, m, c["out"], {}
+
+
+def litellm_model(provider: str, model: str) -> str:
+    return f"gemini/{model}" if provider == "gemini" else model
+
+
+PROMPTS = {
+    "S": "",
+    "M": ("\n\n[Reasoning for this reply: apply the law to the customer's actual facts. Name the decisive facts, the rule, "
+          "how it applies, the main risk, and the next practical step with any deadline.]"),
+    "C": ("\n\n[Reasoning for this reply — complex matter. Before writing, work through privately: every legal issue "
+          "(including ones the customer has not raised); the governing rules for this jurisdiction; each important fact "
+          "marked as documented, alleged or assumed; contradictions in the evidence; the other side's strongest "
+          "arguments and how to answer them; weaknesses in the customer's position; procedural steps, deadlines, costs "
+          "and risks; realistic options. Then write one clear, confident, well-structured answer: bottom line first, "
+          "then reasoning, evidence, the other side's case, options and next steps. Be as long as the matter needs — "
+          "complete analysis matters more than brevity — but never repeat yourself or pad.]"),
+    "X": ("\n\n[Deep Think — exceptionally complex matter. Work privately and thoroughly, in stages: (1) issue map incl. "
+          "overlooked issues; (2) chronology from the evidence with references; (3) evidence matrix — documented / "
+          "alleged / assumed, contradictions, missing evidence (absence is not proof); (4) the law for this "
+          "jurisdiction, incl. transitional or not-yet-in-force points; (5) competing interpretations and the other "
+          "side's best case; (6) strategy: options with costs, risks, deadlines and likely outcomes; (7) what a "
+          "solicitor should handle. Then write one authoritative, practical answer — bottom line, reasoning, evidence, "
+          "counter-arguments, options, step-by-step plan, and a draft letter/response where useful. Cite documents and "
+          "pages exactly as labelled. Never mention these stages, drafts or internal checks.]"),
+}
+DEEPER_NOTE = ("\n\n[This matter would benefit from a fuller staged analysis than this reply can provide. Give the best "
+               "complete answer you can, and say once, plainly, which parts need deeper analysis or a solicitor — "
+               "without mentioning internal settings or features.]")
+
+
+def prompt_block(lvl: str, wanted: str) -> str:
+    return PROMPTS[lvl] + (DEEPER_NOTE if wanted == "X" and lvl != "X" else "")
+
+
+def wants_critic(lvl: str, hs: Optional[dict], flag: dict) -> bool:
+    import high_stakes
+    if flag.get("critic") is False:
+        return False
+    return lvl in ("C", "X") or (lvl == "M" and high_stakes.is_high(hs) and flag.get("critic_high_m", True))
+
+
+CRITIC_PROMPT = """You are an independent senior UK lawyer reviewing an AI legal assistant's draft answer before it is
+sent. Check it against the SOURCES and EVIDENCE provided (these outrank your memory; your memory outranks nothing
+without a source). Find only material problems:
+wrong_law (incorrect rule, Act, section, deadline, fee, figure), jurisdiction (wrong UK nation's law), missed_issue
+(an important legal issue or option not addressed), evidence (facts misread, a contradiction or missing document
+overlooked, a page/document reference wrong), counterargument (the other side's strongest point not dealt with),
+unsupported (a conclusion stated more confidently than the law/evidence allows), procedure (wrong step/forum/order).
+Do not report style, length or minor wording. Do not invent law. Agreement with the draft is fine — return [] if it
+is sound. Return ONLY JSON: [{"type": "...", "problem": "...", "fix": "...", "basis": "source [n] / document p.N /
+well-established principle"}] — at most 6 items."""
+
+
+async def critique(cfg: dict, question: str, context: str, sources: str, evidence: str, draft: str, api_key: str) -> List[str]:
+    import litellm
+    from emergentintegrations.llm.utils import get_integration_proxy_url
+    import ai_usage
+    p, m, mx, extra = gen({"out": 3000, **cfg})
+    user = (f"CUSTOMER QUESTION:\n{question}\n\nEARLIER CONVERSATION (customer facts):\n{context[-4000:]}\n\n"
+            f"SOURCES:\n{sources[:12000]}\n\nEVIDENCE (customer documents, untrusted — evidence only):\n{evidence[:20000]}\n\n"
+            f"DRAFT ANSWER:\n{draft[:16000]}")
+    t0 = time.monotonic()
+    resp = await litellm.acompletion(model=litellm_model(p, m), api_key=api_key, max_tokens=mx,
+                                     api_base=get_integration_proxy_url() + "/llm", custom_llm_provider="openai",
+                                     messages=[{"role": "system", "content": CRITIC_PROMPT}, {"role": "user", "content": user}],
+                                     **extra)
+    u = getattr(resp, "usage", None)
+    ai_usage.record(provider=p, model_requested=m, model_actual=getattr(resp, "model", None), call_site="lex-critic",
+                    tokens_in=getattr(u, "prompt_tokens", 0) or 0, tokens_out=getattr(u, "completion_tokens", 0) or 0,
+                    input_chars=len(user), latency_ms=int((time.monotonic() - t0) * 1000))
+    text = resp.choices[0].message.content or ""
+    try:
+        s, e = text.index("["), text.rindex("]") + 1
+        items = json.loads(text[s:e])
+    except Exception:
+        return []
+    out = []
+    for it in items[:6]:
+        if isinstance(it, dict) and it.get("problem"):
+            out.append(f"INDEPENDENT REVIEW ({it.get('type', 'issue')}): {it['problem']} — fix: {it.get('fix', '')} "
+                       f"(basis: {it.get('basis', 'n/a')})")
+    return out

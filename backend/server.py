@@ -48,12 +48,28 @@ if SENTRY_DSN:
         # aiohttp "Unclosed client session" warnings come from inside the LLM library, not our code.
         if "Unclosed client session" in str((event.get("logentry") or {}).get("message") or event.get("message") or ""):
             return None
+        # Privacy: never send customer content, credentials or identifiers — technical context only.
+        req = event.get("request") or {}
+        event["request"] = {k: req[k] for k in ("method", "url") if k in req}
+        if "url" in event["request"]:
+            event["request"]["url"] = str(event["request"]["url"]).split("?")[0]
+        event.pop("user", None)
+        event.pop("extra", None)
+        for crumb in (event.get("breadcrumbs") or {}).get("values", []) or []:
+            crumb.pop("data", None)
+            if crumb.get("category") not in ("http", "navigation"):
+                crumb["message"] = None
+        for exc_v in (event.get("exception") or {}).get("values", []) or []:
+            for fr in (exc_v.get("stacktrace") or {}).get("frames", []) or []:
+                fr.pop("vars", None)
         return event
 
     sentry_sdk.init(
         dsn=SENTRY_DSN,
         before_send=_sentry_before_send,
-        send_default_pii=True,
+        send_default_pii=False,
+        max_request_body_size="never",
+        include_local_variables=False,
         environment="preview" if "preview.emergentagent.com" in (os.environ.get("FRONTEND_URL") or "") else "production",
         traces_sample_rate=0.2,  # 20% of requests traced for performance
         integrations=[
@@ -88,6 +104,7 @@ import account_erasure  # noqa: E402
 import lex_output  # noqa: E402
 import lex_phase1  # noqa: E402
 import case_intel  # noqa: E402
+import lex_phase3  # noqa: E402
 import courtroom  # noqa: E402
 
 mongo_url = os.environ['MONGO_URL']
@@ -1430,6 +1447,14 @@ LLM_RATES_GBP_PER_1M = {
     ("openai", "gpt-5"): (2.65, 13.20),
     ("openai", "gpt-4o"): (2.20, 8.80),
     ("openai", "gpt-4o-mini"): (0.13, 0.53),
+    # Phase 3 candidates — provider list prices (USD→£ at 0.88), 27 Nov 2026; Emergent's actual deduction may differ.
+    ("anthropic", "claude-opus-5-5"): (3.52, 17.60),
+    ("openai", "gpt-6-astra"): (8.80, 44.00),
+    ("openai", "gpt-6-sol"): (1.76, 8.80),
+    ("openai", "gpt-6-luna"): (0.09, 0.44),
+    ("gemini", "gemini-4-argon"): (1.76, 8.80),   # rises to (3.52, 17.60) on 1 Dec 2026
+    ("gemini", "gemini-3.1-pro-preview"): (1.76, 10.56),
+    ("gemini", "gemini-3.8-flash"): (0.44, 2.64),
     ("google", "gemini-3-pro"): (1.10, 4.40),
     ("google", "gemini-3-flash"): (0.27, 1.10),
     # Gemini 2.5 Flash list price $0.30 in / $2.50 out per 1M (output includes thinking tokens), at the table's $→£ 0.88.
@@ -2493,7 +2518,19 @@ async def _lex_release(draft: str, citations: list, research: dict, risk: str, l
         out = await chat.send_message(UserMessage(text=lex_phase1.revise_message(message, checked, items, previous,
                                                                                 lex_phase1.source_list(citations))))
         return None if lex_output.is_blank(out) else out
-    return await lex_phase1.release(draft, fin, rev)
+
+    critic = None
+    _c3 = (juris or {}).get("phase3") or {}
+    if _c3.get("critic"):
+        async def critic(checked: str) -> list:
+            return await lex_phase3.critique(_c3["critic"], message, (juris or {}).get("customer_text", ""),
+                                             lex_phase1.source_list(citations), (juris or {}).get("evidence_text", ""),
+                                             checked, EMERGENT_LLM_KEY)
+    out, rep = await lex_phase1.release(draft, fin, rev, critic)
+    if _c3:
+        rep["phase3"] = {"level": _c3.get("level"), "wanted": _c3.get("wanted"), "model": _c3.get("model"),
+                         "critic": bool(_c3.get("critic"))}
+    return out, rep
 
 
 # ==================== Streaming Lex Chat (SSE) ====================
@@ -2627,6 +2664,16 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
                 data.message, _ctx, _juris_nation(juris) or user.get("jurisdiction"), provider, data.country)
 
     messages = [{"role": "system", "content": system_msg}] + chat_memory.to_messages(history_ex)
+    _p3 = await lex_phase3.settings(db) if _p1 else None
+    if _p3:  # Phase 3 (preview flag): route by task, not by subscription tier
+        _lvl, _wanted = lex_phase3.level(juris.get("depth"), _hs, juris, research.get("case_docs"), bool(data.deep_think),
+                                         bool(auto_reminders), data.message)
+        _cfg = lex_phase3.config(_lvl, _p3)
+        provider, model_id, gen_max, gen_extra = lex_phase3.gen(_cfg)
+        juris["phase3"] = {"level": _lvl, "wanted": _wanted, "model": model_id,
+                           "critic": lex_phase3.CRITIC.get(provider) if lex_phase3.wants_critic(_lvl, _hs, _p3) else None}
+        system_msg += lex_phase3.prompt_block(_lvl, _wanted)
+        messages[0] = {"role": "system", "content": system_msg} if messages and messages[0].get("role") == "system" else messages[0]
     messages.append({"role": "user", "content": _date_anchor() + data.message + _suffix(_p1, model_id)})
 
     async def event_stream():
@@ -2644,7 +2691,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
             # LiteLLM with stream=True. Routes through the Emergent proxy when
             # api_key starts with sk-emergent-, mirroring LlmChat._execute_completion.
             params = {
-                "model": model_id,
+                "model": lex_phase3.litellm_model(provider, model_id),
                 "messages": messages,
                 "api_key": EMERGENT_LLM_KEY,
                 "max_tokens": gen_max,
@@ -3417,6 +3464,8 @@ async def case_bundle(case_id: str, user: dict = Depends(get_user)):
 
     items = await db.case_items.find({"case_id": case_id, "user_id": user["id"]},
                                       {"_id": 0}).sort("created_at", 1).to_list(200)
+    for it in items:
+        if it.get("preview"): it["preview"] = decrypt_text(it["preview"])
     reminders = await db.reminders.find({"case_id": case_id, "user_id": user["id"]},
                                           {"_id": 0}).sort("due_at", 1).to_list(100)
     uploads = await db.lex_uploads.find({"user_id": user["id"], "case_id": case_id},
@@ -7343,7 +7392,7 @@ async def _ensure_case_for_session(user: dict, session_id: str,
             "id": str(uuid.uuid4()), "case_id": case_id, "user_id": user["id"],
             "item_type": "chat", "item_id": session_id,
             "title": title,
-            "preview": (first_msg or "")[:300],
+            "preview": encrypt_text((first_msg or "")[:300]),  # copy of an encrypted chat → stays encrypted
             "timestamp_utc": first_turn.get("created_at") or now_iso,
             "created_at": now_iso,
         }
@@ -7543,6 +7592,7 @@ async def get_case(case_id: str, user: dict = Depends(get_user)):
     items = []
     async for it in db.case_items.find({"case_id": case_id, "user_id": user["id"], "deleted_at": {"$in": [None, "", False]}}, {"_id": 0}).sort("created_at", -1):
         if "description" in it: it["description"] = decrypt_text(it["description"])
+        if it.get("preview"): it["preview"] = decrypt_text(it["preview"])
         items.append(it)
     c["items"] = items
     # 💬 Surface Lex chat sessions linked to this case so the UI can offer
@@ -7629,7 +7679,7 @@ async def auto_name_case(case_id: str, user: dict = Depends(get_user)):
     if not c: raise HTTPException(404, "Case not found")
     items = []
     async for it in db.case_items.find({"case_id": case_id}, {"_id": 0}).sort("created_at", 1).limit(5):
-        items.append(f"- [{it['item_type']}] {it.get('title','')[:80]} {it.get('preview','')[:200]}")
+        items.append(f"- [{it['item_type']}] {it.get('title','')[:80]} {decrypt_text(it.get('preview') or '')[:200]}")
     if not items:
         return {"name": c["name"]}
     blob = "\n".join(items)
@@ -7686,7 +7736,7 @@ async def _build_case_timeline(case_id: str, user: dict) -> dict:
             "kind": f"item_{it.get('item_type','file')}",
             "at": it.get("timestamp_utc") or it.get("created_at"),
             "title": it.get("title") or "(untitled)",
-            "preview": (it.get("preview") or "")[:280],
+            "preview": decrypt_text(it.get("preview") or "")[:280],
             "icon": {"chat": "💬", "photo": "📸", "audio": "🎙",
                      "video": "🎞", "document": "📄", "note": "📝"}.get(
                          it.get("item_type", ""), "📎"),
@@ -8226,6 +8276,7 @@ async def _build_user_export(user: dict) -> dict:
     case_items = []
     async for it in db.case_items.find({"user_id": uid}, {"_id": 0}):
         if "description" in it: it["description"] = decrypt_text(it["description"])
+        if it.get("preview"): it["preview"] = decrypt_text(it["preview"])
         case_items.append(it)
 
     files = await db.legal_files.find({"user_id": uid}, {"_id": 0}).to_list(2000)
@@ -8639,7 +8690,7 @@ Please:
             "id": str(uuid.uuid4()), "case_id": case_id, "user_id": user["id"],
             "item_type": "video", "item_id": ev_id,
             "title": (audio.filename or "Video recording"),
-            "preview": transcript[:400],
+            "preview": encrypt_text(transcript[:400]),
             "timestamp_utc": rec["created_at"], "location": location,
             "created_at": datetime.now(timezone.utc).isoformat(),
         })
@@ -15056,6 +15107,7 @@ async def public_share_view(token: str):
         raise HTTPException(404, "Case not found")
     items = []
     async for it in db.case_items.find({"case_id": t["case_id"]}, {"_id": 0, "user_id": 0}).sort("created_at", 1):
+        if it.get("preview"): it["preview"] = decrypt_text(it["preview"])
         items.append(it)
     # Strip PII fields from case if present
     case.pop("user_id", None)
@@ -18150,7 +18202,7 @@ async def witness_public_submit(token: str, data: WitnessSubmitRequest):
             "case_id": inv["case_id"], "user_id": inv["user_id"],
             "item_type": "note", "item_id": statement_id,
             "title": f"Witness statement — {data.witness_full_name}",
-            "preview": data.statement[:300],
+            "preview": encrypt_text(data.statement[:300]),
             "timestamp_utc": rec["submitted_at"],
             "kind": "witness_statement",
             "created_at": rec["submitted_at"],

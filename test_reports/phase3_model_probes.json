@@ -1,0 +1,138 @@
+[
+ {
+  "provider": "openai",
+  "requested": "gpt-6-astra",
+  "config": {},
+  "returned": "gpt-6-astra",
+  "ms": 3434,
+  "tokens_in": 34,
+  "tokens_out": 101,
+  "reasoning_tokens": 46,
+  "answer": "In England, a landlord must protect an assured shorthold tenancy deposit in a government-approved scheme within 30 days of receiving it, under the Housing Act 2004 (as amended by the Localism Act 2011)."
+ },
+ {
+  "provider": "openai",
+  "requested": "gpt-6-sol",
+  "config": {},
+  "returned": "gpt-6-sol",
+  "ms": 1220,
+  "tokens_in": 34,
+  "tokens_out": 88,
+  "reasoning_tokens": 52,
+  "answer": "Under the Housing Act 2004, a landlord must protect an assured shorthold tenancy deposit within 30 days of receiving it."
+ },
+ {
+  "provider": "openai",
+  "requested": "gpt-6-luna",
+  "config": {},
+  "returned": "gpt-6-luna",
+  "ms": 1294,
+  "tokens_in": 34,
+  "tokens_out": 75,
+  "reasoning_tokens": 37,
+  "answer": "In England, a landlord must protect an assured shorthold tenancy deposit within 30 days of receiving it under the Housing Act 2004."
+ },
+ {
+  "provider": "openai",
+  "requested": "gpt-5.2",
+  "config": {},
+  "returned": "gpt-5.2",
+  "ms": 1228,
+  "tokens_in": 34,
+  "tokens_out": 36,
+  "reasoning_tokens": 0,
+  "answer": "In England, a landlord must protect an assured shorthold tenancy deposit **within 30 days of receiving it**, under the **Housing Act 2004**."
+ },
+ {
+  "provider": "anthropic",
+  "requested": "claude-opus-5-5",
+  "config": {},
+  "error": "litellm.BadRequestError: OpenAIException - /chat/completions: Invalid model name passed in model=anthropic/claude-opus-5-5. Call `/v1/models` to view available models for your key."
+ },
+ {
+  "provider": "anthropic",
+  "requested": "claude-sonnet-5-5",
+  "config": {},
+  "error": "litellm.BadRequestError: OpenAIException - /chat/completions: Invalid model name passed in model=anthropic/claude-sonnet-5-5. Call `/v1/models` to view available models for your key."
+ },
+ {
+  "provider": "anthropic",
+  "requested": "claude-haiku-5-5",
+  "config": {},
+  "error": "litellm.BadRequestError: OpenAIException - /chat/completions: Invalid model name passed in model=anthropic/claude-haiku-5-5. Call `/v1/models` to view available models for your key."
+ },
+ {
+  "provider": "gemini",
+  "requested": "gemini-4-argon",
+  "config": {},
+  "returned": "gemini/gemini-4-argon",
+  "ms": 24358,
+  "tokens_in": 59,
+  "tokens_out": 58,
+  "reasoning_tokens": null,
+  "answer": "In England, a landlord must protect an assured shorthold tenancy deposit in a government-approved scheme within 30 days of receiving it, as required by the Housing Act 2004 (as amended by the Localism Act 2011)."
+ },
+ {
+  "provider": "gemini",
+  "requested": "gemini-3.1-pro-preview",
+  "config": {},
+  "returned": "gemini/gemini-3.1-pro-preview",
+  "ms": 4403,
+  "tokens_in": 28,
+  "tokens_out": 360,
+  "reasoning_tokens": 326,
+  "answer": "In England, a landlord must protect an assured shorthold tenancy deposit within 30 days of receiving it, as required by the Housing Act 2004."
+ },
+ {
+  "provider": "gemini",
+  "requested": "gemini-3.8-flash",
+  "config": {},
+  "returned": "gemini/gemini-3.8-flash",
+  "ms": 3760,
+  "tokens_in": 28,
+  "tokens_out": 348,
+  "reasoning_tokens": 317,
+  "answer": "In England, a landlord must protect an assured shorthold tenancy deposit within 30 days of receiving it under the Housing Act 2004."
+ },
+ {
+  "provider": "openai",
+  "requested": "gpt-6-sol",
+  "config": {
+   "reasoning_effort": "high"
+  },
+  "error": "litellm.UnsupportedParamsError: openai does not support parameters: ['reasoning_effort'], for model=gpt-6-sol. To drop these, set `litellm.drop_params=True` or for proxy:\n\n`litellm_settings:\n drop_params: true`\n. \n If you want to use these params dynamically send allowed_openai_params=['reasoning_ef"
+ },
+ {
+  "provider": "anthropic",
+  "requested": "claude-opus-5-5",
+  "config": {
+   "extra_body": {
+    "output_config": {
+     "effort": "high"
+    }
+   }
+  },
+  "error": "litellm.BadRequestError: OpenAIException - /chat/completions: Invalid model name passed in model=anthropic/claude-opus-5-5. Call `/v1/models` to view available models for your key."
+ },
+ {
+  "provider": "anthropic",
+  "requested": "claude-sonnet-5-5",
+  "config": {
+   "extra_body": {
+    "thinking": {
+     "type": "enabled",
+     "budget_tokens": 8000
+    }
+   }
+  },
+  "error": "litellm.BadRequestError: OpenAIException - /chat/completions: Invalid model name passed in model=anthropic/claude-sonnet-5-5. Call `/v1/models` to view available models for your key."
+ },
+ {
+  "provider": "gemini",
+  "requested": "gemini-4-argon",
+  "config": {
+   "reasoning_effort": "high"
+  },
+  "error": "litellm.UnsupportedParamsError: openai does not support parameters: ['reasoning_effort'], for model=gemini/gemini-4-argon. To drop these, set `litellm.drop_params=True` or for proxy:\n\n`litellm_settings:\n drop_params: true`\n. \n If you want to use these params dynamically send allowed_openai_params=['"
+ }
+]
