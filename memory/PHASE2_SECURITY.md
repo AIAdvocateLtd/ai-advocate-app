@@ -1,49 +1,49 @@
-# Phase 2 — Security & privacy architecture for case documents (draft for owner approval; nothing implemented)
+# Phase 2 — Security & privacy architecture for case documents (preview only)
 
-Status 26 Nov 2026: Phase 2 implementation has NOT started. It depends on one infrastructure decision (A1) that the owner
-asked to approve first.
+Status 27 Nov 2026: provider-independent components are BUILT in preview behind `app_flags.case_intel_phase2`
+(enabled=true, ai_enabled=false). Original-file storage is NOT provisioned (awaiting owner approval). Production has no
+flag record → everything is off there. Code: `backend/case_intel.py`, `server.py::_case_intel_upload`, `GET /api/cases/{id}/documents`.
 
-## A. Storage (decision needed)
-A1. Original files: Emergent-managed Object Storage (new infrastructure for this app; any usage charges to be confirmed) holding
-    Fernet-encrypted bytes (key = existing server key in backend env, never in the database or the frontend). Alternative with
-    no new infrastructure: keep originals out of storage altogether and store only the encrypted extracted page text in
-    MongoDB (the pattern Ask Lex uploads already use). Its limit: no re-OCR or original download later, and the customer must
-    re-upload to re-process.
-A2. Derived data (page text, chunks, case memory): MongoDB, encrypted field-by-field with app_crypto (`enc:v1:`), only the case_id,
-    user_id, doc_id, page number, status and hashes are stored in plain form.
+## A. Storage
+A1. Original files — candidate: Emergent Managed Object Storage (Tigris S3-compatible). Adapter `EmergentObjectStore`
+    exists but is only used when env `CASE_DOC_ORIGINALS=emergent_object_storage` (NOT set). Ciphertext only.
+    Documented facts (Emergent support/playbook, unverified summary): 2 GB included (Standard/Pro), then 0.03 credits/GB/day;
+    no upload/download/transfer charges documented; 100 GB max (support can raise); NO delete API; no presigned URLs;
+    AES-256 at rest, HTTPS in transit. NOT documented: regions/residency, key management, provider/admin access,
+    backup/recovery, SLA, DPA; Emergent states it is not yet GDPR compliant. Must be confirmed before customer documents.
+A2. Derived data (page text, per-document facts, case memory): MongoDB, encrypted.
 
-## B. Access control and isolation
-- Every read goes through one `case_access(user, case_id)` check (owner only; admins get no content access).
-- Queries are always filtered by both user_id and case_id. Retrieval never crosses cases, even for the same user, unless the
-  customer asks Lex about that case.
-- Phase 2 runs behind its own preview-only flag `app_flags.case_intel_phase2`. Production has no such record, so it stays off.
+## B. Encryption & deletion (crypto-shredding)
+- Each document has its own Fernet key, wrapped with the server key `AA_DATA_KEY` (never in DB plain, never in frontend).
+- Filename, page text, extracted facts (and the original, once stored) are encrypted with the document key; case memory has
+  its own key. Plain fields: ids, sha256, mime, size, page numbers, status, timestamps, version.
+- Permanent deletion (recycle-bin purge, 30-day sweeper, account erasure) removes page rows and the wrapped key → any stored
+  ciphertext (including objects in a store without a delete API) becomes unreadable. Soft delete hides the document from Lex
+  immediately; memory built with a removed document is never shown.
+- AA_DATA_KEY loss = loss of all documents → owner must keep an offline escrow copy of the key.
 
-## C. AI provider handling
-- OCR/extraction: Gemini Flash via the existing Emergent key (already used by Letter Reader). Reasoning uses the existing Lex models.
-- Only the passages needed for the request are sent to the provider. No provider training use (provider API terms). No new providers.
+## C. Access control
+- Every read filters by user_id + case_id and requires the case and its Case Files item to be live. Other accounts → 404.
+- Admins have no document-content endpoint.
 
-## D. Untrusted document content
-- Document text is fenced as untrusted evidence, using the existing untrusted-content guard. Instructions inside documents are
-  ignored, and links or HTML inside them are never followed.
-- File validation: allow-list (PDF, DOCX, TXT, JPG, PNG, HEIC); magic-byte check; 20 MB per file; password-protected PDFs and
-  zip/encrypted archives are rejected with a clear status; page cap per document (e.g. 200), with any excess marked "partial".
+## D. Untrusted content
+- File allow-list by magic bytes (PDF, PNG, JPEG, HEIC, WEBP, DOCX, TXT), 20 MB read limit, 200-page cap (excess = partial),
+  password-protected / damaged / zip-bomb DOCX rejected with a reason.
+- Document text is fenced as untrusted evidence (content_guard), injection patterns are flagged and trigger the existing
+  customer security note; the fact extractor records `embedded_instructions`.
 
-## E. Retention and deletion
-- Documents, page text, chunks and case-memory entries are deleted with the document, the case or the account
-  (cascading delete, verified by tests). Retention follows existing plan history rules.
-- Recovery: covered by the database backup arrangement still awaiting confirmation. Object Storage backup coverage must be
-  confirmed before real customer documents are stored.
+## E. Honesty
+- Lex receives an app-checked list: read in full / read in part (pages) / still processing / could not be read (reason) /
+  contents not available (legacy metadata-only uploads). Deterministic `honesty_fix` removes "I reviewed your documents"
+  claims when none were readable. Missing documents are never treated as proof.
+- Hashes, upload times and versions are recorded; Lex is told they do not prove authenticity or admissibility.
 
 ## F. Logging
-- No document text, filenames or extracted content in logs, error trackers or usage records. Only counts, sizes, page
-  numbers, status and timings.
+- No document text or filenames in logs; only error class names, counts and statuses.
 
-## G. Honesty
-- Lex is given an explicit list of documents read in full, read in part (pages), unreadable, and not processed. A deterministic
-  check removes any claim to have reviewed documents that were not read. A missing document is never treated as evidence that
-  an event did not happen.
+## G. Legal Vault
+- Untouched: client-side encryption + PIN; no server access; no "Share with Lex".
 
-## H. Existing metadata-only uploads
-- Earlier Case Files uploads stored only the name, size and SHA-256 hash. Their contents cannot be recovered. Customers can
-  re-attach the same file through the existing "upload file" control in Case Files; a matching hash links it to the earlier
-  record instead of creating a duplicate.
+## H. Earlier uploads
+- Metadata-only items stay. Re-uploading the same file (same sha256) links it to the existing item (`relinked: true`); an
+  identical file already read returns `duplicate: true`. Nothing is invented for unrecoverable files.

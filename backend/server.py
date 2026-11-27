@@ -13311,7 +13311,8 @@ async def daily_tip(language: str = "en-GB", country: str = "GB", user: dict = D
         return {"date": today, "tip": tip, "cached": False, "source": "curated_pool", "jurisdiction": nation}
     import hashlib as _hl
     tr = await db.tip_translations.find_one(
-        {"tip_sha": _hl.sha256(tip.encode()).hexdigest(), "language": lang, "status": "approved"}, {"_id": 0, "text": 1})
+        {"tip_sha": _hl.sha256(tip.encode()).hexdigest(), "language": {"$in": [lang, lang.split("-")[0]]},
+         "status": "approved"}, {"_id": 0, "text": 1})
     if tr:
         return {"date": today, "tip": tr["text"], "cached": True, "source": "approved_translation", "jurisdiction": nation}
     return {"date": today, "tip": None, "source": "withheld", "reason": "no_reviewed_translation"}
@@ -17338,6 +17339,11 @@ async def _recycle_bin_sweeper():
             continue
     if total:
         logger.info(f"[recycle-bin] swept {total} expired soft-deleted items")
+    try:
+        for uid in await db.case_documents.distinct("user_id", {"shredded": {"$ne": True}}):
+            await case_intel.purge_orphans(db, uid)
+    except Exception as e:
+        logger.warning(f"[recycle-bin] case document shred failed: {type(e).__name__}")
     # Vault items wiped from this release on keep a 24-hour recovery window, then are removed (legacy items untouched).
     try:
         wcut = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
@@ -17432,11 +17438,11 @@ async def _case_intel_upload(c: dict, user: dict, raw: bytes, sha: str, mt: str,
     """Phase 2 (preview flag): same item record as before, plus document reading. Same file already read on this case →
     returns the existing item. Same file attached earlier as metadata only → that item is linked, not duplicated."""
     live = {"$in": [None, "", False]}
-    dup = await db.case_documents.find_one({"user_id": user["id"], "case_id": c["id"], "sha256": sha, "deleted_at": live},
-                                           {"_id": 0, "id": 1, "item_id": 1, "status": 1})
-    if dup and await db.case_items.find_one({"id": dup["item_id"], "user_id": user["id"], "deleted_at": live}, {"_id": 1}):
-        item = await db.case_items.find_one({"id": dup["item_id"]}, {"_id": 0})
-        return {**item, "duplicate": True, "document": {"id": dup["id"], "status": dup["status"]}}
+    item = await db.case_items.find_one({"user_id": user["id"], "case_id": c["id"], "sha256": sha, "deleted_at": live,
+                                         "document_id": {"$exists": True}}, {"_id": 0})
+    if item:
+        d = await db.case_documents.find_one({"id": item["document_id"]}, {"_id": 0, "status": 1}) or {}
+        return {**item, "duplicate": True, "document": {"id": item["document_id"], "status": d.get("status", "processing")}}
     legacy = await db.case_items.find_one({"user_id": user["id"], "case_id": c["id"], "sha256": sha, "deleted_at": live,
                                            "document_id": {"$exists": False}}, {"_id": 0})
     now = datetime.now(timezone.utc).isoformat()

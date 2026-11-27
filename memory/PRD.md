@@ -1408,3 +1408,11 @@ Production redeploy required. All env vars unchanged.
 - Test cost control: tests/conftest.py blocks real AI (litellm), Tavily and live-app HTTP by DEFAULT. Live tests need AIA_LIVE_AI=1. Mocked calls still write `model: "fake"` rows to llm_usage (not real spend).
 - Preview Tavily counter is at its 900 cap (since 23 Nov), so benchmarks ran without web search (official-source fetches only).
 - Phase 2 NOT started: storage decision needed (see PHASE2_SECURITY.md section A1).
+
+
+## 2026-11-27 — Lex 2.0 Phase 2 (preview only) + tips + caching
+- Phase 2 case document intelligence built behind `app_flags.case_intel_phase2` (preview: enabled, ai_enabled=false). See PHASE2_SECURITY.md / PHASE2_PLAN.md. Original-file object storage awaiting owner approval (costs/residency/DPA/no-delete API).
+- Daily tips: only checked pool; jurisdiction from country + UK nation (never language); non-English → owner-approved translations only (`POST /api/admin/tips/translations`), else withheld; non-GB → withheld. Redundancy (£751 GB, from 6 Apr 2026) + automatic-unfair-dismissal tips corrected.
+- Prompt caching live check (£0.022): no cache hits through the Emergent proxy (OpenAI cached_tokens 0; Anthropic cache_control ignored). Not enabled.
+- Acceptance kit: `tests/phase2_acceptance/run_acceptance.py dry|live APPROVED` (budget £1.50).
+- Next: owner decisions on storage, then live acceptance test; confidence-instruction retest.

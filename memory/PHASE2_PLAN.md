@@ -1,4 +1,9 @@
-# Lex 2.0 Phase 2 — Case & Document Intelligence: implementation plan (NOT started; awaiting approval)
+# Lex 2.0 Phase 2 — Case & Document Intelligence: implementation plan
+
+**Status 27 Nov 2026 (preview):** built — validation, extraction (PDF/DOCX/TXT/images), page refs, per-document encryption +
+crypto-shredding, duplicate/relink/versioning, retrieval, case memory (AI, switched off), Lex case context + honesty guard,
+documents status API, deletion cascade, mocked tests (tests/test_case_intel.py) and synthetic 15-document acceptance kit
+(tests/phase2_acceptance; dry run passed, live run awaiting storage approval). Original-file storage NOT provisioned.
 
 ## Confirmed starting point (26 Nov 2026)
 - Case Files `upload-file` stores metadata + SHA-256 only; file bytes are discarded, so no tool can read case documents.

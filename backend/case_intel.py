@@ -304,9 +304,9 @@ async def ingest(db, *, user_id: str, case_id: str, item_id: str, raw: bytes, fi
                  schedule_memory: bool = True, doc_id: Optional[str] = None) -> dict:
     """Create the document record and process it. Never modifies the uploaded bytes."""
     sha = hashlib.sha256(raw).hexdigest()
-    prev = await db.case_documents.find_one(
-        {"user_id": user_id, "case_id": case_id, "filename_sha": hashlib.sha256((filename or "").encode()).hexdigest(),
-         "deleted_at": LIVE}, {"_id": 0, "id": 1, "version": 1}, sort=[("version", -1)])
+    fsha = hashlib.sha256((filename or "").encode()).hexdigest()
+    prev = next((d for d in sorted(await live_documents(db, user_id, case_id), key=lambda d: -d.get("version", 1))
+                 if d.get("filename_sha") == fsha and d["item_id"] != item_id), None)
     f, wrapped = _new_key()
     doc = {"id": doc_id or str(uuid.uuid4()), "user_id": user_id, "case_id": case_id, "item_id": item_id, "sha256": sha,
            "filename_enc": _enc(f, filename or "document"),
@@ -421,7 +421,12 @@ async def live_documents(db, user_id: str, case_id: str) -> List[dict]:
     items = {i["id"] for i in await db.case_items.find(
         {"user_id": user_id, "case_id": case_id, "deleted_at": LIVE, "id": {"$in": [d["item_id"] for d in docs]}},
         {"_id": 0, "id": 1}).to_list(1000)}
-    return [d for d in docs if d["item_id"] in items]
+    out, shas = [], set()
+    for d in docs:  # one copy per identical file (e.g. a deleted copy restored next to a re-upload)
+        if d["item_id"] in items and d["sha256"] not in shas:
+            shas.add(d["sha256"])
+            out.append(d)
+    return out
 
 
 def _title(doc: dict) -> str:

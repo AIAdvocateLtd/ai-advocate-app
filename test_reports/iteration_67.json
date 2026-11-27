@@ -1,0 +1,30 @@
+{
+  "summary": "Backend-only independent verification of Phase 2 case document intelligence (preview flag, ai_enabled=false) and daily-tip withholding. No /api/lex/* calls, app_flags untouched. All 8 live acceptance tests pass (PDF ready/pages/sha/version/original_retained, duplicate, v2, password-protected, unsupported .exe, PNG OCR-off, video/audio metadata path, admin 404 ACL + unauth 401, delete->purge shreds with key/pages removed, tips matrix, admin translation 400/403/save/approved_translation, tips review). Unit suites test_case_intel.py + test_tips_accuracy.py: 11/11 pass. Extra edge probes: legacy relink (same item id, no extra item, items_count unchanged), empty txt -> no_readable_text, damaged PDF -> damaged_file, upload/list on soft-deleted case -> 404, case-level recycle purge shreds docs, rapid/concurrent identical uploads -> one item. No response ever had source 'llm'. Found 3 minor issues (below), no critical ones.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "background _recycle_bin_sweeper (server.py ~17327)", "issue": "30-day auto-sweep hard-deletes case_items/cases but never calls case_intel.purge_orphans, so documents of auto-expired items keep wrapped_key + encrypted case_doc_pages indefinitely (not shredded). Only manual purge / empty-bin shreds. Fix: call await case_intel.purge_orphans per affected user (or a global variant) at the end of the sweeper."},
+      {"endpoint": "POST /api/cases/{id}/upload-file (case_intel.ingest version calc)", "issue": "Version counts documents of soft-deleted items (case_documents.deleted_at is only set on shred). Delete v1 item, re-upload the identical file -> new item labelled 'version 2' although it's the only live copy. If the old item is then restored from recycle bin, the case has two live items/documents with the identical sha256 (v1 and v2), and Lex context lists the same content twice. Consider: skip deleted items when computing prev version, and on restore detect same-sha live duplicate."},
+      {"endpoint": "POST /api/cases/{id}/upload-file (_case_intel_upload duplicate check)", "issue": "Duplicate detection relies on the case_documents row that is inserted inside the background task, so two identical uploads arriving before ingest inserts can create two items. Could not reproduce over the ingress (4 concurrent uploads -> 1 item), so low risk; a unique index on (user_id, case_id, sha256, live) or inserting the document row synchronously would close it."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/tests/live/test_phase2_case_intel_live.py", "/app/tests/live/probe_phase2_edges.py", "/app/tests/live/probe_phase2_race.py", "/app/test_reports/pytest/phase2_live.xml"],
+  "action_items": [
+    "Call case_intel.purge_orphans from _recycle_bin_sweeper so auto-expired case items/cases are crypto-shredded",
+    "Exclude soft-deleted items' documents when computing version in ingest; handle restore creating a same-sha duplicate",
+    "(Optional) make duplicate detection race-proof (sync insert of case_documents row or unique index)"
+  ],
+  "critical_code_review_comments": [
+    "daily_tip: country '' (explicitly empty) is withheld as non-GB, only a missing param defaults to GB - safe, but note it. Translations are matched on exact lowercased language code, so 'es-ES' does not match an 'es' translation (withheld; safe but admins must save every variant).",
+    "admin_add_tip_translation upserts by (tip_sha, language) and silently overwrites an existing approved translation - no audit history.",
+    "CORS on /api/auth/login echoes access-control-allow-origin: * with allow-credentials: true for an arbitrary Origin (pre-existing/ingress; app uses Bearer tokens, no httpOnly auth cookie set). Bcrypt $2b$ OK; lockout 429 after 5 failures OK.",
+    "server.py is 19k lines - well above the 700 line guideline (pre-existing)."
+  ],
+  "updated_files": ["/app/tests/live/test_phase2_case_intel_live.py", "/app/tests/live/probe_phase2_edges.py", "/app/tests/live/probe_phase2_race.py"],
+  "success_rate": {"backend": "100% of requested acceptance checks (8/8 live, 11/11 unit); 3 minor edge-case defects", "frontend": "not tested (backend only)"},
+  "seed_data_creation": "Created TEST_phase2_* cases for test@advocate.app (all soft-deleted afterwards; one purged via recycle bin as part of the test). One synthetic legacy case_item inserted directly into my own TEST case for the relink probe (soft-deleted with the case). tip_translations: added one 'es' row for the admin's current tip and deleted it by id fields (collection count back to 0). No seed/user data modified.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Live tests live in /app/tests/live (outside backend/tests, whose conftest blocks HTTP to the preview URL). Run: cd /app/tests/live && python -m pytest test_phase2_case_intel_live.py -v. Restore route is POST /api/recycle-bin/restore/{kind}/{id}. Flag cache 30s."
+}
