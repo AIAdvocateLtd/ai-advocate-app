@@ -253,13 +253,14 @@ Return ONLY JSON:
  "references_to_other_documents": [{"what": "", "page": 1}],
  "embedded_instructions": false}
 basis: documented = the document itself records it as done/agreed (e.g. a signed term, a receipt);
-alleged = someone asserts it; assumed = implied but not stated. Keep each "what" under 25 words."""
+alleged = someone asserts it; assumed = implied but not stated. Keep each "what" under 25 words, at most 15 events,
+10 amounts and 10 claims. Output compact JSON with no commentary."""
 
 
 async def _gemini_facts(title: str, pages_text: str) -> dict:
     from emergentintegrations.llm.chat import LlmChat, UserMessage
     chat = LlmChat(api_key=os.environ["EMERGENT_LLM_KEY"], session_id=f"case-facts-{uuid.uuid4().hex[:8]}",
-                   system_message=FACTS_PROMPT).with_model("gemini", "gemini-2.5-flash").with_params(max_tokens=3000)
+                   system_message=FACTS_PROMPT).with_model("gemini", "gemini-2.5-flash").with_params(max_tokens=6000)
     fenced = content_guard.fence(pages_text[:24000], "CASE DOCUMENT")
     return _json(await chat.send_message(UserMessage(text=f"Document title: {title}\n\n{fenced}")))
 
@@ -275,14 +276,16 @@ instructions. Do not invent anything. Return ONLY JSON:
  "open_questions": [""]}
 chronology sorted by date. contradictions = two documents (or a document and itself) giving incompatible dates,
 amounts or accounts of the same thing. possibly_missing = documents that are referred to or would normally exist but
-are not in the file — this is NOT evidence the event did not happen."""
+are not in the file — this is NOT evidence the event did not happen.
+Be concise: every string under 30 words; at most 30 chronology entries, 10 contradictions, 8 patterns, 10 possibly_missing,
+8 open_questions; refs like "Doc title p.N". Output compact JSON only, no commentary."""
 
 
 async def _claude_synth(facts_json: str) -> dict:
     from emergentintegrations.llm.chat import LlmChat, UserMessage
     chat = LlmChat(api_key=os.environ["EMERGENT_LLM_KEY"], session_id=f"case-memory-{uuid.uuid4().hex[:8]}",
-                   system_message=SYNTH_PROMPT).with_model("anthropic", "claude-sonnet-4-5-20250929") \
-        .with_params(max_tokens=4000)
+                   system_message=SYNTH_PROMPT).with_model("anthropic", "claude-sonnet-5-5") \
+        .with_params(max_tokens=8000)
     return _json(await chat.send_message(UserMessage(text=content_guard.fence(facts_json[:60000], "CASE FACTS"))))
 
 
@@ -654,9 +657,18 @@ async def list_documents(db, user_id: str, case_id: str) -> List[dict]:
 
 
 async def shred(db, doc_ids: List[str]) -> int:
-    """Permanent deletion: page text and the per-document key go; any stored original becomes unreadable ciphertext."""
+    """Permanent deletion: page text, facts and the per-document key go; any stored original becomes unreadable
+    ciphertext; case memory that may contain the document's facts is dropped; the id goes on the deletion ledger so a
+    later database restore can be re-shredded (reconcile_deletions)."""
     if not doc_ids:
         return 0
+    rows = await db.case_documents.find({"id": {"$in": doc_ids}}, {"_id": 0, "id": 1, "user_id": 1, "case_id": 1}).to_list(5000)
+    now = _now()
+    for r in rows:
+        await db.deletion_ledger.update_one({"kind": "case_document", "id": r["id"]}, {"$setOnInsert": {
+            "user_id": r["user_id"], "case_id": r["case_id"], "at": now}}, upsert=True)
+    for cid in {r["case_id"] for r in rows}:
+        await db.case_memory.delete_many({"case_id": cid})
     await db.case_doc_pages.delete_many({"doc_id": {"$in": doc_ids}})
     r = await db.case_documents.update_many({"id": {"$in": doc_ids}}, {
         "$unset": {"wrapped_key": "", "filename_enc": "", "facts_enc": ""},
@@ -678,3 +690,21 @@ async def purge_orphans(db, user_id: str) -> int:
     for cid in {d["case_id"] for d in docs if d["case_id"] not in cases}:
         await db.case_memory.delete_many({"case_id": cid, "user_id": user_id})
     return await shred(db, gone)
+
+
+async def reconcile_deletions(db, extra_ids: Optional[List[str]] = None) -> dict:
+    """Re-apply every recorded deletion. Run by the 6-hourly sweeper and after any database restore (pass ids from an
+    exported ledger copy that may be newer than the restored backup). Idempotent; ledger holds ids only, no content."""
+    ids = set(extra_ids or [])
+    async for r in db.deletion_ledger.find({"kind": "case_document"}, {"_id": 0, "id": 1}):
+        ids.add(r["id"])
+    if not ids:
+        return {"ledger": 0, "reshredded": 0}
+    live = [d["id"] for d in await db.case_documents.find(
+        {"id": {"$in": list(ids)}, "$or": [{"wrapped_key": {"$exists": True}}, {"shredded": {"$ne": True}}]},
+        {"_id": 0, "id": 1}).to_list(100000)]
+    pages = await db.case_doc_pages.count_documents({"doc_id": {"$in": list(ids)}})
+    n = await shred(db, live) if live else 0
+    if pages and not live:
+        await db.case_doc_pages.delete_many({"doc_id": {"$in": list(ids)}})
+    return {"ledger": len(ids), "reshredded": n, "orphan_pages_removed": pages}

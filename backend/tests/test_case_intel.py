@@ -193,3 +193,29 @@ def test_versions_memory_and_crypto_shredding(run):
         assert await db.case_doc_pages.count_documents({"doc_id": d1["id"]}) == 1
     run(t)
 
+
+
+def test_deletion_ledger_reshreds_after_restore(run):
+    async def t(db):
+        uid = "u-" + uuid.uuid4().hex
+        cid, iid = await _case(db, uid)
+        d = await case_intel.ingest(db, user_id=uid, case_id=cid, item_id=iid, raw=_pdf(["Ledger test page text"]),
+                                    filename="L.pdf", mime="application/pdf", schedule_memory=False)
+        await db.case_memory.insert_one({"case_id": cid, "user_id": uid, "data_enc": "x"})
+        snapshot = await db.case_documents.find_one({"id": d["id"]}, {"_id": 0})
+        pages = await db.case_doc_pages.find({"doc_id": d["id"]}, {"_id": 0}).to_list(10)
+        await case_intel.shred(db, [d["id"]])
+        assert await db.case_memory.count_documents({"case_id": cid}) == 0
+        assert await db.deletion_ledger.count_documents({"id": d["id"]}) == 1
+        # simulate restoring an older backup: document row with its wrapped key and pages come back
+        await db.case_documents.replace_one({"id": d["id"]}, snapshot)
+        await db.case_doc_pages.insert_many(pages)
+        res = await case_intel.reconcile_deletions(db)
+        assert res["reshredded"] == 1
+        back = await db.case_documents.find_one({"id": d["id"]})
+        assert "wrapped_key" not in back and await db.case_doc_pages.count_documents({"doc_id": d["id"]}) == 0
+        # ledger itself lost in the restore: replay from an exported copy
+        await db.deletion_ledger.delete_many({})
+        await db.case_documents.replace_one({"id": d["id"]}, snapshot)
+        assert (await case_intel.reconcile_deletions(db, [d["id"]]))["reshredded"] == 1
+    run(t)

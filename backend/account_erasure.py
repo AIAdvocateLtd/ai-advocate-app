@@ -69,6 +69,12 @@ async def erase_user(db, uid: str, email: Optional[str], secret: str, retain: Op
             logger.warning(f"erasure step {label} failed for {uid}: {e!r}")
             failed.append(label)
 
+    try:  # case documents: shred + ledger first, so a later database restore cannot bring them back readable
+        import case_intel
+        ids = [d["id"] for d in await db.case_documents.find({"user_id": uid}, {"_id": 0, "id": 1}).to_list(100000)]
+        await case_intel.shred(db, ids)
+    except Exception as e:
+        logger.warning(f"erasure step case_documents_shred failed for {uid}: {type(e).__name__}")
     for col in DELETE_BY_USER_ID:
         await attempt(col, db[col].delete_many({"user_id": uid}))
     for col, field in DELETE_OTHER:

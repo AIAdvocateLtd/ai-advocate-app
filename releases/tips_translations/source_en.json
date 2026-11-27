@@ -1,0 +1,639 @@
+[
+ {
+  "sha": "bfbf84b971a0",
+  "category": "tenancy",
+  "jurisdiction": "England & Wales",
+  "en": "Your landlord MUST protect your deposit in a government-approved scheme within 30 days. If they don't, you can claim back up to 3× the deposit in court.",
+  "source": "https://www.gov.uk/tenancy-deposit-protection"
+ },
+ {
+  "sha": "87992725d869",
+  "category": "employment",
+  "jurisdiction": "Great Britain",
+  "en": "Employment Tribunal time limits: if the dismissal or act happened on or after 1 October 2026, most claims (including unfair dismissal) must be started within 6 months; before that date the old 3-months-less-one-day limit applies. You must contact Acas for Early Conciliation first.",
+  "source": "https://www.legislation.gov.uk/ukpga/2025/36/section/152 ; https://www.legislation.gov.uk/uksi/2026/954"
+ },
+ {
+  "sha": "aa685f916f4c",
+  "category": "police",
+  "jurisdiction": "England & Wales",
+  "en": "If stopped under 'Stop and Search', the officer must give you a record showing their name, station, reason for the search, and the law used. Demand it — it's free and you're entitled.",
+  "source": null
+ },
+ {
+  "sha": "6335d99e13f0",
+  "category": "consumer",
+  "jurisdiction": "UK",
+  "en": "Faulty goods bought in the last 30 days: full refund, no questions asked. Up to 6 months: presumed faulty at sale unless retailer proves otherwise. Consumer Rights Act 2015.",
+  "source": "https://www.legislation.gov.uk/ukpga/2015/15/part/1/chapter/2"
+ },
+ {
+  "sha": "ec857eed2bb4",
+  "category": "debt",
+  "jurisdiction": "England & Wales",
+  "en": "Statute-barred debt: in England & Wales, a creditor can't sue you for a consumer debt after 6 years of no payment AND no written acknowledgment. The debt still exists, but unenforceable.",
+  "source": "https://www.legislation.gov.uk/ukpga/1980/58/section/5"
+ },
+ {
+  "sha": "e143da2c1d1d",
+  "category": "family",
+  "jurisdiction": "England & Wales",
+  "en": "Divorce in England & Wales is now 'no-fault' since April 2022. One year minimum after marriage. Joint or sole application. 20-week reflection period before Conditional Order.",
+  "source": "https://www.gov.uk/divorce"
+ },
+ {
+  "sha": "cce7faac63a9",
+  "category": "privacy",
+  "jurisdiction": "UK",
+  "en": "Subject Access Request (SAR): under UK GDPR, any organisation must give you a copy of all personal data they hold about you, free, within 1 calendar month. Use plain English in your request.",
+  "source": "https://ico.org.uk/for-the-public/getting-copies-of-your-information-subject-access-request/"
+ },
+ {
+  "sha": "d958de3f4aad",
+  "category": "contract",
+  "jurisdiction": "England & Wales",
+  "en": "Small claims track: claims under £10,000 (England & Wales). Costs capped, no need for a solicitor, takes about 6 months. Money Claim Online (moneyclaim.gov.uk) is the easiest start.",
+  "source": "https://www.gov.uk/make-court-claim-for-money"
+ },
+ {
+  "sha": "9e623820990b",
+  "category": "tenancy",
+  "jurisdiction": "England",
+  "en": "In England, Section 21 'no-fault' evictions were abolished for private tenancies from 1 May 2026 (Renters' Rights Act 2025). A landlord now needs a Section 8 ground and must follow the new notice rules. Wales, Scotland and Northern Ireland have their own rules.",
+  "source": "https://www.gov.uk/government/publications/renters-rights-act-2025-implementation-roadmap"
+ },
+ {
+  "sha": "931181fa0144",
+  "category": "employment",
+  "jurisdiction": "Great Britain",
+  "en": "Some dismissals are 'automatically unfair' with no minimum service — for example for whistleblowing, pregnancy or maternity, raising genuine health and safety concerns, or asserting a statutory right such as the minimum wage. Ordinary unfair dismissal currently needs 2 years' service.",
+  "source": "https://www.gov.uk/dismissal/unfair-and-constructive-dismissal ; https://www.legislation.gov.uk/ukpga/2025/36/section/25"
+ },
+ {
+  "sha": "242ad040bd31",
+  "category": "police",
+  "jurisdiction": "England & Wales",
+  "en": "You have the right to free legal advice at the police station, 24/7, regardless of income. Always ask for the duty solicitor before answering ANY questions in interview.",
+  "source": null
+ },
+ {
+  "sha": "50b1d01e5922",
+  "category": "consumer",
+  "jurisdiction": "UK",
+  "en": "Section 75 of the Consumer Credit Act: credit card purchases £100-£30,000 give you an equal claim against the CARD company AND the retailer. Use it when the retailer goes bust.",
+  "source": "https://www.legislation.gov.uk/ukpga/1974/39/section/75"
+ },
+ {
+  "sha": "a69fd7209b59",
+  "category": "debt",
+  "jurisdiction": "England & Wales",
+  "en": "Bailiffs can only enter peacefully through an unlocked door. They CAN'T force entry for council tax, parking fines or most debts. Lock the door, talk through a window.",
+  "source": null
+ },
+ {
+  "sha": "b246d3a9323d",
+  "category": "family",
+  "jurisdiction": "Great Britain",
+  "en": "Child maintenance: use the CMS calculator on GOV.UK. The basic rate is 12% of the paying parent's GROSS weekly income for 1 child, 16% for 2 and 19% for 3+, reduced for overnight stays.",
+  "source": "https://www.gov.uk/calculate-child-maintenance"
+ },
+ {
+  "sha": "e1026e06894b",
+  "category": "privacy",
+  "jurisdiction": "UK",
+  "en": "Right to be forgotten: search engines must remove results about you if they're inaccurate, outdated, or no longer relevant. Apply directly via Google's removal form.",
+  "source": null
+ },
+ {
+  "sha": "f9c9f8e07a7b",
+  "category": "contract",
+  "jurisdiction": "England & Wales",
+  "en": "Verbal contracts ARE legally binding (with rare exceptions — land sales must be in writing). But proving the terms is the hard part — get emails / texts confirming key points.",
+  "source": null
+ },
+ {
+  "sha": "cd8e96850730",
+  "category": "tenancy",
+  "jurisdiction": "England",
+  "en": "Your landlord must give you at least 24 hours' written notice before entering the property — except in genuine emergencies like a burst pipe.",
+  "source": "https://www.gov.uk/private-renting/your-landlords-safety-responsibilities"
+ },
+ {
+  "sha": "cc7487fbd415",
+  "category": "employment",
+  "jurisdiction": "Great Britain",
+  "en": "Your employer can ONLY deduct from your wages if it's required by law (PAYE/NI), allowed by your contract in writing, or you've signed prior written consent. Otherwise it's unlawful — Section 13 ERA 1996.",
+  "source": "https://www.legislation.gov.uk/ukpga/1996/18/section/13"
+ },
+ {
+  "sha": "78d4c932de7d",
+  "category": "police",
+  "jurisdiction": "England & Wales",
+  "en": "'No comment' is a complete legal answer in police interview. But silence can be used against you at trial if you later raise something you 'could reasonably have mentioned' — get legal advice first.",
+  "source": null
+ },
+ {
+  "sha": "6ca76cf9066e",
+  "category": "consumer",
+  "jurisdiction": "UK",
+  "en": "Online purchases: 14-day cooling-off period from delivery to cancel for ANY reason — no fault needed. Includes return postage paid by you (unless retailer pays). Refund within 14 more days.",
+  "source": "https://www.legislation.gov.uk/uksi/2013/3134"
+ },
+ {
+  "sha": "f36788278c6d",
+  "category": "debt",
+  "jurisdiction": "England & Wales",
+  "en": "County Court Judgments (CCJs) drop off your credit file after 6 years — even if unpaid. Paying within 30 days of judgment gets it removed from the register entirely.",
+  "source": "https://www.gov.uk/county-court-judgments-ccj-for-debt"
+ },
+ {
+  "sha": "9b86259f9534",
+  "category": "family",
+  "jurisdiction": "England & Wales",
+  "en": "Pre-nuptial agreements aren't strictly binding in England & Wales — but courts give them significant weight if BOTH parties had independent legal advice and full disclosure 28+ days before the wedding.",
+  "source": "https://www.supremecourt.uk/cases/uksc-2009-0031"
+ },
+ {
+  "sha": "ddf37ad3be78",
+  "category": "privacy",
+  "jurisdiction": "UK",
+  "en": "Your employer can monitor work emails ONLY if they've informed you in advance (usually in the contract or staff handbook). Private webmail on work devices? Grey area — assume they can see it.",
+  "source": null
+ },
+ {
+  "sha": "ee747be96396",
+  "category": "contract",
+  "jurisdiction": "England & Wales",
+  "en": "'Without prejudice' on a letter = it can't be used as evidence of admission. Useful for settlement talks. 'Without prejudice save as to costs' lets the court see it for costs purposes only.",
+  "source": null
+ },
+ {
+  "sha": "64371c44c52e",
+  "category": "employment",
+  "jurisdiction": "Great Britain",
+  "en": "Statutory redundancy pay (Great Britain): half a week's pay per full year of service under age 22, one week aged 22-40 and one and a half weeks aged 41+, for up to 20 years. From 6 April 2026 a week's pay is capped at £751 (maximum £22,530). You need 2 years' service. Your contract may give more.",
+  "source": "https://www.gov.uk/redundancy-your-rights/redundancy-pay ; https://www.legislation.gov.uk/uksi/2026/310/made"
+ },
+ {
+  "sha": "dcaa8a74290a",
+  "category": "consumer",
+  "jurisdiction": "UK",
+  "en": "Holiday company collapsed? ATOL-protected flights and protected package holidays are refundable, and Section 75 covers credit card payments over £100 (up to £30,000).",
+  "source": "https://www.legislation.gov.uk/ukpga/1974/39/section/75"
+ },
+ {
+  "sha": "a0073e37f39a",
+  "category": "debt",
+  "jurisdiction": "England & Wales",
+  "en": "Debt collectors aren't bailiffs. They have NO right to enter your home, threaten you, or seize property. They can only ask — and they have to be honest about who they are.",
+  "source": null
+ },
+ {
+  "sha": "1440297f1b97",
+  "category": "family",
+  "jurisdiction": "England & Wales",
+  "en": "Domestic abuse: Clare's Law lets you ask police if a current/ex partner has a violent history. Sarah's Law lets you ask about people who have unsupervised contact with your children.",
+  "source": null
+ },
+ {
+  "sha": "df8024a4e16a",
+  "category": "privacy",
+  "jurisdiction": "England & Wales",
+  "en": "Sharing — or threatening to share — an intimate image without consent is a criminal offence (Sexual Offences Act 2003 s.66B, in force since 31 January 2024). Report to police or the Revenge Porn Helpline.",
+  "source": "https://www.legislation.gov.uk/ukpga/2003/42/section/66B"
+ },
+ {
+  "sha": "a08462069e21",
+  "category": "contract",
+  "jurisdiction": "England & Wales",
+  "en": "Limitation periods: 6 years for most contracts, 12 years for deeds, 3 years for personal injury, 6 years for negligence (or 3 from 'date of knowledge', whichever later).",
+  "source": "https://www.legislation.gov.uk/ukpga/1980/58"
+ },
+ {
+  "sha": "59309f6b8bd5",
+  "category": "tenancy",
+  "jurisdiction": "England & Wales",
+  "en": "Joint tenants are jointly and severally liable for the FULL rent. If one flatmate leaves without telling the landlord, you still owe the whole amount.",
+  "source": null
+ },
+ {
+  "sha": "0d082ce48e63",
+  "category": "employment",
+  "jurisdiction": "Great Britain",
+  "en": "Settlement agreements MUST be signed off by an independent solicitor or trade union official paid for by the employer. Don't sign anything without that — you waive all employment claims forever.",
+  "source": null
+ },
+ {
+  "sha": "a4ec4b5ebc6b",
+  "category": "police",
+  "jurisdiction": "England & Wales",
+  "en": "You're entitled to a copy of the Custody Record on leaving the station — and at any point afterward. It documents your detention, contacts, and interviews. Useful evidence.",
+  "source": null
+ },
+ {
+  "sha": "6d7dac54b994",
+  "category": "consumer",
+  "jurisdiction": "UK",
+  "en": "Hotel quietly added a charge you didn't agree to? It's an unfair term unless 'individually negotiated and brought to your attention'. Demand refund — small claims if refused.",
+  "source": null
+ },
+ {
+  "sha": "7cf5dc126622",
+  "category": "debt",
+  "jurisdiction": "England & Wales",
+  "en": "An IVA (Individual Voluntary Arrangement) typically writes off 30-70% of unsecured debt over 5-6 years. Better than bankruptcy in most cases — but you need disposable income to qualify.",
+  "source": "https://www.gov.uk/options-for-paying-off-your-debts/individual-voluntary-arrangements"
+ },
+ {
+  "sha": "6328610991f5",
+  "category": "family",
+  "jurisdiction": "England & Wales",
+  "en": "Cohabiting couples have NO automatic property rights at separation — even after 20 years. Only marriage or a Declaration of Trust gives you protection. 'Common law marriage' is a myth.",
+  "source": "https://www.gov.uk/living-together-marriage-civil-partnership"
+ },
+ {
+  "sha": "8cfecc167f66",
+  "category": "privacy",
+  "jurisdiction": "England & Wales",
+  "en": "Online harassment / stalking: criminal under the Protection from Harassment Act 1997. 'Two or more incidents' = a course of conduct. Screenshot EVERYTHING with timestamps.",
+  "source": "https://www.legislation.gov.uk/ukpga/1997/40"
+ },
+ {
+  "sha": "f57e5e33de16",
+  "category": "contract",
+  "jurisdiction": "England & Wales",
+  "en": "Pre-Action Protocol: before suing, send a Letter Before Action giving the other side reasonable time (usually 14-21 days) to respond. Skipping this can cost you on costs even if you win.",
+  "source": "https://www.justice.gov.uk/courts/procedure-rules/civil/rules/pd_pre-action_conduct"
+ },
+ {
+  "sha": "81b9b833454f",
+  "category": "tenancy",
+  "jurisdiction": "England & Wales",
+  "en": "A landlord can't withhold your deposit just because you 'broke the contract'. Deductions must be itemised and reasonable, and you can dispute them via the deposit scheme's free ADR.",
+  "source": null
+ },
+ {
+  "sha": "3f031cc1a8f2",
+  "category": "employment",
+  "jurisdiction": "Great Britain",
+  "en": "Working over 48 hours per week? You can opt out, but you can ALSO opt back in at any time with 7 days' notice under the Working Time Regulations 1998.",
+  "source": "https://www.gov.uk/maximum-weekly-working-hours"
+ },
+ {
+  "sha": "2928d2fdb75d",
+  "category": "consumer",
+  "jurisdiction": "UK",
+  "en": "'Sold as seen' or 'no returns' signs are NOT legally enforceable for new goods. Your statutory rights override any sign or T&C in this respect.",
+  "source": null
+ },
+ {
+  "sha": "ec308da4cb4e",
+  "category": "debt",
+  "jurisdiction": "England & Wales",
+  "en": "If a creditor sells your debt to a third party, your statutory rights stay the same. They need to send you a Notice of Assignment — without it, the new owner can't enforce.",
+  "source": null
+ },
+ {
+  "sha": "0a255dab2676",
+  "category": "family",
+  "jurisdiction": "England & Wales",
+  "en": "Children Act 1989: the court's PARAMOUNT consideration is the child's welfare. Parental rights are secondary. Bring this perspective into mediation — it shifts the conversation.",
+  "source": "https://www.legislation.gov.uk/ukpga/1989/41/section/1"
+ },
+ {
+  "sha": "e1e363fd08c6",
+  "category": "privacy",
+  "jurisdiction": "UK",
+  "en": "GDPR fines for UK organisations cap at £17.5 million or 4% of global turnover. ICO complaints are free and can trigger investigations. Don't underestimate this lever.",
+  "source": "https://ico.org.uk/about-the-ico/our-information/our-strategies-and-plans/regulatory-action-policy/"
+ },
+ {
+  "sha": "9a36eae3aece",
+  "category": "contract",
+  "jurisdiction": "England & Wales",
+  "en": "A fixed-sum damages clause is enforceable unless it is out of all proportion to the innocent party's legitimate interest in performance (Cavendish Square v Makdessi [2015] UKSC 67) — not just whether it was a 'pre-estimate'.",
+  "source": "https://www.supremecourt.uk/cases/uksc-2013-0280"
+ },
+ {
+  "sha": "a4f25d0f33c9",
+  "category": "police",
+  "jurisdiction": "England & Wales",
+  "en": "Caution wording: 'You do not have to say anything. But it may harm your defence if you do not mention when questioned something you later rely on in court.' Memorise this.",
+  "source": null
+ },
+ {
+  "sha": "cef28f2aa8ae",
+  "category": "family",
+  "jurisdiction": "England & Wales",
+  "en": "Wills: in England & Wales, a marriage REVOKES any previous will (unless the will is specifically 'in contemplation of marriage'). Divorce treats the ex as having predeceased — but the rest stays valid.",
+  "source": null
+ },
+ {
+  "sha": "c74b9abd372f",
+  "category": "privacy",
+  "jurisdiction": "UK",
+  "en": "If a data breach affects you, the organisation has 72 hours to report it to the ICO and 'without undue delay' to you. Refusal to confirm a breach = report to the ICO.",
+  "source": "https://ico.org.uk/for-organisations/report-a-breach/"
+ },
+ {
+  "sha": "2b0cca24ab66",
+  "category": "contract",
+  "jurisdiction": "England & Wales",
+  "en": "Mediation before court: most civil judges expect it. Free schemes through the Small Claims Mediation Service (under £10k). Saves money, time, and relationships.",
+  "source": "https://www.gov.uk/guidance/small-claims-mediation-service"
+ },
+ {
+  "sha": "dfc9ce2dd2fd",
+  "category": "employment",
+  "jurisdiction": "Great Britain",
+  "en": "Your employer must give you a written statement of employment particulars on or before day one — not 'sometime later'. Failure to do so can be used against them in tribunal.",
+  "source": null
+ },
+ {
+  "sha": "81f74b7eb3f2",
+  "category": "police",
+  "jurisdiction": "England & Wales",
+  "en": "Police bail conditions can be challenged at a magistrates' court. If they're disproportionate (e.g. excluded from your own home), you can apply to vary them — free legal aid usually available.",
+  "source": null
+ },
+ {
+  "sha": "609d9828693c",
+  "category": "consumer",
+  "jurisdiction": "UK",
+  "en": "Pre-paid gym memberships: most have a 14-day cooling-off if signed online or at home. In-branch sign-ups vary — read the cancellation clause BEFORE you sign.",
+  "source": "https://www.legislation.gov.uk/uksi/2013/3134"
+ },
+ {
+  "sha": "198ff7a7f4f2",
+  "category": "debt",
+  "jurisdiction": "England & Wales",
+  "en": "Mortgage in arrears: your lender MUST follow MCOB rules before possession. They have to offer payment plans, term extensions, or capitalisation before going to court.",
+  "source": null
+ },
+ {
+  "sha": "3869acdac23e",
+  "category": "family",
+  "jurisdiction": "England & Wales",
+  "en": "Inheritance Act 1975: if a will leaves you 'reasonably' under-provided as a spouse, child or dependant, you have 6 months from the Grant of Probate to bring a claim.",
+  "source": "https://www.legislation.gov.uk/ukpga/1975/63/section/4"
+ },
+ {
+  "sha": "4407e75f6571",
+  "category": "privacy",
+  "jurisdiction": "UK",
+  "en": "CCTV in your neighbour's garden pointing at your home? It's only lawful if 'necessary and proportionate'. Complain to the ICO if it captures your private space.",
+  "source": null
+ },
+ {
+  "sha": "4025f8ba48e1",
+  "category": "contract",
+  "jurisdiction": "England & Wales",
+  "en": "Force majeure clauses: COVID changed everything. Even where the clause doesn't expressly mention pandemics, you may be able to argue 'frustration' to be released from a contract.",
+  "source": null
+ },
+ {
+  "sha": "e1932773b3ab",
+  "category": "tenancy",
+  "jurisdiction": "England & Wales",
+  "en": "Renting from a rogue landlord? The Database of Rogue Landlords (gov.uk) lets councils ban repeat offenders. Report unsafe conditions to Environmental Health for a free inspection.",
+  "source": null
+ },
+ {
+  "sha": "908f22e74a5e",
+  "category": "police",
+  "jurisdiction": "England & Wales",
+  "en": "Section 60 'suspicion-less' stop and search powers must be authorised in writing by a senior officer for a specific area and time period. Ask which authorisation applies — they must tell you.",
+  "source": null
+ },
+ {
+  "sha": "9747a78b2c23",
+  "category": "consumer",
+  "jurisdiction": "UK",
+  "en": "Delivery is the retailer's responsibility until the goods are in your hands — even if a courier loses them. Don't accept 'contact the courier yourself' — it's their problem.",
+  "source": null
+ },
+ {
+  "sha": "8bb0f97e68cb",
+  "category": "debt",
+  "jurisdiction": "England & Wales",
+  "en": "In England, prison for council tax arrears is possible only for 'wilful refusal or culpable neglect' — inability to pay is a defence. In Wales imprisonment for council tax debt was abolished in 2019. Engage with the council early.",
+  "source": "https://www.legislation.gov.uk/wsi/2019/154"
+ },
+ {
+  "sha": "df2d2c809231",
+  "category": "family",
+  "jurisdiction": "England & Wales",
+  "en": "Civil partnerships are open to mixed-sex AND same-sex couples since December 2019. Legal effect nearly identical to marriage, but you don't have to 'get married'.",
+  "source": "https://www.gov.uk/marriages-civil-partnerships"
+ },
+ {
+  "sha": "18fdf0f65e2f",
+  "category": "privacy",
+  "jurisdiction": "UK",
+  "en": "Online platforms must remove illegal content quickly under the Online Safety Act 2023. Report via the platform's tools, then escalate to Ofcom if ignored.",
+  "source": "https://www.legislation.gov.uk/ukpga/2023/50"
+ },
+ {
+  "sha": "d7930d6b4b2f",
+  "category": "contract",
+  "jurisdiction": "England & Wales",
+  "en": "Director's personal guarantee on a business loan? You CAN'T hide behind the company. Lender can come after your house, your savings, your spouse's joint assets.",
+  "source": null
+ },
+ {
+  "sha": "9516b3edcdaa",
+  "category": "debt",
+  "jurisdiction": "England & Wales",
+  "en": "Priority debts (rent, mortgage, council tax, utilities, magistrates' fines) get paid first. Non-priority (credit cards, overdrafts, payday loans) get a smaller pro-rata share via a Debt Management Plan.",
+  "source": null
+ },
+ {
+  "sha": "4999caeba33e",
+  "category": "privacy",
+  "jurisdiction": "UK",
+  "en": "Photos taken in a public place are usually fine — unless they identify a private individual in a private moment. Even then, news exception applies. Privacy claims are case-specific.",
+  "source": null
+ },
+ {
+  "sha": "93f528b03862",
+  "category": "contract",
+  "jurisdiction": "UK",
+  "en": "Business-to-business late payment: statutory interest is 8% above the Bank of England base rate, plus fixed compensation, under the Late Payment of Commercial Debts (Interest) Act 1998.",
+  "source": "https://www.gov.uk/late-commercial-payments-interest-debt-recovery"
+ },
+ {
+  "sha": "2f6f9c322cb2",
+  "category": "employment",
+  "jurisdiction": "Great Britain",
+  "en": "Constructive dismissal happens when your employer fundamentally breaches the contract (cut pay, demotion, harassment unaddressed) — you resign promptly and claim. Don't delay or you waive the right.",
+  "source": null
+ },
+ {
+  "sha": "dacadf5841e5",
+  "category": "police",
+  "jurisdiction": "England & Wales",
+  "en": "If you're under 18 in police custody, an 'appropriate adult' MUST be present for interview. Parent, guardian, social worker — not a friend, and not anyone involved in the offence.",
+  "source": null
+ },
+ {
+  "sha": "1533e432992e",
+  "category": "consumer",
+  "jurisdiction": "UK",
+  "en": "Mis-sold financial product? You have 6 months from the firm's final response to escalate to the Financial Ombudsman Service. Free, no solicitor needed.",
+  "source": "https://www.financial-ombudsman.org.uk/consumers/how-to-complain"
+ },
+ {
+  "sha": "6e9c938895df",
+  "category": "debt",
+  "jurisdiction": "England & Wales",
+  "en": "Bank charges that pushed you into overdraft? You can challenge them as 'unfair commercial practice' if they were unreasonable in proportion to the breach. Financial Ombudsman is free.",
+  "source": null
+ },
+ {
+  "sha": "200b329809bf",
+  "category": "privacy",
+  "jurisdiction": "UK",
+  "en": "Your right to data portability: ask any company for a copy of your data in a 'commonly used, machine-readable format'. Banks, social media, gyms — all covered by UK GDPR.",
+  "source": null
+ },
+ {
+  "sha": "5c95a0cb8731",
+  "category": "contract",
+  "jurisdiction": "England & Wales",
+  "en": "Service of court documents: in the UK, you can serve by post, email (if agreed), or in person. Foreign service uses the Hague Convention — months of paperwork.",
+  "source": null
+ },
+ {
+  "sha": "942a02626a28",
+  "category": "tenancy",
+  "jurisdiction": "England & Wales",
+  "en": "Service charge demands must be issued within 18 months of the cost being incurred. Older charges are unenforceable under Section 20B of the Landlord and Tenant Act 1985.",
+  "source": "https://www.legislation.gov.uk/ukpga/1985/70/section/20B"
+ },
+ {
+  "sha": "8dd463e50a11",
+  "category": "consumer",
+  "jurisdiction": "UK",
+  "en": "Tradesperson's quote vs estimate: a 'quote' is legally binding once you accept it. An 'estimate' is just a guide and they can charge more — but only if 'reasonable'.",
+  "source": null
+ },
+ {
+  "sha": "68166fd850ee",
+  "category": "debt",
+  "jurisdiction": "England & Wales",
+  "en": "Bankruptcy in England & Wales lasts 1 year. Most debts wiped, but student loans, court fines, child maintenance and tax fraud survive. Free debt advice via StepChange or National Debtline first.",
+  "source": "https://www.gov.uk/bankruptcy"
+ },
+ {
+  "sha": "78962b2eb31f",
+  "category": "privacy",
+  "jurisdiction": "UK",
+  "en": "Cookies: under PECR (Privacy and Electronic Communications Regulations), websites need your active consent BEFORE setting non-essential cookies. Pre-ticked boxes are illegal.",
+  "source": null
+ },
+ {
+  "sha": "172cf3e026eb",
+  "category": "contract",
+  "jurisdiction": "England & Wales",
+  "en": "Default judgment: if the defendant doesn't respond within 14 days of the claim form, you can ask the court for judgment in default. Quick wins are possible — but enforcement is the harder bit.",
+  "source": "https://www.justice.gov.uk/courts/procedure-rules/civil/rules/part12"
+ },
+ {
+  "sha": "e8de89bb706b",
+  "category": "tenancy",
+  "jurisdiction": "England & Wales",
+  "en": "If your private landlord lets a property with 5+ unrelated occupants on 2+ storeys, they likely need an HMO licence. Unlicensed HMOs entitle tenants to claim Rent Repayment Orders.",
+  "source": null
+ },
+ {
+  "sha": "6f4592450d20",
+  "category": "employment",
+  "jurisdiction": "Great Britain",
+  "en": "Statutory Maternity Pay (from 5 April 2026): 90% of average weekly earnings for 6 weeks, then £194.32 a week (or 90% if lower) for 33 weeks. You need 26 weeks' service by the 15th week before the due date.",
+  "source": "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027"
+ },
+ {
+  "sha": "bcd487dd9e35",
+  "category": "police",
+  "jurisdiction": "England & Wales",
+  "en": "Spent convictions (Rehabilitation of Offenders Act 1974): most don't need disclosure after the rehabilitation period. Standard/Enhanced DBS still shows them. Check disclosure.support.org.uk.",
+  "source": "https://www.gov.uk/government/publications/new-guidance-on-the-rehabilitation-of-offenders-act-1974"
+ },
+ {
+  "sha": "0352c78dcd28",
+  "category": "consumer",
+  "jurisdiction": "UK",
+  "en": "Restaurant added a 'discretionary' service charge but service was poor? You can refuse to pay it — by law, discretionary means optional. Don't be embarrassed to ask it's removed.",
+  "source": null
+ },
+ {
+  "sha": "60e3d0270266",
+  "category": "debt",
+  "jurisdiction": "England & Wales",
+  "en": "Debt Relief Order (England & Wales): for debts up to £50,000, assets up to £2,000 and spare income up to £75 a month. There is no application fee (abolished April 2024). Apply through an approved debt adviser.",
+  "source": "https://www.gov.uk/options-for-paying-off-your-debts/debt-relief-orders"
+ },
+ {
+  "sha": "495d1b96f654",
+  "category": "tenancy",
+  "jurisdiction": "England",
+  "en": "Council tenants in England: Right to Buy discounts were cut on 21 November 2024 to regional maximums between £16,000 (London) and £38,000 (South East). Check your area's cap and the qualifying rules on GOV.UK.",
+  "source": "https://www.gov.uk/right-to-buy-buying-your-council-home/discounts"
+ },
+ {
+  "sha": "f04b10fd6da7",
+  "category": "employment",
+  "jurisdiction": "Great Britain",
+  "en": "Zero-hours contracts can't stop you working for other employers: exclusivity clauses are unenforceable under section 27A Employment Rights Act 1996 (added by the Small Business, Enterprise and Employment Act 2015).",
+  "source": "https://www.legislation.gov.uk/ukpga/1996/18/section/27A"
+ },
+ {
+  "sha": "5ba40d0b8aca",
+  "category": "police",
+  "jurisdiction": "England & Wales",
+  "en": "Voluntary interview at the police station gives the same rights as if you'd been arrested — solicitor, caution, recordings. Don't agree to a 'quick chat' off the record.",
+  "source": null
+ },
+ {
+  "sha": "27bd7e41b014",
+  "category": "consumer",
+  "jurisdiction": "UK",
+  "en": "Online retailer based outside the UK? Consumer Rights Act still applies if they target UK customers. ADR scheme + Section 75 card chargeback are your best routes.",
+  "source": null
+ },
+ {
+  "sha": "d19c498bfe5a",
+  "category": "debt",
+  "jurisdiction": "UK",
+  "en": "Payday lenders are capped at 0.8%/day interest and total cost cap of 100% of borrowed amount under FCA rules. Over that? File a complaint — automatic refund likely.",
+  "source": "https://www.fca.org.uk/consumers/payday-loans"
+ },
+ {
+  "sha": "b8d35bc187b6",
+  "category": "tenancy",
+  "jurisdiction": "England & Wales",
+  "en": "Squatting in a residential property is a criminal offence under Section 144 LASPO 2012. Commercial squatting is still civil — landlords need a possession order.",
+  "source": "https://www.legislation.gov.uk/ukpga/2012/10/section/144"
+ },
+ {
+  "sha": "c9c5fbf24bd7",
+  "category": "employment",
+  "jurisdiction": "Great Britain",
+  "en": "Employer references must be 'fair and accurate'. Defamatory or maliciously incomplete references can give rise to a negligent-misstatement claim — Spring v Guardian Assurance.",
+  "source": null
+ },
+ {
+  "sha": "536db9620fba",
+  "category": "tenancy",
+  "jurisdiction": "England & Wales",
+  "en": "Before signing: ask if the property is in a 'Selective Licensing' area. If yes and the landlord doesn't have a council licence, you may be entitled to a Rent Repayment Order.",
+  "source": null
+ },
+ {
+  "sha": "0fae9b0c75d1",
+  "category": "employment",
+  "jurisdiction": "Great Britain",
+  "en": "Disciplinary hearings: you have a statutory right to be accompanied by a colleague or trade union rep. Refusing this right can make any subsequent dismissal unfair.",
+  "source": null
+ }
+]

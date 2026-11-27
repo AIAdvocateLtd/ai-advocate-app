@@ -15133,6 +15133,23 @@ async def admin_tips_review(user: dict = Depends(require_admin)):
 
 
 
+@api_router.get("/admin/deletion-ledger")
+async def admin_deletion_ledger(user: dict = Depends(require_admin)):
+    """Ids (no content) of permanently deleted case documents — keep an off-database copy for post-restore replay."""
+    rows = await db.deletion_ledger.find({}, {"_id": 0, "kind": 1, "id": 1, "at": 1}).to_list(100000)
+    return {"count": len(rows), "entries": rows}
+
+
+class LedgerReplayIn(BaseModel):
+    ids: List[str] = []
+
+
+@api_router.post("/admin/deletion-ledger/replay")
+async def admin_deletion_ledger_replay(data: LedgerReplayIn, user: dict = Depends(require_admin)):
+    """After a database restore: re-shred everything on the ledger plus ids from an exported copy."""
+    return await case_intel.reconcile_deletions(db, data.ids)
+
+
 class TipTranslationIn(BaseModel):
     original: str
     language: str
@@ -17342,6 +17359,7 @@ async def _recycle_bin_sweeper():
     try:
         for uid in await db.case_documents.distinct("user_id", {"shredded": {"$ne": True}}):
             await case_intel.purge_orphans(db, uid)
+        await case_intel.reconcile_deletions(db)
     except Exception as e:
         logger.warning(f"[recycle-bin] case document shred failed: {type(e).__name__}")
     # Vault items wiped from this release on keep a 24-hour recovery window, then are removed (legacy items untouched).

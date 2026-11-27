@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>PROPOSAL — Case Files read status (not implemented)</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#f7c948;--gold-deep:#d6a017;--bg:#000;--bg-card:#131313;--line:#2a2218;--text-dim:#c9bfa6;--text-muted:#8a8270}
+body{background:var(--bg);color:var(--text-dim);font-family:Outfit,system-ui,sans-serif;margin:0;padding:24px;max-width:520px}
+h1{color:var(--gold);font-size:16px;margin:0 0 4px} p.note{font-size:12px;color:var(--text-muted);margin:0 0 18px}
+.item{background:var(--bg-card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px}
+.row{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.tag{background:var(--gold-deep);color:#1a1300;padding:2px 7px;border-radius:8px;font-size:10px;font-weight:700;letter-spacing:.05em}
+.title{color:var(--gold);font-size:13px;font-weight:600;flex:1}
+.meta{font-size:10px;color:var(--text-muted);margin-top:6px}
+.lex{display:inline-flex;align-items:center;gap:5px;font-size:11px;margin-top:6px}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.ok{color:#86efac}.ok .dot{background:#22c55e}
+.part{color:var(--gold)}.part .dot{background:var(--gold-deep)}
+.wait{color:var(--text-dim)}.wait .dot{border:1px solid var(--text-dim)}
+.bad{color:#fca5a5}.bad .dot{background:#b91c1c}
+.old{color:var(--text-muted)}.old .dot{background:#555}
+.key{border-top:1px solid var(--line);margin-top:20px;padding-top:12px;font-size:12px;color:var(--text-muted)}
+</style></head><body>
+<h1>Proposal only — Case Files “Lex read status” line</h1>
+<p class="note">Nothing here is in the app. Each existing Case Files row is unchanged; the only addition would be one small line under
+the date/sha256 line, reusing existing colours and font. Buttons, layout and icons stay as they are.</p>
+
+<div class="item"><div class="row"><span class="tag">DOCUMENT</span><span class="title">01 Building contract.pdf</span></div>
+<div class="meta">27/11/2026, 10:12 · sha256:3fa1c2d9…</div>
+<div class="lex ok"><span class="dot"></span>Lex has read all 3 pages</div></div>
+
+<div class="item"><div class="row"><span class="tag">DOCUMENT</span><span class="title">10 Surveyor report.pdf</span></div>
+<div class="meta">27/11/2026, 10:13 · sha256:91be07aa…</div>
+<div class="lex part"><span class="dot"></span>Lex read pages 1–2 of 3 · page 3 couldn’t be read</div></div>
+
+<div class="item"><div class="row"><span class="tag">PHOTO</span><span class="title">08 Site diary photo.png</span></div>
+<div class="meta">27/11/2026, 10:13 · sha256:c40e5512…</div>
+<div class="lex wait"><span class="dot"></span>Lex is reading this…</div></div>
+
+<div class="item"><div class="row"><span class="tag">DOCUMENT</span><span class="title">15 Insurance certificate.pdf</span></div>
+<div class="meta">27/11/2026, 10:14 · sha256:0d77ab13…</div>
+<div class="lex bad"><span class="dot"></span>Lex couldn’t read this (password-protected) — upload an unlocked copy</div></div>
+
+<div class="item"><div class="row"><span class="tag">DOCUMENT</span><span class="title">Old letter.pdf</span></div>
+<div class="meta">02/09/2026, 18:40 · sha256:7b2e9f01…</div>
+<div class="lex old"><span class="dot"></span>Saved before Lex could read files — attach it again so Lex can read it</div></div>
+
+<div class="key">States map 1:1 to the server statuses: ready · partial · processing · unreadable (with reason) · earlier upload
+(contents unavailable). Wording would be translated with the existing app translations. Shown only when the Phase 2 flag is on.</div>
+</body></html>

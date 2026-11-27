@@ -292,6 +292,9 @@ def parse_section(xml: str, section: str) -> dict:
         ref = re.search(r'<Repeal[^>]*CommentaryRef="([^"]+)"', seg) or re.search(r'CommentaryRef Ref="([^"]+)"', seg)
         m = ref and re.search(rf'<Commentary id="{re.escape(ref.group(1))}"[^>]*>(.*?)</Commentary>', xml, re.S)
         detail = _strip(m.group(1))[:220] if m else ""
+        if status == "partly_repealed" and re.match(r"(?i)words?\b.*\b(substituted|inserted)\b", detail) \
+                and "repeal" not in detail.lower() and "omitted" not in detail.lower():
+            status = "in_force"  # wording amended, section still in force — not a reason to mark the Act unverified
     pending = bool(re.search(rf'AffectedProvisions="[^"]*\bss?\. (?:[\w(), ]*\b)?{re.escape(section)}\b', xml))
     valid = re.search(r"<dct:valid>([^<]+)", xml)
     return {"status": status, "extent": ext, "text": text[:TEXT_CAP], "truncated": len(text) > TEXT_CAP, "detail": detail,

@@ -1416,3 +1416,10 @@ Production redeploy required. All env vars unchanged.
 - Prompt caching live check (£0.022): no cache hits through the Emergent proxy (OpenAI cached_tokens 0; Anthropic cache_control ignored). Not enabled.
 - Acceptance kit: `tests/phase2_acceptance/run_acceptance.py dry|live APPROVED` (budget £1.50).
 - Next: owner decisions on storage, then live acceptance test; confidence-instruction retest.
+
+## 2026-11-27 (later) — Phase 2 live acceptance test (temporary processing, synthetic only)
+- Live test run with fictional 15-document case, AI processing switched on only for the run, originals never stored, all synthetic records deleted afterwards. Real spend £0.673 of £1.50. Results: test_reports/phase2_acceptance/live_*.json.
+- Fixes after run: case-memory/fact extraction output limits (memory now builds), legal_sources no longer marks amended-but-in-force sections "[⚠ unverified]".
+- Deletion: shred drops case memory, writes deletion_ledger; sweeper reconciles; admin ledger export/replay; account erasure shreds first. KEY_RECOVERY.md.
+- French tip translations drafted (releases/tips_translations/fr_draft.json, checker passes) — NOT published. Hotfix v2 patch regenerated (not deployed).
+- Read-status UI proposal only: /proposals/case-files-read-status.html (not linked in app).

@@ -3,6 +3,8 @@
 Prepared 26 November 2026. Awaiting owner approval **and** confirmed production database recovery arrangements.
 
 ## Contents
+**v2 (27 Nov 2026):** `legal_accuracy_hotfix_v2_against_cf0100b.patch` = divorce fix + latest tips controls (checked pool only, jurisdiction by country/UK nation, non-English withheld unless an owner-approved translation exists, no AI-written tips, redundancy £751 and automatic-unfair-dismissal corrections, admin translation route). Tested on a copy of cf0100b: tips 5, divorce 4, phase2e 36, law-watch 43 — 88 passed. Supersedes `legal_accuracy_hotfix_against_cf0100b.patch`. NOT deployed.
+
 `divorce_hotfix_against_cf0100b.patch` — applies to the live production code (checkpoint `cf0100b`, the release deployed
 25 Nov 2026 12:49 UTC). It changes only:
 
