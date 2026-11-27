@@ -1423,3 +1423,7 @@ Production redeploy required. All env vars unchanged.
 - Deletion: shred drops case memory, writes deletion_ledger; sweeper reconciles; admin ledger export/replay; account erasure shreds first. KEY_RECOVERY.md.
 - French tip translations drafted (releases/tips_translations/fr_draft.json, checker passes) — NOT published. Hotfix v2 patch regenerated (not deployed).
 - Read-status UI proposal only: /proposals/case-files-read-status.html (not linked in app).
+
+## 2026-11-27 — Phase 3 planning & investigation (no code changes)
+- Report: memory/PHASE3_PLAN.md (models, adaptive reasoning S/M/C/X, Deep Think, critic, research, benchmark ≈ £16, storage options, data-processing review).
+- URGENT owner items found: unconditional US PostHog snippet in public/index.html (pre-consent, also live), Sentry send_default_pii, plaintext chat/transcript previews in case_items, all AI content via Emergent proxy (DPA 4.6).
