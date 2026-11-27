@@ -11,6 +11,20 @@ DATE_SENSITIVE = re.compile(r"£\s?\d|\d+(?:\.\d+)?\s?%|\b\d+\s*(?:-|–|to)?\s*
 
 # old-text prefix -> (new text, jurisdiction, official source, effective date, transitional / note, recheck by)
 CORRECTED = {
+    "Statutory redundancy pay: 0.5 weeks": (
+        "Statutory redundancy pay (Great Britain): half a week's pay per full year of service under age 22, one week aged "
+        "22-40 and one and a half weeks aged 41+, for up to 20 years. From 6 April 2026 a week's pay is capped at £751 "
+        "(maximum £22,530). You need 2 years' service. Your contract may give more.", "Great Britain",
+        "https://www.gov.uk/redundancy-your-rights/redundancy-pay ; https://www.legislation.gov.uk/uksi/2026/310/made",
+        "2026-04-06", "Redundancies dated before 6 April 2026 use the previous £719 cap. Northern Ireland has its own "
+        "limits (£783 from 6 April 2026, SR 2026/57).", "2027-04-05"),
+    "You don't need 2 years' service to claim 'automatic unfair dismissal'": (
+        "Some dismissals are 'automatically unfair' with no minimum service — for example for whistleblowing, pregnancy "
+        "or maternity, raising genuine health and safety concerns, or asserting a statutory right such as the minimum "
+        "wage. Ordinary unfair dismissal currently needs 2 years' service.", "Great Britain",
+        "https://www.gov.uk/dismissal/unfair-and-constructive-dismissal ; https://www.legislation.gov.uk/ukpga/2025/36/section/25",
+        "", "The Employment Rights Act 2025 cuts the ordinary qualifying period to 6 months for dismissals from 1 January "
+        "2027 (government-announced date); re-check when that change is commenced.", "2026-12-31"),
     "A Section 21 'no-fault' eviction notice": (
         "In England, Section 21 'no-fault' evictions were abolished for private tenancies from 1 May 2026 (Renters' Rights "
         "Act 2025). A landlord now needs a Section 8 ground and must follow the new notice rules. Wales, Scotland and "
@@ -75,7 +89,6 @@ WITHHELD = {
     "You have the right to a written tenancy": "Inaccurate; written-statement rules changed under the Renters' Rights Act 2025.",
     "Section 21 notices need at least 2 months": "Outdated: Section 21 abolished in England 1 May 2026; Section 8 notice periods now vary by ground.",
     "Your right to repair: if the landlord": "Inaccurate description of repair remedies.",
-    "Statutory redundancy pay: 0.5 weeks": "Weekly cap changes each April; official figure not confirmed in this audit.",
     "Police can detain you for up to 24 hours": "'Time stops' statement inaccurate.",
     "Roadside breathalyser refusal": "Inaccurate: refusing a roadside preliminary test is not an obligatory 12-month ban.",
     "Wrongful arrest claim": "Unverified damages figures.",
@@ -151,10 +164,25 @@ def review(tip: str, category: str, today: date = None) -> dict:
     return {"status": "general", "text": tip}
 
 
-def distributable(text_by_cat: dict, today: date = None) -> list:
+GENERAL_JURISDICTION = {"privacy": "UK", "consumer": "UK", "employment": "Great Britain"}
+COVERS = {
+    "england": {"England", "England & Wales", "Great Britain", "UK"},
+    "wales": {"Wales", "England & Wales", "Great Britain", "UK"},
+    "scotland": {"Scotland", "Great Britain", "UK"},
+    "northern_ireland": {"Northern Ireland", "UK"},
+}
+
+
+def jurisdiction(r: dict, category: str) -> str:
+    """Recorded jurisdiction; unrecorded general tips default to the law they were written for (England & Wales)."""
+    return r.get("jurisdiction") or GENERAL_JURISDICTION.get(category, "England & Wales")
+
+
+def distributable(text_by_cat: list, today: date = None, nation: str = "england") -> list:
+    allowed = COVERS.get(nation or "england", set())
     out = []
     for cat, tip in text_by_cat:
         r = review(tip, cat, today)
-        if r["status"] in ("corrected", "verified", "general"):
+        if r["status"] in ("corrected", "verified", "general") and jurisdiction(r, cat) in allowed:
             out.append(r["text"])
     return out

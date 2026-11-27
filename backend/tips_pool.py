@@ -173,10 +173,10 @@ TIPS = {
 }
 
 
-def all_tips() -> list[str]:
-    """Deterministic flat list of tips that passed the accuracy control (tips_review). Used by the daily_tip endpoint."""
+def all_tips(nation: str = "england") -> list[str]:
+    """Tips that passed the accuracy control (tips_review) and whose jurisdiction covers this UK nation."""
     import tips_review
-    return tips_review.distributable(all_tips_raw())
+    return tips_review.distributable(all_tips_raw(), nation=nation)
 
 
 def all_tips_raw() -> list:
@@ -192,9 +192,11 @@ def all_tips_raw() -> list:
     return flat
 
 
-def tip_for(day_of_year: int, user_offset: int = 0) -> str:
-    """Pick today's tip. day_of_year ∈ [1, 366], user_offset = stable hash of user id."""
-    pool = all_tips()
+def tip_for(day_of_year: int, user_offset: int = 0, nation: str = "england"):
+    """Pick today's tip (None if no checked tip covers this nation). user_offset = stable hash of user id."""
+    pool = all_tips(nation)
+    if not pool:
+        return None
     idx = (day_of_year + user_offset) % len(pool)
     return pool[idx]
 

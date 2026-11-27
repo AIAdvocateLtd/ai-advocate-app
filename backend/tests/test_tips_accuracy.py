@@ -28,3 +28,20 @@ def test_expired_verification_withholds_tip_automatically():
     assert tips_pool.all_tips() != R.distributable(tips_pool.all_tips_raw(), later)
     assert all(R.review(t, c, later)["status"] in ("recheck_due", "withheld", "unverified", "general")
                for c, t in tips_pool.all_tips_raw())
+
+
+def test_tips_are_filtered_by_legal_jurisdiction_not_language():
+    from tips_pool import all_tips
+    import tips_review
+    scot, ni, eng = all_tips("scotland"), all_tips("northern_ireland"), all_tips("england")
+    assert scot and ni and len(eng) > len(scot) > len(ni)
+    assert not any("Section 21" in t or "Right to Buy" in t for t in scot + ni)
+    assert not any("£751" in t for t in ni)  # GB-only redundancy limits never shown in Northern Ireland
+    assert tips_review.COVERS["scotland"].isdisjoint({"England", "England & Wales"})
+
+
+def test_daily_tip_never_uses_unchecked_ai_text():
+    import inspect
+    import server
+    src = inspect.getsource(server.daily_tip)
+    assert "LlmChat" not in src and "tips_cache" not in src and "approved" in src

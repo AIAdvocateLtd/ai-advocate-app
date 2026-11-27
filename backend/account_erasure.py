@@ -18,7 +18,7 @@ DELETE_BY_USER_ID = [
     "security_events", "engagement_files", "wills", "emergency_profile", "emergency_events", "emergency_tracks",
     "evidence", "evidence_files", "evidence_invites", "witness_statements", "witness_invites", "form_drafts",
     "form_ocr_scans", "live_notes", "contract_analyses", "share_tokens", "feedback", "lex_feedback", "s3_flags",
-    "law_firm_inquiries", "email_prefs",
+    "law_firm_inquiries", "email_prefs", "case_documents", "case_doc_pages", "case_memory",
 ]
 DELETE_BY_EMAIL = ["password_reset_tokens", "email_verify_log", "pending_comp_grants", "s3_flags"]
 DELETE_OTHER = [("taster_answers", "claimed_by")]

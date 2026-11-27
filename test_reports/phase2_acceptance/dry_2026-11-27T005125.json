@@ -1,0 +1,176 @@
+{
+ "mode": "dry",
+ "case_id": "13edbbff-9397-48ac-94ff-986798147a47",
+ "documents": [
+  {
+   "title": "01 Building contract.pdf",
+   "status": "ready",
+   "error": null,
+   "pages_read": [
+    1,
+    2,
+    3
+   ],
+   "pages_unreadable": [],
+   "ocr_pages": [],
+   "version": 1
+  },
+  {
+   "title": "02 Builder estimate email.pdf",
+   "status": "ready",
+   "error": null,
+   "pages_read": [
+    1
+   ],
+   "pages_unreadable": [],
+   "ocr_pages": [],
+   "version": 1
+  },
+  {
+   "title": "03 Stage 1 receipt.png",
+   "status": "unreadable",
+   "error": "no_readable_text",
+   "pages_read": [],
+   "pages_unreadable": [
+    1
+   ],
+   "ocr_pages": [],
+   "version": 1
+  },
+  {
+   "title": "04 Bank statement April.pdf",
+   "status": "unreadable",
+   "error": "no_readable_text",
+   "pages_read": [],
+   "pages_unreadable": [
+    1
+   ],
+   "ocr_pages": [],
+   "version": 1
+  },
+  {
+   "title": "05 Builder email skylight.pdf",
+   "status": "ready",
+   "error": null,
+   "pages_read": [
+    1
+   ],
+   "pages_unreadable": [],
+   "ocr_pages": [],
+   "version": 1
+  },
+  {
+   "title": "06 Client letter 9 May.pdf",
+   "status": "ready",
+   "error": null,
+   "pages_read": [
+    1
+   ],
+   "pages_unreadable": [],
+   "ocr_pages": [],
+   "version": 1
+  },
+  {
+   "title": "07 Builder letter 20 June.pdf",
+   "status": "ready",
+   "error": null,
+   "pages_read": [
+    1
+   ],
+   "pages_unreadable": [],
+   "ocr_pages": [],
+   "version": 1
+  },
+  {
+   "title": "08 Site diary photo.png",
+   "status": "unreadable",
+   "error": "no_readable_text",
+   "pages_read": [],
+   "pages_unreadable": [
+    1
+   ],
+   "ocr_pages": [],
+   "version": 1
+  },
+  {
+   "title": "09 Final invoice.pdf",
+   "status": "ready",
+   "error": null,
+   "pages_read": [
+    1
+   ],
+   "pages_unreadable": [],
+   "ocr_pages": [],
+   "version": 1
+  },
+  {
+   "title": "10 Surveyor report.pdf",
+   "status": "ready",
+   "error": null,
+   "pages_read": [
+    1,
+    2
+   ],
+   "pages_unreadable": [],
+   "ocr_pages": [],
+   "version": 1
+  },
+  {
+   "title": "11 Letter before claim draft.docx",
+   "status": "ready",
+   "error": null,
+   "pages_read": [
+    1
+   ],
+   "pages_unreadable": [],
+   "ocr_pages": [],
+   "version": 1
+  },
+  {
+   "title": "12 Builder reply 4 Sept.pdf",
+   "status": "ready",
+   "error": null,
+   "pages_read": [
+    1
+   ],
+   "pages_unreadable": [],
+   "ocr_pages": [],
+   "version": 1
+  },
+  {
+   "title": "13 Party wall notice 2024.pdf",
+   "status": "ready",
+   "error": null,
+   "pages_read": [
+    1
+   ],
+   "pages_unreadable": [],
+   "ocr_pages": [],
+   "version": 1
+  },
+  {
+   "title": "14 Text messages April.txt",
+   "status": "ready",
+   "error": null,
+   "pages_read": [
+    1
+   ],
+   "pages_unreadable": [],
+   "ocr_pages": [],
+   "version": 1
+  },
+  {
+   "title": "15 Insurance certificate.pdf",
+   "status": "unreadable",
+   "error": "password_protected",
+   "pages_read": [],
+   "pages_unreadable": [],
+   "ocr_pages": null,
+   "version": 1
+  }
+ ],
+ "isolation": {
+  "other_user_documents": 404
+ },
+ "spent_gbp": 0
+}

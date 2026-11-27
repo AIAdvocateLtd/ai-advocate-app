@@ -208,7 +208,8 @@ def _phase1_stream(monkeypatch, draft, revised):
     import server
     from tests.test_lex2_phase1 import fake_fetch
     from tests.test_lex2_phase1_wiring import FakeChat, SEEN, _research
-    from tests.test_stage3_limits import run, db
+    from tests.test_stage3_limits import run, db, LOOP
+    asyncio.set_event_loop(LOOP)  # an earlier asyncio.run() in this process may have cleared the current loop
     SEEN.clear()
     L._cache.clear()
     SEEN["answer"] = revised
