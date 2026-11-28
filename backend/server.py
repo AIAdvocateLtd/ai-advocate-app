@@ -1422,18 +1422,16 @@ async def verify_turnstile(token: Optional[str], request: Optional[Request] = No
     if request is not None:
         platform = (request.headers.get("x-client-platform") or "").lower().strip()
         if platform in ("ios-native", "android-native", "ios-capacitor", "android-capacitor"):
-            # The platform header is client-supplied, so it is not proof. With Phase 4 on, skipped checks are capped per
-            # network: at most 2 sign-ups a day from one address without a bot check (households still fine).
-            if phase4.on():
-                since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
-                n = await db.users.count_documents({"signup_ip": _client_ip(request), "signup_bot_check": "skipped_native",
-                                                    "created_at": {"$gte": since}})
-                if n >= 2:
-                    await phase4.log_event("native_signup_cap", None)
-                    raise HTTPException(429, "Too many new accounts from this network today. Please try again tomorrow.")
-                request.state.bot_check = "skipped_native"
-            logger.info(f"Turnstile skipped for native client platform={platform}")
-            return
+            # The platform header is client-supplied, so it is never proof. With Phase 4 on it no longer skips the
+            # bot check: native users sign up with Apple/Google (provider tokens are verified server-side) or on the web.
+            if (await phase4.settings())["enabled"] and not token:
+                await phase4.log_event("native_signup_redirected", None)
+                raise HTTPException(400, "To create an account in the app, please continue with Apple or Google, "
+                                         "or sign up at aiadvocate.co.uk and then sign in here.")
+            if not (await phase4.settings())["enabled"]:
+                logger.info(f"Turnstile skipped for native client platform={platform}")
+                return
+            # Phase 4 on and a token was sent: verify it like any web sign-up (below).
     if not token:
         raise HTTPException(400, "Bot-check didn't load. If you're using Brave or a privacy browser, disable Shields for this site and refresh — or try Safari/Chrome.")
     payload = {"secret": TURNSTILE_SECRET_KEY, "response": token}
@@ -1636,6 +1634,7 @@ async def admin_waitlist_list(user: dict = Depends(get_user)):
     admin_emails = [e.strip().lower() for e in (os.environ.get("ADMIN_EMAILS") or "admin@aiadvocate.co.uk").split(",") if e.strip()]
     if user.get("email", "").lower() not in admin_emails:
         raise HTTPException(403, "Owner only")
+    await _admin_mfa_gate(user)
     rows = await db.waitlist.find({}, {"_id": 0, "ip": 0, "user_agent": 0, "device_id": 0}).sort("created_at", -1).to_list(2000)
     by_source: dict = {}
     by_country: dict = {}
@@ -1651,6 +1650,7 @@ async def admin_waitlist_csv(user: dict = Depends(get_user)):
     admin_emails = [e.strip().lower() for e in (os.environ.get("ADMIN_EMAILS") or "admin@aiadvocate.co.uk").split(",") if e.strip()]
     if user.get("email", "").lower() not in admin_emails:
         raise HTTPException(403, "Owner only")
+    await _admin_mfa_gate(user)
     import csv as _csv, io as _io
     from fastapi.responses import Response as _Response
     buf = _io.StringIO()
@@ -6643,7 +6643,8 @@ async def get_tiers():
     _s3 = await stage3.settings()
     _pm = stage3.paid_table(_s3)
     _msgs = lambda t: f"{_pm[t]['msgs'][0]} Lex messages / month (fair use: up to {_pm[t]['msgs'][1]} a day)"
-    return {
+    _p4 = await phase4.settings()
+    out = {
         "fair_use_note": stage3.fair_use_note(_s3),
         "tiers": [
             {"id": "free", "name": "Free", "price_gbp": 0, "period": "forever",
@@ -6672,6 +6673,33 @@ async def get_tiers():
         ],
         "currency": "GBP",
     }
+    if _p4["enabled"]:
+        _apply_p4_tier_copy(out, _p4, _msgs)
+    return out
+
+
+def _apply_p4_tier_copy(out: dict, p4: dict, msgs) -> None:
+    """Shared-units wording (preview flag). Paid lines show units only once paid limits are switched on."""
+    u = p4["units"]
+    unit_line = lambda t: (f"{u[t]} usage units every month — renews on the 1st" if p4["apply_paid"]
+                           else msgs("pro" if t == "yearly" else t) + " — renews on the 1st of each month")
+    auto = "Advanced reasoning applied automatically to complex questions" + (
+        " (uses more units — Lex asks first)" if p4["apply_paid"] else "")
+    for t in out["tiers"]:
+        h = t["highlights"]
+        if t["id"] == "free":
+            h[0] = f"{u['free']} usage units every month — renews on the 1st (chat, letters and document checks)"
+            h.insert(1, "Bigger analyses use more units — Lex always tells you and asks first")
+        elif t["id"] == "plus":
+            h[0] = unit_line("plus")
+        elif t["id"] == "pro":
+            h[1] = unit_line("pro")
+            t["highlights"] = [auto if "Deep Think" in x else x for x in h]
+        elif t["id"] == "yearly":
+            t["highlights"] = [unit_line("yearly") if "Deep Think" in x else x for x in h] + [
+                "£319.99 billed once a year, upfront — your allowance renews every month"]
+    note = "Existing subscribers keep their current plan terms."
+    out["fair_use_note"] = (out["fair_use_note"] + " " + note).strip()
 
 @api_router.get("/subscription/usage")
 async def usage_summary(user: dict = Depends(get_user)):
@@ -19174,6 +19202,7 @@ async def _translate_email(lang: str, subject: str, html: str):
 
 @app.on_event("startup")
 async def startup():
+    await phase4.settings()  # warm the flag cache used by sync access checks
     try:
         await stage3.ensure_indexes()
         await login_guard.ensure_indexes()

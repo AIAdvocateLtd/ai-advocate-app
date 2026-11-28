@@ -117,11 +117,12 @@ async def charge(user: dict, tier: str, units: int):
 
 
 async def charge_level(consume, wanted: str, units_ok: Optional[int]) -> Optional[str]:
-    """Charge the level the task warrants (base 1 unit already taken). Deep Think falls back to complex analysis only
-    with an honest note; never below that. units_ok = what the customer confirmed — never charged above it."""
-    for lv in [wanted] + (["C"] if wanted == "X" else []):
-        if units_ok and LEVEL_UNITS[lv] > int(units_ok) and lv != "C":
-            continue  # customer confirmed a smaller (complex) analysis — do not run the larger one
+    """Charge the level the task warrants (base 1 unit already taken). A lighter analysis runs only when the customer
+    confirmed it (units_ok); otherwise None so the caller explains. Never charged above units_ok."""
+    levels = [wanted]
+    if wanted == "X" and units_ok and int(units_ok) < LEVEL_UNITS["X"]:
+        levels = ["C"]  # the customer confirmed the lighter analysis; never run a reduced one unconfirmed
+    for lv in levels:
         u = LEVEL_UNITS[lv] - 1
         if units_ok:
             u = min(u, max(int(units_ok) - 1, 0))

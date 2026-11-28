@@ -2287,7 +2287,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
       } catch (e) { est = null; /* estimate unavailable: the server still never charges more than the task level */ }
       if (est?.active && est.insufficient) {
         await aaConfirm({ title: t(lang, "usageConfirmTitle"), message: t(lang, "usageInsufficient",
-          { units: est.units, left: est.units_left, renews: est.renews }), confirmLabel: "OK", cancelLabel: t(lang, "usageCancel") });
+          { units: est.units, left: est.units_left, renews: est.renews }), confirmLabel: t(lang, "ok"), cancelLabel: t(lang, "usageCancel") });
         return;
       }
       if (est?.active && est.confirm) {

@@ -4259,9 +4259,11 @@ Object.keys(ROUND12).forEach(lc => {
 });
 
 
+const REUSE = { usageCancel: "notNow" };
 export const t = (lang, key, vars = {}) => {
   const tbl = STRINGS[lang] || STRINGS["en-GB"];
   let s = tbl[key];
+  if (s === undefined && REUSE[key]) s = tbl[REUSE[key]];  // reuse an existing approved translation
   if (s === undefined) s = STRINGS["en-GB"][key];
   if (s === undefined) s = key;
   Object.entries(vars).forEach(([k, v]) => { s = s.replace(`{${k}}`, v); });

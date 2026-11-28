@@ -88,7 +88,7 @@ def test_consume_refund_gives_units_back_once():
     run(go())
 
 
-def test_free_user_gets_deep_think_level_within_units_and_honest_fallback():
+def test_free_user_gets_advanced_level_within_units_and_confirmed_fallback_only():
     async def go():
         db = await _setup()
         u = await _user(db, "x1")
@@ -98,7 +98,9 @@ def test_free_user_gets_deep_think_level_within_units_and_honest_fallback():
         await phase4.charge(u, "free", 14)  # 26 used, 4 left
         await phase4.charge(u, "free", 1)
         lv = await phase4.charge_level(lambda n: stage3.consume(u, "free", "lex_level", amount=n, soft=True), "X", None)
-        assert lv == "C"  # deeper staged analysis unaffordable → complex analysis with honest note, never lower
+        assert lv is None  # unaffordable and not confirmed → no silent lighter analysis
+        lv = await phase4.charge_level(lambda n: stage3.consume(u, "free", "lex_level", amount=n, soft=True), "X", 4)
+        assert lv == "C"  # the customer confirmed the lighter analysis
         lv = await phase4.charge_level(lambda n: stage3.consume(u, "free", "lex_level", amount=n, soft=True), "C", None)
         assert lv is None  # nothing left: caller refunds and explains
         await db.client.drop_database(db.name)
@@ -236,3 +238,53 @@ def test_hardship_cap_revoke_and_shared_emergency_for_linked():
         assert got == [True, True, True, False]  # linked accounts share 3/day
         await db.client.drop_database(db.name)
     run(go())
+
+
+def test_insufficient_never_silently_reduced():
+    import asyncio, phase4
+    calls = []
+    async def consume(u):
+        calls.append(u)
+        return u <= 3  # only enough for complex
+    assert asyncio.run(phase4.charge_level(consume, "X", None)) is None  # unconfirmed: no lighter analysis
+    assert calls == [11]
+    calls.clear()
+    assert asyncio.run(phase4.charge_level(consume, "X", 4)) == "C"  # confirmed lighter analysis
+    assert calls == [3]
+
+
+def test_tier_copy_preview_wording():
+    import server
+    out = {"fair_use_note": "", "tiers": [
+        {"id": "free", "highlights": ["2 free Lex questions (lifetime)", "x"]},
+        {"id": "plus", "highlights": ["m", "y"]},
+        {"id": "pro", "highlights": ["Everything in Plus", "m", "🧠 Deep Think — 30 / month"]},
+        {"id": "yearly", "highlights": ["Everything in Pro", "🧠 Deep Think — 50 / month (bigger cap)"]}]}
+    p4 = {"units": {"free": 30, "plus": 300, "pro": 600, "yearly": 600}, "apply_paid": False}
+    server._apply_p4_tier_copy(out, p4, lambda t: f"{t} msgs")
+    text = " ".join(" ".join(t["highlights"]) for t in out["tiers"])
+    assert "Deep Think" not in text and "lifetime" not in text
+    assert "30 usage units every month" in text and "£319.99 billed once a year" in text
+    assert "plus msgs" in text and "300 usage units" not in text  # paid limits off: current entitlements shown
+    out2 = {"fair_use_note": "", "tiers": [{"id": "plus", "highlights": ["m"]}]}
+    server._apply_p4_tier_copy(out2, {**p4, "apply_paid": True}, lambda t: "m")
+    assert out2["tiers"][0]["highlights"][0].startswith("300 usage units every month")
+
+
+def test_native_platform_header_never_skips_bot_check(monkeypatch):
+    import asyncio, server, phase4
+    from fastapi import HTTPException
+    from starlette.requests import Request
+    monkeypatch.setattr(server, "TURNSTILE_SECRET_KEY", "test-secret")
+    async def on():
+        return {**phase4.DEFAULTS, "enabled": True}
+    async def log(*a, **k):
+        return None
+    monkeypatch.setattr(phase4, "settings", on)
+    monkeypatch.setattr(phase4, "log_event", log)
+    req = Request({"type": "http", "headers": [(b"x-client-platform", b"ios-native")], "client": ("1.2.3.4", 1)})
+    try:
+        asyncio.run(server.verify_turnstile(None, req))
+        assert False, "native header must not skip the bot check"
+    except HTTPException as e:
+        assert e.status_code == 400 and "Apple or Google" in e.detail

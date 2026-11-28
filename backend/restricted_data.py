@@ -60,7 +60,7 @@ def screen_json(obj, key: str = "") -> Optional[str]:
 async def enabled(db) -> bool:
     if time.monotonic() - _CACHE["at"] > 5:
         doc = await db.app_flags.find_one({"_id": "restricted_data_guard"}, {"_id": 0, "enabled": 1})
-        _CACHE.update(at=time.monotonic(), on=bool(doc and doc.get("enabled")))
+        _CACHE.update(at=time.monotonic(), on=bool(doc.get("enabled")) if doc else True)  # on unless explicitly switched off
     return _CACHE["on"]
 
 
