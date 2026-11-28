@@ -30,6 +30,7 @@ import { EmailPreferences } from "@/EmailPreferences";
 import { ControlCentre } from "@/ControlCentre";
 import { AdminFinanceCard } from "@/AdminFinance";
 import { AdminFairUseCard } from "@/AdminFairUse";
+import { AdminAllowancesCard } from "@/AdminAllowances";
 import { FairUseNotice } from "@/FairUseNotice";
 import { installGuard, guardOn, screenText, HOLD_MESSAGE } from "@/restrictedData";
 import { ExtraCreditsCard } from "./components/ExtraCreditsCard";
@@ -97,6 +98,27 @@ const Flag = ({ cc, size = 22, alt = "" }) => (
 // ---------- API helpers ----------
 const api = axios.create({ baseURL: API });
 installGuard(api, API);  // restricted-data guard (preview flag): held text never leaves the device
+// Phase 4: tools that use 4+ units ask first in the existing confirm pop-up (never charged without it)
+const P4_CONFIRM_TOOLS = [[/^\/cases\/[^/]+\/review$/, 4], [/^\/wills\/[^/]+\/generate$/, 4]];
+let _p4View = { at: 0, units: null };
+api.interceptors.request.use(async (config) => {
+  if ((config.method || "").toLowerCase() !== "post" || config._p4ok) return config;
+  const path = (config.url || "").replace(API, "").split("?")[0];
+  const hit = P4_CONFIRM_TOOLS.find(([re]) => re.test(path));
+  if (!hit) return config;
+  if (Date.now() - _p4View.at > 30000) {
+    try { const r = await api.get("/subscription/usage"); _p4View = { at: Date.now(), units: r.data?.fair_use?.units || null }; }
+    catch (e) { _p4View = { at: Date.now(), units: null }; }
+  }
+  const u = _p4View.units;
+  if (!u) return config;  // shared units not in use for this account
+  const lang = localStorage.getItem("aa_lang") || "en-GB";
+  const ok = await aaConfirm({ title: t(lang, "usageConfirmTitle"), message: t(lang, "usageToolConfirm", { units: hit[1], left: u.units_left }),
+                               confirmLabel: t(lang, "usageContinue"), cancelLabel: t(lang, "usageCancel") });
+  _p4View.at = 0;
+  if (!ok) throw Object.assign(new Error(t(lang, "usageCancelled")), { response: { status: 499, data: { detail: t(lang, "usageCancelled") } } });
+  return config;
+});
 // 📱 Tell the backend which client platform we're on so it can skip web-only
 // bot protection (Turnstile) for native app users who already went through
 // App Store / Play Store review.
@@ -2261,11 +2283,18 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
       try {
         const est = (await api.post("/usage/estimate", { message: text, case_id: caseId || undefined, category,
                                                          country: threadCountry, session_id: sessionId })).data;
+        if (est?.active && est.insufficient) {
+          await aaConfirm({ title: t(lang, "usageConfirmTitle"), message: t(lang, "usageInsufficient",
+            { units: est.units, left: est.units_left, renews: est.renews }), confirmLabel: "OK", cancelLabel: t(lang, "usageCancel") });
+          return;
+        }
         if (est?.active && est.confirm) {
-          const ok = await aaConfirm({ title: "Detailed legal analysis",
-            message: `This question needs a detailed legal analysis and uses ${est.units} of your ${est.units_left} remaining usage units this month. Continue?`,
-            confirmLabel: "Continue", cancelLabel: "Not now" });
-          if (!ok) return;
+          const msg = est.reduced
+            ? t(lang, "usageConfirmReduced", { full: est.full_units, left: est.units_left, units: est.units, renews: est.renews })
+            : t(lang, "usageConfirmAdvanced", { units: est.units, left: est.units_left });
+          const ok = await aaConfirm({ title: t(lang, "usageConfirmTitle"), message: msg,
+            confirmLabel: t(lang, "usageContinue"), cancelLabel: t(lang, "usageCancel") });
+          if (!ok) { toast.info(t(lang, "usageCancelled")); return; }
           unitsOk = est.units;
         }
       } catch (e) { /* estimate unavailable: the server still never charges more than the task level */ }
@@ -8038,6 +8067,7 @@ function SettingsModal({ lang, country, user, onClose, onUpdate, setLang, setCou
         {user?.is_owner && ccOpen && (
           <AdminSafeBoundary>
             <ControlCentre api={api} toast={aaToast} prompt={aaPrompt} confirm={aaConfirm} onClose={() => setCcOpen(false)} slots={{
+              allowances: <AdminAllowancesCard api={api} toast={aaToast} prompt={aaPrompt} confirm={aaConfirm} />,
               compPro: <CompProAdminCard lang={lang} />, suggestions: <AdminSuggestionsCard lang={lang} />,
               solicitorBrief: <AdminSolicitorBriefCard lang={lang} />, compFirm: <CompFirmAdminCard lang={lang} />,
               commissions: <AdminCommissionsCard />, priceAudit: <AdminStripePriceAuditCard />,

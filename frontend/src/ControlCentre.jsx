@@ -67,7 +67,7 @@ export function ControlCentre({ api, toast, prompt, confirm, slots, onClose }) {
   const S = slots;
   const body = {
     overview: <Overview api={api} toast={toast} />,
-    customers: <><Customers api={api} toast={toast} />{S.subscribers}{S.compPro}{S.compFirm}</>,
+    customers: <><Customers api={api} toast={toast} />{S.subscribers}{S.compPro}{S.compFirm}{S.allowances}</>,
     billing: <><Billing api={api} toast={toast} confirm={confirm} />{S.finance}{S.commissions}</>,
     marketing: <>{S.emailPrefs}{S.testimonials}</>,
     automation: <Automation api={api} toast={toast} />,

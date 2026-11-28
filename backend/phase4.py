@@ -120,6 +120,8 @@ async def charge_level(consume, wanted: str, units_ok: Optional[int]) -> Optiona
     """Charge the level the task warrants (base 1 unit already taken). Deep Think falls back to complex analysis only
     with an honest note; never below that. units_ok = what the customer confirmed — never charged above it."""
     for lv in [wanted] + (["C"] if wanted == "X" else []):
+        if units_ok and LEVEL_UNITS[lv] > int(units_ok) and lv != "C":
+            continue  # customer confirmed a smaller (complex) analysis — do not run the larger one
         u = LEVEL_UNITS[lv] - 1
         if units_ok:
             u = min(u, max(int(units_ok) - 1, 0))
@@ -204,12 +206,27 @@ async def grant_bonus(user_id: str, units: int, by: str, note: str = "") -> dict
     u = await _db.users.find_one({"id": user_id}, {"id": 1, "allowance_group": 1})
     if not u or not 0 < units <= 300:
         raise HTTPException(400, "Unknown account or units outside 1–300.")
+    cur = await _db.p4_bonus.find_one({"group": group(u), "month": _month()}, {"units": 1}) or {}
+    if int(cur.get("units") or 0) + units > 300:
+        raise HTTPException(409, "This account already has hardship units this month; the monthly total cannot exceed 300.")
     await _db.p4_bonus.update_one({"group": group(u), "month": _month()},
                                   {"$inc": {"units": units}, "$push": {"grants": {"units": units, "by": by, "note": note[:200],
                                                                                     "at": datetime.now(timezone.utc).isoformat()}}},
                                   upsert=True)
     await log_event("hardship_units", u, {"units": units})
     return {"group": group(u), "month": _month(), "added": units}
+
+
+async def revoke_bonus(user_id: str, by: str) -> int:
+    """Removes this month's unused hardship units (units already used stay used)."""
+    u = await _db.users.find_one({"id": user_id}, {"id": 1, "allowance_group": 1})
+    if not u:
+        raise HTTPException(404, "Unknown account.")
+    r = await _db.p4_bonus.find_one_and_update({"group": group(u), "month": _month()},
+                                               {"$set": {"units": 0}, "$push": {"grants": {"revoked_by": by,
+                                                "at": datetime.now(timezone.utc).isoformat()}}})
+    await log_event("hardship_revoked", u)
+    return int((r or {}).get("units") or 0)
 
 
 async def report() -> dict:
@@ -223,11 +240,18 @@ async def report() -> dict:
                                                "calls": {"$sum": 1}}}])
     async for r in agg:
         by_tier[r["_id"] or "system"] = {"estimated_gbp": round(r["gbp"], 2), "calls": r["calls"]}
+    access = {}
+    async for r in _db.llm_usage.aggregate([{"$match": {"ts": {"$gte": start}, "model_actual": {"$ne": "fake"}}},
+                                            {"$group": {"_id": {"$ifNull": ["$access", "plan"]}, "gbp": {"$sum": "$cost_gbp"}}}]):
+        access[str(r["_id"])] = round(r["gbp"], 2)  # plan / free / units / emergency / credits ...
+    hardship = [d async for d in _db.p4_bonus.find({"month": m}, {"_id": 0, "group": 1, "units": 1})]
     ev = {}
     async for r in _db.p4_events.aggregate([{"$match": {"at": {"$gte": start}}}, {"$group": {"_id": "$kind", "n": {"$sum": 1}}}]):
         ev[r["_id"]] = r["n"]
     dup_blocks = await _db.s3_events.count_documents({"kind": "msg_dup_blocked", "at": {"$gte": datetime.fromisoformat(start)}})
     return {"month": m, "allowances_active": len(units), "units_used_total": sum(int(d.get("count") or 0) for d in units),
-            "estimated_ai_cost_by_plan": by_tier, "events": ev, "duplicate_requests_blocked": dup_blocks,
+            "estimated_ai_cost_by_plan": by_tier, "estimated_ai_cost_by_access": access,
+            "hardship_units_granted": sum(int(h.get("units") or 0) for h in hardship), "hardship_accounts": len(hardship),
+            "events": ev, "duplicate_requests_blocked": dup_blocks,
             "duplicate_account_candidates": len(await duplicate_candidates()),
             "note": "Estimated from token counts × provider list prices; not Emergent billing."}

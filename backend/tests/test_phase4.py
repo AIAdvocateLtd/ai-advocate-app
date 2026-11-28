@@ -110,8 +110,8 @@ def test_never_charged_above_confirmed_units():
         db = await _setup()
         u = await _user(db, "k1")
         await phase4.charge(u, "free", 1)
-        lv = await phase4.charge_level(lambda n: stage3.consume(u, "free", "lex_level", amount=n, soft=True), "X", 4)
-        assert lv == "X" and await phase4.used(u) == 4
+        lv = await phase4.charge_level(lambda n: stage3.consume(u, "free", "lex_level", amount=n, soft=True), "C", 2)
+        assert lv == "C" and await phase4.used(u) == 2  # confirmed 2 → charged 2 even though the task was bigger
         await db.client.drop_database(db.name)
     run(go())
 
@@ -192,3 +192,47 @@ def test_scotland_and_ni_small_claims_sources():
     assert "Northern Ireland Courts and Tribunals Service" in ni and "not Money Claim Online" in ni
     en = lex_guidance.block("Can I make a small claim for my deposit?", "", "england")
     assert "Form 3A" not in en
+
+
+def test_confirmed_reduced_analysis_runs_complex_not_advanced():
+    async def go():
+        db = await _setup()
+        u = await _user(db, "rd1")
+        await phase4.charge(u, "free", 1)
+        lv = await phase4.charge_level(lambda n: stage3.consume(u, "free", "lex_level", amount=n, soft=True), "X", 4)
+        assert lv == "C" and await phase4.used(u) == 4
+        await db.client.drop_database(db.name)
+    run(go())
+
+
+def test_yearly_gets_600_every_month_when_approved(monkeypatch):
+    async def go():
+        db = await _setup(apply_paid=True)
+        u = await _user(db, "y1", tier="yearly")
+        assert await phase4.limit(u, "yearly") == 600
+        await phase4.charge(u, "yearly", 600)
+        with pytest.raises(HTTPException):
+            await phase4.charge(u, "yearly", 1)
+        monkeypatch.setattr(phase4, "_month", lambda: "2099-02")  # next month of the same annual subscription
+        assert await phase4.used(u) == 0 and await phase4.limit(u, "yearly") == 600
+        await db.client.drop_database(db.name)
+    run(go())
+
+
+def test_hardship_cap_revoke_and_shared_emergency_for_linked():
+    async def go():
+        db = await _setup()
+        await _user(db, "hs1")
+        await phase4.grant_bonus("hs1", 250, "owner")
+        with pytest.raises(HTTPException):
+            await phase4.grant_bonus("hs1", 60, "owner")  # monthly total max 300
+        assert await phase4.revoke_bonus("hs1", "owner") == 250
+        assert await phase4.limit(await db.users.find_one({"id": "hs1"}), "free") == 30
+        await _user(db, "l1")
+        await _user(db, "l2")
+        await phase4.link(["l1", "l2"], "owner")
+        a, b = await db.users.find_one({"id": "l1"}), await db.users.find_one({"id": "l2"})
+        got = [await stage3.emergency_rights_allow(a) for _ in range(2)] + [await stage3.emergency_rights_allow(b) for _ in range(2)]
+        assert got == [True, True, True, False]  # linked accounts share 3/day
+        await db.client.drop_database(db.name)
+    run(go())

@@ -1,6 +1,14 @@
 // AI Advocate i18n strings (UI translations for primary screens)
 export const STRINGS = {
   "en-GB": {
+    usageConfirmTitle: "Usage confirmation",
+    usageConfirmAdvanced: "This question requires advanced legal analysis and will use {units} units of your remaining allowance ({left} left this month). Would you like Lex to continue?",
+    usageConfirmReduced: "This question would benefit from a full advanced analysis ({full} units), but you have {left} units left this month. Lex can give a detailed but less comprehensive analysis using {units} units instead, and will tell you what it could not cover. Your allowance renews on {renews}. Continue?",
+    usageInsufficient: "This question needs {units} units and you have {left} left this month, so Lex has not started it and nothing was used. Your allowance renews on {renews}. Emergency guidance and helplines stay free.",
+    usageToolConfirm: "This will use {units} units of your remaining allowance ({left} left this month). Continue?",
+    usageContinue: "Continue",
+    usageCancel: "Not now",
+    usageCancelled: "Cancelled — no units were used.",
     appName: "AI ADVOCATE", tagline: "AI legal assistant in your pocket",
     selectLanguage: "Select Language", ok: "OK",
     welcome: "Welcome", signIn: "Sign In", signUp: "Sign Up",

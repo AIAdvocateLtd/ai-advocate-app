@@ -1422,6 +1422,16 @@ async def verify_turnstile(token: Optional[str], request: Optional[Request] = No
     if request is not None:
         platform = (request.headers.get("x-client-platform") or "").lower().strip()
         if platform in ("ios-native", "android-native", "ios-capacitor", "android-capacitor"):
+            # The platform header is client-supplied, so it is not proof. With Phase 4 on, skipped checks are capped per
+            # network: at most 2 sign-ups a day from one address without a bot check (households still fine).
+            if phase4.on():
+                since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+                n = await db.users.count_documents({"signup_ip": _client_ip(request), "signup_bot_check": "skipped_native",
+                                                    "created_at": {"$gte": since}})
+                if n >= 2:
+                    await phase4.log_event("native_signup_cap", None)
+                    raise HTTPException(429, "Too many new accounts from this network today. Please try again tomorrow.")
+                request.state.bot_check = "skipped_native"
             logger.info(f"Turnstile skipped for native client platform={platform}")
             return
     if not token:
@@ -1710,6 +1720,7 @@ async def signup(data: UserSignup, request: Request):
         "stripe_subscription_id": None,
         "terms_accepted": True,
         "signup_device_id": data.device_id,  # for abuse fingerprinting (1 user per device per 24h max ≈ 2)
+        "signup_bot_check": getattr(request.state, "bot_check", None),
         "signup_ip": _client_ip(request) or None,
         "signup_network_ip": _client_ip(request),
         "email_canonical": stage3.canonical_email(data.email),
@@ -4048,7 +4059,14 @@ async def usage_estimate(data: UsageEstimate, user: dict = Depends(get_user)):
     view = await phase4.view(user, pub["tier"])
     s = await phase4.settings()
     units = phase4.LEVEL_UNITS[wanted]
-    return {"active": True, "units": units, "confirm": units >= int(s["confirm_from_units"]), **view}
+    out = {"active": True, "units": units, "level": wanted, "confirm": units >= int(s["confirm_from_units"]), **view}
+    if view["units_left"] < units:  # not enough for the analysis this needs: say so before anything runs
+        out["confirm"] = True
+        if wanted == "X" and view["units_left"] >= phase4.LEVEL_UNITS["C"]:
+            out.update(reduced=True, units=phase4.LEVEL_UNITS["C"], full_units=units)
+        else:
+            out.update(insufficient=True)
+    return out
 
 
 @api_router.get("/privacy/guard")
@@ -19051,7 +19069,8 @@ class P4Link(BaseModel):
 
 
 class P4Bonus(BaseModel):
-    user_id: str
+    user_id: Optional[str] = None
+    email: Optional[str] = None
     units: int
     note: Optional[str] = ""
 
@@ -19066,9 +19085,19 @@ async def admin_phase4_unlink(data: P4Link, admin: dict = Depends(_check_admin_u
     return {"unlinked": await phase4.unlink(data.user_ids, admin.get("email") or admin["id"])}
 
 
+@api_router.post("/admin/phase4/hardship-units/revoke")
+async def admin_phase4_bonus_revoke(data: dict, admin: dict = Depends(_check_admin_user)):
+    ids = list(data.get("user_ids") or []) + [u["id"] async for u in db.users.find({"email": {"$in": [str(e).strip().lower() for e in data.get("emails") or []]}}, {"id": 1})]
+    return {"revoked_units": sum([await phase4.revoke_bonus(u, admin.get("email") or admin["id"]) for u in ids])}
+
+
 @api_router.post("/admin/phase4/hardship-units")
 async def admin_phase4_bonus(data: P4Bonus, admin: dict = Depends(_check_admin_user)):
-    return await phase4.grant_bonus(data.user_id, data.units, admin.get("email") or admin["id"], data.note or "")
+    uid = data.user_id
+    if not uid and data.email:
+        u = await db.users.find_one({"email": data.email.strip().lower()}, {"id": 1})
+        uid = (u or {}).get("id")
+    return await phase4.grant_bonus(uid or "", data.units, admin.get("email") or admin["id"], data.note or "")
 
 
 app.include_router(api_router)

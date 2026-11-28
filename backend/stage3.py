@@ -736,7 +736,8 @@ async def emergency_rights_allow(user: dict) -> bool:
     key = (user["id"], f"s3er-{_uk_day()}", "emergency_rights")
     if phase4.on():  # Phase 4: 3 a day and 10 a month AI scripts, then the verified non-AI guidance
         daily, monthly = (await phase4.settings())["emergency"]
-        mkey = (user["id"], f"s3er-m-{_now().astimezone(UK):%Y-%m}", "emergency_rights")
+        key = (phase4.group(user), f"s3er-{_uk_day()}", "emergency_rights")  # linked accounts share one allowance
+        mkey = (phase4.group(user), f"s3er-m-{_now().astimezone(UK):%Y-%m}", "emergency_rights")
         if await _count(*key) >= int(daily) or await _count(*mkey) >= int(monthly):
             await phase4.log_event("emergency_static", user)
             return False
