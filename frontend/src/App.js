@@ -13,7 +13,7 @@ import {
 import { STRINGS, t, RTL_LANGS } from "@/i18n";
 import { setAutoTranslateLang } from "@/autoTranslate";
 import { setAppIconBadge } from "@/appBadge";
-import { setSentryUser, clearSentryUser } from "@/sentry";
+import { setSentryUser, clearSentryUser, initSentry } from "@/sentry";
 import { identify as identifyAnalytics, resetAnalytics, track } from "@/analytics";
 import native, { isNative, hideSplash, openExternal as nativeOpenExternal } from "@/nativeBridge";
 import PWAInstallPrompt from "@/PWAInstallPrompt";
@@ -324,6 +324,8 @@ function CookieConsentBanner() {
     if (decision === "rejected") {
       // Best-effort: block subsequent analytics calls by setting a global flag
       try { window.__aa_analytics_off = true; } catch (e) {}
+    } else {
+      initSentry();
     }
     setShow(false);
   };
@@ -7682,6 +7684,7 @@ function SettingsModal({ lang, country, user, onClose, onUpdate, setLang, setCou
         localStorage.setItem("aa_cookie_consent", "accepted");
         localStorage.removeItem("aa_analytics_off");
         window.__aa_analytics_off = false;
+        initSentry();
       } else {
         localStorage.setItem("aa_analytics_off", "1");
         window.__aa_analytics_off = true;
@@ -7694,7 +7697,7 @@ function SettingsModal({ lang, country, user, onClose, onUpdate, setLang, setCou
     const next = !crashOn;
     setCrashOn(next);
     try {
-      if (next) localStorage.removeItem("aa_crash_off");
+      if (next) { localStorage.removeItem("aa_crash_off"); initSentry(); }
       else localStorage.setItem("aa_crash_off", "1");
       // Tell Sentry to drop subsequent events without a reload
       if (window.Sentry && window.Sentry.getClient) {

@@ -21,7 +21,19 @@ function _scrub(event) {
   return event;
 }
 
-if (dsn && !_crashOptedOut()) {
+// Web: crash reporting starts only after the customer accepts cookies (banner). Native builds have no banner and keep
+// the existing opt-out (Settings → Privacy & analytics).
+function _isNative() {
+  try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; }
+}
+function _consented() {
+  try { return localStorage.getItem("aa_cookie_consent") === "accepted"; } catch (e) { return false; }
+}
+let _started = false;
+
+export function initSentry() {
+  if (_started || !dsn || _crashOptedOut() || !(_isNative() || _consented())) return;
+  _started = true;
   Sentry.init({
     dsn,
     sendDefaultPii: false,
@@ -32,6 +44,7 @@ if (dsn && !_crashOptedOut()) {
     ],
     // Drop events on the floor if the user has flipped the toggle since init
     beforeSend: (event) => (_crashOptedOut() ? null : _scrub(event)),
+    beforeSendTransaction: (event) => (_crashOptedOut() ? null : _scrub(event)),
     beforeBreadcrumb: (crumb) => {
       if (crumb.category === "ui.input" || crumb.category === "console") return null;
       if (crumb.data) { delete crumb.data.body; delete crumb.data.request_body; delete crumb.data.response_body; }
@@ -58,11 +71,13 @@ if (dsn && !_crashOptedOut()) {
   });
 }
 
+initSentry();
+
 // Optional helper: lets non-React modules set the current user once login happens.
 export const setSentryUser = (user) => {
   if (!dsn || !user) return;
   try {
-    Sentry.setUser({ id: user.id, email: user.email, tier: user.tier });
+    Sentry.setUser({ tier: user.tier });  // no email or account id in crash reports
   } catch (e) { /* no-op */ }
 };
 

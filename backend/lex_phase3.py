@@ -97,7 +97,9 @@ COMMON = ("\n\n[Lex reasoning standard: answer the customer's actual question fi
           "the customer's reading of the law or chosen strategy is wrong or weak, say so plainly and respectfully and give "
           "the realistic alternative. Confidence comes from the sources and facts, not from the jurisdiction: a Scottish "
           "or Northern Irish question is not uncertain just because it is not English law. Never invent facts, documents "
-          "or citations; use clear [placeholders] in drafts where details are missing.]")
+          "or citations; use clear [placeholders] in drafts where details are missing. Put a source number [n] on a sentence "
+          "only if that numbered source itself names the Act, section or rule the sentence relies on and is for the same UK "
+          "nation; otherwise state the Act/section without a number (it is checked separately against legislation.gov.uk).]")
 PROMPTS = {
     "S": "",
     "M": ("\n\n[Reasoning for this reply: apply the law to the customer's actual facts. Name the decisive facts, the rule, "
