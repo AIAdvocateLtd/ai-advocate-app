@@ -1449,3 +1449,9 @@ Production redeploy required. All env vars unchanged.
 - Sentry consent fix (found by browser test) + privacy patch v2 in /app/releases/privacy_fix/.
 - Validation: judge 4.74 vs production 4.58 / previous Phase 3 4.65 (same 11 scenarios), rewrites 58% (was 82–88%),
   median 23 s/turn (was 33.9). Phase 3 testing spend £18.19; £2.19 of this cycle's £6 unspent.
+
+## 28 Nov 2026 — Phase 4 (PREVIEW ONLY, nothing deployed) — see PHASE4_REPORT.md
+- Renewable shared units (Free 30/month), atomic accounting, task-level charging (S1/M2/C4/X12), Deep Think UI removed
+  behind flag, confirm pop-up for ≥4 units, Free opens all tools within units, emergency 3/day 10/month AI then static,
+  owner duplicate-account review/link/unlink, hardship units, BCC backend reports, device+server restricted-data
+  screening across AI pathways (uploads fail closed), Scotland/NI small-claims sources. Paid entitlements unchanged.

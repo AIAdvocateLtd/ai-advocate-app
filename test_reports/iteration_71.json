@@ -1,0 +1,19 @@
+{
+  "summary": "Phase 4 preview retest, frontend only. No AI was run: Playwright route-blocked /api/lex/** and the only requests it caught were harmless GET /lex/translate/languages. I started no courtroom session, generated no will and uploaded nothing. All 3 checks PASS. (1) Free (qa.free5.preview): the tiles courtroom, record, outcome, will, immigration, employment, property and medical show no lock-* badges (there are no lock-* elements on the dashboard at all). Each one opens its own screen with no subscribe-modal: the Courtroom Trainer, Record, Outcome and Will Writer modals open, and the 4 category tiles open the Lex chat. (2) Free, Ask Lex: 'I was arrested last week, can my employer sack me?' is held on the device. The only network call after Send was GET /privacy/guard; there was no /lex/chat or /lex/chat/stream request. The privacy reply shows (msg-lex-1) with lex-not-advice-1 ('This is legal information, not legal advice.'). There are no ladder-/devil/msg-share action buttons, no 'Best & worst case', 'Their argument', Email or 'Solicitor check'. Units stay at 30/30. (3) Pro (qa.pro.preview, tier pro): all 24 tiles are present, there are no lock badges and no free banner, and the same 8 tiles open without the subscribe-modal. In Ask Lex, deep-think-toggle and dt-counter are absent and there is no 'Deep Think' text.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [],
+  "action_items": [
+    "Owner decision (not a test failure): with phase4=true, Dashboard hasTier() now returns true for EVERY tier check, including 'pro' checks, and not only for the 8 tiles. For Free this also unlocks CaseFilesModal isPro (One-Tap Case Review), RecordHub 'hearing' mode, ContractsHub draft/negotiate, Vault gates, the Hey Lex wake word (useHeyLex hasTier('plus')) and the nav-lex path at ~12545/12564, which now goes to the paid voice mode instead of the text chat or upsell. Confirm this wider unlock is intended; if not, apply p4Open only to the tile/category gate in onTile and the lock badge."
+  ],
+  "critical_code_review_comments": [
+    "App.js ~12140: p4Open comes from yet another /subscription/usage call. It defaults to false, so for a moment on first render Free users still see lock badges, and tapping a tile during that time opens the subscribe-modal. If the call fails it stays locked, which is a safe fallback.",
+    "Held reply: hiding the action row with !m.held is correct, and the not-advice line is still rendered from the separate block (~2827)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100% (3/3)"},
+  "seed_data_creation": "None. Only the held (local-only) Lex message was created, in qa.free5's chat UI. The server got no message.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Login: on /app, POST /api/auth/login in-page (the response field is access_token), then set localStorage aa_token, aa_terms=1, aa_welcomed=1, aa_lex_upl_ack=1 (skips the 'Before you ask Lex' modal), aa_cookie_consent=rejected, aa_lang=en-GB, and goto /app (not '/': a bare '/' may redirect to welcome.html). Dismiss non-uk-warning-continue and jurisdiction-DECLINE. Use tile-ask_lex for the text chat. Route-block **/api/lex/**."
+}
