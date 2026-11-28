@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from pymongo import ReturnDocument
 import ai_usage
 import high_stakes
+import phase4
 
 logger = logging.getLogger(__name__)
 UK = ZoneInfo("Europe/London")
@@ -413,6 +414,7 @@ async def pre_chat(user: dict, tier: str, message: str, stream: bool):
     same = await _db.s3_events.find({"user_id": uid, "kind": "msg", "h": h, "at": {"$gte": now - timedelta(minutes=10)}},
                                     {"_id": 0, "at": 1}).sort("at", -1).to_list(10)
     if same and (now - same[0]["at"].replace(tzinfo=timezone.utc)).total_seconds() < 30:
+        await _db.s3_events.insert_one({"user_id": uid, "kind": "msg_dup_blocked", "at": now})
         raise HTTPException(429, "Lex is already working on that message — please wait for the answer.")
     if len(same) >= 4:
         raise HTTPException(429, "You've retried this message several times. Please wait 10 minutes or rephrase your question.")
@@ -471,6 +473,8 @@ def _deny(msg: str, soft: bool):
 async def replaces_legacy(user: dict, tier: str, feature: str) -> bool:
     s = await settings()
     kind = FEATURE_KIND.get(feature, feature)
+    if await phase4.applies(user, tier) and (kind in phase4.KIND_UNITS or kind == "deep_think"):
+        return True  # Phase 4: shared monthly units replace the separate counters
     if tier == "free":
         return s["free_lifetime_enabled"] and kind in FREE_KINDS
     if _active_pass(user, s["launched_at"]) and s["pass_limits_enabled"]:
@@ -517,8 +521,24 @@ async def consume(user: dict, tier: str, feature: str, amount: int = 1, soft: bo
     """Charge allowances in order: pass -> plan -> Extra Lex Credits -> emergency allowance.
     Raises 429 (or returns False when soft) if nothing is left."""
     s = await settings()
-    kind = FEATURE_KIND.get(feature, feature)
+    kind = FEATURE_KIND.get(feature, phase4.FEATURE_KIND.get(feature, feature))
     if _is_owner(user) or user.get("s3_exempt"):
+        return True
+    if await phase4.applies(user, tier) and (kind in phase4.KIND_UNITS or kind in ("lex_level", "deep_think")):
+        if kind == "deep_think":
+            return True  # no separate Deep Think counter: the reasoning level is charged in units
+        units = amount if kind == "lex_level" else phase4.units_for(kind, amount)
+        if units <= 0:
+            return True
+        try:
+            entry = await phase4.charge(user, tier, units)
+        except HTTPException:
+            if soft:
+                return False
+            raise
+        await _db.s3_consumptions.insert_one({"user_id": user["id"], "feature": feature, "entries": [entry],
+                                              "amount": units, "at_dt": _now(), "source": "units"})
+        ai_usage.set_access("units")
         return True
     entries, source, denial, cap_hit = [], "plan", None, False
     if tier == "free":
@@ -714,6 +734,14 @@ async def emergency_rights_allow(user: dict) -> bool:
     """Counts newly generated rights scripts per account per UK day."""
     s = await settings()
     key = (user["id"], f"s3er-{_uk_day()}", "emergency_rights")
+    if phase4.on():  # Phase 4: 3 a day and 10 a month AI scripts, then the verified non-AI guidance
+        daily, monthly = (await phase4.settings())["emergency"]
+        mkey = (user["id"], f"s3er-m-{_now().astimezone(UK):%Y-%m}", "emergency_rights")
+        if await _count(*key) >= int(daily) or await _count(*mkey) >= int(monthly):
+            await phase4.log_event("emergency_static", user)
+            return False
+        await _inc([key, mkey], 1)
+        return True
     if await _count(*key) >= int(s["emergency_rights_daily"]):
         return False
     await _inc([key], 1)
@@ -724,6 +752,11 @@ async def emergency_rights_allow(user: dict) -> bool:
 async def usage_view(user: dict, tier: str) -> dict:
     s = await settings()
     out = {"items": {}, "warnings": []}
+    p4 = await phase4.view(user, tier)
+    if p4:  # shown by the existing usage notice above the Lex input
+        out["units"] = p4
+        out["warnings"].append(p4["text"])
+        return out
     if _is_owner(user):
         return out
     v2 = s["usage_warnings_v2_enabled"]

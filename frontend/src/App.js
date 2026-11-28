@@ -31,6 +31,7 @@ import { ControlCentre } from "@/ControlCentre";
 import { AdminFinanceCard } from "@/AdminFinance";
 import { AdminFairUseCard } from "@/AdminFairUse";
 import { FairUseNotice } from "@/FairUseNotice";
+import { installGuard, guardOn, screenText, HOLD_MESSAGE } from "@/restrictedData";
 import { ExtraCreditsCard } from "./components/ExtraCreditsCard";
 import { QueuedPassesList } from "./components/QueuedPassesList";
 import { HomeNationPrompt } from "./components/HomeNationPrompt";
@@ -95,6 +96,7 @@ const Flag = ({ cc, size = 22, alt = "" }) => (
 
 // ---------- API helpers ----------
 const api = axios.create({ baseURL: API });
+installGuard(api, API);  // restricted-data guard (preview flag): held text never leaves the device
 // 📱 Tell the backend which client platform we're on so it can skip web-only
 // bot protection (Turnstile) for native app users who already went through
 // App Store / Play Store review.
@@ -2211,6 +2213,11 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
     })();
   }, [caseId, resumeSessionId]);
 
+  // Phase 4 (preview flag): shared units replace the separate Deep Think button and counter
+  const [p4, setP4] = useState(false);
+  useEffect(() => {
+    api.get("/subscription/usage").then(r => setP4(!!r.data?.phase4)).catch(() => {});
+  }, []);
   // Load Deep Think usage so the user sees their counter (Pro-only)
   useEffect(() => {
     if (!isPro) return;
@@ -2243,6 +2250,26 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
 
   const send = async (text) => {
     if (!text.trim()) return;
+    if (await guardOn(API) && screenText(text)) {  // held on the device: nothing is sent, nothing is used
+      setMessages(m => [...m, { role: "user", content: text, at: new Date().toISOString() },
+                            { role: "lex", content: HOLD_MESSAGE, at: new Date().toISOString() }]);
+      setInput("");
+      return;
+    }
+    let unitsOk;
+    if (p4) {  // shared units: the existing confirm pop-up before larger tasks
+      try {
+        const est = (await api.post("/usage/estimate", { message: text, case_id: caseId || undefined, category,
+                                                         country: threadCountry, session_id: sessionId })).data;
+        if (est?.active && est.confirm) {
+          const ok = await aaConfirm({ title: "Detailed legal analysis",
+            message: `This question needs a detailed legal analysis and uses ${est.units} of your ${est.units_left} remaining usage units this month. Continue?`,
+            confirmLabel: "Continue", cancelLabel: "Not now" });
+          if (!ok) return;
+          unitsOk = est.units;
+        }
+      } catch (e) { /* estimate unavailable: the server still never charges more than the task level */ }
+    }
     setMessages(m => [...m, { role: "user", content: text, at: new Date().toISOString() }]); setInput(""); setBusy(true); setLexStatus("");
 
     const autoDetect = localStorage.getItem("aa_autodetect") !== "0";
@@ -2259,7 +2286,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                    ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({
           message: text, session_id: sessionId, language: lang, country: threadCountry, category,
-          deep_think: deepThink && isPro, auto_detect: autoDetect,
+          deep_think: deepThink && isPro && !p4, auto_detect: autoDetect, units_ok: unitsOk,
           case_id: caseId || undefined,
           doc_ids: attachedDocs.length ? attachedDocs.map(d => d.doc_id) : undefined,
         }),
@@ -2414,7 +2441,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
       try {
         const { data } = await api.post("/lex/chat", {
           message: text, session_id: sessionId, language: lang, country: threadCountry, category,
-          deep_think: deepThink && isPro, auto_detect: autoDetect,
+          deep_think: deepThink && isPro && !p4, auto_detect: autoDetect, units_ok: unitsOk,
           case_id: caseId || undefined,
           doc_ids: attachedDocs.length ? attachedDocs.map(d => d.doc_id) : undefined,
         });
@@ -2592,7 +2619,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
             </div>
             {/* Deep Think toggle — Pro only. Hidden entirely for Free/Plus so they
                 don't see a locked/inert button that just clutters the header. */}
-            {isPro && (
+            {isPro && !p4 && (
               <button data-testid="deep-think-toggle"
                 onClick={() => setDeepThink(v => !v)}
                 title={t(lang, "deepThink") + (dtUsed && dtUsed.limit != null ? ` — ${dtUsed.used}/${dtUsed.limit}` : "")}
@@ -2718,7 +2745,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                                 : linkifyStatutes(txt, `m${i}-${k}`)))
                             : meta.body}
                         </div>
-                        {m.role === "lex" && m.deepThink && isPro && <DeepThinkBadge auto={m.deepThinkAuto} usage={m.deepThinkLive ? dtUsed : null} testid={`deep-think-badge-${i}`} />}
+                        {m.role === "lex" && m.deepThink && isPro && !p4 && <DeepThinkBadge auto={m.deepThinkAuto} usage={m.deepThinkLive ? dtUsed : null} testid={`deep-think-badge-${i}`} />}
                         {/* RAG citations list — appears under the bubble when Tavily returned sources */}
                         {m.role === "lex" && Array.isArray(m.citations) && m.citations.length > 0 && (
                           <div data-testid={`citations-${i}`} style={{

@@ -1,6 +1,6 @@
 """AI Advocate - Backend API"""
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, UploadFile, File, Form, Request, Header
-from fastapi.responses import StreamingResponse, Response
+from fastapi.responses import StreamingResponse, Response, JSONResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -106,6 +106,7 @@ import lex_phase1  # noqa: E402
 import case_intel  # noqa: E402
 import lex_phase3  # noqa: E402
 import restricted_data  # noqa: E402
+import phase4  # noqa: E402
 import privacy_scrub  # noqa: E402
 import courtroom  # noqa: E402
 
@@ -213,6 +214,7 @@ class ChatMessage(BaseModel):
     country: str = "GB"
     category: Optional[str] = None  # ask_lex, court_prep, employment, property, immigration, medical_negligence, contract
     deep_think: bool = False  # Pro tier only — uses Claude Opus / Sonnet w/ extended thinking
+    units_ok: Optional[int] = None  # Phase 4: units the customer confirmed in the existing pop-up (never charged above)
     auto_detect: bool = True  # detect language of user message, override 'language' for reply
     case_id: Optional[str] = None  # 💬 if set, links this chat session to a case so the conversation appears on the case timeline
     doc_ids: Optional[List[str]] = None  # 📎 attached document IDs from /lex/upload — injected as system context for the whole session
@@ -926,6 +928,8 @@ FEATURE_MIN_TIER = {
 }
 
 def tier_has_access(user_tier: str, feature: str) -> bool:
+    if user_tier == "free" and phase4.on() and feature in phase4.OPEN_TO_FREE:
+        return True  # Phase 4 (preview): Free uses these tools within the shared monthly units
     min_required = FEATURE_MIN_TIER.get(feature, "free")
     return TIER_ORDER.get(user_tier, 0) >= TIER_ORDER.get(min_required, 0)
 
@@ -973,8 +977,15 @@ async def refund_quota(user_id: str, feature: str, period: str = "daily") -> Non
     await stage3.refund(user_id, feature)
 
 
+async def _p4_tool_charge(user: dict, tier: str, feature: str) -> None:
+    """Phase 4: Free customers pay for formerly paid-only tools in shared units (refunded if the tool fails)."""
+    if tier == "free" and await phase4.applies(user, tier):
+        await stage3.charge(user, tier, feature)
+
+
 async def _refund_lex(user_id: str, deep_think_used: bool) -> None:
     try:
+        await stage3.refund(user_id, "lex_level")
         await refund_quota(user_id, "lex_chat", "daily")
         if deep_think_used:
             await refund_quota(user_id, "deep_think", "monthly")
@@ -1493,6 +1504,7 @@ ai_usage.install(db, LLM_RATES_GBP_PER_1M)
 import stage3  # noqa: E402
 import login_guard  # noqa: E402
 stage3.init(db)
+phase4.init(db)
 login_guard.init(db)
 acct.init(db)
 
@@ -1506,6 +1518,27 @@ async def _stage3_refund_request():
                 await refund_quota(uid, feature, period)
         except Exception as e:
             logger.warning(f"stage3 refund failed: {e!r}")
+
+
+@app.middleware("http")
+async def _restricted_data_gate(request: Request, call_next):
+    """Restricted-data guard (preview flag): one rule set for every AI pathway, applied before any AI/search call.
+    Ask Lex streaming has its own check (it answers in the chat stream). Also refreshes the Phase 4 flag cache."""
+    await phase4.settings()
+    if request.method == "POST" and request.url.path.startswith("/api/") and await restricted_data.enabled(db):
+        path, ctype = request.url.path, request.headers.get("content-type", "")
+        if restricted_data.UPLOAD_PATHS.match(path):
+            await _log_restricted_hold("upload")
+            return JSONResponse({"detail": restricted_data.UPLOAD_HOLD}, status_code=422)
+        if restricted_data.AI_JSON_PATHS.match(path) and "json" in ctype:
+            try:
+                body = json.loads(await request.body() or b"{}")
+            except ValueError:
+                body = {}
+            if restricted_data.screen_json(body):
+                await _log_restricted_hold(path.split("/")[2])
+                return JSONResponse({"detail": restricted_data.HOLD_MESSAGE}, status_code=422)
+    return await call_next(request)
 
 
 @app.middleware("http")
@@ -2737,6 +2770,18 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
                 _ok_dt, _, _ = await check_quota_and_increment(user["id"], tier, "deep_think", "monthly")
                 if _ok_dt:
                     data.deep_think, deep_think_auto, _lvl = True, True, "X"
+            if await phase4.applies(user, tier):  # shared units: charge the level the task warrants (never a silent downgrade)
+                _got = await phase4.charge_level(lambda u: stage3.consume(user, tier, "lex_level", amount=u, soft=True),
+                                                 _wanted, data.units_ok)
+                if _got:
+                    _lvl = _got
+                else:
+                    await _refund_lex(user["id"], False)
+                    _left = await phase4.limit(user, tier) - await phase4.used(user)
+                    _msg = phase4.short_msg(phase4.LEVEL_UNITS[_wanted], _left) + " Nothing was used for this message."
+                    yield f"data: {_json.dumps({'type':'error','code':'lex_incomplete','message':_msg})}\n\n"
+                    yield f"data: {_json.dumps({'type':'done'})}\n\n"
+                    return
             _cfg = lex_phase3.config(_lvl, _p3)
             provider, model_id, gen_max, gen_extra = lex_phase3.gen(_cfg)
             juris["phase3"] = {"level": _lvl, "wanted": _wanted, "model": model_id, "out": _cfg["out"],
@@ -3272,6 +3317,7 @@ class PracticeRequest(BaseModel):
 async def lex_practice(data: PracticeRequest, user: dict = Depends(get_user)):
     """Lex role-plays as prosecutor/officer/etc. to drill the user. Plus & above."""
     pub = user_to_public(user)
+    await _p4_tool_charge(user, pub["tier"], "practice")
     if not tier_has_access(pub["tier"], "practice"):
         raise HTTPException(402, "Practice Mode requires Plus. Upgrade to unlock.")
     role_prompt = PRACTICE_ROLES.get(data.role)
@@ -3975,6 +4021,42 @@ class EmergencyRequest(BaseModel):
     location: Optional[str] = None  # human-readable address
     note: Optional[str] = None       # optional one-liner from user
 
+class UsageEstimate(BaseModel):
+    message: str
+    case_id: Optional[str] = None
+    category: Optional[str] = None
+    country: Optional[str] = None
+    session_id: Optional[str] = None
+
+
+@api_router.post("/usage/estimate")
+async def usage_estimate(data: UsageEstimate, user: dict = Depends(get_user)):
+    """Phase 4: units a Lex message is expected to use (no AI call), for the existing confirm pop-up."""
+    pub = user_to_public(user)
+    if not await phase4.applies(user, pub["tier"]):
+        return {"active": False}
+    ctx = ""
+    if data.session_id:
+        hist, _ = await chat_memory.load_recent_history(db, user["id"], data.session_id, decrypt_text)
+        ctx = " ".join((h.get("user") or "") for h in hist[-3:])
+    juris = lex_safety.assess_jurisdiction(data.message, ctx, user.get("jurisdiction"), data.country, data.category)
+    hs = high_stakes.classify(data.message, ctx, data.category)
+    juris["depth"] = legal_reasoning.depth(data.message, ctx, hs, "")
+    read = len(await db.case_doc_pages.distinct("doc_id", {"case_id": data.case_id, "user_id": user["id"]})) if data.case_id else 0
+    dl = bool(re.search(r"\b(deadline|time limit|how long|within \d+|limitation|notice period|appeal by)\b", data.message, re.I))
+    _, wanted = lex_phase3.level(juris.get("depth"), hs, juris, {"read": read}, False, dl, data.message)
+    view = await phase4.view(user, pub["tier"])
+    s = await phase4.settings()
+    units = phase4.LEVEL_UNITS[wanted]
+    return {"active": True, "units": units, "confirm": units >= int(s["confirm_from_units"]), **view}
+
+
+@api_router.get("/privacy/guard")
+async def privacy_guard_state():
+    """Lets the app screen restricted text on the device before sending it (preview flag)."""
+    return {"enabled": await restricted_data.enabled(db)}
+
+
 @api_router.post("/emergency/rights")
 async def emergency_rights(data: EmergencyRequest, user: dict = Depends(get_user)):
     """Returns a jurisdiction- and language-specific RIGHTS SCRIPT the user can read aloud
@@ -3985,7 +4067,9 @@ async def emergency_rights(data: EmergencyRequest, user: dict = Depends(get_user
             "country": data.country, "location": data.location, "note": data.note,
             "created_at": datetime.now(timezone.utc).isoformat(),
         })
-    _er_limits = (await stage3.settings())["emergency_rights_limits_enabled"]
+    _er_limits = (await stage3.settings())["emergency_rights_limits_enabled"] or (await phase4.settings())["enabled"]
+    if data.note and await restricted_data.enabled(db) and restricted_data.screen(data.note):
+        data.note = None  # restricted-data guard: the personal note is not sent; the general rights script still is
     _reusable = _er_limits and not data.note and not data.location
     if _reusable:
         hit = await stage3.emergency_rights_cached(data.country, data.language)
@@ -5004,6 +5088,7 @@ async def rename_letter(letter_id: str, data: LetterRename, user: dict = Depends
 @api_router.post("/voice/transcribe")
 async def transcribe(audio: UploadFile = File(...), language: str = Form("en"), user: dict = Depends(get_user)):
     pub = user_to_public(user)
+    await _p4_tool_charge(user, pub["tier"], "voice")
     if not tier_has_access(pub["tier"], "voice"):
         raise HTTPException(402, "Voice input requires Plus or Pro. Upgrade to unlock.")
     
@@ -5063,6 +5148,7 @@ async def analyze_contract(
     user: dict = Depends(get_user)
 ):
     pub = user_to_public(user)
+    await _p4_tool_charge(user, pub["tier"], "contracts_analyze")
     if not tier_has_access(pub["tier"], "contracts_analyze"):
         raise HTTPException(402, "Contract Review requires Plus or Pro. Upgrade to unlock.")
 
@@ -6573,7 +6659,8 @@ async def get_tiers():
 async def usage_summary(user: dict = Depends(get_user)):
     pub = user_to_public(user)
     return {"tier": pub["tier"], "usage": await get_user_usage_summary(user["id"], pub["tier"]),
-            "fair_use": await stage3.usage_view(user, pub["tier"])}
+            "fair_use": await stage3.usage_view(user, pub["tier"]),
+            "phase4": bool((await phase4.settings())["enabled"])}
 
 # ==================== Evidence (Photo) Analysis ====================
 @api_router.post("/evidence/analyze")
@@ -14009,6 +14096,7 @@ class OutcomePredictRequest(BaseModel):
 async def outcome_predict(data: OutcomePredictRequest, user: dict = Depends(get_user)):
     """Give a realistic % chance of success + similar past cases."""
     pub = user_to_public(user)
+    await _p4_tool_charge(user, pub["tier"], "outcome_predict")
     if not tier_has_access(pub["tier"], "outcome_predict"):
         raise HTTPException(402, "Outcome Predictor requires Pro. Upgrade to unlock.")
     if not data.case_summary or len(data.case_summary) < 20:
@@ -14142,6 +14230,7 @@ async def case_review(case_id: str, data: CaseReviewRequest, user: dict = Depend
     import hashlib
     from zoneinfo import ZoneInfo
     pub = user_to_public(user)
+    await _p4_tool_charge(user, pub["tier"], "case_review")
     if not tier_has_access(pub["tier"], "case_review"):
         raise HTTPException(402, "One-Tap Case Review is a Pro feature. Upgrade to Pro to review a whole case in one step.")
     case, facts = await _case_review_facts(case_id, user)
@@ -18942,6 +19031,41 @@ async def admin_fair_use_exempt(data: FairUseUser, _: dict = Depends(require_adm
     if not r.matched_count:
         raise HTTPException(404, "No account found with that email.")
     return {"ok": True}
+
+
+@api_router.get("/admin/phase4/report")
+async def admin_phase4_report(_: dict = Depends(_check_admin_user)):
+    return await phase4.report()
+
+
+@api_router.get("/admin/phase4/duplicates")
+async def admin_phase4_duplicates(_: dict = Depends(_check_admin_user)):
+    return {"candidates": await phase4.duplicate_candidates()}
+
+
+class P4Link(BaseModel):
+    user_ids: List[str]
+
+
+class P4Bonus(BaseModel):
+    user_id: str
+    units: int
+    note: Optional[str] = ""
+
+
+@api_router.post("/admin/phase4/link")
+async def admin_phase4_link(data: P4Link, admin: dict = Depends(_check_admin_user)):
+    return {"group": await phase4.link(data.user_ids, admin.get("email") or admin["id"])}
+
+
+@api_router.post("/admin/phase4/unlink")
+async def admin_phase4_unlink(data: P4Link, admin: dict = Depends(_check_admin_user)):
+    return {"unlinked": await phase4.unlink(data.user_ids, admin.get("email") or admin["id"])}
+
+
+@api_router.post("/admin/phase4/hardship-units")
+async def admin_phase4_bonus(data: P4Bonus, admin: dict = Depends(_check_admin_user)):
+    return await phase4.grant_bonus(data.user_id, data.units, admin.get("email") or admin["id"], data.note or "")
 
 
 app.include_router(api_router)

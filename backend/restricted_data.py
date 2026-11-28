@@ -21,10 +21,40 @@ CRIMINAL = re.compile(r"\b(?:arrest\w*|charged with|convict\w*|criminal record|d
                       r"restraining order|youth caution)\b", re.I)
 HOLD_CATEGORIES = {"medical_negligence"}
 
-# DRAFT wording — needs owner approval before any production use.
-HOLD_MESSAGE = ("For your privacy, Lex can't currently process health details or information about criminal offences, "
-                "arrests or convictions. Please ask again without those personal details, and Lex will help with the "
-                "general legal position.")
+# Owner-approved interim wording (approved in principle, 2026-11).
+HOLD_MESSAGE = ("For your privacy, Lex cannot currently process certain sensitive personal information, including identifiable "
+                "health information, criminal allegations, arrests or convictions, and other specially protected personal "
+                "details.\n\nPlease rephrase your question without including those personal details. Lex can still help "
+                "explain general legal rights, procedures and available options.")
+# Uploads (documents, audio, video, images) cannot be screened before an AI reads them, so they fail closed.
+UPLOAD_HOLD = ("For your privacy, Lex cannot currently read uploaded documents, recordings or images while its privacy "
+               "safeguards are being finalised. You can still describe your situation in general terms, without personal "
+               "health or criminal details, and Lex can explain your rights, procedures and options.")
+AI_JSON_PATHS = re.compile(r"^/api/(?:lex/(?:chat|taster|practice|outcome-ladder|do-nothing-sim|devil-advocate|live-assist|"
+                           r"translate|classify)$|letters/|legal-letter|contract/(?:draft)|wills/[^/]+/generate|outcome/predict|"
+                           r"cases/[^/]+/(?:review|auto-name|timeline/summarise)|cost/estimate|legal-aid/|forms/et1/|reminders/|"
+                           r"engagements/[^/]+/lex-assist|witness/[^/]+/auto-draft|conveyancing/|voice/tts)")
+UPLOAD_PATHS = re.compile(r"^/api/(?:voice/transcribe|contracts?/analyze|contract/negotiate|record/analyze|evidence/analyze|"
+                          r"video/analyze|document/analyze|lex/upload|hearing/transcribe|cases/[^/]+/upload-file|forms/ocr/detect|"
+                          r"evidence/[^/]+/upload)$")
+SKIP_KEYS = {"language", "lang", "country", "category", "session_id", "case_id", "doc_ids", "tier", "template_id", "voice"}
+
+
+def screen_json(obj, key: str = "") -> Optional[str]:
+    """Screens every free-text value in a request body (the same rules as Ask Lex)."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            hit = screen_json(v, k)
+            if hit:
+                return hit
+    elif isinstance(obj, list):
+        for v in obj:
+            hit = screen_json(v, key)
+            if hit:
+                return hit
+    elif isinstance(obj, str) and key not in SKIP_KEYS and len(obj) > 2:
+        return screen(obj)
+    return None
 
 
 async def enabled(db) -> bool:

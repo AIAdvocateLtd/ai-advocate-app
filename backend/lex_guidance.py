@@ -47,6 +47,23 @@ RULES = [
      "prescribe after 5 years; divorce is based on irretrievable breakdown, commonly shown by 1 year's separation with "
      "consent or 2 years without (Divorce (Scotland) Act 1976 s.1) — the England & Wales 20-week period does not apply.",
      [f"{LEG}/ukpga/2012/9/schedule/4", f"{LEG}/ukpga/1973/52/section/17", f"{LEG}/ukpga/1976/39/section/1"]),
+    ("scotland_simple_procedure", r"sue|suing|small claim|money claim|claim (?:back|against)|refund|owed|debt|deposit|court|sheriff|simple procedure",
+     {"scotland"},
+     "Scotland money claims up to £5,000 (actions raised on or after 28 November 2016) use SIMPLE PROCEDURE in the sheriff "
+     "court under the Act of Sederunt (Simple Procedure) 2016 (SSI 2016/200) — not 'small claims', not Money Claim Online and "
+     "not the English small claims track. The person claiming is the 'claimant' and the other side the 'respondent'. The "
+     "claim starts on the Claim Form (Form 3A), which can be completed and lodged online through the Scottish Courts and "
+     "Tribunals Service Civil Online service; the respondent replies on a Response Form. The sheriff expects the parties to "
+     "have tried to settle first, and the claim form asks what was done. Tell the customer to check the current court fee and "
+     "forms on scotcourts.gov.uk rather than quoting a fee.",
+     [f"{LEG}/ssi/2016/200/contents/made", "https://www.scotcourts.gov.uk"]),
+    ("ni_small_claims", r"sue|suing|small claim|money claim|claim (?:back|against)|refund|owed|debt|deposit|court",
+     {"northern_ireland"},
+     "Northern Ireland has its own small claims procedure in the county court, run by the Northern Ireland Courts and "
+     "Tribunals Service — not Money Claim Online, not the English small claims track and not Scottish simple procedure. Do not "
+     "quote an English limit, fee or form: tell the customer to check the current financial limit, fee and application route "
+     "on nidirect / NI Courts and Tribunals Service, and signpost Advice NI.",
+     ["https://www.nidirect.gov.uk", "https://www.justice-ni.gov.uk"]),
     ("immigration_core", r"visas?\b|ilr\b|indefinite leave|settled status|pre-settled|home office|abroad|deport|removal directions|removal centre|detain\w*(?=[^.\n]{0,80}(?:removed|deport|home office|immigration|flight))", {"england", "wales", "scotland", "northern_ireland", None},
      "Immigration (UK-wide): an ordinary visitor visa refusal carries NO right of appeal — appeals exist only where a human "
      "rights or protection claim was refused; otherwise the routes are a fresh application or, if the decision was unlawful, "
