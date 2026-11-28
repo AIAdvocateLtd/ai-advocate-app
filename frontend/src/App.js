@@ -2280,24 +2280,25 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
     }
     let unitsOk;
     if (p4) {  // shared units: the existing confirm pop-up before larger tasks
+      let est = null;
       try {
-        const est = (await api.post("/usage/estimate", { message: text, case_id: caseId || undefined, category,
-                                                         country: threadCountry, session_id: sessionId })).data;
-        if (est?.active && est.insufficient) {
-          await aaConfirm({ title: t(lang, "usageConfirmTitle"), message: t(lang, "usageInsufficient",
-            { units: est.units, left: est.units_left, renews: est.renews }), confirmLabel: "OK", cancelLabel: t(lang, "usageCancel") });
-          return;
-        }
-        if (est?.active && est.confirm) {
-          const msg = est.reduced
-            ? t(lang, "usageConfirmReduced", { full: est.full_units, left: est.units_left, units: est.units, renews: est.renews })
-            : t(lang, "usageConfirmAdvanced", { units: est.units, left: est.units_left });
-          const ok = await aaConfirm({ title: t(lang, "usageConfirmTitle"), message: msg,
-            confirmLabel: t(lang, "usageContinue"), cancelLabel: t(lang, "usageCancel") });
-          if (!ok) { toast.info(t(lang, "usageCancelled")); return; }
-          unitsOk = est.units;
-        }
-      } catch (e) { /* estimate unavailable: the server still never charges more than the task level */ }
+        est = (await api.post("/usage/estimate", { message: text, case_id: caseId || undefined, category,
+                                                   country: threadCountry, session_id: sessionId })).data;
+      } catch (e) { est = null; /* estimate unavailable: the server still never charges more than the task level */ }
+      if (est?.active && est.insufficient) {
+        await aaConfirm({ title: t(lang, "usageConfirmTitle"), message: t(lang, "usageInsufficient",
+          { units: est.units, left: est.units_left, renews: est.renews }), confirmLabel: "OK", cancelLabel: t(lang, "usageCancel") });
+        return;
+      }
+      if (est?.active && est.confirm) {
+        const msg = est.reduced
+          ? t(lang, "usageConfirmReduced", { full: est.full_units, left: est.units_left, units: est.units, renews: est.renews })
+          : t(lang, "usageConfirmAdvanced", { units: est.units, left: est.units_left });
+        const ok = await aaConfirm({ title: t(lang, "usageConfirmTitle"), message: msg,
+          confirmLabel: t(lang, "usageContinue"), cancelLabel: t(lang, "usageCancel") });
+        if (!ok) { try { aaToast(t(lang, "usageCancelled"), "info"); } catch (e) { /* no toast */ } return; }
+        unitsOk = est.units;
+      }
     }
     setMessages(m => [...m, { role: "user", content: text, at: new Date().toISOString() }]); setInput(""); setBusy(true); setLexStatus("");
 
