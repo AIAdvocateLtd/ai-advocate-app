@@ -1,0 +1,24 @@
+{
+  "summary": "Retest of the iteration_68 Sentry consent fix (frontend only, preview). I sent no Ask Lex messages, made no payments and sent no emails. PASS on all 4 points. (1) Fresh context, no choice made: I signed in as Pro, opened Ask Lex and did 5 reloads (about 45s). There were 0 Sentry and 0 PostHog requests. In a second fresh context I threw 2 deliberate uncaught errors (TEST_sentry_consent_probe*) before any choice: still 0 Sentry requests. window.posthog stayed undefined. (2) 'Essential only' (cookie-reject): consent was saved as 'rejected'. After 7 reloads plus Ask Lex navigation there were 0 Sentry and 0 PostHog requests. In another context, after reject, I turned crash-toggle off and on and threw a probe error: still 0 Sentry requests. (3) Fresh context, Accept (cookie-accept) after login: Sentry started at once without a reload (1 error envelope), and PostHog started too. Over 10 reloads I captured 4 envelopes in total: 2 error events (my probes) and 2 transactions. None of them contained the email (qa.pro.preview / @aiadvocate) or the account id 0842c599-38fa-4ae4-a876-0e25ef5a351f. No 'user' object was sent at all, because _scrub deletes event.user, so even 'tier' is dropped. (4) The UI is unchanged: the cookie banner (Essential only / Accept all), the home screen, and Settings → Privacy & analytics with both toggles plus the Delete analytics data button all look as before. Turning on the analytics toggle after a reject sets consent to accepted and starts Sentry (1 envelope).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Settings → Crash & error reporting toggle", "issue": "After 'Essential only', the crash-toggle still shows ON (gold), because its state only reads aa_crash_off. Sentry is not actually running, and turning the toggle off and on does nothing (initSentry still needs consent). The privacy behaviour is correct, but the toggle is misleading. Suggestion: show crashOn as consent==='accepted' && !aa_crash_off, or have turning it on set aa_cookie_consent='accepted' like the analytics toggle does.", "selector": "[data-testid='crash-toggle']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": ["Optional (LOW): make the crash-toggle state reflect consent after 'Essential only'"],
+  "critical_code_review_comments": [
+    "sentry.js: the gating is correct. initSentry() runs only when consent==='accepted' or on native, and the _started guard stops a second init.",
+    "toggleCrash uses window.Sentry.getClient(), but Sentry is a bundled import and is never put on window, so that branch is dead code. Turning reporting off still works through the _crashOptedOut() check in beforeSend/beforeSendTransaction.",
+    "_scrub deletes event.user completely, so the 'tier' set by setSentryUser never reaches Sentry. This is harmless, but setSentryUser is effectively a no-op."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "100%"},
+  "seed_data_creation": "None. 4 small TEST_sentry/TEST_probe error events were sent to the preview Sentry project to verify scrubbing.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The cookie banner shows only after a delay, so it may not be there in the first ~5s. Click elements with JS el.click(), because the banner covers accept-terms-btn and force-clicks hit the banner. Pro user id: 0842c599-38fa-4ae4-a876-0e25ef5a351f. Sentry ingest host: o4511415150772224.ingest.de.sentry.io. To check scrubbing reliably, throw an uncaught error with setTimeout(()=>{throw new Error('TEST_...')}) instead of waiting for the 20% transaction sample."
+}

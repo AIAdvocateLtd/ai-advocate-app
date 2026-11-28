@@ -1440,3 +1440,12 @@ Production redeploy required. All env vars unchanged.
   raw: /app/test_reports/phase3_bench/results.jsonl. Synthetic case cleaned up.
 - Clause 4.6 interim controls: proposals only (PHASE3_RESULTS.md) — awaiting approval.
 - Tests: test_lex_phase3.py, test_privacy_fixes.py, conftest keeps Phase 3 off in-process unless opted in.
+
+## 28 Nov 2026 — Final Phase 3 cycle (PREVIEW ONLY, nothing deployed) — see PHASE3_FINAL.md
+- Routing refined (C think 6k, critic C/X only, material-only findings, Sonnet editing pass, auto Deep Think within
+  quota), targeted corrections instead of full rewrites, checker false-positive fixes, M+ reasoning standard.
+- Stream: genuine stage text in existing typing indicator, first status ≈0.5 s, answers survive dropped connections.
+- Restricted-data guard (hold health/criminal, redact the rest) built, flag OFF, Ask Lex only.
+- Sentry consent fix (found by browser test) + privacy patch v2 in /app/releases/privacy_fix/.
+- Validation: judge 4.74 vs production 4.58 / previous Phase 3 4.65 (same 11 scenarios), rewrites 58% (was 82–88%),
+  median 23 s/turn (was 33.9). Phase 3 testing spend £18.19; £2.19 of this cycle's £6 unspent.

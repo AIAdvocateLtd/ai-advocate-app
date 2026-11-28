@@ -7673,7 +7673,7 @@ function SettingsModal({ lang, country, user, onClose, onUpdate, setLang, setCou
     catch (e) { return false; }
   });
   const [crashOn, setCrashOn] = useState(() => {
-    try { return localStorage.getItem("aa_crash_off") !== "1"; }
+    try { return localStorage.getItem("aa_crash_off") !== "1" && (IS_NATIVE || localStorage.getItem("aa_cookie_consent") === "accepted" || localStorage.getItem("aa_crash_consent") === "1"); }
     catch (e) { return true; }
   });
   const toggleAnalytics = () => {
@@ -7697,7 +7697,7 @@ function SettingsModal({ lang, country, user, onClose, onUpdate, setLang, setCou
     const next = !crashOn;
     setCrashOn(next);
     try {
-      if (next) { localStorage.removeItem("aa_crash_off"); initSentry(); }
+      if (next) { localStorage.removeItem("aa_crash_off"); localStorage.setItem("aa_crash_consent", "1"); initSentry(); }
       else localStorage.setItem("aa_crash_off", "1");
       // Tell Sentry to drop subsequent events without a reload
       if (window.Sentry && window.Sentry.getClient) {

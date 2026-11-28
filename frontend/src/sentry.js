@@ -27,7 +27,7 @@ function _isNative() {
   try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; }
 }
 function _consented() {
-  try { return localStorage.getItem("aa_cookie_consent") === "accepted"; } catch (e) { return false; }
+  try { return localStorage.getItem("aa_cookie_consent") === "accepted" || localStorage.getItem("aa_crash_consent") === "1"; } catch (e) { return false; }
 }
 let _started = false;
 
