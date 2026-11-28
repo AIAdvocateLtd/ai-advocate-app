@@ -41,6 +41,7 @@ Frontend keys (file `frontend/src/i18n.js`, section `STRINGS[<code>]`):
 | usageContinue | Continue |
 | usageCancelled | Cancelled — no units were used. |
 | usageCancel | (already covered by the existing `notNow` translation) |
+| lexInterrupted | The connection was interrupted. Lex keeps working on your question and saves the answer to this conversation — reopen it shortly. You won't be charged twice. |
 
 Server messages (currently English only; to show them in other languages they need a key added):
 
@@ -53,8 +54,9 @@ Server messages (currently English only; to show them in other languages they ne
 | hardship limit | This account already has hardship units this month; the monthly total cannot exceed 300. |
 | restricted_data.HOLD_MESSAGE | The approved privacy wording (starts "For your privacy, Lex cannot currently process certain sensitive personal information…") |
 | restricted_data.UPLOAD_HOLD | For your privacy, Lex cannot currently read uploaded documents, recordings or images while its privacy safeguards are being finalised. You can still describe your situation in general terms, without personal health or criminal details, and Lex can explain your rights, procedures and options. |
-| native sign-up | To create an account in the app, please continue with Apple or Google, or sign up at aiadvocate.co.uk and then sign in here. |
-| subscription lines | "{n} usage units every month — renews on the 1st (chat, letters and document checks)"; "Bigger analyses use more units — Lex always tells you and asks first"; "Advanced reasoning applied automatically to complex questions"; "£319.99 billed once a year, upfront — your allowance renews every month"; "— renews on the 1st of each month"; "Existing subscribers keep their current plan terms." |
+| native sign-up | To create an account in the app, please continue with {providers}, or sign up at aiadvocate.co.uk and then sign in here. ({providers} = "Google", "Apple or Google"; with neither: "To create an account in the app, please sign up at aiadvocate.co.uk and then sign in here.") |
+| confirmation required (voice and other routes with no cost pop-up) | This question needs a deeper analysis ({units} units). Please ask it in the Lex chat, where you can see and confirm the cost first. Nothing was used for this message. |
+| subscription lines | "{n} usage units every month — renews on the 1st (chat, letters and document checks)"; "Bigger analyses use more units — Lex always tells you and asks first"; "Advanced reasoning applied automatically to complex questions — up to {n} a month"; "£319.99 billed once a year, upfront — your allowance renews every month"; "— renews on the 1st of each month"; "Existing subscribers keep their current plan terms." |
 
 Emergency rights: when the AI allowance is used up, people get the existing verified guidance, which already has translations. No new text is needed there.
 
@@ -192,3 +194,16 @@ Emergency rights: when the AI allowance is used up, people get the existing veri
 7. Optionally, `apply_paid`.
 
 Phase 2 stays disabled throughout.
+
+
+## Addendum — final pre-launch corrections (Nov 2026, preview)
+- **Fallback route.** `/lex/chat` now runs the exact streaming pipeline and collects the result. That keeps Phase 3 routing, the legal safeguards, the restricted-data screen, units, the request lock and confirmation. If no verified answer is produced, it returns 503 rather than a different analysis. The old buffered pipeline was removed.
+- **No double processing.** The app no longer re-sends when the stream is refused (4xx) or after the server has accepted the request; in that case it shows `lexInterrupted`.
+- **Confirmation on every route.** Advanced or complex analysis can't run on routes without a cost pop-up (such as voice) unless the customer confirmed. A lighter analysis runs only when the customer accepted that offer (`reduced_ok`).
+- **Subscription wording.** Pro and Yearly show their current advanced-reasoning entitlement: up to 30 or 50 a month.
+- **Native sign-up message.** It names only the sign-in options that are switched on.
+  - Apple web sign-in is off (`APPLE_WEB_SIGNIN_ENABLED` is not set), so today only Google is named.
+  - The app has no native Apple sign-in.
+- **Tests.** Backend: 55 passed (mocked). Browser (iteration 75), all Lex routes mocked:
+  - **passed:** footnote, Will cancel shown as information, fallback runs once, a refusal is not re-sent, reloading mid-answer sends nothing new;
+  - **failed:** the Apple button is absent because it is switched off.

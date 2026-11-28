@@ -1401,6 +1401,14 @@ async def _enforce_device_signup_limit(device_id: Optional[str], request: Reques
 TURNSTILE_SECRET_KEY = os.environ.get("TURNSTILE_SECRET_KEY", "").strip()
 TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
 
+def _native_signup_message() -> str:
+    """Names only the verified sign-in options that are actually switched on."""
+    opts = [n for n, on in (("Apple", bool(APPLE_SERVICES_ID) and os.environ.get("APPLE_WEB_SIGNIN_ENABLED") == "1"),
+                            ("Google", bool(GOOGLE_CLIENT_ID))) if on]
+    via = f"please continue with {' or '.join(opts)}, or " if opts else "please "
+    return f"To create an account in the app, {via}sign up at aiadvocate.co.uk and then sign in here."
+
+
 async def verify_turnstile(token: Optional[str], request: Optional[Request] = None) -> None:
     """Raise HTTPException(400) if the Turnstile token is missing/invalid.
     No-op if TURNSTILE_SECRET_KEY isn't configured — allows the protection to
@@ -1427,8 +1435,7 @@ async def verify_turnstile(token: Optional[str], request: Optional[Request] = No
             # bot check: native users sign up with Apple/Google (provider tokens are verified server-side) or on the web.
             if (await phase4.settings())["enabled"] and not token:
                 await phase4.log_event("native_signup_redirected", None)
-                raise HTTPException(400, "To create an account in the app, please continue with Apple or Google, "
-                                         "or sign up at aiadvocate.co.uk and then sign in here.")
+                raise HTTPException(400, _native_signup_message())
             if not (await phase4.settings())["enabled"]:
                 logger.info(f"Turnstile skipped for native client platform={platform}")
                 return

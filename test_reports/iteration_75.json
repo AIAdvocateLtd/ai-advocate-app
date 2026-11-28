@@ -1,0 +1,37 @@
+{
+  "summary": "Final pre-launch frontend check on PREVIEW. No paid AI and no payments. Every /api/lex/* request was intercepted with page.route: a catch-all guard plus scenario mocks. No unmocked /api/lex/* request reached the server, and the guard caught 0. Subscribe, Pay and Continue were never clicked. RESULT: 5 of 6 PASS, 1 FAIL. (1) Subscribe modal as qa.free5: PASS. The footnote 'Existing subscribers keep their current plan terms.' renders below the Stripe line (data-testid subscribe-fair-use-note). Pro shows 'Advanced reasoning applied automatically to complex questions — up to 30 a month'. Yearly shows '... — up to 50 a month' and '£319.99 billed once a year, upfront — your allowance renews every month'. Prices are £19.99, £34.99 and £319.99. The modal has 0 matches for 'Deep Think' or 'lifetime', and the layout is unchanged. (2) Will Writer cancel: PASS. GET and POST /api/wills were mocked. The pop-up said 'This will use 4 units ... (30 left this month)'. After 'Not now' an INFO toast (aa-toast-info) said 'Cancelled — no units were used.', with 0 error toasts. Requests after the click were GET /privacy/guard, POST /wills (mocked) and GET /subscription/usage. There were 0 attempts at /wills/*/generate. (3) Fallback (stream aborted, /lex/chat mocked 200): PASS. No confirm pop-up appeared. There was exactly 1 stream attempt and 1 /lex/chat request, and 'Mock buffered answer' appeared once. (4) Stream refused with 429: PASS. 'Mock limit reached' was shown once, with 0 /lex/chat requests, and the input stayed usable. (5) Stopping mid-way (stream delayed 6s, page reloaded at 2s): PASS. In 9s idle after the reload and after reopening Ask Lex there were 0 new /lex/chat or /lex/chat/stream requests. The chat works normally and the send button is enabled. (6) Registration alternatives: FAIL. On mobile 390x844 and desktop 1920x1080, the sign-up form renders (name, email, password, marketing opt-in, Sign Up) and the Google button shows. data-testid apple-btn is NOT rendered (count 0).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/auth/providers", "issue": "Returns apple_enabled=false although APPLE_SERVICES_ID, APPLE_TEAM_ID, APPLE_KEY_ID and APPLE_PRIVATE_KEY are set. The server.py:2142 gate needs APPLE_WEB_SIGNIN_ENABLED == '1', and that is not set in backend/.env. The frontend (App.js:959) only renders apple-btn when providers.apple_enabled is true."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AuthScreen 'Sign in with Apple'", "issue": "The Apple button is missing on the sign-up and sign-in screens at both mobile and desktop sizes. Only the email form and 'Continue with Google' show. The cause is the backend flag described above, not the frontend.", "selector": "[data-testid='apple-btn']", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "First launch, mobile 390x844", "issues": ["The cookie-consent banner covers the language picker's OK button (lang-ok-btn), so the user has to pick a cookie option before OK can be clicked. This is minor and existed before."]},
+      {"screen": "Ask Lex refusal bubble", "issues": ["A 4xx refusal message (e.g. 'Mock limit reached') shows as a normal Lex answer. It carries the 'This is legal information, not legal advice' footer and the Copy, Email, Best & worst case and Their argument chips, which don't apply to a limit or refusal notice. This is a minor polish point."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Decide on Apple sign-in. To show it as the review expects, set APPLE_WEB_SIGNIN_ENABLED=1 in backend/.env and restart the backend. This assumes the Services ID web return URL is registered with Apple; memory/auth_security_prep_report.md says the button was hidden on purpose until that was done. Also note that appleSignIn (App.js:618) and the button both depend on apple_enabled, so Apple is hidden in the native iOS app too. Meanwhile the server tells native users signing up with email: 'please continue with Apple or Google'. This contradiction and App Store guideline 4.8 (Sign in with Apple must be offered next to Google) make this launch-relevant.",
+    "Optional: render 4xx refusals as a plain notice without the legal-info footer or answer action chips."
+  ],
+  "critical_code_review_comments": [
+    "App.js send(): the 4xx path sets streamed=true and returns inside try, and finally runs setBusy(false), which is correct. A stream that fails before starting falls back to /lex/chat exactly once. Once started=true the 'lexInterrupted' notice is shown with no re-send. The logic matches the spec.",
+    "WillWriter.js:74: the 499 (user-cancelled) status maps to an info toast, which is correct.",
+    "server.py:2142: apple_enabled depends on an undocumented env flag (APPLE_WEB_SIGNIN_ENABLED) that is missing from .env. Consider listing it in test_credentials.md, which currently claims Apple is 'live'."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "83% (5/6)"},
+  "test_credentials": "qa.free5.preview@aiadvocate.co.uk / QaPreview2026!free (from /app/memory/test_credentials.md). Its units stayed at 30/30.",
+  "seed_data_creation": "None. Will create/list was mocked in-browser, so no will records were created.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login: on /app, POST /api/auth/login in-page, set localStorage aa_token, aa_terms=1, aa_welcomed=1, aa_lex_upl_ack=1, aa_cookie_consent=rejected and aa_lang=en-GB, then reload. Dismiss the 'I understand — continue' geo modal, which appears from a US IP. Open the subscribe modal with the aa:open-subscribe CustomEvent. Ask Lex uses tile-ask_lex, chat-input and send-btn. Mock /api/lex/chat/stream and /api/lex/chat(\\?.*)?$ with page.route, plus a catch-all /api/lex/.* guard. Will Writer uses tile-will, will-new-btn and will-generate-btn; mock .*/api/wills(\\?.*)?$. Toasts are aa-toast-{type}. For the logged-out auth screen, preset aa_terms, aa_cookie_consent and aa_lang, or the Terms, cookie and language overlays block it. To verify the Apple fix, check that GET /api/auth/providers returns apple_enabled=true and that apple-btn renders.",
+  "rca of the issue": "apple-btn missing: the frontend renders it only when /api/auth/providers says apple_enabled is true. The backend computes apple_enabled = bool(APPLE_SERVICES_ID) and APPLE_WEB_SIGNIN_ENABLED == '1'. That second flag is absent from backend/.env, which is a deliberate owner-approved hotfix according to memory/auth_security_prep_report.md. Reproduce: curl $REACT_APP_BACKEND_URL/api/auth/providers shows apple_enabled:false. Fix: set APPLE_WEB_SIGNIN_ENABLED=1 once the Apple web return URL is confirmed, then restart the backend."
+}

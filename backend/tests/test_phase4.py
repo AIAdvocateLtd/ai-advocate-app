@@ -287,4 +287,4 @@ def test_native_platform_header_never_skips_bot_check(monkeypatch):
         asyncio.run(server.verify_turnstile(None, req))
         assert False, "native header must not skip the bot check"
     except HTTPException as e:
-        assert e.status_code == 400 and "Apple or Google" in e.detail
+        assert e.status_code == 400 and "aiadvocate.co.uk" in e.detail

@@ -1467,3 +1467,4 @@ Production redeploy required. All env vars unchanged.
 - Subscription wording corrected (flag-gated, text only); no silent reduced analysis; native header no longer skips bot check; MFA gate on all admin APIs; restricted-data guard ON in preview and default-on in code; flag cache warmed at startup
 - Tests: backend 48 passed; iteration_74 frontend 11/12 (footnote + toast fixed after)
 - Remaining: owner/Emergent/legal checklist in PHASE5_CLOSEOUT.md §8; translations §2
+- Pre-launch corrections (Nov 2026): /lex/chat fallback = same streaming pipeline (fail-safe 503); no re-send after start/4xx; confirmation enforced on all routes; Pro/Yearly copy shows actual 30/50 advanced-reasoning entitlement; native sign-up message lists only enabled providers. Tests: 55 backend passed; iteration_75 5/6 (Apple button off by config)
