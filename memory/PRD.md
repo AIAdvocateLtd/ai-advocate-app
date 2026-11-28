@@ -1455,3 +1455,10 @@ Production redeploy required. All env vars unchanged.
   behind flag, confirm pop-up for ≥4 units, Free opens all tools within units, emergency 3/day 10/month AI then static,
   owner duplicate-account review/link/unlink, hardship units, BCC backend reports, device+server restricted-data
   screening across AI pathways (uploads fail closed), Scotland/NI small-claims sources. Paid entitlements unchanged.
+
+## Phase 5 (Nov 2026, preview only) — see PHASE5_REPORT.md
+- Plans 30/300/600/600 per month (Yearly £319.99 billed annually); lighter analysis offered only after confirmation, never a silent downgrade; cancel never sends; confirm before 4+ unit tools
+- Control Centre "Shared free allowances" card: duplicates, link/unlink, hardship grant/revoke, spend
+- Hardship capped at 300/month; emergency AI counted per linked group; native bot-check skip limited per network
+- Tests: test_phase4 17 passed; iterations 72–73 frontend 100% (one critical cancel bug found and fixed)
+- Pending: subscription copy approval, translations (paid run), historical preview remediation, production blockers

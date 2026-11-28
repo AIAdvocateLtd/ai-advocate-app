@@ -1,0 +1,14 @@
+{
+  "summary": "Phase 5 preview retest of one fix, frontend only, desktop 1920x1080: when the user clicks 'Not now' on the Ask Lex usage-confirm, the question must never be sent. No AI was run: Playwright route-blocked /api/lex/chat** and Continue was never clicked. Account: qa.free5.preview (Free). I opened Ask Lex through tile-ask_lex and sent the long deposit question. The aa-confirm pop-up said exactly: 'This question requires advanced legal analysis and will use 4 units of your remaining allowance (30 left this month). Would you like Lex to continue?' I clicked aa-confirm-cancel ('Not now'). The info toast 'Cancelled — no units were used.' appeared. After the send click there were only two requests, GET /privacy/guard and POST /usage/estimate. The route block caught 0 attempts to /lex/chat or /lex/chat/stream (I waited 6s after cancel). The usage notice still read '30 of 30 usage units left this month — renews 1 December 2026.' before and after. No msg-user bubble was added (0 before and 0 after). The text stays in the input, so the user can edit it, and send-btn stays enabled. Result: PASS.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": ["LexChat send() (App.js ~2281-2303): the try/catch now wraps only the /usage/estimate call. The 'Not now' path and the not-enough-units path both return before setMessages and before the fetch to /lex/chat/stream, so an error cannot fall through to sending. If the estimate call fails, est is null and the send goes ahead with no pop-up. This is by design: the comment says the server caps the charge at the task level."],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100%"},
+  "seed_data_creation": "None. No data was created or changed.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Login: on /app, POST /api/auth/login in-page (access_token), then set localStorage aa_token, aa_terms, aa_welcomed, aa_lex_upl_ack=1, aa_cookie_consent=rejected, aa_lang=en-GB, and reload /app. Open Ask Lex with tile-ask_lex; nav-lex opens the voice avatar instead. The chat uses chat-input and send-btn; the confirm uses aa-confirm, aa-confirm-cancel and aa-confirm-ok; toasts use aa-toast-*; user messages use msg-user-N. Always route-block /api/lex/chat**."
+}
