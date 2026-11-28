@@ -215,6 +215,7 @@ class ChatMessage(BaseModel):
     category: Optional[str] = None  # ask_lex, court_prep, employment, property, immigration, medical_negligence, contract
     deep_think: bool = False  # Pro tier only — uses Claude Opus / Sonnet w/ extended thinking
     units_ok: Optional[int] = None  # Phase 4: units the customer confirmed in the existing pop-up (never charged above)
+    reduced_ok: bool = False  # the customer accepted the lighter analysis offer
     auto_detect: bool = True  # detect language of user message, override 'language' for reply
     case_id: Optional[str] = None  # 💬 if set, links this chat session to a case so the conversation appears on the case timeline
     doc_ids: Optional[List[str]] = None  # 📎 attached document IDs from /lex/upload — injected as system context for the whole session
@@ -2308,244 +2309,45 @@ async def _lex_finalize(text: str, citations: list, research: dict, risk: str, l
 
 @api_router.post("/lex/chat")
 async def lex_chat(data: ChatMessage, user: dict = Depends(get_user)):
-    pub = user_to_public(user)
-    tier = pub["tier"]
+    # Buffered fallback runs the exact streaming pipeline (routing, safeguards, privacy screen, units, locks).
+    return await _collect_lex_stream(await lex_chat_stream(data, user))
 
-    # Court / employment / property / immigration / medical = paid only
-    if data.category in ("court_prep", "employment", "property", "immigration", "medical_negligence"):
-        if not tier_has_access(tier, "court_categories"):
-            raise HTTPException(402, "This category requires Plus or Pro. Upgrade to unlock.")
 
-    # Deep Think is Pro-only (and trial_pro)
-    if data.deep_think and tier not in ("pro", "yearly", "trial_pro"):
-        raise HTTPException(402, "Deep Think requires Pro. Upgrade for deeper step-by-step reasoning on complex questions.")
-    if await restricted_data.enabled(db) and restricted_data.screen(data.message, data.category):
-        await _log_restricted_hold("message")
-        raise HTTPException(422, restricted_data.HOLD_MESSAGE)
-    await stage3.pre_chat(user, tier, data.message, stream=False)
-
-    # 🧠 Smart auto-router — Pro users who left Deep Think OFF get it auto-invoked
-    # on genuinely complex questions. Skipped if they explicitly toggled it (either
-    # way) OR if their monthly Deep Think quota is already exhausted.
-    deep_think_auto = False
-    if (not data.deep_think) and tier in ("pro", "yearly", "trial_pro"):
-        try:
-            if await should_auto_deep_think(data.message):
-                # Peek at quota WITHOUT consuming — only consume if we actually flip it on.
-                q = await get_quota_remaining(user["id"], tier, "deep_think", "monthly")
-                if q is None or q > 0:
-                    data.deep_think = True
-                    deep_think_auto = True
-        except Exception as e:
-            logging.warning(f"auto-deep-think decision failed: {e!r}")
-
-    # Deep Think monthly quota (protects margin on Pro tier)
-    if data.deep_think:
-        ok_dt, used_dt, limit_dt = await check_quota_and_increment(user["id"], tier, "deep_think", "monthly")
-        if not ok_dt:
-            if deep_think_auto:
-                # Auto-triggered but quota gone — silently fall back to normal Sonnet.
-                data.deep_think = False
-                deep_think_auto = False
-            else:
-                raise HTTPException(429, f"Deep Think monthly limit reached ({used_dt}/{limit_dt}). Turn Deep Think off to keep chatting within your monthly allowance, or upgrade to Yearly Pro for 50/mo.")
-
-    # Daily quota for chat
-    ok, used, limit = await check_quota_and_increment(user["id"], tier, "lex_chat", "daily")
-    if not ok:
-        raise HTTPException(429, f"Daily limit reached ({used}/{limit} Lex messages on Free). Upgrade to Plus for {stage3.paid_table(await stage3.settings())['plus']['msgs'][0]} messages a month.")
-
-    # Auto-detect: if the user's message is in a different language than UI, follow them.
-    reply_language = data.language
-    if data.auto_detect:
-        detected = detect_language(data.message, fallback="") or await _session_language(user["id"], data.session_id)
-        if detected and detected != data.language:
-            reply_language = detected
-
-    # Tier-based brain routing
-    provider, model_id, max_tok = lex_model_for_tier(tier, deep_think=data.deep_think)
-    gen_max, gen_extra = lex_output.gen_params(model_id, max_tok, data.deep_think)
-
-    session_id = data.session_id or str(uuid.uuid4())
-    _p1 = await lex_phase1.enabled(db)
-    base_system_msg = lex_system_prompt(reply_language, data.country, data.category, user.get("jurisdiction"),
-                                        manual_language=not data.auto_detect, v2=_p1)
-
-    cross_memory_block, cross_sessions_indexed = await lex_safety.build_cross_memory(db, user, session_id, decrypt_text)
-    system_msg = base_system_msg + cross_memory_block
-
-    # 📚 RAG: pull live legislation / case-law / web context relevant to this question.
-    # Gracefully skipped if TAVILY_API_KEY is not configured. Total budget: 2 Tavily
-    # calls (one filtered to authority domains, one general). The retrieved snippets
-    # are appended to the system prompt and Lex is told to cite numbered sources.
-    citations: List[dict] = []
-    research = {"status": "unavailable", "sources": []}
-    history_ex, history_omitted = await chat_memory.load_recent_history(db, user["id"], session_id, decrypt_text)
-    _ctx = lex_phase1.customer_context(history_ex) if _p1 else "\n".join(ex["user"] for ex in history_ex[-3:])
-    try:
-        _pre = lex_safety.assess_jurisdiction(data.message, _ctx, user.get("jurisdiction"), data.country, data.category)
-        research = await rag_research(data.message, country=data.country or "GB", db=db, context=_ctx,
-                                      nation=_juris_nation(_pre))
-        citations = research["citations"]
-        system_msg = system_msg + research["block"]
-    except Exception as e:
-        logger.warning(f"RAG context build failed (continuing without): {e}")
-    risk = lex_safety.risk_level(data.message, data.category)
-    _hs = high_stakes.classify(data.message, _ctx, data.category)
-    if high_stakes.is_high(_hs):
-        risk = "high"
-    system_msg = system_msg + lex_safety.research_block(research["status"], risk, lex_safety.topics_of(data.message))
-
-    # 📂 If this chat is tied to a Case File, prepend the case summary + recent
-    # items to the system message so Lex sees the user's whole legal situation
-    # without them having to re-explain. Capped at 2.5K chars to stay LLM-cheap.
-    # 📎 Case file + attached document(s), fenced as untrusted evidence for the WHOLE session.
-    _untrusted_block, _untrusted_kinds = await _untrusted_chat_context(data, user, research)
-    system_msg = system_msg + _untrusted_block
-
-    # 🧠 Load prior conversation history so Lex remembers context across turns.
-    # We pull the last 12 turns for this user+session, decrypt them, and seed
-    # LlmChat's initial_messages. This is what makes Lex feel like a real
-    # ongoing conversation instead of forgetting after every question.
-    system_msg = system_msg + chat_memory.history_note(history_omitted)
-
-    # 📅 Exact deadline maths — LLM extracts the dates, Python calculates them.
-    auto_reminders = []
-    juris = {"conflict": False}
-    try:
-        juris = lex_safety.assess_jurisdiction(data.message, _ctx, user.get("jurisdiction"), data.country, data.category)
-        juris["customer_text"] = f"{_ctx}\n{data.message}"
-        juris["high_stakes"] = _hs
-        juris["country"] = data.country
-        system_msg = system_msg + juris["block"] + high_stakes.prompt_block(
-            _hs, bool(_juris_nation(juris) or user.get("jurisdiction")), data.country)
-        juris["uk_immigration"] = await immigration_scope.check(juris["customer_text"], data.country, data.category)
-        if juris["uk_immigration"]:
-            system_msg += immigration_scope.PROMPT
-        _evidence = bool(data.doc_ids or data.case_id)
-        juris["depth"] = legal_reasoning.depth(data.message, _ctx, _hs, _evidence)
-        juris["evidence_text"] = _untrusted_block
-        system_msg = system_msg + legal_reasoning.prompt_block(juris["depth"], _evidence, high_stakes.is_high(_hs))
-        if tier in ("pro", "yearly", "trial_pro") and juris["depth"] == "complex":  # Pro: fuller analysis of complex questions only
-            system_msg += legal_reasoning.PRO_DETAIL
-            gen_max = max(gen_max, lex_output.PRO_COMPLEX_MAX)
-        _dl_block, auto_reminders = await build_deadlines(data.message, _ctx, EMERGENT_LLM_KEY, juris["deadline_jurisdiction"])
-        juris["deadline_text"] = _dl_block
-        juris["deadline_items"] = auto_reminders
-        if auto_reminders and _HYPOTHETICAL_RE.search(data.message or ""):
-            auto_reminders = []
-            _dl_block += _HYPOTHETICAL_NOTE
-            juris["deadline_items"] = []
-        system_msg = system_msg + lex_guidance.block(
-            data.message, _ctx, _juris_nation(juris) or user.get("jurisdiction"), provider, data.country) + _dl_block
-    except Exception as e:
-        logger.warning(f"Deadline block failed: {e}")
-        if "OFFICIAL-SOURCE RULES" not in system_msg and "SOURCED CASE LIST" not in system_msg:
-            system_msg = system_msg + lex_guidance.block(
-                data.message, _ctx, _juris_nation(juris) or user.get("jurisdiction"), provider, data.country)
-
-    initial_messages = [{"role": "system", "content": system_msg}] + chat_memory.to_messages(history_ex)
-
-    chat = LlmChat(
-        api_key=EMERGENT_LLM_KEY,
-        session_id=session_id,
-        system_message=system_msg,
-        initial_messages=list(initial_messages) if len(initial_messages) > 1 else None,
-    ).with_model(provider, model_id).with_params(max_tokens=gen_max, **gen_extra)
-
-    finish = None
-    try:
-        response = await chat.send_message(UserMessage(text=_date_anchor() + data.message + _suffix(_p1, model_id)))
-        finish = (getattr(chat, "_aiu_usage", None) or (None,) * 5)[3]
-        if lex_output.is_blank(response):
-            raise lex_output.BlankReply(f"blank reply (finish_reason={finish})")
-    except Exception as e:
-        # Primary failed or returned nothing — fall back to Sonnet 4.5 so user is never blocked
-        logger.warning(f"Primary model {model_id} failed, falling back to Sonnet 4.5: {e}")
-        ai_usage.mark_fallback("lex_chat")
-        try:
-            chat = LlmChat(
-                api_key=EMERGENT_LLM_KEY,
-                session_id=session_id,
-                system_message=system_msg,
-                initial_messages=list(initial_messages) if len(initial_messages) > 1 else None,
-            ).with_model("anthropic", "claude-sonnet-4-5-20250929").with_params(max_tokens=2048)
-            response = await chat.send_message(UserMessage(text=_date_anchor() + data.message))
-            finish = (getattr(chat, "_aiu_usage", None) or (None,) * 5)[3]
-            provider, model_id = "anthropic", "claude-sonnet-4-5-20250929"
-            if lex_output.is_blank(response):
-                raise lex_output.BlankReply("fallback returned a blank reply")
-        except Exception:
-            logger.exception("Lex chat error (both primary + fallback)")
-            await _refund_lex(user["id"], bool(data.deep_think))
-            raise HTTPException(503, lex_output.FAILED_MSG)
-    if finish == "length":
-        response = lex_safety.append_cut_note(response, reply_language)
-
-    if _p1:
-        response, safety_rep = await _lex_release(response, citations, research, risk, reply_language, data.message, juris,
-                                                  provider, model_id, gen_max, gen_extra,
-                                                  (history_ex[-1].get("assistant") or "") if history_ex else "")
-    else:
-        response, safety_rep = await _lex_finalize(response, citations, research, risk, reply_language, data.message, juris)
-    response = await _security_notice(response, _untrusted_kinds, reply_language, "lex_chat", history_ex)
-
-    # Save conversation (sensitive content encrypted at rest). Citations are stored
-    # as plaintext metadata so chat history can re-render the pills on reload.
-    await db.conversations.insert_one({
-        "id": str(uuid.uuid4()),
-        "user_id": user["id"],
-        "session_id": session_id,
-        "category": data.category,
-        "user_message": encrypt_text(data.message),
-        "assistant_response": encrypt_text(response),
-        "language": reply_language,
-        "model_used": model_id,
-        "deep_think": data.deep_think,
-        "deep_think_auto": deep_think_auto,
-        "deep_think_used": bool(data.deep_think),
-        "citations": citations,
-        "safety_checks": safety_rep,
-        "linked_case_id": data.case_id or None,  # 💬 attach to case if continuing a Case File
-        "created_at": datetime.now(timezone.utc).isoformat(),
-    })
-
-    # 💷 Track approximate LLM cost for the daily spend alert
-    await _record_llm_call(
-        user_id=user["id"], tier=tier,
-        provider=provider, model_id=model_id,
-        input_text=(system_msg + "\n" + data.message),
-        output_text=response,
-        feature="lex_chat",
-    )
-
-    # 🔗 Resolve cross-session link: if Lex tagged the answer with [CONNECTED_TO: #N ...],
-    # look up that session_id so the frontend can render the chip as a clickable jump.
-    connected_session_id = None
-    try:
-        m = re.search(r"\[CONNECTED_TO:\s*#(\d+)", response, re.IGNORECASE)
-        if m:
-            idx = int(m.group(1)) - 1
-            if 0 <= idx < len(cross_sessions_indexed):
-                connected_session_id = cross_sessions_indexed[idx]["session_id"]
-    except Exception:
-        connected_session_id = None
-
-    return {
-        "session_id": session_id,
-        "response": response,
-        "reply_language": reply_language,
-        "model": model_id,
-        "deep_think_auto": deep_think_auto,
-        "deep_think_used": bool(data.deep_think),
-        "connected_session_id": connected_session_id,
-        "proposed_reminders": _propose_reminders(auto_reminders),
-        "hypothetical": bool(_HYPOTHETICAL_RE.search(data.message or "")),
-        "citations": citations,
-        "research_status": research["status"],
-        "jurisdiction_check": bool(juris.get("conflict")),
-        "home_nation_prompt": _home_nation_prompt(user, juris),
-    }
+async def _collect_lex_stream(resp) -> dict:
+    """Drain the SSE pipeline into the buffered JSON shape. Fails safe: never substitutes a different analysis."""
+    import json as _json
+    meta, done, text, notice = {}, {}, "", None
+    async for chunk in resp.body_iterator:
+        for line in (chunk if isinstance(chunk, str) else chunk.decode()).split("\n\n"):
+            line = line.strip()
+            if not line.startswith("data:"):
+                continue
+            try:
+                ev = _json.loads(line[5:].strip())
+            except ValueError:
+                continue
+            kind = ev.get("type")
+            if kind == "meta":
+                meta = ev
+            elif kind == "token":
+                text += ev.get("text") or ""
+            elif kind == "done":
+                done = ev
+            elif kind == "error":
+                if ev.get("code") == "lex_incomplete":
+                    notice = ev.get("message") or lex_output.FAILED_MSG
+                else:
+                    raise HTTPException(503, ev.get("message") or lex_output.FAILED_MSG)
+    if notice is not None:
+        return {"response": notice, "incomplete": True, "session_id": meta.get("session_id"), "citations": []}
+    if not done:
+        raise HTTPException(503, lex_output.FAILED_MSG)
+    return {"response": done.get("full_text") or text, "session_id": meta.get("session_id"), "model": meta.get("model"),
+            "reply_language": meta.get("reply_language"), "citations": done.get("citations") or meta.get("citations") or [],
+            "connected_session_id": done.get("connected_session_id"), "saved_reminders": done.get("saved_reminders") or [],
+            "proposed_reminders": done.get("proposed_reminders") or [], "deep_think_used": bool(done.get("deep_think_used")),
+            "deep_think_auto": bool(done.get("deep_think_auto")), "hypothetical": bool(done.get("hypothetical")),
+            "home_nation_prompt": done.get("home_nation_prompt")}
 
 
 def _suffix(p1: bool, model_id: str) -> str:
@@ -2782,6 +2584,15 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
                 if _ok_dt:
                     data.deep_think, deep_think_auto, _lvl = True, True, "X"
             if await phase4.applies(user, tier):  # shared units: charge the level the task warrants (never a silent downgrade)
+                _s4 = await phase4.settings()
+                _need = phase4.LEVEL_UNITS[_wanted]
+                if phase4.unconfirmed(_wanted, data.units_ok, data.reduced_ok, int(_s4["confirm_from_units"])):  # never run (or charge) a larger or lighter analysis the customer did not confirm
+                    await _refund_lex(user["id"], False)
+                    _msg = (f"This question needs a deeper analysis ({_need} units). Please ask it in the Lex chat, where "
+                            "you can see and confirm the cost first. Nothing was used for this message.")
+                    yield f"data: {_json.dumps({'type':'error','code':'lex_incomplete','message':_msg})}\n\n"
+                    yield f"data: {_json.dumps({'type':'done'})}\n\n"
+                    return
                 _got = await phase4.charge_level(lambda u: stage3.consume(user, tier, "lex_level", amount=u, soft=True),
                                                  _wanted, data.units_ok)
                 if _got:
@@ -6685,8 +6496,12 @@ def _apply_p4_tier_copy(out: dict, p4: dict, msgs) -> None:
     u = p4["units"]
     unit_line = lambda t: (f"{u[t]} usage units every month — renews on the 1st" if p4["apply_paid"]
                            else msgs("pro" if t == "yearly" else t) + " — renews on the 1st of each month")
-    auto = "Advanced reasoning applied automatically to complex questions" + (
-        " (uses more units — Lex asks first)" if p4["apply_paid"] else "")
+    def auto(t):  # current entitlement: advanced reasoning is applied for you, up to the plan's monthly number
+        cap = TIER_QUOTAS.get(t, {}).get("deep_think_monthly")
+        base = "Advanced reasoning applied automatically to complex questions"
+        if p4["apply_paid"]:
+            return base + " (uses more units — Lex asks first)"
+        return base + (f" — up to {cap} a month" if cap else "")
     for t in out["tiers"]:
         h = t["highlights"]
         if t["id"] == "free":
@@ -6696,9 +6511,10 @@ def _apply_p4_tier_copy(out: dict, p4: dict, msgs) -> None:
             h[0] = unit_line("plus")
         elif t["id"] == "pro":
             h[1] = unit_line("pro")
-            t["highlights"] = [auto if "Deep Think" in x else x for x in h]
+            t["highlights"] = [auto("pro") if "Deep Think" in x else x for x in h]
         elif t["id"] == "yearly":
-            t["highlights"] = [unit_line("yearly") if "Deep Think" in x else x for x in h] + [
+            t["highlights"] = [auto("yearly") if "Deep Think" in x else x for x in h] + (
+                [unit_line("yearly")] if p4["apply_paid"] else []) + [
                 "£319.99 billed once a year, upfront — your allowance renews every month"]
     note = "Existing subscribers keep their current plan terms."
     out["fair_use_note"] = (out["fair_use_note"] + " " + note).strip()

@@ -2279,6 +2279,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
       return;
     }
     let unitsOk;
+    let reducedOk = false;
     if (p4) {  // shared units: the existing confirm pop-up before larger tasks
       let est = null;
       try {
@@ -2297,8 +2298,8 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
         const ok = await aaConfirm({ title: t(lang, "usageConfirmTitle"), message: msg,
           confirmLabel: t(lang, "usageContinue"), cancelLabel: t(lang, "usageCancel") });
         if (!ok) { try { aaToast(t(lang, "usageCancelled"), "info"); } catch (e) { /* no toast */ } return; }
-        unitsOk = est.units;
       }
+      if (est?.active) { unitsOk = est.units; reducedOk = !!est.reduced; }  // what the customer saw (and confirmed)
     }
     setMessages(m => [...m, { role: "user", content: text, at: new Date().toISOString() }]); setInput(""); setBusy(true); setLexStatus("");
 
@@ -2308,6 +2309,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
     // If the stream fails for any reason we fall back to the buffered endpoint.
     let streamed = false;
     let incomplete = false;
+    let started = false;
     try {
       const token = localStorage.getItem("aa_token");
       const resp = await fetch(`${API}/lex/chat/stream`, {
@@ -2316,12 +2318,19 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                    ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({
           message: text, session_id: sessionId, language: lang, country: threadCountry, category,
-          deep_think: deepThink && isPro && !p4, auto_detect: autoDetect, units_ok: unitsOk,
+          deep_think: deepThink && isPro && !p4, auto_detect: autoDetect, units_ok: unitsOk, reduced_ok: reducedOk,
           case_id: caseId || undefined,
           doc_ids: attachedDocs.length ? attachedDocs.map(d => d.doc_id) : undefined,
         }),
       });
+      if (resp.status >= 400 && resp.status < 500) {  // refused (limits, lock, access): show it, never re-send
+        let detail = ""; try { detail = (await resp.json())?.detail || ""; } catch (e) { /* no body */ }
+        streamed = true;
+        setMessages(m => [...m, { role: "lex", content: (typeof detail === "string" && detail) || "Error: try again" }]);
+        return;
+      }
       if (!resp.ok || !resp.body) throw new Error(`stream ${resp.status}`);
+      started = true;  // the server accepted the request: it finishes and saves the answer even if we disconnect
 
       const reader = resp.body.getReader();
       const decoder = new TextDecoder();
@@ -2467,11 +2476,15 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
       // Streaming failed — fall back to the buffered endpoint with the original
       // typewriter animation. User sees a tiny delay but never a broken chat.
       if (streamed) { setBusy(false); return; }
+      if (started) {  // processing already began: no second run or charge — the answer is saved to this conversation
+        setMessages(m => [...m, { role: "lex", content: t(lang, "lexInterrupted") }]);
+        return;
+      }
       console.warn("Streaming chat failed, falling back to buffered:", streamErr);
       try {
         const { data } = await api.post("/lex/chat", {
           message: text, session_id: sessionId, language: lang, country: threadCountry, category,
-          deep_think: deepThink && isPro && !p4, auto_detect: autoDetect, units_ok: unitsOk,
+          deep_think: deepThink && isPro && !p4, auto_detect: autoDetect, units_ok: unitsOk, reduced_ok: reducedOk,
           case_id: caseId || undefined,
           doc_ids: attachedDocs.length ? attachedDocs.map(d => d.doc_id) : undefined,
         });

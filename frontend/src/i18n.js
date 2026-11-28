@@ -9,6 +9,7 @@ export const STRINGS = {
     usageContinue: "Continue",
     usageCancel: "Not now",
     usageCancelled: "Cancelled — no units were used.",
+    lexInterrupted: "The connection was interrupted. Lex keeps working on your question and saves the answer to this conversation — reopen it shortly. You won't be charged twice.",
     appName: "AI ADVOCATE", tagline: "AI legal assistant in your pocket",
     selectLanguage: "Select Language", ok: "OK",
     welcome: "Welcome", signIn: "Sign In", signUp: "Sign Up",

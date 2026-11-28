@@ -116,6 +116,15 @@ async def charge(user: dict, tier: str, units: int):
     return (key["user_id"], key["bucket"], key["feature"])
 
 
+def unconfirmed(wanted: str, units_ok: Optional[int], reduced_ok: bool, threshold: int) -> bool:
+    """True when running this level would exceed what the customer saw: no preflight for a confirmable task, or a
+    lighter analysis they did not accept."""
+    need = LEVEL_UNITS[wanted]
+    if units_ok is None:
+        return need >= threshold
+    return wanted == "X" and int(units_ok) < need and not reduced_ok
+
+
 async def charge_level(consume, wanted: str, units_ok: Optional[int]) -> Optional[str]:
     """Charge the level the task warrants (base 1 unit already taken). A lighter analysis runs only when the customer
     confirmed it (units_ok); otherwise None so the caller explains. Never charged above units_ok."""
