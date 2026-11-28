@@ -58,7 +58,7 @@ correct §3C leave + bank-holiday expiry, 4.75. D2 (regression above).
   Search (Tavily): ≈£0 in preview (limit reached/official sources used) — production ≈£0.006 per search, not measured.
 - Assumed mix (not measured customer behaviour) 40% S / 45% M / 13% C / 2% X → **≈£0.050 per answer**;
   advanced-heavy 20/40/30/10 → ≈£0.083.
-- Live plans (code): Free 5 Lex/day; Plus £19.99 (100/day fair use); Pro £34.99 (no message cap, 30 Deep Think);
+- Live plans (code): Free = 2 lifetime Lex actions + 10p lifetime cost cap (Stage 3, launched 6 Nov 2026; the older 5/day quota is superseded); Plus £19.99 (100/day fair use); Pro £34.99 (no message cap, 30 Deep Think);
   Yearly £26.66/mo (50 Deep Think). Assumed: prices include 20% VAT; Stripe 1.5% + 20p. Net/month: Plus £16.16,
   Pro £28.44, Yearly £21.80. AI only (letters, documents, voice, hosting excluded):
   | Usage | AI £/mo | Plus margin | Pro margin |
