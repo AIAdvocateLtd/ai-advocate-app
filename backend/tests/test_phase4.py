@@ -13,11 +13,14 @@ import phase4
 import restricted_data
 import stage3
 
-LEX_PHASE3 = False
+PHASE4 = True
 
 
 def run(coro):
-    return asyncio.get_event_loop().run_until_complete(coro) if False else asyncio.run(coro)
+    try:
+        return asyncio.run(coro)
+    finally:
+        asyncio.set_event_loop(asyncio.new_event_loop())  # leave a loop for other test modules
 
 
 async def _setup(**flag):

@@ -2252,7 +2252,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
     if (!text.trim()) return;
     if (await guardOn(API) && screenText(text)) {  // held on the device: nothing is sent, nothing is used
       setMessages(m => [...m, { role: "user", content: text, at: new Date().toISOString() },
-                            { role: "lex", content: HOLD_MESSAGE, at: new Date().toISOString() }]);
+                            { role: "lex", content: HOLD_MESSAGE, held: true, at: new Date().toISOString() }]);
       setInput("");
       return;
     }
@@ -2837,7 +2837,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                       </>
                     );
                   })()}
-                  {m.role === "lex" && (
+                  {m.role === "lex" && !m.held && (
                     <div style={{ display: "flex", gap: 6, marginTop: 4, flexWrap: "wrap" }}>
                       {(() => {
                         const { body: noTag, pdfTitle } = extractPdfTag(m.content);
@@ -12133,7 +12133,13 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
 
   const tier = user.tier || "free";
   const TIER_RANK = { free: 0, plus: 1, pro: 2, yearly: 2, trial_pro: 2 };
-  const hasTier = useCallback((req) => TIER_RANK[tier] >= TIER_RANK[req], [tier]);
+  // Phase 4 (preview flag): Free opens every tile and pays in shared monthly units
+  const [p4Open, setP4Open] = useState(false);
+  useEffect(() => {
+    if (tier !== "free") return;
+    api.get("/subscription/usage").then(r => setP4Open(!!r.data?.phase4)).catch(() => {});
+  }, [tier]);
+  const hasTier = useCallback((req) => p4Open || TIER_RANK[tier] >= TIER_RANK[req], [tier, p4Open]);
 
   // Save the visitor's free pre-signup answer into their chats
   useEffect(() => {

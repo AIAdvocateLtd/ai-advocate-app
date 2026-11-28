@@ -1,0 +1,33 @@
+{
+  "summary": "Phase 4 preview, frontend only. I sent no Ask Lex message to the AI, never clicked Continue and made no payments. As a safety net, Playwright route-blocked /api/lex/**; nothing ever hit the block. 6 of the 7 checks PASS, 1 FAILS. PASS (1): Free (qa.free5/qa.free6) Ask Lex: the fair-use-notice reads '30 of 30 usage units left this month — renews 1 December 2026.' PASS (2): the 'cancer diagnosis' message is held on the device. No request went to /api/lex/chat or /api/lex/chat/stream; the only requests were sanity-checks/availability. The exact approved privacy message shows as Lex's reply and units stay at 30/30. A criminal-record message on mobile is held the same way. PASS (3): the long deposit question makes exactly one request (POST /usage/estimate). The existing aa-confirm pop-up then shows 'Detailed legal analysis — This question needs a detailed legal analysis and uses 4 of your 30 remaining usage units this month. Continue?' with 'Not now' / 'Continue'. After 'Not now' there is no stream request, no message is added, the text stays in the input and the pop-up closes. PASS (4): Pro (qa.pro.preview) Ask Lex: deep-think-toggle and dt-counter are absent, and the header (jurisdiction pill + close) is otherwise unchanged. PASS (6): Case Files → uploading TEST_note.txt to a TEST_ case shows an error toast with the UPLOAD_HOLD privacy text. Only GET /privacy/guard was called, no upload-file POST. PASS (7): desktop 1920x800 and mobile 390x844 home + Ask Lex show no horizontal overflow (scrollWidth == innerWidth) and 0 console errors. FAIL (5): the formerly Plus-only tiles (courtroom, record, employment, property, immigration, medical, will) still show the 'PLUS' lock badge, and tapping any of them opens the subscribe-modal (upgrade block) for Free.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Dashboard tiles (App.js ~12288-12319, onTile/hasTier)", "issue": "Free users still get the upgrade block on Plus-only tiles (courtroom, record, employment, property, immigration, medical, will): the subscribe-modal opens and the lock-* badges still show. Tile gating is purely client-side: hasTier(tile.req) uses the tier rank only and ignores the phase4 flag. In Dashboard, p4 is only read inside LexChat. This breaks the requirement 'formerly paid-only tools/categories are open to Free within units'.", "selector": "[data-testid='tile-employment'], [data-testid='lock-employment'], [data-testid='subscribe-modal']", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Held privacy reply in Ask Lex", "issues": ["The device-held privacy reply still shows the normal Lex answer actions: 'Best & worst case' (/lex/outcome-ladder), 'Their argument' (/lex/devil-advocate), Email, 'Solicitor check · Coming soon', plus the 'This is legal information, not legal advice' line. Clicking the first two would start AI calls on the session (they send session_id only, not the held text, and I did not click them). Consider hiding these actions for held replies. This is a UI decision for the owner."]},
+      {"screen": "Possible stale Free-plan copy (whether to change it is the owner's call, since 'no other UI changes' was specified)", "issues": ["Home banner still says 'Free plan · Unlock Lex with Plus or Pro' (i18n freePlanUnlock).", "Subscribe modal Free card still lists '2 free Lex questions (lifetime — chat, letter or document check)', which contradicts 30 units/month.", "Inside a case, 'One-Tap Case Review' is still badged PRO."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "HIGH: when phase4 is on, open the formerly Plus-only Dashboard tiles/categories for Free. Make hasTier/onTile phase4-aware (fetch /subscription/usage phase4 at Dashboard level) and hide the lock-* badges, or confirm which tiles should stay locked.",
+    "Optional: hide the AI follow-up actions (Best & worst case / Their argument) on device-held privacy replies.",
+    "Optional, needs owner decision: Free-plan copy still says '2 free Lex questions' (subscribe modal) and 'Unlock Lex with Plus or Pro' (home banner)."
+  ],
+  "critical_code_review_comments": [
+    "LexChat send(): the hold check runs before the estimate, so held text never reaches /usage/estimate either. Good.",
+    "If /privacy/guard fails, guardOn() falls back to the previous cached value (default false), so on a first-load network error the device-side hold is skipped. The server still re-checks, but held text would then leave the device. Consider failing closed while the preview flag is in use.",
+    "The estimate catch swallows errors and then sends without a confirm. The comment says the server never charges above task level. OK, but note that a Free user can then send a 12-unit task without seeing a prompt.",
+    "p4 is fetched with a separate /subscription/usage call, on top of the isPro deep-think fetch and the FairUseNotice fetch: 3 identical requests per chat open. These could be merged.",
+    "App.js is 17.6k lines (pre-existing)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "86% (6/7)"},
+  "seed_data_creation": "I created case TEST_phase4_upload (feb0100f-7400-4d38-b237-22e9e73ab4a2) on qa.free5, then soft-deleted it and purged it from the recycle bin. Incident: in my first run I clicked jurisdiction-accept on qa.free5, which switched its country to US (the headless browser geolocates to the US). I reverted it via POST /profile/jurisdiction/accept {country: GB}; /auth/me now shows GB/england. On qa.free6 and qa.pro.preview I clicked jurisdiction-decline, which records a decline via /profile/jurisdiction/decline. Units on qa.free5 are confirmed unchanged at 30/30.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Login shortcut: fetch POST /api/auth/login in-page, then set localStorage aa_token, aa_terms=1, aa_cookie_consent=rejected, aa_lang=en-GB and reload. Then click non-uk-warning-continue and jurisdiction-DECLINE (not accept: accept switches the account to US). For Pro, nav-lex opens voice avatar mode, so use tile-ask_lex to open the text chat. Route-block **/api/lex/** for safety. A case is needed before case-upload-input appears; create a TEST_ case via POST /api/cases and purge it via DELETE /api/cases/{id} + DELETE /api/recycle-bin/case/{id}."
+}

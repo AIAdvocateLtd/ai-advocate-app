@@ -138,3 +138,20 @@ def _lex_phase3_flag(request, monkeypatch):
     async def settings(_db):
         return None
     monkeypatch.setattr(lex_phase3, "settings", settings)
+
+
+@pytest.fixture(autouse=True)
+def _phase4_flag(request, monkeypatch):
+    """Phase 4 shared units stay off in-process unless the module opts in with PHASE4 = True."""
+    try:
+        import phase4
+    except ImportError:
+        return
+    if getattr(request.module, "PHASE4", False):
+        return
+    off = dict(phase4.DEFAULTS)
+
+    async def settings():
+        return off
+    monkeypatch.setattr(phase4, "settings", settings)
+    monkeypatch.setitem(phase4._CACHE, "s", off)

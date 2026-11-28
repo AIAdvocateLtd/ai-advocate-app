@@ -21,9 +21,10 @@ DEFAULTS = {
 # Units per task: Lex by reasoning level; tools from existing measured/estimated cost (1 unit ≈ £0.025).
 LEVEL_UNITS = {"S": 1, "M": 2, "C": 4, "X": 12}
 KIND_UNITS = {"msgs": 1, "letters": 2, "analyses": 3, "translations": 1, "practice": 1, "outcome": 2,
-              "case_review": 4, "contracts": 3, "voice": 1, "hearing_min": 1}
+              "case_review": 4, "contracts": 3, "voice": 1, "hearing_min": 1, "will": 4}
 FEATURE_KIND = {"practice": "practice", "outcome_predict": "outcome", "case_review": "case_review",
-                "contracts_analyze": "contracts", "voice": "voice", "hearing_transcribe": "hearing_min"}
+                "contracts_analyze": "contracts", "voice": "voice", "hearing_transcribe": "hearing_min",
+                "will_generate": "will"}
 # Paid-only today; open to Free within units when the flag is on. live_assist (human/live sessions) stays paid.
 OPEN_TO_FREE = {"court_categories", "practice", "premium_templates", "voice", "contracts_analyze", "contract_draft",
                 "contract_negotiate", "outcome_predict", "case_review", "hearing_transcribe", "advanced_doc_review"}

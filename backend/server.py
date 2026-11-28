@@ -7316,6 +7316,8 @@ def _will_out(w: dict) -> dict:
 
 
 def _require_will_tier(user: dict):
+    if user_to_public(user)["tier"] == "free" and phase4.on():
+        return  # Phase 4 (preview): Free uses Will Writer within shared units (charged when a will is generated)
     if user_to_public(user)["tier"] not in WILL_PAID_TIERS:
         raise HTTPException(402, "Will Writer is available on Plus and Pro. Upgrade to unlock.")
 
@@ -7380,6 +7382,7 @@ async def save_will(data: WillSave, user: dict = Depends(get_user)):
 @api_router.post("/wills/{wid}/generate")
 async def generate_will(wid: str, user: dict = Depends(get_user)):
     _require_will_tier(user)
+    await _p4_tool_charge(user, user_to_public(user)["tier"], "will_generate")
     w = await _get_will(wid, user)
     out = _will_out(w)
     jur = out["jurisdiction"]
