@@ -6634,7 +6634,9 @@ async def plan_allowances():
     return {"version": "v2" if s["allowances_v2_enabled"] else "v1",
             "plus": {"monthly": pm["plus"]["msgs"][0], "daily": pm["plus"]["msgs"][1]},
             "pro": {"monthly": pm["pro"]["msgs"][0], "daily": pm["pro"]["msgs"][1]},
-            "cost_cap": bool(s["cost_cap_enabled"]), "fair_use_note": stage3.fair_use_note(s)}
+            "cost_cap": bool(s["cost_cap_enabled"]),
+            "fair_use_note": (stage3.fair_use_note(s) + (" Existing subscribers keep their current plan terms."
+                                                         if (await phase4.settings())["enabled"] else "")).strip()}
 
 
 @api_router.get("/subscription/tiers")

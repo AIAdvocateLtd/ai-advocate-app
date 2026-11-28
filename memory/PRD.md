@@ -1462,3 +1462,8 @@ Production redeploy required. All env vars unchanged.
 - Hardship capped at 300/month; emergency AI counted per linked group; native bot-check skip limited per network
 - Tests: test_phase4 17 passed; iterations 72–73 frontend 100% (one critical cancel bug found and fixed)
 - Pending: subscription copy approval, translations (paid run), historical preview remediation, production blockers
+
+## Phase 5 closeout (Nov 2026, preview) — see PHASE5_CLOSEOUT.md
+- Subscription wording corrected (flag-gated, text only); no silent reduced analysis; native header no longer skips bot check; MFA gate on all admin APIs; restricted-data guard ON in preview and default-on in code; flag cache warmed at startup
+- Tests: backend 48 passed; iteration_74 frontend 11/12 (footnote + toast fixed after)
+- Remaining: owner/Emergent/legal checklist in PHASE5_CLOSEOUT.md §8; translations §2

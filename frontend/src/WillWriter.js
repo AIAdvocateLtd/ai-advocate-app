@@ -71,7 +71,7 @@ function WillForm({ will, onSaved, api, toast }) {
       const g = await api.post(`/wills/${data.id}/generate`);
       toast("Your will has been drafted", "success");
       onSaved(g.data, true);
-    } catch (e) { toast(e?.response?.data?.detail || "Something went wrong — try again", "error"); }
+    } catch (e) { toast(e?.response?.data?.detail || "Something went wrong — try again", e?.response?.status === 499 ? "info" : "error"); }
     finally { setBusy(""); }
   };
 
