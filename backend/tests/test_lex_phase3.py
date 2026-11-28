@@ -18,7 +18,7 @@ def test_levels_follow_task_not_tier():
 
 def test_gen_params_per_provider():
     p, m, mx, ex = lex_phase3.gen(lex_phase3.LEVELS["C"])
-    assert p == "anthropic" and ex["extra_body"]["thinking"]["budget_tokens"] == 10000 and mx > 10000
+    assert p == "anthropic" and ex["extra_body"]["thinking"]["budget_tokens"] == 6000 and mx > 6000
     p, m, mx, ex = lex_phase3.gen({"provider": "openai", "model": "gpt-6-sol", "out": 3000, "effort": "high"})
     assert ex["reasoning_effort"] == "high" and "reasoning_effort" in ex["allowed_openai_params"]
     assert lex_phase3.litellm_model("gemini", "gemini-4-argon") == "gemini/gemini-4-argon"

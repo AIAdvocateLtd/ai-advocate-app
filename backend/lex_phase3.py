@@ -14,13 +14,17 @@ _CACHE = {"at": 0.0, "doc": None}
 LEVELS = {
     "S": {"provider": "anthropic", "model": "claude-sonnet-5-5", "out": 2600, "think": 1024},
     "M": {"provider": "anthropic", "model": "claude-sonnet-5-5", "out": 4000, "think": 4000},
-    "C": {"provider": "anthropic", "model": "claude-sonnet-5-5", "out": 7000, "think": 10000},
+    # C: 6k reasoning (final validation: same judge scores as 10k on 3 hard cases, MD1 draft 79 s vs 106–110 s)
+    "C": {"provider": "anthropic", "model": "claude-sonnet-5-5", "out": 7000, "think": 6000},
     "X": {"provider": "anthropic", "model": "claude-opus-5-5", "out": 10000, "effort": "high"},
 }
 CRITIC = {"anthropic": {"provider": "openai", "model": "gpt-6-sol", "effort": "medium"},
           "openai": {"provider": "anthropic", "model": "claude-sonnet-5-5", "think": 4000},
           "gemini": {"provider": "anthropic", "model": "claude-sonnet-5-5", "think": 4000}}
 ORDER = "SMCX"
+# Editing pass after checks: Sonnet with a small reasoning budget (benchmark: Opus/10k-think revisions took 21–30 s
+# for the same edit). Visible room follows the level so long analyses are not cut.
+REVISE_THINK = 2000
 
 
 async def settings(db) -> Optional[dict]:
@@ -83,6 +87,17 @@ def litellm_model(provider: str, model: str) -> str:
     return f"gemini/{model}" if provider == "gemini" else model
 
 
+COMMON = ("\n\n[Lex reasoning standard: answer the customer's actual question first. Apply the law in force on the "
+          "date of each relevant event (say if a change is enacted but not yet in force, or transitional). If a deadline "
+          "depends on a date the customer has not given, do not guess it — give the rule as a conditional calculation "
+          "(\"if you received it on X, the last day is…\") and ask for the date. Distinguish established entitlements, "
+          "strong arguments, possible arguments and long shots. Point out important issues the customer has not asked "
+          "about (other claims or remedies, limitation periods, procedural traps, missing documents, ADR routes, a "
+          "legitimate defence the other side may have) only where relevant — do not pad with unrelated possibilities. If "
+          "the customer's reading of the law or chosen strategy is wrong or weak, say so plainly and respectfully and give "
+          "the realistic alternative. Confidence comes from the sources and facts, not from the jurisdiction: a Scottish "
+          "or Northern Irish question is not uncertain just because it is not English law. Never invent facts, documents "
+          "or citations; use clear [placeholders] in drafts where details are missing.]")
 PROMPTS = {
     "S": "",
     "M": ("\n\n[Reasoning for this reply: apply the law to the customer's actual facts. Name the decisive facts, the rule, "
@@ -109,14 +124,16 @@ DEEPER_NOTE = ("\n\n[This matter would benefit from a fuller staged analysis tha
 
 
 def prompt_block(lvl: str, wanted: str) -> str:
-    return PROMPTS[lvl] + (DEEPER_NOTE if wanted == "X" and lvl != "X" else "")
+    return (COMMON if lvl != "S" else "") + PROMPTS[lvl] + (DEEPER_NOTE if wanted == "X" and lvl != "X" else "")
 
 
 def wants_critic(lvl: str, hs: Optional[dict], flag: dict) -> bool:
     import high_stakes
     if flag.get("critic") is False:
         return False
-    return lvl in ("C", "X") or (lvl == "M" and high_stakes.is_high(hs) and flag.get("critic_high_m", True))
+    # Benchmark: on M the critic produced ~2 findings per answer (mostly presentation) and forced rewrites with no
+    # measurable gain; its value showed on C/X only. Opt back in with flag critic_high_m=true.
+    return lvl in ("C", "X") or (lvl == "M" and high_stakes.is_high(hs) and flag.get("critic_high_m", False))
 
 
 CRITIC_PROMPT = """You are an independent senior UK lawyer reviewing an AI legal assistant's draft answer before it is
@@ -126,9 +143,11 @@ wrong_law (incorrect rule, Act, section, deadline, fee, figure), jurisdiction (w
 (an important legal issue or option not addressed), evidence (facts misread, a contradiction or missing document
 overlooked, a page/document reference wrong), counterargument (the other side's strongest point not dealt with),
 unsupported (a conclusion stated more confidently than the law/evidence allows), procedure (wrong step/forum/order).
-Do not report style, length or minor wording. Do not invent law. Agreement with the draft is fine — return [] if it
-is sound. Return ONLY JSON: [{"type": "...", "problem": "...", "fix": "...", "basis": "source [n] / document p.N /
-well-established principle"}] — at most 6 items."""
+Do not report style, length, structure, tone or minor wording, and never ask for a rewrite in your preferred style.
+Do not invent law. Agreement with the draft is fine — return [] if it is sound. severity "material" = it would change
+the customer's legal position, a deadline, the forum, or a central conclusion; anything else is "minor".
+Return ONLY JSON: [{"type": "...", "severity": "material|minor", "problem": "...", "fix": "...",
+"basis": "source [n] / document p.N / well-established principle"}] — at most 6 items."""
 
 
 async def critique(cfg: dict, question: str, context: str, sources: str, evidence: str, draft: str, api_key: str) -> List[str]:
@@ -156,7 +175,8 @@ async def critique(cfg: dict, question: str, context: str, sources: str, evidenc
         return []
     out = []
     for it in items[:6]:
-        if isinstance(it, dict) and it.get("problem"):
+        if isinstance(it, dict) and it.get("problem") and it.get("severity", "material") == "material" \
+                and str(it.get("basis") or "").strip().lower() not in ("", "n/a", "none"):
             out.append(f"INDEPENDENT REVIEW ({it.get('type', 'issue')}): {it['problem']} — fix: {it.get('fix', '')} "
                        f"(basis: {it.get('basis', 'n/a')})")
     return out

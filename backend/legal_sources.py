@@ -102,8 +102,21 @@ def extract_sis(text: str) -> List[dict]:
     return out[:MAX_SIS]
 
 
+# Common short names → official titles (a short name is not an invented instrument).
+SI_ALIASES = {
+    "consumer contracts regulations 2013": "Consumer Contracts (Information, Cancellation and Additional Charges) Regulations 2013",
+    "tupe regulations 2006": "Transfer of Undertakings (Protection of Employment) Regulations 2006",
+    "tupe 2006": "Transfer of Undertakings (Protection of Employment) Regulations 2006",
+    "deposit protection regulations 2007": "Housing (Tenancy Deposits) (Prescribed Information) Order 2007",
+    "acas early conciliation regulations 2014": "Employment Tribunals (Early Conciliation: Exemptions and Rules of Procedure) Regulations 2014",
+}
+
+
 async def check_si(ref: dict) -> dict:
     """Existence only: legislation.gov.uk lists an instrument with this exact title (or number)."""
+    alias = SI_ALIASES.get(re.sub(r"\s+", " ", ref.get("label", "").lower().replace("the ", "", 1)).strip())
+    if alias and not ref.get("si_num"):
+        ref = {**ref, "si": alias.rsplit(" ", 1)[0], "label": alias}
     res = {**ref, "verdict": "lookup_failed", "url": ""}
     key = f"si:{_norm_title(ref['label'])}"
     hit = _get(key)

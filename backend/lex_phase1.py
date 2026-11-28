@@ -106,8 +106,21 @@ def _kind(line: str) -> Optional[str]:
         return None
     if "not yet shown in its text" in low or "not yet shown in the text" in low:
         return "pending_changes"
-    if "law-change" in low or "amended" in low or "repealed" in low or "not in force" in low or "in force" in low:
+    if "for some purposes or places" in low:
+        return "partial_change"
+    if "legislation.gov.uk" in low and line.lstrip().startswith("- "):  # a legislation-check note line
+        if "could not be found" in low or "as repealed" in low or re.search(r"\bnot (?:yet )?in force\b", low) \
+                or "territorial extent" in low or "does not extend" in low:
+            return "legislation_status"
+        return "legislation_info"  # located / amended / in force: informational, kept as a note
+    if "[⚠ see legislation check]" in line and "⚠ unverified" not in line:
+        return "marker_echo"  # body marker pointing at a legislation note; that note decides materiality
+    if "⚠ unverified" in line or "[⚠" in line:
+        return "refs"
+    if "law-change" in low or "repealed" in low or "not in force" in low:
         return "legislation_status"
+    if "amended" in low or "in force" in low:
+        return "legislation_info"
     if "territorial extent" in low or "could not be found on legislation.gov.uk" in low or "find case law" in low \
             or "treat it as unverified" in low:
         return "legislation_status"
@@ -135,14 +148,69 @@ def classify(raw: str, checked: str, rep: dict) -> List[Tuple[str, str]]:
     added = [ln[2:].strip() for ln in difflib.ndiff((raw or "").splitlines(), (checked or "").splitlines())
              if ln.startswith("+ ") and ln[2:].strip()]
     fixed = _fixed_notes()
+    block = None
     for a in added:
+        hdr = next((v for h, v in APP_BLOCKS.items() if a.startswith(h)), None)
+        if hdr:
+            block = hdr
+        elif not a.startswith("- "):
+            block = None
         if len(a) <= 40 or a.startswith("[") or a in fixed:
             continue
-        k = _kind(a)
+        k = block or _kind(a)
         if k:
             out.append((k, "App verification note — work it into the part of the answer it affects (correct or qualify "
                            "that statement in the main text) instead of leaving it as a separate warning: " + a[:600]))
     return out
+
+
+# Deterministic sections the app appends (already correct; Phase 3 keeps them as they are instead of rewriting).
+APP_BLOCKS = {"**Dates worked out by the app**": "app_dates", "**Time-limit points to check**": "app_dates",
+              "**Your rights:**": "app_help", "**Official guidance check": "guidance", "**Law-change check": "law_watch",
+              "**Date check:**": "datecheck"}
+# Phase 3 targeted policy: only these trigger a full rewrite; everything else is kept as an app note.
+MATERIAL = {"refs", "periods", "events", "legislation_status", "datecheck"}
+
+
+_CONTRASTED = re.compile(r"\b(?:not|doesn't|does not|isn't)\b[^.\n]{0,60}\b(?:Northern Ireland|Scotland|Wales)\b|"
+                         r"England and Wales(?: only)?,? (?:not|rather than)", re.I)
+
+
+def _material(k: str, t: str, checked: str) -> bool:
+    if k not in MATERIAL:
+        return False
+    # extent note where the answer itself already says the provision does not apply in the customer's nation
+    return not (k == "legislation_status" and ("territorial extent" in t.lower() or "does not extend" in t.lower())
+                and _CONTRASTED.search(checked or ""))
+
+
+def _refs_only_stray_numbers(rep: dict) -> bool:
+    """Only citation numbers pointing at no retrieved source were dropped — the claim text is unchanged and any Act or
+    section it names is still checked separately, so no rewrite is needed for that alone."""
+    return bool(rep.get("removed_markers")) and not (rep.get("unsupported_markers") or rep.get("urls_removed")
+                                                     or rep.get("unverified_case_refs"))
+
+
+def material_kinds(raw: str, checked: str, rep: dict) -> List[str]:
+    out = set()
+    for k, t in classify(raw, checked, rep):
+        if k == "refs" and t.startswith("Some legal references") and _refs_only_stray_numbers(rep):
+            continue
+        if _material(k, t, checked):
+            out.add(k)
+    return sorted(out)
+
+
+def dedupe_paragraphs(text: str) -> str:
+    """Targeted correction: drop exact repeats of a paragraph (e.g. a disclaimer added twice)."""
+    seen, out = set(), []
+    for para in (text or "").split("\n\n"):
+        key = re.sub(r"\s+", " ", para.strip().lower())
+        if len(key) > 60 and key in seen:
+            continue
+        seen.add(key)
+        out.append(para)
+    return "\n\n".join(out)
 
 
 def findings(raw: str, checked: str, rep: dict) -> List[str]:
@@ -158,10 +226,10 @@ def _fixed_notes() -> set:
     return out
 
 
-def needs_revision(raw: str, checked: str, rep: dict) -> bool:
+def needs_revision(raw: str, checked: str, rep: dict, targeted: bool = False) -> bool:
     if rep.get("error") or rep.get("uk_immigration_removed"):
         return False  # immigration restriction text is final and must never be rewritten
-    return bool(findings(raw, checked, rep))
+    return bool(material_kinds(raw, checked, rep) if targeted else findings(raw, checked, rep))
 
 
 def source_list(citations: List[dict]) -> str:
@@ -220,23 +288,35 @@ def strip_internal(text: str) -> str:
 
 async def release(raw: str, finalize: Callable[[str, bool], Awaitable[Tuple[str, dict]]],
                   revise: Callable[[str, List[str]], Awaitable[Optional[str]]],
-                  critic: Optional[Callable[[str], Awaitable[List[str]]]] = None) -> Tuple[str, dict]:
+                  critic: Optional[Callable[[str], Awaitable[List[str]]]] = None, targeted: bool = False,
+                  on_stage: Optional[Callable[[str], None]] = None) -> Tuple[str, dict]:
     """draft → automatic checks (+ Phase 3 independent review) → (if anything was flagged) one revision → checks again
     → one final answer."""
+    stage = on_stage or (lambda _s: None)
     t0 = time.monotonic()
+    stage("verify")
     checked, rep = await finalize(raw, False)
     timing = {"verify_ms": round((time.monotonic() - t0) * 1000), "revised": False,
-              "kinds": sorted({k for k, _ in classify(raw, checked, rep)})}
+              "kinds": sorted({k for k, _ in classify(raw, checked, rep)}),
+              "would_rewrite_v1": needs_revision(raw, checked, rep)}
+    if targeted:
+        timing["material"] = material_kinds(raw, checked, rep)
+        # app-generated note text only (what triggered a rewrite), for the rewrite-cause analysis
+        timing["material_lines"] = [t[-220:] for k, t in classify(raw, checked, rep) if _material(k, t, checked)
+                                    and not (t.startswith("Some legal references") and _refs_only_stray_numbers(rep))][:6]
     review = []
     if critic:
+        stage("review")
         t2 = time.monotonic()
         try:
             review = await critic(checked)
         except Exception as e:
             logger.warning(f"independent review failed (continuing): {type(e).__name__}")
         timing.update(critic_ms=round((time.monotonic() - t2) * 1000), critic_findings=len(review))
-    if needs_revision(raw, checked, rep) or review:
-        items = (findings(raw, checked, rep) if needs_revision(raw, checked, rep) else []) + review
+    need = needs_revision(raw, checked, rep, targeted)
+    if need or review:
+        items = (findings(raw, checked, rep) if need else []) + review
+        stage("revise")
         t1 = time.monotonic()
         revised = None
         try:
@@ -263,4 +343,4 @@ async def release(raw: str, finalize: Callable[[str, bool], Awaitable[Tuple[str,
             rep2["pipeline"] = timing
             return strip_internal(final), rep2
     rep["pipeline"] = timing
-    return strip_internal(checked), rep
+    return strip_internal(dedupe_paragraphs(checked) if targeted else checked), rep

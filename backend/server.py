@@ -105,6 +105,8 @@ import lex_output  # noqa: E402
 import lex_phase1  # noqa: E402
 import case_intel  # noqa: E402
 import lex_phase3  # noqa: E402
+import restricted_data  # noqa: E402
+import privacy_scrub  # noqa: E402
 import courtroom  # noqa: E402
 
 mongo_url = os.environ['MONGO_URL']
@@ -2187,7 +2189,8 @@ async def _lex_finalize(text: str, citations: list, research: dict, risk: str, l
         # Labels are now verified claim by claim in legal_reasoning.verify_claims (no answer-wide demotion).
         text, hs_rep = high_stakes.finalize(text or "", j.get("high_stakes"),
                                             f"{j.get('customer_text') or message}\n{j.get('deadline_text') or ''}\n"
-                                            f"{j.get('evidence_text') or ''}\n{_today_uk_line()}",
+                                            f"{j.get('evidence_text') or ''}\n{j.get('rules_text') or ''}\n"
+                                            f"{(research or {}).get('block') or ''}\n{_today_uk_line()}",
                                             language, j.get("country", "GB"), True)
     except Exception as e:
         logger.warning(f"high-stakes check failed (answer unchanged): {e!r}")
@@ -2272,6 +2275,9 @@ async def lex_chat(data: ChatMessage, user: dict = Depends(get_user)):
     # Deep Think is Pro-only (and trial_pro)
     if data.deep_think and tier not in ("pro", "yearly", "trial_pro"):
         raise HTTPException(402, "Deep Think requires Pro. Upgrade for deeper step-by-step reasoning on complex questions.")
+    if await restricted_data.enabled(db) and restricted_data.screen(data.message, data.category):
+        await _log_restricted_hold("message")
+        raise HTTPException(422, restricted_data.HOLD_MESSAGE)
     await stage3.pre_chat(user, tier, data.message, stream=False)
 
     # 🧠 Smart auto-router — Pro users who left Deep Think OFF get it auto-invoked
@@ -2502,8 +2508,27 @@ def _suffix(p1: bool, model_id: str) -> str:
     return lex_phase1.concise_suffix(model_id) if p1 else lex_output.concise_suffix(model_id)
 
 
+_LEX_TASKS: set = set()
+
+
+def _status(text: str) -> str:
+    return f"data: {json.dumps({'type': 'status', 'text': text})}\n\n"
+
+
+def _hold_stream():
+    async def gen():
+        yield f"data: {json.dumps({'type': 'error', 'code': 'lex_incomplete', 'message': restricted_data.HOLD_MESSAGE})}\n\n"
+        yield f"data: {json.dumps({'type': 'done'})}\n\n"
+    return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache, no-transform"})
+
+
+async def _log_restricted_hold(where: str) -> None:
+    """Counts only (no text, no user id) — evidence for the Clause 4.6 decision."""
+    await db.restricted_holds.insert_one({"where": where, "at": datetime.now(timezone.utc).isoformat()})
+
+
 async def _lex_release(draft: str, citations: list, research: dict, risk: str, language: str, message: str, juris: dict,
-                       provider: str, model_id: str, gen_max: int, gen_extra: dict, previous: str = ""):
+                       provider: str, model_id: str, gen_max: int, gen_extra: dict, previous: str = "", on_stage=None):
     """Phase 1: verify the draft (and revise once if the checks flagged anything) before anything is shown."""
     if model_id == "claude-sonnet-4-5-20250929":
         gen_max, gen_extra = 2048, {}
@@ -2526,7 +2551,11 @@ async def _lex_release(draft: str, citations: list, research: dict, risk: str, l
             return await lex_phase3.critique(_c3["critic"], message, (juris or {}).get("customer_text", ""),
                                              lex_phase1.source_list(citations), (juris or {}).get("evidence_text", ""),
                                              checked, EMERGENT_LLM_KEY)
-    out, rep = await lex_phase1.release(draft, fin, rev, critic)
+    if _c3:  # Phase 3: the editing pass uses Sonnet with a small reasoning budget (same visible room)
+        provider, model_id = "anthropic", "claude-sonnet-5-5"
+        gen_max, gen_extra = lex_phase3.gen({"provider": provider, "model": model_id, "think": lex_phase3.REVISE_THINK,
+                                             "out": _c3.get("out") or 4000})[2:]
+    out, rep = await lex_phase1.release(draft, fin, rev, critic, targeted=bool(_c3), on_stage=on_stage)
     if _c3:
         rep["phase3"] = {"level": _c3.get("level"), "wanted": _c3.get("wanted"), "model": _c3.get("model"),
                          "critic": bool(_c3.get("critic"))}
@@ -2558,6 +2587,9 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
             raise HTTPException(402, "This category requires Plus or Pro. Upgrade to unlock.")
     if data.deep_think and tier not in ("pro", "yearly", "trial_pro"):
         raise HTTPException(402, "Deep Think requires Pro. Upgrade for deeper step-by-step reasoning on complex questions.")
+    if await restricted_data.enabled(db) and restricted_data.screen(data.message, data.category):
+        await _log_restricted_hold("message")  # held before any AI/search call or allowance deduction
+        return _hold_stream()
     await stage3.pre_chat(user, tier, data.message, stream=True)
 
     # 🧠 Smart auto-router — mirrors /lex/chat behaviour on the streaming path.
@@ -2591,96 +2623,135 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
         if detected and detected != data.language:
             reply_language = detected
 
-    provider, model_id, max_tok = lex_model_for_tier(tier, deep_think=data.deep_think)
-    gen_max, gen_extra = lex_output.gen_params(model_id, max_tok, data.deep_think)
-    session_id = data.session_id or str(uuid.uuid4())
-    _p1 = await lex_phase1.enabled(db)
-    base_system_msg = lex_system_prompt(reply_language, data.country, data.category, user.get("jurisdiction"),
-                                        manual_language=not data.auto_detect, v2=_p1)
-
-    cross_memory_block, cross_sessions_indexed = await lex_safety.build_cross_memory(db, user, session_id, decrypt_text)
-    system_msg = base_system_msg + cross_memory_block
-
-    # RAG
-    citations: List[dict] = []
-    research = {"status": "unavailable", "sources": []}
-    history_ex, history_omitted = await chat_memory.load_recent_history(db, user["id"], session_id, decrypt_text)
-    _ctx = lex_phase1.customer_context(history_ex) if _p1 else "\n".join(ex["user"] for ex in history_ex[-3:])
-    try:
-        _pre = lex_safety.assess_jurisdiction(data.message, _ctx, user.get("jurisdiction"), data.country, data.category)
-        research = await rag_research(data.message, country=data.country or "GB", db=db, context=_ctx,
-                                      nation=_juris_nation(_pre))
-        citations = research["citations"]
-        system_msg = system_msg + research["block"]
-    except Exception as e:
-        logger.warning(f"RAG context build failed (continuing without): {e}")
-    risk = lex_safety.risk_level(data.message, data.category)
-    _hs = high_stakes.classify(data.message, _ctx, data.category)
-    if high_stakes.is_high(_hs):
-        risk = "high"
-    system_msg = system_msg + lex_safety.research_block(research["status"], risk, lex_safety.topics_of(data.message))
-
-    # 📂 If this chat is tied to a Case File, prepend the case summary + recent
-    # items to the system message so Lex sees the user's whole legal situation
-    # without them having to re-explain. Capped at 2.5K chars to stay LLM-cheap.
-    # 📎 Case file + attached document(s), fenced as untrusted evidence for the WHOLE session.
-    _untrusted_block, _untrusted_kinds = await _untrusted_chat_context(data, user, research)
-    system_msg = system_msg + _untrusted_block
-
-    system_msg = system_msg + chat_memory.history_note(history_omitted)
-    # 📅 Exact deadline maths — LLM extracts the dates, Python calculates them.
-    auto_reminders = []
-    juris = {"conflict": False}
-    try:
-        juris = lex_safety.assess_jurisdiction(data.message, _ctx, user.get("jurisdiction"), data.country, data.category)
-        juris["customer_text"] = f"{_ctx}\n{data.message}"
-        juris["high_stakes"] = _hs
-        juris["country"] = data.country
-        system_msg = system_msg + juris["block"] + high_stakes.prompt_block(
-            _hs, bool(_juris_nation(juris) or user.get("jurisdiction")), data.country)
-        juris["uk_immigration"] = await immigration_scope.check(juris["customer_text"], data.country, data.category)
-        if juris["uk_immigration"]:
-            system_msg += immigration_scope.PROMPT
-        _evidence = bool(data.doc_ids or data.case_id)
-        juris["depth"] = legal_reasoning.depth(data.message, _ctx, _hs, _evidence)
-        juris["evidence_text"] = _untrusted_block
-        system_msg = system_msg + legal_reasoning.prompt_block(juris["depth"], _evidence, high_stakes.is_high(_hs))
-        if tier in ("pro", "yearly", "trial_pro") and juris["depth"] == "complex":  # Pro: fuller analysis of complex questions only
-            system_msg += legal_reasoning.PRO_DETAIL
-            gen_max = max(gen_max, lex_output.PRO_COMPLEX_MAX)
-        _dl_block, auto_reminders = await build_deadlines(data.message, _ctx, EMERGENT_LLM_KEY, juris["deadline_jurisdiction"])
-        juris["deadline_text"] = _dl_block
-        juris["deadline_items"] = auto_reminders
-        if auto_reminders and _HYPOTHETICAL_RE.search(data.message or ""):
-            auto_reminders = []
-            _dl_block += _HYPOTHETICAL_NOTE
-            juris["deadline_items"] = []
-        system_msg = system_msg + lex_guidance.block(
-            data.message, _ctx, _juris_nation(juris) or user.get("jurisdiction"), provider, data.country) + _dl_block
-    except Exception as e:
-        logger.warning(f"Deadline block failed: {e}")
-        if "OFFICIAL-SOURCE RULES" not in system_msg and "SOURCED CASE LIST" not in system_msg:
-            system_msg = system_msg + lex_guidance.block(
-                data.message, _ctx, _juris_nation(juris) or user.get("jurisdiction"), provider, data.country)
-
-    messages = [{"role": "system", "content": system_msg}] + chat_memory.to_messages(history_ex)
-    _p3 = await lex_phase3.settings(db) if _p1 else None
-    if _p3:  # Phase 3 (preview flag): route by task, not by subscription tier
-        _lvl, _wanted = lex_phase3.level(juris.get("depth"), _hs, juris, research.get("case_docs"), bool(data.deep_think),
-                                         bool(auto_reminders), data.message)
-        _cfg = lex_phase3.config(_lvl, _p3)
-        provider, model_id, gen_max, gen_extra = lex_phase3.gen(_cfg)
-        juris["phase3"] = {"level": _lvl, "wanted": _wanted, "model": model_id,
-                           "critic": lex_phase3.CRITIC.get(provider) if lex_phase3.wants_critic(_lvl, _hs, _p3) else None}
-        system_msg += lex_phase3.prompt_block(_lvl, _wanted)
-        messages[0] = {"role": "system", "content": system_msg} if messages and messages[0].get("role") == "system" else messages[0]
-    messages.append({"role": "user", "content": _date_anchor() + data.message + _suffix(_p1, model_id)})
+    _guard = await restricted_data.enabled(db)
+    _orig_message = data.message
+    if _guard:
+        data.message = privacy_scrub.redact_text(data.message)
 
     async def event_stream():
+        nonlocal deep_think_auto
+        provider, model_id, max_tok = lex_model_for_tier(tier, deep_think=data.deep_think)
+        gen_max, gen_extra = lex_output.gen_params(model_id, max_tok, data.deep_think)
+        session_id = data.session_id or str(uuid.uuid4())
+        _p1 = await lex_phase1.enabled(db)
+        _tm = {}
+        _t_prep = time.monotonic()
+        if _p1:
+            yield _status("Reviewing your question…")
+        base_system_msg = lex_system_prompt(reply_language, data.country, data.category, user.get("jurisdiction"),
+                                            manual_language=not data.auto_detect, v2=_p1)
+
+        cross_memory_block, cross_sessions_indexed = await lex_safety.build_cross_memory(db, user, session_id, decrypt_text)
+        system_msg = base_system_msg + cross_memory_block
+
+        # RAG
+        citations: List[dict] = []
+        research = {"status": "unavailable", "sources": []}
+        history_ex, history_omitted = await chat_memory.load_recent_history(db, user["id"], session_id, decrypt_text)
+        if _guard:  # restricted-data guard (preview): other personal details never reach AI/search providers
+            history_ex = [{**ex, "user": privacy_scrub.redact_text(ex.get("user") or "")} for ex in history_ex]
+        _ctx = lex_phase1.customer_context(history_ex) if _p1 else "\n".join(ex["user"] for ex in history_ex[-3:])
+        _dl_task = None
+        try:
+            _pre = lex_safety.assess_jurisdiction(data.message, _ctx, user.get("jurisdiction"), data.country, data.category)
+            if _p1:  # deadline extraction runs alongside research instead of after it
+                _dl_task = asyncio.create_task(build_deadlines(data.message, _ctx, EMERGENT_LLM_KEY, _pre["deadline_jurisdiction"]))
+                if _looks_like_legal_question(data.message):
+                    yield _status("Researching applicable legislation…")
+            _t = time.monotonic()
+            research = await rag_research(data.message, country=data.country or "GB", db=db, context=_ctx,
+                                          nation=_juris_nation(_pre))
+            _tm["research_ms"] = round((time.monotonic() - _t) * 1000)
+            citations = research["citations"]
+            system_msg = system_msg + research["block"]
+        except Exception as e:
+            logger.warning(f"RAG context build failed (continuing without): {e}")
+        risk = lex_safety.risk_level(data.message, data.category)
+        _hs = high_stakes.classify(data.message, _ctx, data.category)
+        if high_stakes.is_high(_hs):
+            risk = "high"
+        system_msg = system_msg + lex_safety.research_block(research["status"], risk, lex_safety.topics_of(data.message))
+
+        # 📂 If this chat is tied to a Case File, prepend the case summary + recent
+        # items to the system message so Lex sees the user's whole legal situation
+        # without them having to re-explain. Capped at 2.5K chars to stay LLM-cheap.
+        # 📎 Case file + attached document(s), fenced as untrusted evidence for the WHOLE session.
+        if _p1 and (data.case_id or data.doc_ids):
+            yield _status("Reviewing your case and evidence…")
+        _t = time.monotonic()
+        _untrusted_block, _untrusted_kinds = await _untrusted_chat_context(data, user, research)
+        _tm["case_ms"] = round((time.monotonic() - _t) * 1000)
+        if _guard and restricted_data.screen(_untrusted_block):  # evidence with health/criminal data: hold, refund
+            await _refund_lex(user["id"], bool(data.deep_think))
+            await _log_restricted_hold("evidence")
+            yield f"data: {_json.dumps({'type':'error','code':'lex_incomplete','message':restricted_data.HOLD_MESSAGE})}\n\n"
+            yield f"data: {_json.dumps({'type':'done'})}\n\n"
+            return
+        system_msg = system_msg + _untrusted_block
+
+        system_msg = system_msg + chat_memory.history_note(history_omitted)
+        # 📅 Exact deadline maths — LLM extracts the dates, Python calculates them.
+        auto_reminders = []
+        juris = {"conflict": False}
+        try:
+            juris = lex_safety.assess_jurisdiction(data.message, _ctx, user.get("jurisdiction"), data.country, data.category)
+            juris["customer_text"] = f"{_ctx}\n{data.message}"
+            juris["high_stakes"] = _hs
+            juris["country"] = data.country
+            system_msg = system_msg + juris["block"] + high_stakes.prompt_block(
+                _hs, bool(_juris_nation(juris) or user.get("jurisdiction")), data.country)
+            juris["uk_immigration"] = await immigration_scope.check(juris["customer_text"], data.country, data.category)
+            if juris["uk_immigration"]:
+                system_msg += immigration_scope.PROMPT
+            _evidence = bool(data.doc_ids or data.case_id)
+            juris["depth"] = legal_reasoning.depth(data.message, _ctx, _hs, _evidence)
+            juris["evidence_text"] = _untrusted_block
+            system_msg = system_msg + legal_reasoning.prompt_block(juris["depth"], _evidence, high_stakes.is_high(_hs))
+            if tier in ("pro", "yearly", "trial_pro") and juris["depth"] == "complex":  # Pro: fuller analysis of complex questions only
+                system_msg += legal_reasoning.PRO_DETAIL
+                gen_max = max(gen_max, lex_output.PRO_COMPLEX_MAX)
+            _t = time.monotonic()
+            _dl_block, auto_reminders = await (_dl_task if _dl_task and _pre.get("deadline_jurisdiction") == juris["deadline_jurisdiction"]
+                                               else build_deadlines(data.message, _ctx, EMERGENT_LLM_KEY, juris["deadline_jurisdiction"]))
+            _tm["deadlines_wait_ms"] = round((time.monotonic() - _t) * 1000)
+            juris["deadline_text"] = _dl_block
+            juris["deadline_items"] = auto_reminders
+            if auto_reminders and _HYPOTHETICAL_RE.search(data.message or ""):
+                auto_reminders = []
+                _dl_block += _HYPOTHETICAL_NOTE
+                juris["deadline_items"] = []
+            system_msg = system_msg + lex_guidance.block(
+                data.message, _ctx, _juris_nation(juris) or user.get("jurisdiction"), provider, data.country) + _dl_block
+        except Exception as e:
+            logger.warning(f"Deadline block failed: {e}")
+            if "OFFICIAL-SOURCE RULES" not in system_msg and "SOURCED CASE LIST" not in system_msg:
+                system_msg = system_msg + lex_guidance.block(
+                    data.message, _ctx, _juris_nation(juris) or user.get("jurisdiction"), provider, data.country)
+
+        messages = [{"role": "system", "content": system_msg}] + chat_memory.to_messages(history_ex)
+        _p3 = await lex_phase3.settings(db) if _p1 else None
+        if _p3:  # Phase 3 (preview flag): route by task, not by subscription tier
+            _lvl, _wanted = lex_phase3.level(juris.get("depth"), _hs, juris, research.get("case_docs"), bool(data.deep_think),
+                                             bool(auto_reminders), data.message)
+            if _wanted == "X" and _lvl != "X" and tier in ("pro", "yearly", "trial_pro"):  # auto Deep Think within quota
+                _ok_dt, _, _ = await check_quota_and_increment(user["id"], tier, "deep_think", "monthly")
+                if _ok_dt:
+                    data.deep_think, deep_think_auto, _lvl = True, True, "X"
+            _cfg = lex_phase3.config(_lvl, _p3)
+            provider, model_id, gen_max, gen_extra = lex_phase3.gen(_cfg)
+            juris["phase3"] = {"level": _lvl, "wanted": _wanted, "model": model_id, "out": _cfg["out"],
+                               "critic": lex_phase3.CRITIC.get(provider) if lex_phase3.wants_critic(_lvl, _hs, _p3) else None}
+            system_msg += lex_phase3.prompt_block(_lvl, _wanted)
+            messages[0] = {"role": "system", "content": system_msg} if messages and messages[0].get("role") == "system" else messages[0]
+        juris["rules_text"] = system_msg[-30000:]
+        _tm["prep_ms"] = round((time.monotonic() - _t_prep) * 1000)
+        messages.append({"role": "user", "content": _date_anchor() + data.message + _suffix(_p1, model_id)})
+
         # 1) Emit metadata event first so the UI can show citations + session_id immediately
         yield f"data: {_json.dumps({'type':'meta','session_id':session_id,'citations':citations,'model':model_id,'reply_language':reply_language,'research_status':research['status']})}\n\n"
         if _p1:  # wording reflects what is actually happening (sources only if research returned them)
-            yield f"data: {_json.dumps({'type':'status','text':lex_phase1.status_text('draft', bool(citations))})}\n\n"
+            _lv = (juris.get("phase3") or {}).get("level")
+            yield _status("Examining competing legal arguments…" if _lv in ("C", "X") else lex_phase1.status_text('draft', bool(citations)))
 
         full_text_parts: List[str] = []
         _stream_usage: dict = {}
@@ -2774,18 +2845,28 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
         if _p1:
             _draft_ms = round((time.monotonic() - _t_stream) * 1000)
             _served = _stream_usage.get("served_model") or model_id
-            yield f"data: {_json.dumps({'type':'status','text':lex_phase1.status_text('verify', bool(citations) or bool(legal_sources.extract_refs(''.join(full_text_parts))))})}\n\n"
+            _src = bool(citations) or bool(legal_sources.extract_refs(''.join(full_text_parts)))
+            _stage_txt = {"verify": lex_phase1.status_text('verify', _src), "review": "Checking the legal analysis…",
+                          "revise": "Verifying your final answer…"}
+            _st = {"now": _stage_txt["verify"], "sent": None}
             _rel = asyncio.create_task(_lex_release("".join(full_text_parts), citations, research, risk, reply_language,
                                                     data.message, juris, "anthropic" if _stream_usage.get("served_model") else provider,
                                                     _served, gen_max, gen_extra,
-                                                    (history_ex[-1].get("assistant") or "") if history_ex else ""))
+                                                    (history_ex[-1].get("assistant") or "") if history_ex else "",
+                                                    on_stage=lambda k: _st.update(now=_stage_txt.get(k, _st["now"]))))
+            _beat = time.monotonic()
             while True:
+                if _st["now"] != _st["sent"]:
+                    _st["sent"] = _st["now"]
+                    yield _status(_st["now"])
                 try:
-                    full_text, safety_rep = await asyncio.wait_for(asyncio.shield(_rel), 8)
+                    full_text, safety_rep = await asyncio.wait_for(asyncio.shield(_rel), 1.5)
                     break
                 except asyncio.TimeoutError:
-                    yield ": keepalive\n\n"  # SSE comment; the app ignores it
-            safety_rep.setdefault("pipeline", {})["draft_ms"] = _draft_ms
+                    if time.monotonic() - _beat > 8:
+                        _beat = time.monotonic()
+                        yield ": keepalive\n\n"  # SSE comment; the app ignores it
+            safety_rep.setdefault("pipeline", {}).update(draft_ms=_draft_ms, **_tm)
         else:
             full_text, safety_rep = await _lex_finalize("".join(full_text_parts), citations, research, risk, reply_language,
                                                   data.message, juris)
@@ -2807,7 +2888,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
                 "user_id": user["id"],
                 "session_id": session_id,
                 "category": data.category,
-                "user_message": encrypt_text(data.message),
+                "user_message": encrypt_text(_orig_message),
                 "assistant_response": encrypt_text(full_text),
                 "language": reply_language,
                 "model_used": model_id,
@@ -2829,12 +2910,31 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
                  'jurisdiction_check': bool(juris.get("conflict")), 'home_nation_prompt': _home_nation_prompt(user, juris)}
         yield f"data: {_json.dumps(_done)}\n\n"
 
-    async def _released_stream():
+    # The answer is produced by a background task, so a dropped connection does not lose a paid answer: it is still
+    # verified and saved to the conversation (no second charge, no re-run).
+    _q: asyncio.Queue = asyncio.Queue()
+
+    async def _produce():
         try:
             async for chunk in event_stream():
-                yield chunk
+                await _q.put(chunk)
+        except Exception:
+            logger.exception("Lex stream producer failed")
+            await _q.put(f"data: {_json.dumps({'type':'error','code':'lex_incomplete','message':lex_output.FAILED_MSG})}\n\n")
         finally:
             await stage3.release(user["id"])
+            await _q.put(None)
+
+    _task = asyncio.create_task(_produce())
+    _LEX_TASKS.add(_task)
+    _task.add_done_callback(_LEX_TASKS.discard)
+
+    async def _released_stream():
+        while True:
+            chunk = await _q.get()
+            if chunk is None:
+                return
+            yield chunk
 
     stage3.keep_lock_for_stream()
     return StreamingResponse(
