@@ -1995,6 +1995,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
   const scrollRef = useRef(null);
   const autoStartedRef = useRef(false);
   const seedSentRef = useRef(false);
+  const sendRef = useRef(null);
   const classifiedRef = useRef(false);
 
   // 🔊 Opt-in "Read aloud" per Lex reply. We track which message is speaking
@@ -2243,8 +2244,9 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
 
   // Phase 4 (preview flag): shared units replace the separate Deep Think button and counter
   const [p4, setP4] = useState(false);
+  const [p4Ready, setP4Ready] = useState(false);
   useEffect(() => {
-    api.get("/subscription/usage").then(r => setP4(!!r.data?.phase4)).catch(() => {});
+    api.get("/subscription/usage").then(r => setP4(!!r.data?.phase4)).catch(() => {}).finally(() => setP4Ready(true));
   }, []);
   // Load Deep Think usage so the user sees their counter (Pro-only)
   useEffect(() => {
@@ -2267,14 +2269,15 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
 
   // Auto-send an initial seed message (e.g. from Courtroom Live Assist "Ask Lex to review")
   useEffect(() => {
-    if (initialSeed && !seedSentRef.current) {
-      seedSentRef.current = true;
-      // small delay so the modal animates open first
-      const id = setTimeout(() => { send(initialSeed); }, 200);
+    if (initialSeed && !seedSentRef.current && p4Ready) {
+      // small delay so the modal animates open first. The ref is set inside the timeout so
+      // StrictMode's mount→cleanup→mount cycle (which clears the first timeout) cannot swallow the seed.
+      // Waits for the units check (p4Ready) and calls the latest send so the usage confirm is not skipped.
+      const id = setTimeout(() => { if (seedSentRef.current) return; seedSentRef.current = true; sendRef.current(initialSeed); }, 200);
       return () => clearTimeout(id);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialSeed]);
+  }, [initialSeed, p4Ready]);
 
   const send = async (text) => {
     if (!text.trim()) return;
@@ -2303,7 +2306,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
           : t(lang, "usageConfirmAdvanced", { units: est.units, left: est.units_left });
         const ok = await aaConfirm({ title: t(lang, "usageConfirmTitle"), message: msg,
           confirmLabel: t(lang, "usageContinue"), cancelLabel: t(lang, "usageCancel") });
-        if (!ok) { try { aaToast(t(lang, "usageCancelled"), "info"); } catch (e) { /* no toast */ } return; }
+        if (!ok) { setInput(text); try { aaToast(t(lang, "usageCancelled"), "info"); } catch (e) { /* no toast */ } return; }
       }
       if (est?.active) { unitsOk = est.units; reducedOk = !!est.reduced; }  // what the customer saw (and confirmed)
     }
@@ -2550,6 +2553,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
     } else { start(); }
   };
 
+  sendRef.current = send;  // latest send (current p4/session/state) for the seeded first message
   return (
     <div className="modal-bg" data-testid="lex-chat-modal">
       {/* ⚖ First-use UPL acknowledgment — UK Legal Services Act 2007 evidence trail */}
@@ -12339,8 +12343,9 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
 
   // Tier required per tile. "free" = available to all; emergency is separate.
   const supportCfg = useSupportConfig();
+  const [helpOpen, setHelpOpen] = useState(false);
   useEffect(() => {
-    const open = () => setModal({ type: "help_support" });
+    const open = () => setHelpOpen(true);
     window.addEventListener("aa-open-help", open);
     return () => window.removeEventListener("aa-open-help", open);
   }, []);
@@ -12617,13 +12622,13 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
 
       {modal?.type === "family" && <FamilyLaw lang={lang} onClose={() => setModal(null)}
         onAsk={(seed, title) => setModal({ type: "chat", category: "family", title, _initialSeed: seed })} />}
-      {modal?.type === "help_support" && (
-        <div className="modal-bg" onClick={() => setModal(null)} data-testid="help-support-modal">
+      {helpOpen && (
+        <div className="modal-bg" onClick={() => setHelpOpen(false)} data-testid="help-support-modal" style={{ zIndex: 10050 }}>
           <div className="modal-card" onClick={e => e.stopPropagation()} style={{ maxWidth: 680, width: "100%", maxHeight: "92vh", overflowY: "auto", padding: 20 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
               <img src="/icons/support.png" alt="" width={40} height={40} />
               <h2 style={{ fontFamily: "'Cinzel', serif", color: "var(--gold)", margin: 0, fontSize: 20, flex: 1 }}>{t(lang, "supportTitle")}</h2>
-              <button className="btn-ghost" onClick={() => setModal(null)} data-testid="help-support-close">✕</button>
+              <button className="btn-ghost" onClick={() => setHelpOpen(false)} data-testid="help-support-close">✕</button>
             </div>
             <HelpSupport lang={lang} />
           </div>
@@ -17022,7 +17027,8 @@ function useSupportConfig() {
   const [cfg, setCfg] = useState(window.__aaSupportCfg || { family_law: false, safeguarding: false });
   useEffect(() => {
     if (window.__aaSupportCfg) return;
-    fetch(`${API}/support/config`).then(r => r.json()).then(c => { window.__aaSupportCfg = c; setCfg(c); }).catch(() => {});
+    fetch(`${API}/support/config`).then(r => r.json()).then(c => { window.__aaSupportCfg = c; setCfg(c); })
+      .catch(() => { window.__aaSupportCfg = { family_law: false, safeguarding: false }; });
   }, []);
   return cfg;
 }

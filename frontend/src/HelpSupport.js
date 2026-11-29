@@ -7,8 +7,8 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const gold = "var(--gold, #D4AF37)";
 const card = { border: "1px solid rgba(212,175,55,0.28)", borderRadius: 12, padding: 14, background: "rgba(255,255,255,0.03)" };
 const PLACES = [
-  ["GB|england", "England"], ["GB|wales", "Wales"], ["GB|scotland", "Scotland"], ["GB|northern_ireland", "Northern Ireland"],
-  ["EU|", "EU country"], ["OTHER|", "Somewhere else"], ["|", "Not sure"],
+  ["GB|england", "placeEngland"], ["GB|wales", "placeWales"], ["GB|scotland", "placeScotland"],
+  ["GB|northern_ireland", "placeNI"], ["EU|", "placeEU"], ["OTHER|", "placeOther"], ["|", "placeUnsure"],
 ];
 const TOPIC_KEYS = ["abuse", "distress", "child", "sexual", "stalking", "forced_marriage", "family"];
 let _cache = null;
@@ -31,7 +31,7 @@ export const ContactCard = ({ e, lang }) => (
     <a href={`tel:${e.phone.replace(/\s/g, "")}`} dir="ltr" data-testid={`support-call-${e.id}`}
        style={{ display: "inline-block", margin: "8px 0", padding: "8px 14px", borderRadius: 999, border: `1px solid ${gold}`,
                 color: gold, textDecoration: "none", fontWeight: 700, unicodeBidi: "isolate" }}>
-      {t(lang, "supportCall")} {e.phone}
+      {t(lang, "supportCall")} <bdi dir="ltr">{e.phone}</bdi>
     </a>
     <div style={{ fontSize: 13, opacity: 0.85 }}>{e.eligibility}</div>
     <div style={{ fontSize: 12, opacity: 0.7, marginTop: 4 }}>
@@ -52,14 +52,19 @@ export const EmergencyBox = ({ lang, country }) => (
     {country === "GB" ? (
       <>
         <a href="tel:999" dir="ltr" data-testid="support-call-999" style={{ display: "inline-block", margin: "8px 0", padding: "8px 16px",
-           borderRadius: 999, background: "#b91c1c", color: "#fff", textDecoration: "none", fontWeight: 700 }}>{t(lang, "supportCall")} 999</a>
+           borderRadius: 999, background: "#b91c1c", color: "#fff", textDecoration: "none", fontWeight: 700 }}>{t(lang, "supportCall")} <bdi dir="ltr">999</bdi></a>
         <div style={{ fontSize: 13, opacity: 0.85 }}>{t(lang, "supportSilent")}</div>
       </>
     ) : country === "EU" ? (
       <a href="tel:112" dir="ltr" data-testid="support-call-112" style={{ display: "inline-block", margin: "8px 0", padding: "8px 16px",
-         borderRadius: 999, background: "#b91c1c", color: "#fff", textDecoration: "none", fontWeight: 700 }}>{t(lang, "supportCall")} 112</a>
+         borderRadius: 999, background: "#b91c1c", color: "#fff", textDecoration: "none", fontWeight: 700 }}>{t(lang, "supportCall")} <bdi dir="ltr">112</bdi></a>
     ) : (
-      <div style={{ fontSize: 13, opacity: 0.85, marginTop: 6 }} data-testid="support-local-emergency">{t(lang, "supportLocalEmergency")}</div>
+      <>
+        <div style={{ fontSize: 13, opacity: 0.85, marginTop: 6 }} data-testid="support-local-emergency">{t(lang, "supportLocalEmergency")}</div>
+        {country !== "OTHER" && <div style={{ fontSize: 13, marginTop: 6 }} data-testid="support-unknown-numbers">
+          {t(lang, "supportInUK")} <a href="tel:999" style={{ color: "#ff6b6b" }}><bdi dir="ltr">999</bdi></a> · {t(lang, "supportInEU")} <a href="tel:112" style={{ color: "#ff6b6b" }}><bdi dir="ltr">112</bdi></a>
+        </div>}
+      </>
     )}
   </div>
 );
@@ -87,7 +92,7 @@ export default function HelpSupport({ lang, compact = false }) {
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
           {PLACES.map(([v, label]) => (
             <button key={v} className={`${here.country + "|" + here.nation === v ? "btn-gold" : "btn-ghost"}`} data-testid={`support-place-${v.replace("|", "-") || "unknown"}`}
-                    onClick={() => setHere(v)} style={{ padding: "6px 12px", fontSize: 12 }}>{label}</button>
+                    onClick={() => setHere(v)} style={{ padding: "6px 12px", fontSize: 12 }}>{t(lang, label)}</button>
           ))}
         </div>
         <div style={{ fontSize: 11, opacity: 0.6, marginTop: 4 }}>{t(lang, "supportWhereNote")}</div>

@@ -12,7 +12,7 @@ Use a desktop browser, signed in to the production site as admin. Open the devel
 ```js
 // Read the release flags
 fetch("/api/admin/release-flags",{headers:{Authorization:"Bearer "+localStorage.getItem("aa_token")}}).then(r=>r.json()).then(console.log)
-// Switch one flag: lex_phase1 | lex_phase3 | phase4 | restricted_data_guard | case_intel_phase2
+// Switch one flag: lex_phase1 | lex_phase3 | phase4 | restricted_data_guard | case_intel_phase2 | family_law | safeguarding
 fetch("/api/admin/release-flags",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+localStorage.getItem("aa_token")},body:JSON.stringify({flag:"lex_phase1",enabled:true})}).then(r=>r.json()).then(console.log)
 // Lex 3 needs its critic on too: {flag:"lex_phase3",enabled:true,critic:true}
 // Mandatory admin MFA (ONLY after you confirm recovery codes are saved and a recovery has been tested)
@@ -46,6 +46,10 @@ fetch("/api/admin/security/admin-totp-required",{method:"POST",headers:{"Content
 5. **Phase 4/5.** Set `phase4` on.
    - This brings Free 30 units, the subscription wording, the confirmations, emergency at 3 a day and 10 a month, and the admin allowances card.
    - `apply_paid` stays false.
+5b. **Family Law & Divorce and safeguarding (after validation).**
+   - Set `family_law` on. This adds the tile, the Family section and the public /help page.
+   - Then set `safeguarding` on. This adds the safety guidance in Lex answers and the verified contact cards.
+   - Both are OFF in production until you switch them on.
 6. **Encrypt historical previews.** Only after separate approval and a verified backup:
    ```
    python3 encrypt_case_previews.py          # dry-run count

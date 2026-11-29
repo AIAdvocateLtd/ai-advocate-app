@@ -1,0 +1,43 @@
+{
+  "summary": "Frontend-only test on PREVIEW of Family Law & Divorce, Help & Support, safeguarding support cards, held-message support, public /help and RTL. Account qa.free5.preview. No paid AI: **/api/lex/** was aborted except /api/lex/chat/stream, which was mocked with route.fulfill. /api/usage/estimate was mocked. /api/emergency/rights was blocked. Continue, Subscribe and Pay were never clicked, and no calls were placed. 0 unmocked /api/lex/* requests were made in any run. I found 3 bugs and applied a minimal fix to each, then retested: (1) CRITICAL: the Family 'Get guidance from Lex' button opened an EMPTY chat, so the composed question was never sent. (2) HIGH: once (1) was fixed, the seeded Family question skipped the usage estimate/confirm pop-up. (3) HIGH: in Arabic (RTL) the phone number groups displayed reversed ('247 2000 0808'). After the fixes, all 9 requested checks pass.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "LexChat initialSeed (App.js ~L2269)", "issue": "FIXED by testing agent. Seed was never sent in StrictMode/dev: the effect set seedSentRef=true before scheduling the timeout, StrictMode's cleanup cleared the timeout, and the second run saw the ref already true. This affected Family and every other initialSeed caller (Courtroom 'Ask Lex to review', case-file seeds).", "selector": "[data-testid=family-ask-btn]", "priority": "CRITICAL"},
+      {"component": "LexChat initialSeed + usage confirm", "issue": "FIXED by testing agent. The seed called the first-render send closure, where p4=false (/subscription/usage had not resolved yet). As a result /api/usage/estimate was never called and the confirm pop-up never showed for Family questions, and units_ok was undefined. Fix: p4Ready state (set in .finally of the usage fetch) plus sendRef.current = send. The seed now waits for p4Ready and calls the latest send.", "selector": "[data-testid=aa-confirm]", "priority": "HIGH"},
+      {"component": "HelpSupport ContactCard/EmergencyBox", "issue": "FIXED by testing agent. In ar-IQ the label is 'اتصل 0808 2000 247'. Because the digits follow an Arabic letter in the same bidi run, they resolve as Arabic numbers and the groups showed reversed ('247 2000 0808'); dir=ltr on the <a> did not help. Fix: wrap the number in <bdi dir=\"ltr\">, also for 999 and 112. Verified groups now read left to right for refuge, mens_advice_line and samaritans.", "selector": "[data-testid^=support-call-]", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "Support cards 'See all Help & Support' / held-support-open", "issue": "aa-open-help calls setModal({type:'help_support'}). This REPLACES the Lex chat modal, so the user loses the visible conversation and has no way back to it. Consider opening Help & Support as an overlay on top of the chat.", "affected_selectors": ["lex-support-open-all", "held-support-open"]},
+      {"flow": "Family usage confirm 'Not now'", "issue": "After cancelling, the chat is empty and the composed question is lost. Consider putting the composed text into chat-input so the user can edit or resend it.", "affected_selectors": ["aa-confirm-cancel", "chat-input"]}
+    ],
+    "design_issues": [
+      {"screen": "i18n (ar-IQ and other non-English languages)", "issues": ["All famX/support* keys exist only in en-GB in i18n.js. In Arabic, the Family tile, the whole Family modal and almost all of Help & Support stay in English, with a few words auto-translated (اتصل, اسكتلندا, الكل, 'Hours: 24 ساعة'). The result is mixed-language and English punctuation is misplaced in RTL ('.helplines and emergency assistance', '?In immediate danger').", "The PLACES labels in HelpSupport.js are hardcoded English ('England', 'EU country', 'Somewhere else', 'Not sure')."]},
+      {"screen": "Home grid", "issue_note": "minor", "issues": ["The family.png tile icon renders visibly larger and heavier than the neighbouring tile icons, on both desktop and mobile."]},
+      {"screen": "Help & Support default state", "issues": ["When aa_here is unset (the default), the emergency box shows only 'Contact your local emergency services'. A UK user sees no 999 button until they pick a place, even though the app country is GB. Consider defaulting to GB or showing 999 when the app country is GB."]},
+      {"screen": "Held support for 'raped'", "issues": ["The sexual signal lists Galop (an LGBT+ specific line) before the general Rape Crisis line. Consider ordering general services first."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/family_ui_login.py"],
+  "action_items": [
+    "Review and keep the testing agent's fixes in App.js (seedSentRef set inside the timeout; p4Ready + sendRef) and HelpSupport.js (<bdi dir=ltr> around phone numbers).",
+    "Add translations for the famX/support* keys at least for ar-IQ and ur-PK (RTL), and localise the PLACES labels.",
+    "Consider not replacing the chat modal when opening Help & Support from support cards or held support.",
+    "Consider showing 999 by default for GB users in the Help & Support emergency box.",
+    "HelpGate (/help) never renders and never redirects if /api/support/config fails (ready stays false), leaving a blank page. Add a timeout or fallback."
+  ],
+  "critical_code_review_comments": [
+    "HelpSupport PLACES '|' (Not sure) produces data-testid 'support-place--', because ''.replace on '|' gives '-'. The intended 'support-place-unknown' fallback is never used.",
+    "loadDirectory is called twice on first mount in StrictMode before _cache fills. This is harmless, but caching the promise instead of the result would avoid the duplicate GET.",
+    "HeldSupport uses getHere() at render time and does not react to changes. This is fine for now.",
+    "App.js is 17.8k lines; FamilyLaw/HelpSupport are nicely split but App.js should keep being decomposed."
+  ],
+  "updated_files": ["/app/frontend/src/App.js", "/app/frontend/src/HelpSupport.js", "/app/tests/family_ui_login.py"],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "100% of the 9 requested checks after the 3 fixes (before the fixes: Family ask, usage confirm and RTL numbers failed, about 6 of 9)"},
+  "test_credentials": "qa.free5.preview@aiadvocate.co.uk / QaPreview2026!free (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "None. No records created. localStorage only (aa_here, aa_lang). The language of qa.free5 was switched to ar-IQ through the UI during the RTL test and may persist server-side; reset it to en-GB if needed.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login: on /app, POST /api/auth/login in-page (it returns access_token). Set aa_token, aa_terms=1, aa_welcomed=1, aa_lex_upl_ack=1, aa_cookie_consent=rejected and aa_lang, then reload and dismiss 'I understand — continue'. To switch to ar-IQ: click lang-toggle-btn, then dispatch_event('click') on lang-ar-IQ and lang-ok-btn; setting localStorage alone gets overridden. Family: tile-family → family-topic-X → family-ask-btn auto-sends the seed after /subscription/usage resolves (phase4=true for qa.free5). Mock /api/lex/chat/stream (SSE) and /api/usage/estimate. Help: window.dispatchEvent(new Event('aa-open-help')) opens help-support-modal. Place testids: support-place-GB-england, support-place-OTHER-, support-place-EU-, support-place-- (Not sure). Directory: GET /api/support/directory with no query, 16 entries.",
+  "rca of the issue": "Family ask opened an empty chat. Cause: React.StrictMode (index.js) runs effects twice in dev. The seed effect set seedSentRef=true synchronously, the StrictMode cleanup cleared its 200ms timeout, and the second run bailed out. Fix: set the ref inside the timeout callback. Also, the seed used a stale send closure, so p4 was false and the usage estimate/confirm was skipped. Fix: wait for p4Ready and call sendRef.current. RTL numbers reversed: Unicode bidi rule W2 treats European digits that follow Arabic letters as Arabic numbers, so in 'اتصل 0808 2000 247' the groups are laid out right to left. Fix: isolate the number in <bdi dir=ltr>."
+}

@@ -1474,3 +1474,9 @@ Production redeploy required. All env vars unchanged.
 - Server-message translation hook (SERVER_TEMPLATES/trServer in i18n.js); usage notice dir=auto
 - Tests: 61 backend passed (incl. tests/test_launch_prep.py); iteration_76 frontend 5/5; synthetic account deletion + Stripe price audit verified via API
 - Platform: deploy = whole workspace; staged release via flags (absent = off; restricted guard absent = on)
+
+## Family Law & Divorce + Help & Support + safeguarding (Nov 2026, preview; flags family_law, safeguarding — OFF in production)
+- New tile + FamilyLaw.js (10 topics, optional short questions → Lex Family mode via existing LexChat); HelpSupport.js (central verified directory backend/support_directory.py, tap-to-call, device-only filters, safe-device guidance, public /help)
+- safeguarding.py: deterministic signals → verified cards + compassionate/immediate-danger prompt block; no numbers from AI; held messages get on-device support
+- Tests: 84 backend passed (tests/test_family_support.py); iteration_77 9/9 after 3 fixes by testing agent (seed send, confirm on seed, RTL phone numbers)
+- Docs: SUPPORT_DIRECTORY_MAINTENANCE.md, FAMILY_SUGGESTION_REPLY_DRAFT.md, family_support_strings.json (84 keys to translate)

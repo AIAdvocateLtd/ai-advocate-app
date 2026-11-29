@@ -68,8 +68,9 @@ function _clean(props) {
 function _sanitize(properties) {
   const p = { ...properties };
   ["$current_url", "$referrer", "$initial_referrer", "$initial_current_url"].forEach((k) => {
-    if (typeof p[k] === "string") p[k] = p[k].split("?")[0].split("#")[0];
+    if (typeof p[k] === "string") p[k] = p[k].split("?")[0].split("#")[0].replace(/\/help\/?$/, "/");
   });
+  if (typeof p.$pathname === "string" && /^\/help\/?$/.test(p.$pathname)) p.$pathname = "/";  // support visits never identifiable
   delete p.$el_text; delete p.$elements; delete p.$elements_chain;
   return p;
 }
