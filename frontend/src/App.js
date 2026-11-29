@@ -10,7 +10,7 @@ import {
   Camera, MapPin, Phone, ExternalLink, Settings as SettingsIcon, Star, Building2, Image as ImageIcon,
   Download, Trash2, Video, Lock, Unlock, ShieldCheck, AlertTriangle, Share2, KeyRound, Fingerprint, Sparkles, Volume2, ChevronDown, Paperclip, FileType, Mail, BarChart3
 } from "lucide-react";
-import { STRINGS, t, RTL_LANGS } from "@/i18n";
+import { STRINGS, t, RTL_LANGS, trServer } from "@/i18n";
 import { setAutoTranslateLang } from "@/autoTranslate";
 import { setAppIconBadge } from "@/appBadge";
 import { setSentryUser, clearSentryUser, initSentry } from "@/sentry";
@@ -119,9 +119,13 @@ api.interceptors.request.use(async (config) => {
   if (!ok) throw Object.assign(new Error(t(lang, "usageCancelled")), { response: { status: 499, data: { detail: t(lang, "usageCancelled") } } });
   return config;
 });
-// 📱 Tell the backend which client platform we're on so it can skip web-only
-// bot protection (Turnstile) for native app users who already went through
-// App Store / Play Store review.
+// Server messages shown in the chosen language once their translations are added (see SERVER_TEMPLATES in i18n.js).
+api.interceptors.response.use(undefined, (err) => {
+  const d = err?.response?.data;
+  if (d && typeof d.detail === "string") d.detail = trServer(localStorage.getItem("aa_lang") || "en-GB", d.detail);
+  return Promise.reject(err);
+});
+// 📱 Tell the backend which client platform we're on (a hint only — it never skips the server's bot check).
 if (IS_NATIVE) {
   api.defaults.headers.common["X-Client-Platform"] =
     (typeof window !== "undefined" && window.Capacitor?.getPlatform && window.Capacitor.getPlatform() === "android")
@@ -2274,7 +2278,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
     if (!text.trim()) return;
     if (await guardOn(API) && screenText(text)) {  // held on the device: nothing is sent, nothing is used
       setMessages(m => [...m, { role: "user", content: text, at: new Date().toISOString() },
-                            { role: "lex", content: HOLD_MESSAGE, held: true, at: new Date().toISOString() }]);
+                            { role: "lex", content: trServer(lang, HOLD_MESSAGE), held: true, at: new Date().toISOString() }]);
       setInput("");
       return;
     }
@@ -2326,7 +2330,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
       if (resp.status >= 400 && resp.status < 500) {  // refused (limits, lock, access): show it, never re-send
         let detail = ""; try { detail = (await resp.json())?.detail || ""; } catch (e) { /* no body */ }
         streamed = true;
-        setMessages(m => [...m, { role: "lex", content: (typeof detail === "string" && detail) || "Error: try again" }]);
+        setMessages(m => [...m, { role: "lex", content: (typeof detail === "string" && trServer(lang, detail)) || "Error: try again" }]);
         return;
       }
       if (!resp.ok || !resp.body) throw new Error(`stream ${resp.status}`);
@@ -2430,7 +2434,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
             }
           } else if (payload.type === "error" && payload.code === "lex_incomplete") {
             // Server already retried and refunded the message — show its notice instead of retrying again.
-            assembled = payload.message; incomplete = true;
+            assembled = trServer(lang, payload.message); incomplete = true;
           } else if (payload.type === "error") {
             throw new Error(payload.message || "stream error");
           }

@@ -4261,6 +4261,37 @@ Object.keys(ROUND12).forEach(lc => {
 
 
 const REUSE = { usageCancel: "notNow" };
+// Server messages (English from the API) → translation keys. Add translated keys to each language to switch them on.
+export const SERVER_TEMPLATES = {
+  srvShortUnits: "This needs {need} usage units and you have {left} left this month. Your allowance renews on {date}. Emergency guidance and helplines stay free.",
+  srvMonthlyLimit: "You've reached this month's free usage limit. It renews on {date}.",
+  srvUsageView: "{left} of {limit} usage units left this month — renews {date}.",
+  srvDupLinked: "Your account has been linked to another account we believe belongs to you, so they now share one monthly free allowance. Your conversations, documents and cases stay completely separate. If this is wrong, reply to support@aiadvocate.co.uk and we will unlink it.",
+  srvHardshipLimit: "This account already has hardship units this month; the monthly total cannot exceed 300.",
+  srvRestrictedHold: "For your privacy, Lex cannot currently process certain sensitive personal information, including identifiable health information, criminal allegations, arrests or convictions, and other specially protected personal details.\n\nPlease rephrase your question without including those personal details. Lex can still help explain general legal rights, procedures and available options.",
+  srvUploadHold: "For your privacy, Lex cannot currently read uploaded documents, recordings or images while its privacy safeguards are being finalised. You can still describe your situation in general terms, without personal health or criminal details, and Lex can explain your rights, procedures and options.",
+  srvNativeSignup: "To create an account in the app, please continue with {providers}, or sign up at aiadvocate.co.uk and then sign in here.",
+  srvNativeSignupWeb: "To create an account in the app, please sign up at aiadvocate.co.uk and then sign in here.",
+  srvNeedsConfirm: "This question needs a deeper analysis ({units} units). Please ask it in the Lex chat, where you can see and confirm the cost first. Nothing was used for this message.",
+};
+const _esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const _SRV = Object.entries(SERVER_TEMPLATES).map(([key, tpl]) => {
+  const names = [...tpl.matchAll(/\{(\w+)\}/g)].map(m => m[1]);
+  const re = new RegExp("^" + tpl.split(/\{\w+\}/).map(_esc).join("(.+?)") + "$", "s");
+  return { key, names, re };
+});
+/** Translate a known server message when a translation exists for `lang`; anything else is returned unchanged. */
+export const trServer = (lang, text) => {
+  if (typeof text !== "string" || !STRINGS[lang] || lang === "en-GB") return text;
+  const body = text.trim();
+  for (const { key, names, re } of _SRV) {
+    const m = body.match(re);
+    if (m && STRINGS[lang][key] !== undefined) {
+      return t(lang, key, Object.fromEntries(names.map((n, i) => [n, m[i + 1]])));
+    }
+  }
+  return text;
+};
 export const t = (lang, key, vars = {}) => {
   const tbl = STRINGS[lang] || STRINGS["en-GB"];
   let s = tbl[key];

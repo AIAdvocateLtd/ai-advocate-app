@@ -1,5 +1,5 @@
 """Local (no external call) screen for special-category health data and criminal-offence data (Emergent DPA cl. 4.6).
-Runs BEFORE any AI or search provider sees the text. Preview flag app_flags `restricted_data_guard` (off by default)."""
+Runs BEFORE any AI or search provider sees the text. Flag app_flags `restricted_data_guard` (ON unless explicitly switched off)."""
 import re
 import time
 from typing import Optional

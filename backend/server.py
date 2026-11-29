@@ -15314,7 +15314,7 @@ class AdminTotpRequired(BaseModel):
 async def admin_security_totp_required(data: AdminTotpRequired, admin: dict = Depends(require_admin)):
     """Controlled rollout: once ON, admin pages need an authenticator-protected admin. Turning ON needs your own
     authenticator set up and a current code (so you cannot lock yourself out)."""
-    if data.enabled:
+    if data.enabled or await acct.admin_enforcement_on():  # switching it off again also needs a current code
         if not admin.get("totp_enabled"):
             raise HTTPException(400, "Set up your authenticator app first.")
         if not await _totp_ok(admin, data.code):
@@ -18936,6 +18936,41 @@ async def admin_phase4_link(data: P4Link, admin: dict = Depends(_check_admin_use
 @api_router.post("/admin/phase4/unlink")
 async def admin_phase4_unlink(data: P4Link, admin: dict = Depends(_check_admin_user)):
     return {"unlinked": await phase4.unlink(data.user_ids, admin.get("email") or admin["id"])}
+
+
+_RELEASE_FLAGS = {"lex_phase1": {"enabled"}, "lex_phase3": {"enabled", "critic"}, "phase4": {"enabled"},
+                  "restricted_data_guard": {"enabled"}, "case_intel_phase2": {"enabled"}}
+
+
+class ReleaseFlag(BaseModel):
+    flag: str
+    enabled: bool
+    critic: Optional[bool] = None
+
+
+@api_router.get("/admin/release-flags")
+async def admin_release_flags(admin: dict = Depends(_check_admin_user)):
+    """Controlled-release switches (read). Paid limits and document AI are not switchable here."""
+    out = {}
+    for k in _RELEASE_FLAGS:
+        d = await db.app_flags.find_one({"_id": k}, {"_id": 0}) or {}
+        out[k] = {f: d.get(f) for f in ("enabled", "critic", "ai_enabled", "apply_paid") if f in d}
+    return out
+
+
+@api_router.post("/admin/release-flags")
+async def admin_set_release_flag(data: ReleaseFlag, admin: dict = Depends(_check_admin_user)):
+    """Switch one release flag on/off (audited). Never touches apply_paid or Phase 2 ai_enabled."""
+    if data.flag not in _RELEASE_FLAGS:
+        raise HTTPException(400, "Unknown release flag")
+    upd = {"enabled": data.enabled, "updated_at": datetime.now(timezone.utc).isoformat(), "updated_by": admin["id"]}
+    if data.critic is not None and "critic" in _RELEASE_FLAGS[data.flag]:
+        upd["critic"] = data.critic
+    setdefault = {"ai_enabled": False} if data.flag == "case_intel_phase2" else (
+        {"apply_paid": False} if data.flag == "phase4" else {})
+    await db.app_flags.update_one({"_id": data.flag}, {"$set": upd, "$setOnInsert": setdefault}, upsert=True)
+    await phase4.log_event("release_flag", admin, {"flag": data.flag, "enabled": data.enabled})
+    return {"ok": True, "flag": data.flag, "enabled": data.enabled, "note": "takes effect within about 30 seconds"}
 
 
 @api_router.post("/admin/phase4/hardship-units/revoke")
