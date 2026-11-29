@@ -149,3 +149,12 @@ def test_safety_critical_translations_are_gated():
         LEX2["safety_review_pending"])
     src = (FE / "i18n.js").read_text()
     assert "SAFETY_REVIEW_PENDING.has(key)" in src and "let _safetyOn = false" in src
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_directory_text_translated_and_gated(lang):
+    texts = {v for e in sd._E for k, v in e.items() if k in ("hours", "text", "extra", "chat", "name", "eligibility") and v}
+    tr = LEX2["directory"][lang]
+    assert texts <= set(tr)
+    assert "Samaritans" in tr["Samaritans"] and "Childline" in tr["Childline"]
+    assert "_safetyOn && LEX2.directory" in (FE / "i18n.js").read_text()

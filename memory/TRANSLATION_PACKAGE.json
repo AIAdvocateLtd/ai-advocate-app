@@ -121,5 +121,6 @@
   "supportInUK": "In the UK:",
   "supportInEU": "In the EU:",
   "supportLocalEmergencyOther": "Contact your local emergency services."
- }
+ },
+ "status": "Translated (AI-drafted, validated) in frontend/src/i18nLex2.json on 2026-11-29; safety-critical keys and directory text pending professional review (flag safety_translations)."
 }

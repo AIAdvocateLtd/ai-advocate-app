@@ -83,4 +83,5 @@ async def main():
     print("calls", len(docs), "estimated_gbp", round(sum(d.get("cost_gbp") or 0 for d in docs), 4))
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

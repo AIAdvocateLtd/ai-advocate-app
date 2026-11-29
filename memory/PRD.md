@@ -1482,3 +1482,14 @@ Production redeploy required. All env vars unchanged.
 - Docs: SUPPORT_DIRECTORY_MAINTENANCE.md, FAMILY_SUGGESTION_REPLY_DRAFT.md, family_support_strings.json (84 keys to translate)
 - Safeguarding live check (Nov 2026, owner-approved £1): 15 synthetic scenarios, est. £0.578; AI answers good (999 first, no confrontation, no invented numbers, no diagnosis); detector gaps fixed (8 scenarios missed cards) + Childline removed from adult distress; results /app/test_reports/safeguarding_live.json
 - Support privacy: /api/support/* excluded from uvicorn access log; PostHog before_send drops /help events; translation package /app/memory/TRANSLATION_PACKAGE.json (103 keys)
+
+## Final multilingual closeout (29 Nov 2026, preview only, nothing deployed)
+- Translations: 128 UI/server keys + 47 helpline-directory texts × 10 languages in `frontend/src/i18nLex2.json` (AI-drafted, validated for placeholders, numbers, times, line breaks, kept names). Source: `memory/TRANSLATION_SOURCE.json`. Scripts: `backend/tests/phase3/translate_static_strings.py`, `translate_directory.py`. Estimated spend £0.934 (35 calls).
+- Safety-critical keys (14) + directory text gated by flag `safety_translations` (ON preview, OFF prod → verified English).
+- Multilingual Lex: flag `multilingual_lex` (ON preview, OFF prod = previous behaviour). Any language; explicit request wins; switches keep context; letters in requested language; honest limits; no certified-translation claims; language ≠ jurisdiction ≠ location.
+- Privacy: `restricted_terms.json` (backend + frontend copy) adds health/criminal terms for the 10 other app languages; text the screen can't check (other scripts, foreign Latin letters, long transliterated text) is held device+server with `LANG_HOLD` while `restricted_data_guard` is on. Limitation: unaccented Latin text of other languages (e.g. Romanian without diacritics), Persian in Arabic script.
+- Safeguarding: multilingual signal terms; `LANGUAGE_SAFETY` prompt rule; general location-based emergency card for unassessed languages (first message).
+- Voice: Lex chat mic sends `auto` (Whisper detects language); still held while the guard is on.
+- Helpline review date fixed: next due 2027-02-28 (`support_directory.NEXT_REVIEW_DUE`).
+- Runbook: "What blocks what", admin-MFA activation procedure, new flags.
+- Tests: `backend/tests/test_multilingual.py`; targeted suite 160 passed; frontend iteration_79 passed.

@@ -1,7 +1,7 @@
 // Help & Support: verified helplines from the central directory. Free, no AI, no units, no sign-in needed.
 // Filtering happens on this device only; nothing about what someone looks at is sent or stored.
 import React, { useEffect, useMemo, useState } from "react";
-import { t, trServer, setSafetyTranslations } from "@/i18n";
+import { t, trServer, setSafetyTranslations, tDir } from "@/i18n";
 import TERMS from "./restrictedTerms.json";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -28,18 +28,19 @@ export const getHere = () => {
 
 export const ContactCard = ({ e, lang }) => (
   <div style={card} data-testid={`support-entry-${e.id}`}>
-    <div style={{ color: gold, fontWeight: 700, fontSize: 15 }}>{e.name}</div>
+    <div style={{ color: gold, fontWeight: 700, fontSize: 15 }}>{tDir(lang, e.name)}</div>
+    {tDir(lang, e.name) !== e.name && <div style={{ fontSize: 11, opacity: 0.6 }} lang="en" dir="ltr">{e.name}</div>}
     <a href={`tel:${e.phone.replace(/\s/g, "")}`} dir="ltr" data-testid={`support-call-${e.id}`}
        style={{ display: "inline-block", margin: "8px 0", padding: "8px 14px", borderRadius: 999, border: `1px solid ${gold}`,
                 color: gold, textDecoration: "none", fontWeight: 700, unicodeBidi: "isolate" }}>
       {t(lang, "supportCall")} <bdi dir="ltr">{e.phone}</bdi>
     </a>
-    <div style={{ fontSize: 13, opacity: 0.85 }}>{e.eligibility}</div>
+    <div style={{ fontSize: 13, opacity: 0.85 }}>{tDir(lang, e.eligibility)}</div>
     <div style={{ fontSize: 12, opacity: 0.7, marginTop: 4 }}>
-      {t(lang, "supportHours")}: {e.hours}{e.free ? ` · ${t(lang, "supportFree")}` : ""}
+      {t(lang, "supportHours")}: {tDir(lang, e.hours)}{e.free ? ` · ${t(lang, "supportFree")}` : ""}
     </div>
-    {(e.text || e.chat) && <div style={{ fontSize: 12, opacity: 0.7 }}>{[e.text, e.chat].filter(Boolean).join(" · ")}</div>}
-    {e.extra && <div style={{ fontSize: 12, opacity: 0.85, marginTop: 4 }}>{e.extra}</div>}
+    {(e.text || e.chat) && <div style={{ fontSize: 12, opacity: 0.7 }}>{[e.text, e.chat].filter(Boolean).map(x => tDir(lang, x)).join(" · ")}</div>}
+    {e.extra && <div style={{ fontSize: 12, opacity: 0.85, marginTop: 4 }}>{tDir(lang, e.extra)}</div>}
     <a href={e.website} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: gold }} data-testid={`support-web-${e.id}`}>
       {t(lang, "supportWebsite")}
     </a>
@@ -63,7 +64,7 @@ export const EmergencyBox = ({ lang, country }) => (
       <>
         <div style={{ fontSize: 13, opacity: 0.85, marginTop: 6 }} data-testid="support-local-emergency">{t(lang, country === "OTHER" ? "supportLocalEmergencyOther" : "supportLocalEmergency")}</div>
         {country !== "OTHER" && <div style={{ fontSize: 13, marginTop: 6 }} data-testid="support-unknown-numbers">
-          {t(lang, "supportInUK")} <a href="tel:999" style={{ color: "#ff6b6b" }}><bdi dir="ltr">999</bdi></a> · {t(lang, "supportInEU")} <a href="tel:112" style={{ color: "#ff6b6b" }}><bdi dir="ltr">112</bdi></a>
+          {t(lang, "supportInUK")} <a href="tel:999" dir="ltr" style={{ color: "#ff6b6b" }}><bdi dir="ltr">999</bdi></a> · {t(lang, "supportInEU")} <a href="tel:112" dir="ltr" style={{ color: "#ff6b6b" }}><bdi dir="ltr">112</bdi></a>
         </div>}
       </>
     )}

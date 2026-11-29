@@ -4346,6 +4346,8 @@ Object.keys(LEX2.strings).forEach(lc => {
 export const SAFETY_REVIEW_PENDING = new Set(LEX2.safety_review_pending);
 let _safetyOn = false;
 export const setSafetyTranslations = (on) => { _safetyOn = !!on; };
+/** Verified helpline directory text (eligibility, hours, channels) — also review-gated; organisation names kept. */
+export const tDir = (lang, text) => (_safetyOn && LEX2.directory?.[lang]?.[text]) || text;
 
 
 const REUSE = { usageCancel: "notNow" };

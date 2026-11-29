@@ -1,0 +1,33 @@
+{
+  "summary": "Frontend-only test on PREVIEW of the multilingual closeout. Account: qa.pro.preview. We made no real AI calls: page.route aborted /api/lex/chat** and any checkout route, and neither was ever hit (0 /api/lex/chat requests in total). All 7 requested areas pass. (1) Public /help: the title is translated in pl-PL 'Pomoc i wsparcie', ar-IQ 'المساعدة والدعم', ur-PK 'مدد اور معاونت' and zh-CN '帮助与支持'. The danger box, place chips and footer are also translated. In ar-IQ and ur-PK, html dir=rtl. All support-call-* buttons (999, 112, uk_101, refuge_ndah, samaritans, childline, etc., 12 in England) have dir=ltr, the digits are unchanged and the tel: hrefs are correct. (2) Logged-in language selector, switched to pl-PL, then ar-IQ, then zh-CN. The tile-family label is translated ('Prawo rodzinne i rozwody' / 'قانون الأسرة والطلاق' / '家事法与离婚'). All 10 Family Law topics plus the Help & Support card have translated titles and subtitles, with no raw fam* keys. The Arabic modal is direction rtl. (3) Family → Help & Support inside the app: the topic filters, place names, 'Call' labels, hours and verified labels are translated. (4) Ask Lex with English UI: the Greek and Russian messages show the LANG_HOLD bubble plus held-support, the input is cleared and no /api/lex request is made. The only calls were GET /api/privacy/guard and /api/support/directory. With pl-PL and ar-IQ UI, the Greek message shows the hold text fully translated. (5) Spanish 'Estoy embarazada y me despidieron' shows the standard privacy hold plus held-support, with 0 lex requests. (6) Usage/confirm strings were not checked, because reaching them needs an AI send. (7) Regression: home tiles, logo and black-and-gold styling are intact. No Deep Think text or testids on the home screen or in chat. The subscribe modal (opened via the aa:open-subscribe event, view only) shows £0 /forever, £19.99/mo, £34.99/mo and £319.99/yr.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Help & Support directory cards (public /help and in-app), UI in pl-PL / ar-IQ / ur-PK / zh-CN", "issues": [
+        "Server directory content stays in English. Examples: 'Reporting crimes that are not an emergency.', 'Anyone in England experiencing domestic abuse, or worried about someone.', 'Men experiencing domestic abuse, and people supporting them.', 'LGBT+ people experiencing domestic abuse.', 'Anyone who needs to talk, whatever you're going through.', 'Children and young people under 19.', 'Adults worried about a child.', 'Live chat on the website', 'Webchat (see website for times)', '1-2-1 chat on the website'.",
+        "Hours values stay in English: 'Monday to Friday, 10am to 5pm', 'Monday to Friday, 9:15am to 4:30pm (temporarily reduced hours, per Galop)', '24 hours, every day', 'Monday to Friday, 10am to 4pm (email 11am to 4pm, every day)'. Only the plain '24 hours' value gets translated.",
+        "Service names ('Police non-emergency', 'Samaritans', 'National Domestic Abuse Helpline (run by Refuge)') stay in English. Proper names are probably acceptable, but 'Police non-emergency' is a generic phrase."
+      ]},
+      {"screen": "Public /help unknown-location box (support-unknown-numbers) in ar-IQ / ur-PK", "issues": ["The inline 999 and 112 links have no dir=ltr (computed direction rtl). They are pure digits, so they display correctly, but add dir=ltr to match the support-call buttons."]},
+      {"screen": "Arabic/Urdu text rendering", "issues": ["In headless Chromium, Arabic letters look disconnected. index.css already sets letter-spacing to 0 for ar/ur, so this is most likely the container's fallback fonts (Unifont/FreeSerif), not an app bug. Optional: bundle Noto Naskh Arabic / Noto Nastaliq Urdu so rendering is the same on every device."]},
+      {"screen": "Ask Lex held bubble", "issues": ["Held privacy messages still show the footer 'This is legal information, not legal advice.' (translated) even though no answer was given. This is cosmetic."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional (only if the owner wants a full translation): translate or localise the directory descriptions, hours and channel strings from /api/support/directory for the 10 non-English languages.",
+    "Add dir=\"ltr\" to the 999/112 anchors inside support-unknown-numbers (HelpSupport.js EmergencyBox) to be consistent."
+  ],
+  "critical_code_review_comments": [
+    "App.js send() ~L2284: the device hold only runs when guardOn(API) is true. If /api/privacy/guard fails, the client relies on the server-side hold. The backend reportedly holds these messages too, so this is acceptable.",
+    "App.js is very large (>17k lines). Keep extracting features into modules, as was done for HelpSupport.js and FamilyLaw.js."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "skipped (frontend only)", "frontend": "100% of reachable checks (usage/confirm strings not reachable without AI)"},
+  "seed_data_creation": "None. The held messages were added to the qa.pro.preview chat history on the device only; nothing was sent to the server chat endpoints. The language preference was set back to en-GB at the end.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use /app (not /, which is the landing page). Login: POST /api/auth/login in-page with qa.pro.preview@aiadvocate.co.uk / QaPreview2026!pro (access_token), then set aa_token, aa_terms, aa_welcomed, aa_lex_upl_ack, aa_cookie_consent and reload. The user's saved language on the server overrides localStorage aa_lang, so switch with lang-toggle-btn → dispatch_event click on lang-<code> → lang-ok-btn. A non-uk-warning-modal may block clicks; click its button first. Subscribe modal: window.dispatchEvent(new CustomEvent('aa:open-subscribe',{detail:{preset:'pro'}})). Always route-abort /api/lex/chat** when testing holds."
+}
