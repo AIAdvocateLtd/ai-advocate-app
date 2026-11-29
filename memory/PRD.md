@@ -1468,3 +1468,9 @@ Production redeploy required. All env vars unchanged.
 - Tests: backend 48 passed; iteration_74 frontend 11/12 (footnote + toast fixed after)
 - Remaining: owner/Emergent/legal checklist in PHASE5_CLOSEOUT.md §8; translations §2
 - Pre-launch corrections (Nov 2026): /lex/chat fallback = same streaming pipeline (fail-safe 503); no re-send after start/4xx; confirmation enforced on all routes; Pro/Yearly copy shows actual 30/50 advanced-reasoning entitlement; native sign-up message lists only enabled providers. Tests: 55 backend passed; iteration_75 5/6 (Apple button off by config)
+
+## Final launch preparation (Nov 2026, preview) — see LAUNCH_RUNBOOK.md, SOLICITOR_BRIEF_SUPPLEMENT.md, LEX2_ANNOUNCEMENT_DRAFT.md
+- Added owner-only audited /api/admin/release-flags (cannot set apply_paid or Phase 2 ai_enabled); MFA disable now needs a code
+- Server-message translation hook (SERVER_TEMPLATES/trServer in i18n.js); usage notice dir=auto
+- Tests: 61 backend passed (incl. tests/test_launch_prep.py); iteration_76 frontend 5/5; synthetic account deletion + Stripe price audit verified via API
+- Platform: deploy = whole workspace; staged release via flags (absent = off; restricted guard absent = on)

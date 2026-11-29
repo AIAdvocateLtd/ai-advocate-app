@@ -1,0 +1,24 @@
+{
+  "summary": "Short frontend regression check on PREVIEW after the trServer i18n plumbing change. No paid AI and no payments. /api/lex/chat.* and /api/emergency/rights.* were blocked with page.route (abort), and 0 requests were caught by either block. Continue, Subscribe and Pay were never clicked. Account: qa.free5.preview. RESULT: 5 of 5 PASS. (1) English: fair-use-notice reads '30 of 30 usage units left this month — renews 1 December 2026.', unchanged. (2) English privacy hold: the HIV + assault question gives exactly the approved srvRestrictedHold text (both paragraphs) with 0 /lex/chat requests. (3) Cancel regression: the long deposit question opens aa-confirm 'This question requires advanced legal analysis and will use 4 units of your remaining allowance (30 left this month)...'. After 'Not now' the toast aa-toast-info says 'Cancelled — no units were used.', with 0 /lex/chat requests. (4) The language switch (lang-toggle-btn > lang-es-ES > lang-ok-btn) gives aa_lang=es-ES and dir=ltr. The UI is in Spanish and the Emergency button reads 'ME HAN DETENIDO — MIS DERECHOS AHORA'. The hold message still shows, in English (acceptable, no es translation yet), with no horizontal overflow (scrollWidth 1920 = clientWidth). Switching to ar-IQ gives dir=rtl: the home and Ask Lex screens are mirrored correctly, the hold message shows, and there is no overflow. Switching back to en-GB restores ltr. (5) emergency-btn is visible on home, reading 'I'VE BEEN ARRESTED — MY RIGHTS NOW'. It was NOT pressed, because EmergencyModal calls fetchRights('') (POST /api/emergency/rights) on mount.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Ask Lex fair-use notice in ar-IQ (RTL)", "issues": ["The English server text in an RTL container shows bidi reordering: '.of 30 usage units left this month — renews 1 December 2026 30', with the leading number and full stop moved. Add dir=\"auto\" (or unicode-bidi: plaintext) to data-testid fair-use-notice. Minor and cosmetic, and present only until Arabic translations are supplied."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": ["Optional: add dir=\"auto\" to the FairUseNotice div so untranslated English text renders correctly in RTL languages."],
+  "critical_code_review_comments": [
+    "trServer returns the text unchanged for en-GB, for unknown languages, and when no translation key exists. This was verified for es-ES and ar-IQ (no srv* keys yet), so there is no regression.",
+    "The SERVER_TEMPLATES regexes use the 's' flag and anchored ^$ on trimmed text. A server message with trailing whitespace or a variant of the wording will silently fall back to English. That is acceptable, but keep the templates byte-identical to the backend strings.",
+    "EmergencyModal auto-calls POST /api/emergency/rights on open. This is intended (safety), but QA cannot open it without an AI call."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped as requested)", "frontend": "100%"},
+  "seed_data_creation": "None. Language was switched back to en-GB at the end, which also PATCHes /auth/preferences for qa.free5 to en-GB.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Same login method as iteration 75. In the language modal, a normal click on lang-ok-btn fails with 'outside of viewport', so use locator.dispatch_event('click') on lang-{code} and lang-ok-btn. Block /api/emergency/rights. Opening emergency-btn triggers it immediately. qa.free5 units are 30/30."
+}
