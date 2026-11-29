@@ -60,7 +60,7 @@ export const EmergencyBox = ({ lang, country }) => (
          borderRadius: 999, background: "#b91c1c", color: "#fff", textDecoration: "none", fontWeight: 700 }}>{t(lang, "supportCall")} <bdi dir="ltr">112</bdi></a>
     ) : (
       <>
-        <div style={{ fontSize: 13, opacity: 0.85, marginTop: 6 }} data-testid="support-local-emergency">{t(lang, "supportLocalEmergency")}</div>
+        <div style={{ fontSize: 13, opacity: 0.85, marginTop: 6 }} data-testid="support-local-emergency">{t(lang, country === "OTHER" ? "supportLocalEmergencyOther" : "supportLocalEmergency")}</div>
         {country !== "OTHER" && <div style={{ fontSize: 13, marginTop: 6 }} data-testid="support-unknown-numbers">
           {t(lang, "supportInUK")} <a href="tel:999" style={{ color: "#ff6b6b" }}><bdi dir="ltr">999</bdi></a> · {t(lang, "supportInEU")} <a href="tel:112" style={{ color: "#ff6b6b" }}><bdi dir="ltr">112</bdi></a>
         </div>}

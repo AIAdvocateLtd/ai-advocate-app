@@ -87,6 +87,7 @@ export const STRINGS = {
     placeEngland: "England", placeWales: "Wales", placeScotland: "Scotland", placeNI: "Northern Ireland",
     placeEU: "An EU country", placeOther: "Somewhere else", placeUnsure: "Not sure",
     supportInUK: "In the UK:", supportInEU: "In the EU:",
+    supportLocalEmergencyOther: "Contact your local emergency services.",
     lexInterrupted: "The connection was interrupted. Lex keeps working on your question and saves the answer to this conversation — reopen it shortly. You won't be charged twice.",
     appName: "AI ADVOCATE", tagline: "AI legal assistant in your pocket",
     selectLanguage: "Select Language", ok: "OK",

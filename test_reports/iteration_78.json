@@ -1,0 +1,28 @@
+{
+  "summary": "Short frontend-only retest on PREVIEW of the 4 fixes made after iteration_77. Account: qa.free5.preview, app language en-GB, LTR. /api/lex/** was aborted except /api/lex/chat/stream, which was mocked once with route.fulfill (SSE meta, token and done, with support containing uk_999 and refuge_ndah). /api/usage/estimate was mocked and /api/emergency/rights was blocked. Continue, Subscribe and Pay were never clicked, and no unmocked /api/lex/* requests were made. 4/4 checks pass. (1) Family finances → family-ask-btn → the confirm pop-up shows '4 units … (30 left)'. 'Not now' puts the composed question ('Please explain how finances are dealt with on separation…', 135 chars) into chat-input, shows the toast 'Cancelled — no units were used.', and makes 0 /api/lex requests. (2) Support cards render: note, a 999 box with the silent-call text, and the Refuge card. lex-support-open-all opens help-support-modal on top of the chat (elementFromPoint at the centre = help-support-modal; chat-input is still in the DOM). help-support-close returns to the same chat with the user message and the mock reply still visible. (3) With aa_here cleared, the emergency box shows the local emergency text plus support-unknown-numbers 'In the UK: 999 · In the EU: 112', with tel:999 and tel:112. 'Somewhere else' hides the UK/EU numbers (0 links), England shows support-call-999, EU shows support-call-112, and 'Not sure' shows the numbers again. Chip labels: England / Wales / Scotland / Northern Ireland / An EU country / Somewhere else / Not sure. (4) 'I was raped and arrested, what can I do?' shows the privacy hold message plus held-support (emergency box with UK/EU numbers and See all Help & Support), and 0 /api/lex requests.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Help & Support emergency box after picking 'Somewhere else'", "issues": ["The box still says 'Choose where you are now to see verified numbers.' even though a place has just been chosen. Consider different copy for OTHER, e.g. 'Contact your local emergency services.' only."]},
+      {"screen": "Held support (sexual signal) with aa_here unset", "issues": ["No specialist cards are shown (picks require country GB), only the emergency box. This is expected by design, but a UK user who never picks a place won't see Rape Crisis. Consider defaulting to GB when the app country is GB (still open from iteration_77)."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/family_ui_login.py"],
+  "action_items": [
+    "Optional: adjust the emergency-box copy for the 'Somewhere else' state.",
+    "Still open from iteration_77 (not re-checked here): translations for famX/support* keys in RTL languages; the 'support-place--' testid for Not sure; the HelpGate blank page if /api/support/config fails."
+  ],
+  "critical_code_review_comments": [
+    "HelpSupport.js L94: testid for '|' is still 'support-place--' (the '|| \"unknown\"' fallback is dead code).",
+    "helpOpen overlay uses zIndex 10050 and a separate state from modal, so this is correct: the chat modal stays mounted underneath."
+  ],
+  "updated_files": ["/app/test_reports/iteration_78.json"],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "100% (4/4)"},
+  "test_credentials": "qa.free5.preview@aiadvocate.co.uk / QaPreview2026!free",
+  "seed_data_creation": "None. localStorage aa_here was set during the test and removed at the end.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Same login flow as iteration_77. The confirm cancel now restores the seed into chat-input. Help & Support opens as an overlay (helpOpen state, App.js ~L12346/12625) and no longer replaces the chat modal."
+}
