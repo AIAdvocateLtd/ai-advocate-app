@@ -7,7 +7,11 @@ const _esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const _alt = (xs) => [...xs].sort((a, b) => b.length - a.length).map(_esc).join("|");
 const F_HEALTH = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${_alt(TERMS.health_latin)})|${_alt(TERMS.health_other)}`, "iu");
 const F_CRIMINAL = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${_alt(TERMS.criminal_latin)})|${_alt(TERMS.criminal_other)}`, "iu");
-const STOP = new Set(TERMS.stop);
+const STOP_BY_LANG = Object.values(TERMS.stop_by_lang).map(xs => new Set(xs));
+const _ALLSTOP = new Set([...STOP_BY_LANG.flatMap(x => [...x]), ...TERMS.stop]);
+const MARKERS = new Set(TERMS.foreign_markers.filter(w => !_ALLSTOP.has(w)));
+const EN_MORPH = /(?:ing|tion|tions|sion|ment|ments|ness|ly|ed|ies|ful|less|able|ible|ity|ous|ive|ship|ance|ence|ight|ght)$|th|wh|ck/;
+const PERSIAN = "یکپژ", URDU = "ٹڈڑںےہھۓ", ARABIC_ONLY = "يكةى", UNSCREENED = "ڵڕۆێټډړښږځڅڤڭ";
 const LATIN_OK = new Set("abcdefghijklmnopqrstuvwxyzáéíóúñüàâæçèêëîïôœùûÿäößìòãõąćęłńśźż");
 const script = (c) => {
   const cp = c.codePointAt(0);
@@ -21,10 +25,16 @@ const script = (c) => {
 export const coverage = (text) => {
   const t = (text || "").normalize("NFC").toLowerCase();
   const letters = [...t].filter(c => /\p{L}/u.test(c));
-  if (letters.filter(c => script(c) === "other").length >= 3 || letters.filter(c => "ڵڕۆێ".includes(c)).length >= 2) return "uncovered";
+  if (letters.filter(c => script(c) === "other").length >= 3 || letters.filter(c => UNSCREENED.includes(c)).length >= 2) return "uncovered";
   if (letters.filter(c => script(c) === "latin" && !LATIN_OK.has(c)).length >= 2) return "uncovered";
-  const words = t.match(/[a-z\u00e0-\u024f']+/g) || [];
-  if (words.length >= 6 && words.filter(w => STOP.has(w.replace(/^'+|'+$/g, ""))).length / words.length < 0.2) return "uncovered";
+  const ar = letters.filter(c => script(c) === "arabic");
+  if (ar.length >= 6 && ar.some(c => PERSIAN.includes(c)) && !ar.some(c => URDU.includes(c) || ARABIC_ONLY.includes(c))) return "uncovered";
+  const words = ((text || "").normalize("NFC").match(/[A-Za-z\u00c0-\u024f']+/g) || [])
+    .filter(w => w !== w.toUpperCase()).map(w => w.replace(/^'+|'+$/g, "").toLowerCase());  // acronyms don't count
+  if (new Set(words.filter(w => MARKERS.has(w))).size >= 2) return "uncovered";
+  const langs = Object.keys(TERMS.stop_by_lang);
+  const known = (w, i) => STOP_BY_LANG[i].has(w) || (langs[i] === "en" && /^[a-z']+$/.test(w) && EN_MORPH.test(w));
+  if (words.length >= 6 && Math.max(...STOP_BY_LANG.map((_, i) => words.filter(w => known(w, i)).length)) / words.length < 0.2) return "uncovered";
   return "covered";
 };
 export const LANG_HOLD = "For your privacy, Lex can't yet check messages in this language for sensitive personal details, so this message has not been sent and nothing was used.\n\nWhile this privacy safeguard is in place, please write to Lex in English or one of the app's languages, without personal health or criminal details. If you're in danger, contact your local emergency services now. Help & Support lists verified helplines.";

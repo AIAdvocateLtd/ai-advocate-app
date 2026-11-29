@@ -29,7 +29,13 @@ F_HEALTH = re.compile(rf"(?<!\w)(?:{_alt(TERMS['health_latin'])})|{_alt(TERMS['h
 F_CRIMINAL = re.compile(rf"(?<!\w)(?:{_alt(TERMS['criminal_latin'])})|{_alt(TERMS['criminal_other'])}", re.I)
 _STOP = set(TERMS["stop"])
 _LATIN_OK = set("abcdefghijklmnopqrstuvwxyzáéíóúñüàâæçèêëîïôœùûÿäößìòãõąćęłńśźż")
-_KURDISH = set("ڵڕۆێ")
+_KURDISH = set("ڵڕۆێټډړښږځڅڤڭ")  # Kurdish, Pashto, Sindhi-type letters: not screened
+_PERSIAN = set("یکپژ")             # Persian keyboard letters (also Urdu)
+_URDU = set("ٹڈڑںےہھۓ")
+_ARABIC_ONLY = set("يكةى")
+_STOP_BY_LANG = {k: set(v) for k, v in TERMS["stop_by_lang"].items()}
+_MARKERS = set(TERMS["foreign_markers"]) - set().union(*_STOP_BY_LANG.values()) - _STOP
+_EN_MORPH = re.compile(r"(?:ing|tion|tions|sion|ment|ments|ness|ly|ed|ies|ful|less|able|ible|ity|ous|ive|ship|ance|ence|ight|ght)$|th|wh|ck")
 
 
 def _script(ch: str) -> str:
@@ -54,9 +60,15 @@ def coverage(text: str) -> str:
         return "uncovered"
     if sum(1 for c in letters if _script(c) == "latin" and c not in _LATIN_OK) >= 2:
         return "uncovered"
-    words = re.findall(r"[a-zà-ɏ']+", t.lower())
-    if len(words) >= 6 and sum(1 for w in words if w.strip("'") in _STOP) / len(words) < 0.2:
-        return "uncovered"
+    ar = [c for c in letters if _script(c) == "arabic"]
+    if len(ar) >= 6 and any(c in _PERSIAN for c in ar) and not any(c in _URDU or c in _ARABIC_ONLY for c in ar):
+        return "uncovered"  # Persian (or similar) in Arabic script: neither the Arabic nor the Urdu terms apply
+    words = [w.strip("'").lower() for w in re.findall(r"[A-Za-zÀ-ɏ']+", t) if not w.isupper()]  # acronyms (FCDO) don't count
+    if len({w for w in words if w in _MARKERS}) >= 2:
+        return "uncovered"  # common words of unscreened Latin-script languages (Romanian, Turkish, Vietnamese, Hinglish…)
+    known = lambda w, lang, sw: w in sw or (lang == "en" and w.isascii() and bool(_EN_MORPH.search(w)))
+    if len(words) >= 6 and max(sum(1 for w in words if known(w, lg, sw)) for lg, sw in _STOP_BY_LANG.items()) / len(words) < 0.2:
+        return "uncovered"  # must read as ONE screened language, not a mix of shared short words
     return "covered"
 
 # Owner-approved interim wording (approved in principle, 2026-11).

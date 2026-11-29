@@ -19084,6 +19084,8 @@ async def admin_set_release_flag(data: ReleaseFlag, admin: dict = Depends(_check
         {"apply_paid": False} if data.flag == "phase4" else {})
     await db.app_flags.update_one({"_id": data.flag}, {"$set": upd, "$setOnInsert": setdefault}, upsert=True)
     await phase4.log_event("release_flag", admin, {"flag": data.flag, "enabled": data.enabled})
+    if data.flag == "phase4" and data.enabled:
+        asyncio.create_task(control_centre.classify_missing(db, ADMIN_EMAILS))  # additive; admin choices never overwritten
     return {"ok": True, "flag": data.flag, "enabled": data.enabled, "note": "takes effect within about 30 seconds"}
 
 
@@ -19183,8 +19185,8 @@ async def startup():
         await content_guard.ensure_indexes(db)
     except Exception:
         logger.exception("Stage 3 index setup failed (non-fatal)")
-    try:
-        n = await control_centre.classify_missing(db, ADMIN_EMAILS)
+    try:  # writes a class onto existing accounts: only once Phase 4/5 is switched on (no backfill in the protective release)
+        n = await control_centre.classify_missing(db, ADMIN_EMAILS) if (await phase4.settings())["enabled"] else 0
         if n:
             logger.info(f"account classification: {n} account(s) classified")
     except Exception:

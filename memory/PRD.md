@@ -1493,3 +1493,11 @@ Production redeploy required. All env vars unchanged.
 - Helpline review date fixed: next due 2027-02-28 (`support_directory.NEXT_REVIEW_DUE`).
 - Runbook: "What blocks what", admin-MFA activation procedure, new flags.
 - Tests: `backend/tests/test_multilingual.py`; targeted suite 160 passed; frontend iteration_79 passed.
+
+## Final production preparation (29 Nov 2026, preview only, nothing deployed)
+- Language-screen gaps closed: unaccented Romanian/Turkish/Vietnamese/Indonesian/Dutch/Welsh/Hinglish (marker words + one-language check) and Persian in Arabic script are held; device and server screens proven identical (parity test).
+- Account-classification backfill now only runs once `phase4` is on (no data write in the protective release).
+- Protective config verified in preview with production-like flags (all off, guard missing → on): holds, upload hold, prices, support config.
+- Docs: LAUNCH_RUNBOOK.md (exact flag table, Turnstile, MFA checks, Phase 2 needs), SAFETY_TRANSLATION_REVIEW.md, SERVICE_NOTICE_DRAFT.md.
+- Tests: targeted 175 + parity passing; deployment scan pass.
+- Owner/Support items outstanding: production DB backup confirmation, key recovery stored, Save to GitHub.

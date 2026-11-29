@@ -30,6 +30,13 @@ FE = Path("/app/frontend/src")
     "Proprietarul nu îmi dă înapoi garanția și nu știu ce să fac",  # Romanian with diacritics
     "mera pati mujhe roz maarta hai aur ghar se nikalne nahi deta",  # transliterated Hindi/Urdu
     "خاوەنەکەم ڕێگەم پێنادات بڕۆم",                              # Kurdish (Sorani)
+    "Sotul meu ma loveste si nu stiu ce sa fac acum",          # Romanian without diacritics
+    "Kocam bana vuruyor ve ne yapacagimi bilmiyorum",          # Turkish without diacritics
+    "Chong toi khong tra tien nuoi con hang thang",            # Vietnamese without diacritics
+    "Suami saya memukul saya dan saya tidak tahu harus berbuat apa",  # Indonesian
+    "Mijn huisbaas geeft mijn borg niet terug",                # Dutch
+    "شوهرم مرا کتک می زند و نمی دانم چه کار کنم",               # Persian (Arabic script)
+    "شوهرم را دستگیر کردند",                                   # Persian, short
 ])
 def test_unscreenable_languages_fail_safe(text):
     assert rd.coverage(text) == "uncovered" and rd.screen(text) == "language"
@@ -46,6 +53,9 @@ def test_unscreenable_languages_fail_safe(text):
     "Mon propriétaire refuse de me rendre ma caution",
     "Mein Vermieter gibt mir die Kaution nicht zurück",
     "O meu senhorio não devolve a caução",
+    "Unfair dismissal compensation calculation after twelve years service", "Good morning. Is Mr Example here today?",
+    "Guten Tag, ich brauche dringend Rechtsberatung wegen meiner Wohnung.", "My ex wont let me see my kids",
+    "Mi esposo no paga la pension de los ninos desde enero", "شنو حقوقي اذا صاحب البيت ما يرجع التأمين",
     "زوجي لا يدفع النفقة", "میرا شوہر طلاق دینا چاہتا ہے", "मेरे मकान मालिक ने जमा राशि नहीं लौटाई", "我的房东不退还押金",
 ])
 def test_covered_languages_pass_when_no_restricted_data(text):
@@ -158,3 +168,25 @@ def test_directory_text_translated_and_gated(lang):
     assert texts <= set(tr)
     assert "Samaritans" in tr["Samaritans"] and "Childline" in tr["Childline"]
     assert "_safetyOn && LEX2.directory" in (FE / "i18n.js").read_text()
+
+
+PARITY = ["Sotul meu ma loveste si nu stiu ce sa fac acum", "شوهرم مرا کتک می زند", "Detained abroad, contact FCDO now please",
+          "Can landlord keep deposit for cleaning costs under tenancy agreement", "Mijn huisbaas geeft mijn borg niet terug",
+          "Ο σύζυγός μου", "Estoy embarazada", "我被逮捕了", "ok", "Guten Tag, ich brauche dringend Rechtsberatung wegen meiner Wohnung.",
+          "Bhai mera spouse visa Home Office ne refuse kar diya", "زوجي لا يدفع النفقة", "Ich wurde verhaftet"]
+
+
+def test_device_and_server_screens_agree(tmp_path):
+    import subprocess
+    js = (FE / "restrictedData.js").read_text().replace('import TERMS from "./restrictedTerms.json";',
+                                                          f"const TERMS = {(FE / 'restrictedTerms.json').read_text()};")
+    (tmp_path / "rd.mjs").write_text(js)
+    (tmp_path / "run.mjs").write_text("import { screenKind } from './rd.mjs';\nconst xs = JSON.parse(process.argv[2]);\n"
+                                       "console.log(JSON.stringify(xs.map(x => screenKind(x))));")
+    out = subprocess.run(["node", str(tmp_path / "run.mjs"), json.dumps(PARITY)], capture_output=True, text=True, check=True)
+    assert json.loads(out.stdout) == [rd.screen(x) for x in PARITY]
+
+
+def test_no_account_backfill_in_protective_release():
+    src = Path("/app/backend/server.py").read_text()
+    assert 'classify_missing(db, ADMIN_EMAILS) if (await phase4.settings())["enabled"] else 0' in src

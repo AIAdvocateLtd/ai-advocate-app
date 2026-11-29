@@ -3,7 +3,7 @@
 ## What the platform allows (confirmed with Emergent Support)
 - Deploying always ships the **whole current workspace**. You can't deploy an older checkpoint or a single patch on its own.
 - Rolling back erases later work, and you can't roll forward again. If a rollback is ever needed, use Save to GitHub first.
-- Production data, including feature flags, **persists across redeploys**. Flags missing in production count as **OFF**: lex_phase1, lex_phase3, phase4 and case_intel_phase2. The restricted-data guard is the exception: it counts as **ON** unless it is explicitly switched off.
+- Production data, including feature flags, **persists across redeploys**. Flags missing in production count as **OFF**: lex_phase1, lex_phase3, phase4, case_intel_phase2, family_law, safeguarding, multilingual_lex and safety_translations (checked in code and in a preview run with the flag values removed). The restricted-data guard is the exception: it counts as **ON** unless it is explicitly switched off.
 - So the staged sequence is done as **one code deploy with every new phase switched off, followed by switching flags on one at a time**. The urgent privacy release can't go out separately from the rest of the code.
 
 ## What blocks what
@@ -12,7 +12,7 @@
 2. Save to GitHub (rollback point).
 3. Emergent Support confirms a recent **production database backup** exists and how a restore is requested.
 4. The production values of `AA_DATA_KEY` (case-preview encryption), `TOTP_ENC_KEY` (authenticator secrets) and `JWT_SECRET` are recorded in your own secure place (password manager), so they can be recovered. Losing `AA_DATA_KEY` makes encrypted previews unreadable; losing `TOTP_ENC_KEY` locks out authenticator sign-in (recovery codes still work). Legal Vault items are encrypted on the customer's device, so they depend on the customer's own Vault PIN, not a server key.
-5. Production bot protection: `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` set in production (without them, sign-up runs with no bot check).
+5. Production bot protection: `TURNSTILE_SECRET_KEY` (server) and `REACT_APP_TURNSTILE_SITE_KEY` (website) both have a live value (confirmed 29 Nov 2026 without reading values). Whether they are the *right* pair is only proven by one real website sign-up after deploy. The backend `TURNSTILE_SITE_KEY` is an unused fallback and can stay empty. If sign-up fails after deploy: tell Emergent Support, or set `TURNSTILE_DISABLED=1` as a temporary switch (sign-up then has no bot check; Google sign-in is unaffected).
 6. After deploy: read the release flags and run the smoke tests below.
 
 **Does NOT block the first deploy** (only later steps): translations and their review, multilingual Lex, Family Law, safeguarding, Phases 1/3/4/5, admin MFA enforcement.
@@ -27,6 +27,30 @@
 | Relaxing `restricted_data_guard`, wider languages, uploads, Phase 2 | Clause 4.6 clarification with Emergent, professional privacy/legal review (DPIA), international transfer arrangements |
 | Historical preview encryption | separate approval + verified backup + a **safe, isolated restore test** (via Emergent Support, never on production) |
 | Paid unit limits | separate commercial approval |
+
+## Initial protective configuration (exact flags)
+| Function | Flag | First deploy |
+|---|---|---|
+| Privacy fixes (Sentry scrubbing, consent-first analytics, encrypted new previews, minimised research queries) | none (always on in code) | on |
+| Restricted-data screening (device + server), upload/voice hold, language hold | `restricted_data_guard` | on (missing = on) |
+| Legal-accuracy fixes already in code | none | on |
+| Phase 1 | `lex_phase1` | off |
+| Phase 2 | `case_intel_phase2` (+ `ai_enabled`) | off |
+| Phase 3 | `lex_phase3` (+ `critic`) | off |
+| Phases 4/5 (units, hardship, duplicate linking, Deep Think removal, account classification) | `phase4` | off |
+| New paid unit limits | `phase4.apply_paid` | off (can't be switched on by the flag tool) |
+| Family Law + public Help & Support page | `family_law` | off |
+| AI safeguarding (support cards, held-message support box) | `safeguarding` | off |
+| Expanded multilingual Lex | `multilingual_lex` | off |
+| Unreviewed safety translations + translated directory text | `safety_translations` | off |
+| Historical record encryption | not a flag (script) | not run |
+
+Things to know about this configuration:
+- **Deep Think stays as it is in production today** until `phase4` is on; its removal is part of Phase 4.
+- **The public /help page is part of `family_law`.** It can't be switched on separately. Until then, the free non-AI Emergency Rights guidance stays available as today, and held messages tell people to contact local emergency services.
+- **No automatic data migration.** Indexes are created (additive). The only new startup write, account classification for the Control Centre, now runs only when `phase4` is switched on (additive; never overwrites an admin's choice). Existing startup jobs from the current production version are unchanged.
+- **Customer-visible changes in the first deploy:** uploads, recordings, photos and voice input are held; messages with health or criminal details are held; messages in languages the screen can't check are held. Nothing is charged for a held message. Draft notice: `SERVICE_NOTICE_DRAFT.md` (not sent).
+- **Phase 2 later needs:** Clause 4.6 answer from Emergent, the DPIA and privacy review, confirmation of where originals and case memory may be stored (no new storage was provisioned), then `ai_enabled` switched on by Emergent/you separately.
 
 ## Owner-controlled switches (no codes or passwords in chat)
 Use a desktop browser, signed in to the production site as admin. Open the developer console (F12 → Console) and paste one of the snippets below. Your 6-digit code is typed into your own browser's pop-up and goes only to your own backend.
@@ -56,7 +80,7 @@ Nobody else needs, or should ever be given, your codes, password, QR code, recov
 2. **Test a recovery:** in a private browser window, sign in to the admin account and, when asked for the 6-digit code, enter **one recovery code** instead. Sign-in should work. Then run the "Admin security status" snippet in your normal window: `recovery_codes_left` should be one lower, and that code no longer works.
    - Low on codes? Generate a fresh set in the app's security settings (needs a current authenticator code); old codes stop working, so save the new set first.
 3. **Activate:** run the "Mandatory admin MFA" snippet. Your browser asks for your current 6-digit code; it goes only to your own backend. It refuses if your authenticator isn't set up or the code is wrong.
-4. **Check:** the Control Centre still loads for you; the release-flags snippet still works. From then on every `/admin/*` and Control Centre API refuses admins without an authenticator (403).
+4. **Check:** sign out and sign back in normally with your authenticator app (not a recovery code) to confirm normal access still works; the Control Centre loads; the release-flags snippet still works. From then on every `/admin/*` and Control Centre API refuses admins without an authenticator (403).
 5. **Switching it off** again also needs a current code. Lost your phone? Sign in with a recovery code, then set up the authenticator again.
 
 ## Release sequence
