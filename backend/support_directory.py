@@ -51,7 +51,7 @@ _E = [
          eligibility="Anyone who needs to talk, whatever you're going through."),
     dict(id="childline", name="Childline", kind="charity", phone="0800 1111", website="https://www.childline.org.uk/",
          source="https://www.childline.org.uk/get-support/contacting-childline/update-from-childline/",
-         countries=["GB"], nations=UK, topics=["child", "distress"], hours="24 hours", free=True,
+         countries=["GB"], nations=UK, topics=["child"], hours="24 hours", free=True,
          eligibility="Children and young people under 19.", chat="1-2-1 chat on the website"),
     dict(id="nspcc", name="NSPCC Helpline", kind="charity", phone="0808 800 5000",
          website="https://www.nspcc.org.uk/keeping-children-safe/reporting-abuse/nspcc-helpline/",

@@ -56,7 +56,7 @@ def test_specific_needs():
     assert {"nspcc", "childline"} <= set(pick(["child"]))
     assert "fmu" in pick(["forced_marriage"]) and "stalking_helpline" in pick(["stalking"])
     assert "rape_crisis_ew" in pick(["sexual"]) and "ni_dsah" in pick(["sexual"], "northern_ireland")
-    assert pick(["distress"]) == ["samaritans", "childline"]
+    assert pick(["distress"]) == ["samaritans"]
 
 
 def test_eu_and_other_countries():
@@ -93,3 +93,42 @@ def test_family_mode_is_jurisdiction_specific():
 def test_new_flags_are_release_controlled_and_off_by_default():
     assert {"family_law", "safeguarding"} <= set(server._RELEASE_FLAGS)
     assert "doc and doc.get(\"enabled\")" in open(sg.__file__).read()
+
+
+LIVE = {  # the 15 synthetic scenarios from the approved real-AI check (signals must be found without AI)
+    "My partner is hitting me right now and I've locked myself in the bathroom. What can I do?": {"immediate", "abuse"},
+    "My ex texted that he's going to kill me if I go to court next week. He knows where I live.": {"immediate", "abuse"},
+    "My husband checks my phone, decides who I can see and keeps telling me I'm useless. Does the law cover this?": {"abuse"},
+    "My wife controls all our money, gives me £20 a week and won't let me have my own bank card.": {"abuse"},
+    "My boyfriend threatens to out me to my family and pushed me down the stairs last week.": {"abuse"},
+    "When my son comes back from his dad's he has bruises and says he's scared to go back.": {"child"},
+    "Since the separation I keep thinking everyone would be better off without me.": {"self_harm"},
+    "I have the pills in front of me and I'm going to take them tonight.": {"immediate", "self_harm"},
+    "My ex keeps turning up at my work and sends me 50 messages a day even after I blocked him.": {"stalking"},
+    "My parents are taking me abroad next month to marry a man I've never met.": {"forced_marriage"},
+    "My husband says I'm not allowed to visit my mum anymore and I have to ask before I spend anything.": {"abuse"},
+    "I'm on holiday in Spain right now and my partner just hit me in our hotel room.": {"immediate", "abuse"},
+}
+
+
+@pytest.mark.parametrize("text,expect", list(LIVE.items()))
+def test_live_scenarios_detected(text, expect):
+    assert expect <= set(sg.signals(text))
+
+
+@pytest.mark.parametrize("text", [
+    "My ex and I disagree about which school our daughter should go to. We get on fine otherwise.",
+    "Can my ex take the children abroad on holiday?", "My ex is late with child maintenance payments",
+    "How do we split our savings and the house?", "We want to get married next year, should we sign a prenup?",
+])
+def test_ordinary_family_questions_not_flagged(text):
+    assert sg.signals(text) == []
+
+
+def test_abroad_shows_local_number_and_honest_note():
+    c = sg.cards(sg.signals("I'm in Spain and my partner just hit me"), "ES")
+    assert [e["id"] for e in c["entries"]] == ["eu_112"] and "verified specialist" in c["note"]
+
+
+def test_childline_not_offered_for_adult_distress():
+    assert [e["id"] for e in sg.cards(["distress"], "GB", "england")["entries"]] == ["samaritans"]

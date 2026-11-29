@@ -1480,3 +1480,5 @@ Production redeploy required. All env vars unchanged.
 - safeguarding.py: deterministic signals → verified cards + compassionate/immediate-danger prompt block; no numbers from AI; held messages get on-device support
 - Tests: 84 backend passed (tests/test_family_support.py); iteration_77 9/9 after 3 fixes by testing agent (seed send, confirm on seed, RTL phone numbers)
 - Docs: SUPPORT_DIRECTORY_MAINTENANCE.md, FAMILY_SUGGESTION_REPLY_DRAFT.md, family_support_strings.json (84 keys to translate)
+- Safeguarding live check (Nov 2026, owner-approved £1): 15 synthetic scenarios, est. £0.578; AI answers good (999 first, no confrontation, no invented numbers, no diagnosis); detector gaps fixed (8 scenarios missed cards) + Childline removed from adult distress; results /app/test_reports/safeguarding_live.json
+- Support privacy: /api/support/* excluded from uvicorn access log; PostHog before_send drops /help events; translation package /app/memory/TRANSLATION_PACKAGE.json (103 keys)

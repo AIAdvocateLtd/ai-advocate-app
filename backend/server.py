@@ -107,6 +107,15 @@ import case_intel  # noqa: E402
 import lex_phase3  # noqa: E402
 import restricted_data  # noqa: E402
 import safeguarding  # noqa: E402
+
+
+class _NoSupportAccessLog(logging.Filter):
+    """Keep Help & Support lookups out of routine access logs (security logging elsewhere is unchanged)."""
+    def filter(self, record):
+        return "/api/support/" not in str(getattr(record, "args", "") or record.getMessage())
+
+
+logging.getLogger("uvicorn.access").addFilter(_NoSupportAccessLog())
 import support_directory  # noqa: E402
 import phase4  # noqa: E402
 import privacy_scrub  # noqa: E402

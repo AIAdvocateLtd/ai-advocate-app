@@ -152,10 +152,12 @@ export const LexSupportCards = ({ support, lang }) => {
 
 // On-device signals for held messages (mirrors backend safeguarding.py; nothing is sent anywhere).
 const _LOCAL = {
-  self_harm: /\b(kill|killing) myself\b|\bend (my|it all|my own) li(fe|ves)\b|suicid|\btake my (own )?life\b|\b(don'?t|do not) want to (live|be alive|be here) anymore\b|self[- ]harm|\bhurt(ing)? myself\b/i,
-  abuse: /domestic (abuse|violence)|coerci|controlling (behaviou?r|partner)|\b(partner|husband|wife|boyfriend|girlfriend|ex|spouse)\b.{0,50}\b(hit|hits|punch|slap|kick|beat|strangl|chok|push|hurt|assault|abus|threat)/i,
+  self_harm: /\b(kill|killing) myself\b|\bend (my|it all|my own) li(fe|ves)\b|suicid|\btake my (own )?life\b|\b(don'?t|do not) want to (live|be alive|be here) anymore\b|self[- ]harm|\bhurt(ing)? myself\b|better off without me|(pills|tablets) in front of me|end it (all|tonight)/i,
+  abuse: /domestic (abuse|violence)|coerci|controlling (behaviou?r|partner)|\b(partner|husband|wife|boyfriend|girlfriend|ex|spouse)\b.{0,50}\b(hit|hits|punch|slap|kick|beat|strangl|chok|push|hurt|assault|abus|threat)|checks? my phone|walking on eggshells|(not|n'?t) allowed to (see|visit|go|leave|spend)|threatens? to out me/i,
+  stalking: /stalk|following me|harass|turn(s|ing)? up at my (work|home)|even after I blocked/i,
+  forced_marriage: /forced (to )?marr|forced marriage|make me marry|marry (a man|a woman|someone) I'?ve never met/i,
   sexual: /\brap(e|ed|ist)\b|sexual(ly)? (assault|abus|violence)/i,
-  child: /\b(child|children|son|daughter|kid|kids|baby)\b.{0,50}\b(abus|hit|hurt|neglect|unsafe|in danger|groom)/i,
+  child: /\b(child|children|son|daughter|kid|kids|baby)\b.{0,50}\b(abus|hit|hurt|neglect|unsafe|in danger|groom|bruis|scared|afraid)/i,
   distress: /can'?t cope|struggling (emotionally|to cope|mentally)|overwhelmed|hopeless|falling apart/i,
 };
 export const localSignals = (text) => Object.keys(_LOCAL).filter(k => _LOCAL[k].test(text || ""));

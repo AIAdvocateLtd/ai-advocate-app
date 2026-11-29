@@ -13,25 +13,40 @@ _R = {
         r"\b(going to|gonna|threaten\w* to|said he'?d|said she'?d) (kill|hurt|stab|shoot) (me|us|my|the kids)|"
         r"\b(has|got|holding) a (knife|gun|weapon)|\b(outside|at) (my|the) (door|house|window) (right )?now|"
         r"\btrying to (get|break) in\b|\bin danger (right )?now\b|\bfear(ed)? for my life\b|\bscared for my life\b|"
-        r"\b(is|are) (hitting|attacking|beating) me\b|\bhelp me now\b|\bnot safe (here|right now|at home)\b", re.I),
+        r"\b(is|are) (hitting|attacking|beating) me\b|\bhelp me now\b|\bnot safe (here|right now|at home)\b|"
+        r"\bjust (hit|punched|attacked|hurt|assaulted|strangled|choked|kicked) me\b|\blocked myself in\b|"
+        r"\b(right now|at the moment)\b.{0,40}\b(hit|hitting|attack\w*|hurt\w*)|"
+        r"\b(pills|tablets)\b.{0,60}\b(take|taking|swallow)\w* (them|it|all)\b.{0,20}\b(tonight|now|today)\b", re.I),
     "self_harm": re.compile(
         r"\b(kill|killing) myself\b|\bend (my|it all|my own) li(fe|ves)\b|\bsuicid\w*|\btake my (own )?life\b|"
-        r"\b(don'?t|do not) want to (live|be alive|be here) anymore\b|\bself[- ]harm\w*|\bhurt(ing)? myself\b", re.I),
+        r"\b(don'?t|do not) want to (live|be alive|be here) anymore\b|\bself[- ]harm\w*|\bhurt(ing)? myself\b|"
+        r"\bbetter off without me\b|\bno (reason|point) (to|in) (live|living|go on|going on)\b|\bend it (all|tonight)\b|"
+        r"\b(pills|tablets) in front of me\b|\b(take|taking|swallow\w*) (all )?(the|my|these) (pills|tablets)\b", re.I),
     "abuse": re.compile(
         r"\bdomestic (abuse|violence)\b|\bcoerci\w+|\bcontrolling (behaviou?r|partner|husband|wife)\b|\bfinancial abuse\b|"
         r"\b(partner|husband|wife|boyfriend|girlfriend|ex|spouse|fianc\w*)\b.{0,50}\b(hit|hits|hitting|punch\w*|slap\w*|kick\w*|"
         r"beat\w*|strangl\w*|chok\w*|push\w*|shov\w*|hurt\w*|assault\w*|abus\w*|threat\w*|intimidat\w*|controls?\b|isolat\w*)|"
-        r"\bnon-?molestation\b|\boccupation order\b|\bafraid of (my|him|her)\b", re.I),
+        r"\bnon-?molestation\b|\boccupation order\b|\bafraid of (my|him|her)\b|\bchecks? my phone\b|"
+        r"\bdecides? who I (can )?(see|talk to|speak to)\b|\b(not|n'?t) allowed to (see|visit|go|leave|spend|have|work)\b|"
+        r"\btells? me I'?m (useless|worthless|stupid|nothing|crazy)\b|\bwalking on eggshells\b|"
+        r"\bask (him|her|them) (before|for permission)\b|\bcontrols? (all )?(our|my|the) (money|finances|bank)\b|"
+        r"\bgives? me £?\d+ a (week|month)\b|\bthreatens? to out me\b|\bwon'?t let me (have|see|go|work|leave)\b", re.I),
     "sexual": re.compile(r"\brap(e|ed|ist)\b|\bsexual(ly)? (assault\w*|abus\w*|violence)\b", re.I),
-    "stalking": re.compile(r"\bstalk\w*|\b(keeps|kept|is) following me\b|\bharass\w*", re.I),
-    "forced_marriage": re.compile(r"\bforced (to )?marr\w*|\bforced marriage\b|\b(made|making|make) me marry\b", re.I),
+    "stalking": re.compile(r"\bstalk\w*|\b(keeps|kept|is) following me\b|\bharass\w*|\bturn(s|ing)? up at my (work|home|house|flat)\b|"
+                           r"\b\d+ (messages|texts|calls) a day\b|\beven after I blocked\b|\bwon'?t leave me alone\b", re.I),
+    "forced_marriage": re.compile(r"\bforced (to )?marr\w*|\bforced marriage\b|\b(made|making|make) me marry\b|"
+                                  r"\b(taking|take|send\w*) me (abroad|away|back home)\b.{0,60}\bmarr\w*|"
+                                  r"\bmarry (a man|a woman|someone) I'?ve never met\b", re.I),
     "child": re.compile(
         r"\b(child|children|son|daughter|kid|kids|baby|grandchild)\b.{0,50}\b(abus\w*|hit|hurt|neglect\w*|unsafe|in danger|"
-        r"groom\w*|not safe)|\bsafeguarding concern\b|\bsocial services\b|\bchildren'?s services\b", re.I),
+        r"groom\w*|not safe|bruis\w*|scared|afraid|won'?t (go|want to go) back)|\bsafeguarding concern\b|\bsocial services\b|"
+        r"\bchildren'?s services\b", re.I),
     "distress": re.compile(
         r"\bcan'?t cope\b|\bstruggling (emotionally|to cope|mentally)\b|\boverwhelmed\b|\bfalling apart\b|\bbreaking down\b|"
         r"\b(so|really|very) (depressed|anxious|stressed|low)\b|\bhopeless\b|\bemotionally (exhausted|drained)\b", re.I),
 }
+
+_REL = re.compile(r"\b(partner|husband|wife|boyfriend|girlfriend|ex|spouse)\b", re.I)
 
 _PICK = {  # signal → directory topics, in display order
     "immediate": ["emergency"], "self_harm": ["self_harm"], "abuse": ["abuse"], "sexual": ["sexual"],
@@ -50,6 +65,8 @@ async def enabled(db) -> bool:
 def signals(text: str) -> list:
     t = text or ""
     found = [k for k, rx in _R.items() if rx.search(t)]
+    if "immediate" in found and "abuse" not in found and _REL.search(t):
+        found.append("abuse")  # danger from a partner or ex: show domestic abuse services too
     if "self_harm" in found and "distress" in found:
         found.remove("distress")
     return found
@@ -76,9 +93,10 @@ def cards(found: list, location: str = "", nation: str = "") -> dict:
                 continue
             seen.add(e["id"])
             out.append(e)
+    out.sort(key=lambda e: e["kind"] == "police")  # specialist services before the police non-emergency line
     return {"location_known": True, "entries": out[:6],
-            "note": None if out else "We don't yet have verified specialist services for this country. In an emergency, "
-                                     "contact your local emergency services."}
+            "note": None if loc == "GB" else "We don't yet have verified specialist services for this country. In an "
+                                             "emergency, contact your local emergency services."}
 
 
 def prompt_block(found: list) -> str:
