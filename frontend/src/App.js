@@ -11,6 +11,8 @@ import {
   Download, Trash2, Video, Lock, Unlock, ShieldCheck, AlertTriangle, Share2, KeyRound, Fingerprint, Sparkles, Volume2, ChevronDown, Paperclip, FileType, Mail, BarChart3
 } from "lucide-react";
 import { STRINGS, t, RTL_LANGS, trServer } from "@/i18n";
+import FamilyLaw from "@/FamilyLaw";
+import HelpSupport, { HelpSupportPublicPage, LexSupportCards, HeldSupport, localSignals } from "@/HelpSupport";
 import { setAutoTranslateLang } from "@/autoTranslate";
 import { setAppIconBadge } from "@/appBadge";
 import { setSentryUser, clearSentryUser, initSentry } from "@/sentry";
@@ -49,7 +51,7 @@ import { SecuritySettingsCard } from "./components/SecuritySettingsCard";
 const IS_NATIVE = typeof window !== "undefined" && !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 import {
   AskLexIcon, RecordIcon, CameraIcon, LawyerIcon, FilesIcon, LetterIcon,
-  CourtIcon, ImmigrationIcon, EmploymentIcon, PropertyIcon, MedicalIcon,
+  CourtIcon, ImmigrationIcon, EmploymentIcon, PropertyIcon, MedicalIcon, FamilyIcon,
   OutcomeIcon, CostIcon, HearingIcon, AidIcon, ReminderIcon,
   ContractIcon, DraftIcon, VaultIcon, SuggestIcon, HandshakeIcon, RecycleIcon
 } from "@/icons";
@@ -2278,7 +2280,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
     if (!text.trim()) return;
     if (await guardOn(API) && screenText(text)) {  // held on the device: nothing is sent, nothing is used
       setMessages(m => [...m, { role: "user", content: text, at: new Date().toISOString() },
-                            { role: "lex", content: trServer(lang, HOLD_MESSAGE), held: true, at: new Date().toISOString() }]);
+                            { role: "lex", content: trServer(lang, HOLD_MESSAGE), held: true, heldSupport: !!window.__aaSupportCfg?.safeguarding, heldSignals: localSignals(text), at: new Date().toISOString() }]);
       setInput("");
       return;
     }
@@ -2322,7 +2324,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                    ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({
           message: text, session_id: sessionId, language: lang, country: threadCountry, category,
-          deep_think: deepThink && isPro && !p4, auto_detect: autoDetect, units_ok: unitsOk, reduced_ok: reducedOk,
+          deep_think: deepThink && isPro && !p4, auto_detect: autoDetect, units_ok: unitsOk, reduced_ok: reducedOk, location_country: (localStorage.getItem("aa_here") || "").split("|")[0].replace(/^(EU|OTHER)$/, "") || undefined,
           case_id: caseId || undefined,
           doc_ids: attachedDocs.length ? attachedDocs.map(d => d.doc_id) : undefined,
         }),
@@ -2414,7 +2416,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
             finalMeta = payload;
             setSessionId(payload.session_id);
             setMessages(ms => ms.map((mm, idx) => idx === lexMsgIndex
-              ? { ...mm, citations: payload.citations || [], model: payload.model, replyLang: payload.reply_language }
+              ? { ...mm, citations: payload.citations || [], model: payload.model, replyLang: payload.reply_language, support: payload.support || null }
               : mm));
           } else if (payload.type === "status") {
             setLexStatus(payload.text || "");
@@ -2488,13 +2490,13 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
       try {
         const { data } = await api.post("/lex/chat", {
           message: text, session_id: sessionId, language: lang, country: threadCountry, category,
-          deep_think: deepThink && isPro && !p4, auto_detect: autoDetect, units_ok: unitsOk, reduced_ok: reducedOk,
+          deep_think: deepThink && isPro && !p4, auto_detect: autoDetect, units_ok: unitsOk, reduced_ok: reducedOk, location_country: (localStorage.getItem("aa_here") || "").split("|")[0].replace(/^(EU|OTHER)$/, "") || undefined,
           case_id: caseId || undefined,
           doc_ids: attachedDocs.length ? attachedDocs.map(d => d.doc_id) : undefined,
         });
         setSessionId(data.session_id);
         const fullText = data.response;
-        const lexMsg = { role: "lex", content: "", _fullContent: fullText, at: new Date().toISOString(), model: data.model, replyLang: data.reply_language, connectedSessionId: data.connected_session_id || null, citations: data.citations || [], savedReminders: data.saved_reminders || [], deepThink: !!data.deep_think_used, deepThinkLive: true, deepThinkAuto: !!data.deep_think_auto, _typing: true };
+        const lexMsg = { role: "lex", content: "", _fullContent: fullText, at: new Date().toISOString(), support: data.support || null, model: data.model, replyLang: data.reply_language, connectedSessionId: data.connected_session_id || null, citations: data.citations || [], savedReminders: data.saved_reminders || [], deepThink: !!data.deep_think_used, deepThinkLive: true, deepThinkAuto: !!data.deep_think_auto, _typing: true };
         setMessages(m => [...m, lexMsg, ...((data.proposed_reminders || []).length ? [{ role: "deadlines", proposed: true, content: "", at: new Date().toISOString(), deadlines: data.proposed_reminders }] : [])]);
         let revealed = 0;
         const step = 30;
@@ -2792,6 +2794,8 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                                 : linkifyStatutes(txt, `m${i}-${k}`)))
                             : meta.body}
                         </div>
+                        {m.role === "lex" && m.support && <LexSupportCards support={m.support} lang={lang} />}
+                        {m.role === "lex" && m.heldSupport && <HeldSupport lang={lang} signals={m.heldSignals || []} />}
                         {m.role === "lex" && m.deepThink && isPro && !p4 && <DeepThinkBadge auto={m.deepThinkAuto} usage={m.deepThinkLive ? dtUsed : null} testid={`deep-think-badge-${i}`} />}
                         {/* RAG citations list — appears under the bubble when Tavily returned sources */}
                         {m.role === "lex" && Array.isArray(m.citations) && m.citations.length > 0 && (
@@ -12334,6 +12338,12 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
   useHeyLex({ enabled: wakeOn && !modal && !voiceMode && hasTier("plus"), lang, onWake: handleWake });
 
   // Tier required per tile. "free" = available to all; emergency is separate.
+  const supportCfg = useSupportConfig();
+  useEffect(() => {
+    const open = () => setModal({ type: "help_support" });
+    window.addEventListener("aa-open-help", open);
+    return () => window.removeEventListener("aa-open-help", open);
+  }, []);
   const tiles = [
     { id: "ask_lex", label: t(lang, "askLex"), Icon: AskLexIcon, cat: "ask_lex", req: "free" },
     { id: "courtroom", label: t(lang, "courtroomTrainer"), Icon: CourtIcon, req: "plus" },
@@ -12360,6 +12370,7 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
     { id: "will", label: "Will Writer", sub: "Draft your will", Icon: DraftIcon, req: "plus", isNew: true },
     { id: "conveyancing", label: "Conveyancing", sub: "Buying or selling a home", Icon: PropertyIcon, req: "free", isNew: true },
     { id: "immigration", label: t(lang, "immigration"), Icon: ImmigrationIcon, cat: "immigration", req: "plus" },
+    ...(supportCfg.family_law ? [{ id: "family", label: t(lang, "familyLaw"), Icon: FamilyIcon, cat: "family", req: "free", isNew: true }] : []),
     { id: "employment", label: t(lang, "employment"), Icon: EmploymentIcon, cat: "employment", req: "plus" },
     { id: "property", label: t(lang, "property"), Icon: PropertyIcon, cat: "property", req: "plus" },
     { id: "medical", label: t(lang, "medical"), Icon: MedicalIcon, cat: "medical_negligence", req: "plus" },
@@ -12390,6 +12401,7 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
     else if (tile.id === "et1") setModal({ type: "et1" });
     else if (tile.id === "will") setModal({ type: "will" });
     else if (tile.id === "conveyancing") setModal({ type: "conveyancing" });
+    else if (tile.id === "family") setModal({ type: "family" });
     else if (tile.id === "ask_lex") setModal({ type: "chat", title: t(lang, "askLex"), category: tile.cat });
     else setModal({ type: "chat", title: tile.label, category: tile.cat });
   };
@@ -12603,6 +12615,20 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
           else if (k === "legal_aid") setModal({ type: "legal_aid" });
         }} hasAccess={true} requireSub={() => setShowSub(true)} />
 
+      {modal?.type === "family" && <FamilyLaw lang={lang} onClose={() => setModal(null)}
+        onAsk={(seed, title) => setModal({ type: "chat", category: "family", title, _initialSeed: seed })} />}
+      {modal?.type === "help_support" && (
+        <div className="modal-bg" onClick={() => setModal(null)} data-testid="help-support-modal">
+          <div className="modal-card" onClick={e => e.stopPropagation()} style={{ maxWidth: 680, width: "100%", maxHeight: "92vh", overflowY: "auto", padding: 20 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+              <img src="/icons/support.png" alt="" width={40} height={40} />
+              <h2 style={{ fontFamily: "'Cinzel', serif", color: "var(--gold)", margin: 0, fontSize: 20, flex: 1 }}>{t(lang, "supportTitle")}</h2>
+              <button className="btn-ghost" onClick={() => setModal(null)} data-testid="help-support-close">✕</button>
+            </div>
+            <HelpSupport lang={lang} />
+          </div>
+        </div>
+      )}
       {modal?.type === "chat" && <LexChat lang={lang} country={country} category={modal.category} title={modal.title} autoMic={!!modal.autoMic} initialSeed={modal._initialSeed || ""} resumeSessionId={modal._resumeSession || null} caseId={modal._caseId || null} tier={tier} onClose={() => setModal(null)} onSwitchTool={({ tool, doc }) => {
         // 🪄 Smart-route: chat detected a letter/contract — jump to the specialist
         // tool, preloading the same doc so the user doesn't re-upload.
@@ -16992,11 +17018,32 @@ function EmailVerifyScreen({ email, onVerified, onCancel }) {
 }
 
 
+function useSupportConfig() {
+  const [cfg, setCfg] = useState(window.__aaSupportCfg || { family_law: false, safeguarding: false });
+  useEffect(() => {
+    if (window.__aaSupportCfg) return;
+    fetch(`${API}/support/config`).then(r => r.json()).then(c => { window.__aaSupportCfg = c; setCfg(c); }).catch(() => {});
+  }, []);
+  return cfg;
+}
+
+function HelpGate() {
+  const cfg = useSupportConfig();
+  const [ready, setReady] = useState(!!window.__aaSupportCfg);
+  useEffect(() => {
+    const id = setInterval(() => { if (window.__aaSupportCfg) { setReady(true); clearInterval(id); } }, 150);
+    return () => clearInterval(id);
+  }, []);
+  useEffect(() => { if (ready && !cfg.family_law) window.location.replace("/"); }, [ready, cfg]);
+  return ready && cfg.family_law ? <HelpSupportPublicPage /> : null;
+}
+
 function App() {
   // Public magic-link pages — bypass auth/marketing entirely. Captured BEFORE
   // hooks but rendered AFTER all hooks to respect rules-of-hooks.
   const _isWitnessPath = typeof window !== "undefined" && window.location.pathname.startsWith("/witness/");
   const _isEvidencePath = typeof window !== "undefined" && window.location.pathname.startsWith("/evidence/");
+  const _isHelpPath = typeof window !== "undefined" && window.location.pathname === "/help";
 
   const [lang, setLang] = useState(localStorage.getItem("aa_lang") || "en-GB");
   const [country, setCountry] = useState(localStorage.getItem("aa_country") || "GB");
@@ -17287,6 +17334,7 @@ function App() {
   // Public witness/evidence magic-link pages — render after all hooks have been declared
   if (_isWitnessPath) return <WitnessPublicPage />;
   if (_isEvidencePath) return <EvidencePublicPage />;
+  if (_isHelpPath) return <HelpGate />;
 
   return (
     <div className="App app-shell">

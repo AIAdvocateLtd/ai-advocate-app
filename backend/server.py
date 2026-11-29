@@ -106,6 +106,8 @@ import lex_phase1  # noqa: E402
 import case_intel  # noqa: E402
 import lex_phase3  # noqa: E402
 import restricted_data  # noqa: E402
+import safeguarding  # noqa: E402
+import support_directory  # noqa: E402
 import phase4  # noqa: E402
 import privacy_scrub  # noqa: E402
 import courtroom  # noqa: E402
@@ -215,6 +217,7 @@ class ChatMessage(BaseModel):
     category: Optional[str] = None  # ask_lex, court_prep, employment, property, immigration, medical_negligence, contract
     deep_think: bool = False  # Pro tier only — uses Claude Opus / Sonnet w/ extended thinking
     units_ok: Optional[int] = None  # Phase 4: units the customer confirmed in the existing pop-up (never charged above)
+    location_country: Optional[str] = None  # where the person is NOW (support contacts only); never inferred
     reduced_ok: bool = False  # the customer accepted the lighter analysis offer
     auto_detect: bool = True  # detect language of user message, override 'language' for reply
     case_id: Optional[str] = None  # 💬 if set, links this chat session to a case so the conversation appears on the case timeline
@@ -1171,6 +1174,28 @@ CONVERSATION MEMORY (CRITICAL):
         "employment": "\n\nYou are now in EMPLOYMENT LAW mode. Focus: contracts, dismissal, discrimination, wages, working time, redundancy.",
         "property": "\n\nYou are now in PROPERTY LAW mode. Focus: tenancy, deposits, repairs, evictions, sale/purchase, neighbours.",
         "immigration": "\n\nYou are now in IMMIGRATION & EXPAT mode. Focus: general information on visas, residency, work permits, citizenship and removal in the user's country. For UK immigration, general information only (see the UK IMMIGRATION rule).",
+        "family": ("\n\nYou are now in FAMILY LAW & DIVORCE mode. Work out which UK nation applies before giving procedure; "
+                   "never apply one nation's law to another, and say so if you can't tell. "
+                   "ENGLAND & WALES: no-fault divorce, dissolution and judicial separation under the Divorce, Dissolution and "
+                   "Separation Act 2020 (in force 6 April 2022) - sole or joint application, at least 20 weeks before applying "
+                   "for the conditional order and 6 weeks and 1 day before the final order; fault facts are no longer used. "
+                   "Children Act 1989 section 8 orders (child arrangements, specific issue, prohibited steps) are applied for "
+                   "on form C100, usually after a MIAM (domestic abuse is an exemption). Finances: Matrimonial Causes Act 1973 "
+                   "s25, Form A, financial disclosure on Form E, consent orders, clean break, pension sharing. Family Law Act "
+                   "1996: home rights, non-molestation and occupation orders (form FL401). Prenups are not automatically binding "
+                   "but can carry decisive weight if fair and freely entered with disclosure (Radmacher v Granatino [2010] UKSC 42). "
+                   "Child maintenance: Child Maintenance Service or a family-based arrangement. Family legal aid is mostly limited "
+                   "to cases with evidence of domestic abuse or child abuse, plus mediation. "
+                   "SCOTLAND: Divorce (Scotland) Act 1976 (irretrievable breakdown, including 1 year's separation with consent or "
+                   "2 years without), simplified procedure in limited cases; Children (Scotland) Act 1995 section 11 orders; "
+                   "Family Law (Scotland) Act 1985 financial provision and the relevant date; occupancy rights and exclusion orders "
+                   "under the Matrimonial Homes (Family Protection) (Scotland) Act 1981; interdicts and non-harassment orders. "
+                   "NORTHERN IRELAND: divorce is still fault/separation-based under the Matrimonial Causes (NI) Order 1978 "
+                   "(including 2 years' separation with consent or 5 years without); Children (NI) Order 1989 Article 8 orders; "
+                   "non-molestation and occupation orders under the Family Homes and Domestic Violence (NI) Order 1998. "
+                   "Do NOT state court fees as fact: point to the official fee list and Help with Fees. Never ask for a child's name, "
+                   "date of birth or address. Mediation may be unsuitable or unsafe where there is abuse or coercive control. "
+                   "Don't promise outcomes. Suggest a family solicitor or the free services shown in the app where it helps."),
         "medical_negligence": "\n\nYou are now in MEDICAL NEGLIGENCE mode. Focus: standard of care, causation, limitation periods, evidence, complaints procedures.",
         "legal_letter": "\n\nYou are now drafting a FORMAL LEGAL LETTER. Use proper structure (sender, recipient, date, subject, body, sign-off). Be firm but professional. Reference the relevant law.",
         "record": "\n\nYou are reviewing a RECORDED LEGAL INTERACTION (police/court transcript). Flag: rights violations, leading questions, things the user should NOT have said, suggested follow-up actions.",
@@ -2350,6 +2375,7 @@ async def _collect_lex_stream(resp) -> dict:
     if not done:
         raise HTTPException(503, lex_output.FAILED_MSG)
     return {"response": done.get("full_text") or text, "session_id": meta.get("session_id"), "model": meta.get("model"),
+            "support": meta.get("support"),
             "reply_language": meta.get("reply_language"), "citations": done.get("citations") or meta.get("citations") or [],
             "connected_session_id": done.get("connected_session_id"), "saved_reminders": done.get("saved_reminders") or [],
             "proposed_reminders": done.get("proposed_reminders") or [], "deep_think_used": bool(done.get("deep_think_used")),
@@ -2581,6 +2607,10 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
                 system_msg = system_msg + lex_guidance.block(
                     data.message, _ctx, _juris_nation(juris) or user.get("jurisdiction"), provider, data.country)
 
+        _sg_found = safeguarding.signals(data.message) if await safeguarding.enabled(db) else []
+        if _sg_found:  # deterministic: shapes the tone and adds verified contacts; nothing is stored
+            system_msg += safeguarding.prompt_block(_sg_found)
+        _support = safeguarding.cards(_sg_found, data.location_country or "", _juris_nation(juris) or "") if _sg_found else None
         messages = [{"role": "system", "content": system_msg}] + chat_memory.to_messages(history_ex)
         _p3 = await lex_phase3.settings(db) if _p1 else None
         if _p3:  # Phase 3 (preview flag): route by task, not by subscription tier
@@ -2622,7 +2652,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
         messages.append({"role": "user", "content": _date_anchor() + data.message + _suffix(_p1, model_id)})
 
         # 1) Emit metadata event first so the UI can show citations + session_id immediately
-        yield f"data: {_json.dumps({'type':'meta','session_id':session_id,'citations':citations,'model':model_id,'reply_language':reply_language,'research_status':research['status']})}\n\n"
+        yield f"data: {_json.dumps({'type':'meta','session_id':session_id,'citations':citations,'model':model_id,'reply_language':reply_language,'research_status':research['status'],'support':_support})}\n\n"
         if _p1:  # wording reflects what is actually happening (sources only if research returned them)
             _lv = (juris.get("phase3") or {}).get("level")
             yield _status("Examining competing legal arguments…" if _lv in ("C", "X") else lex_phase1.status_text('draft', bool(citations)))
@@ -3887,6 +3917,20 @@ async def usage_estimate(data: UsageEstimate, user: dict = Depends(get_user)):
     return out
 
 
+@api_router.get("/support/config")
+async def support_config():
+    """Public: which new sections are switched on (no personal data)."""
+    fam = await db.app_flags.find_one({"_id": "family_law"}, {"_id": 0, "enabled": 1})
+    return {"family_law": bool(fam and fam.get("enabled")), "safeguarding": await safeguarding.enabled(db)}
+
+
+@api_router.get("/support/directory")
+async def support_directory_public(country: str = "", nation: str = "", topic: str = ""):
+    """Public, free, no AI and no account: verified helplines. The app fetches the whole list and filters on the device,
+    so nothing about what someone is looking for reaches server logs."""
+    return support_directory.public_view(country[:2], nation[:20], topic[:20])
+
+
 @api_router.get("/privacy/guard")
 async def privacy_guard_state():
     """Lets the app screen restricted text on the device before sending it (preview flag)."""
@@ -3912,10 +3956,12 @@ async def emergency_rights(data: EmergencyRequest, user: dict = Depends(get_user
         if hit:
             await _log_event()
             return {"rights_script": hit["text"], "country": data.country, "language": data.language,
+                    "support_contacts": support_directory.entries(data.country, topics=["emergency"]),
                     "reused": True, "generated_at": hit["at"]}
     if _er_limits and not await stage3.emergency_rights_allow(user):
         await _log_event()
-        return {"rights_script": stage3.EMERGENCY_STATIC, "country": data.country, "language": data.language, "limited": True}
+        return {"rights_script": stage3.EMERGENCY_STATIC, "country": data.country, "language": data.language,
+                    "support_contacts": support_directory.entries(data.country, topics=["emergency"]), "limited": True}
     lang_name = LANG_NAMES.get(data.language, "English")
     system = f"""You are Lex. The user has just pressed the EMERGENCY button: they have been
 arrested, stopped, or detained in {data.country}. Output ONLY the following sections, IN {lang_name}, plainly formatted with bold headings:
@@ -3936,13 +3982,15 @@ Be DIRECT. No disclaimers in this output. The user is scared and needs clarity i
     except Exception as e:
         logger.exception("emergency error")
         if _er_limits:
-            return {"rights_script": stage3.EMERGENCY_STATIC, "country": data.country, "language": data.language, "limited": True}
+            return {"rights_script": stage3.EMERGENCY_STATIC, "country": data.country, "language": data.language,
+                    "support_contacts": support_directory.entries(data.country, topics=["emergency"]), "limited": True}
         raise HTTPException(500, f"AI error: {e}")
 
     if _reusable and rights:
         await stage3.emergency_rights_store(data.country, data.language, rights)
     await _log_event()
-    return {"rights_script": rights, "country": data.country, "language": data.language}
+    return {"rights_script": rights, "country": data.country, "language": data.language,
+                    "support_contacts": support_directory.entries(data.country, topics=["emergency"])}
 
 
 # ==================== Emergency Contacts + Silent SOS + Lawyer Standby ====================
@@ -18939,7 +18987,8 @@ async def admin_phase4_unlink(data: P4Link, admin: dict = Depends(_check_admin_u
 
 
 _RELEASE_FLAGS = {"lex_phase1": {"enabled"}, "lex_phase3": {"enabled", "critic"}, "phase4": {"enabled"},
-                  "restricted_data_guard": {"enabled"}, "case_intel_phase2": {"enabled"}}
+                  "restricted_data_guard": {"enabled"}, "case_intel_phase2": {"enabled"},
+                  "family_law": {"enabled"}, "safeguarding": {"enabled"}}
 
 
 class ReleaseFlag(BaseModel):
