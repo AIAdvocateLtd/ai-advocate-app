@@ -1,7 +1,10 @@
 """Local (no external call) screen for special-category health data and criminal-offence data (Emergent DPA cl. 4.6).
 Runs BEFORE any AI or search provider sees the text. Flag app_flags `restricted_data_guard` (ON unless explicitly switched off)."""
+import json
 import re
 import time
+import unicodedata
+from pathlib import Path
 from typing import Optional
 
 _CACHE = {"at": 0.0, "on": False}
@@ -20,6 +23,41 @@ CRIMINAL = re.compile(r"\b(?:arrest\w*|charged with|convict\w*|criminal record|d
                       r"assault\w*|theft|stole|shoplift\w*|burglary|fraud(?:ulent)? (?:charge|allegation)|harassment charge|"
                       r"restraining order|youth caution)\b", re.I)
 HOLD_CATEGORIES = {"medical_negligence"}
+TERMS = json.loads((Path(__file__).parent / "restricted_terms.json").read_text(encoding="utf-8"))
+_alt = lambda xs: "|".join(re.escape(x) for x in sorted(xs, key=len, reverse=True))
+F_HEALTH = re.compile(rf"(?<!\w)(?:{_alt(TERMS['health_latin'])})|{_alt(TERMS['health_other'])}", re.I)
+F_CRIMINAL = re.compile(rf"(?<!\w)(?:{_alt(TERMS['criminal_latin'])})|{_alt(TERMS['criminal_other'])}", re.I)
+_STOP = set(TERMS["stop"])
+_LATIN_OK = set("abcdefghijklmnopqrstuvwxyzáéíóúñüàâæçèêëîïôœùûÿäößìòãõąćęłńśźż")
+_KURDISH = set("ڵڕۆێ")
+
+
+def _script(ch: str) -> str:
+    cp = ord(ch)
+    if cp < 0x250:
+        return "latin"
+    if 0x0600 <= cp <= 0x06FF or 0x0750 <= cp <= 0x077F or 0xFB50 <= cp <= 0xFEFF:
+        return "arabic"
+    if 0x0900 <= cp <= 0x097F:
+        return "devanagari"
+    if 0x4E00 <= cp <= 0x9FFF or 0x3400 <= cp <= 0x4DBF:
+        return "cjk"
+    return "other"
+
+
+def coverage(text: str) -> str:
+    """'covered' when the text is in English or one of the 10 other interface languages the screen has terms for;
+    'uncovered' for other scripts/languages, where keyword screening can't be relied on (fails safe)."""
+    t = unicodedata.normalize("NFC", text or "")
+    letters = [c for c in t.lower() if c.isalpha()]
+    if sum(1 for c in letters if _script(c) == "other") >= 3 or sum(1 for c in letters if c in _KURDISH) >= 2:
+        return "uncovered"
+    if sum(1 for c in letters if _script(c) == "latin" and c not in _LATIN_OK) >= 2:
+        return "uncovered"
+    words = re.findall(r"[a-zà-ɏ']+", t.lower())
+    if len(words) >= 6 and sum(1 for w in words if w.strip("'") in _STOP) / len(words) < 0.2:
+        return "uncovered"
+    return "covered"
 
 # Owner-approved interim wording (approved in principle, 2026-11).
 HOLD_MESSAGE = ("For your privacy, Lex cannot currently process certain sensitive personal information, including identifiable "
@@ -34,6 +72,11 @@ AI_JSON_PATHS = re.compile(r"^/api/(?:lex/(?:chat|taster|practice|outcome-ladder
                            r"translate|classify)$|letters/|legal-letter|contract/(?:draft)|wills/[^/]+/generate|outcome/predict|"
                            r"cases/[^/]+/(?:review|auto-name|timeline/summarise)|cost/estimate|legal-aid/|forms/et1/|reminders/|"
                            r"engagements/[^/]+/lex-assist|witness/[^/]+/auto-draft|conveyancing/|voice/tts)")
+# Shown when a message is in a language the privacy screen can't check yet (fails safe; nothing is sent).
+LANG_HOLD = ("For your privacy, Lex can't yet check messages in this language for sensitive personal details, so this "
+             "message has not been sent and nothing was used.\n\nWhile this privacy safeguard is in place, please write to Lex "
+             "in English or one of the app's languages, without personal health or criminal details. If you're in danger, "
+             "contact your local emergency services now. Help & Support lists verified helplines.")
 UPLOAD_PATHS = re.compile(r"^/api/(?:voice/transcribe|contracts?/analyze|contract/negotiate|record/analyze|evidence/analyze|"
                           r"video/analyze|document/analyze|lex/upload|hearing/transcribe|cases/[^/]+/upload-file|forms/ocr/detect|"
                           r"evidence/[^/]+/upload)$")
@@ -65,17 +108,24 @@ async def enabled(db) -> bool:
 
 
 def screen(text: str, category: Optional[str] = None) -> Optional[str]:
-    """'health' | 'criminal' | None. Category-based hold covers flows that are special-category by nature."""
+    """'health' | 'criminal' | 'language' | None. Category-based hold covers flows that are special-category by nature."""
     if category in HOLD_CATEGORIES:
         return "health"
-    t = text or ""
-    if HEALTH.search(t):
+    t = unicodedata.normalize("NFC", text or "")
+    if HEALTH.search(t) or F_HEALTH.search(t):
         return "health"
-    if CRIMINAL.search(t):
+    if CRIMINAL.search(t) or F_CRIMINAL.search(t):
         return "criminal"
+    if coverage(t) == "uncovered":
+        return "language"
     return None
+
+
+def message_for(hit: Optional[str]) -> str:
+    return LANG_HOLD if hit == "language" else HOLD_MESSAGE
 
 
 def generalise(text: str) -> str:
     """For outbound search queries: specific health/criminal facts become generic legal terms."""
-    return CRIMINAL.sub("criminal matter", HEALTH.sub("health condition", text or ""))
+    t = CRIMINAL.sub("criminal matter", HEALTH.sub("health condition", text or ""))
+    return F_CRIMINAL.sub("criminal matter", F_HEALTH.sub("health condition", t))

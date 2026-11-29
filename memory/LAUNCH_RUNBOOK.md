@@ -6,15 +6,39 @@
 - Production data, including feature flags, **persists across redeploys**. Flags missing in production count as **OFF**: lex_phase1, lex_phase3, phase4 and case_intel_phase2. The restricted-data guard is the exception: it counts as **ON** unless it is explicitly switched off.
 - So the staged sequence is done as **one code deploy with every new phase switched off, followed by switching flags on one at a time**. The urgent privacy release can't go out separately from the rest of the code.
 
+## What blocks what
+**Blocks the first (protective) deploy — keep this list short so privacy containment isn't delayed:**
+1. Your explicit approval to deploy.
+2. Save to GitHub (rollback point).
+3. Emergent Support confirms a recent **production database backup** exists and how a restore is requested.
+4. The production values of `AA_DATA_KEY` (case-preview encryption), `TOTP_ENC_KEY` (authenticator secrets) and `JWT_SECRET` are recorded in your own secure place (password manager), so they can be recovered. Losing `AA_DATA_KEY` makes encrypted previews unreadable; losing `TOTP_ENC_KEY` locks out authenticator sign-in (recovery codes still work). Legal Vault items are encrypted on the customer's device, so they depend on the customer's own Vault PIN, not a server key.
+5. Production bot protection: `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` set in production (without them, sign-up runs with no bot check).
+6. After deploy: read the release flags and run the smoke tests below.
+
+**Does NOT block the first deploy** (only later steps): translations and their review, multilingual Lex, Family Law, safeguarding, Phases 1/3/4/5, admin MFA enforcement.
+
+**Blocks later steps:**
+| Step | Needs first |
+|---|---|
+| Phase 1, 3, 4/5 flags | step-by-step smoke tests after the protective deploy |
+| `family_law`, `safeguarding` | your approval; directory check up to date (next due 2027-02-28) |
+| `multilingual_lex` | your approval; real-AI spot check of multilingual answers (not yet done) |
+| `safety_translations` | professional review of the 14 safety-critical keys in 10 languages |
+| Relaxing `restricted_data_guard`, wider languages, uploads, Phase 2 | Clause 4.6 clarification with Emergent, professional privacy/legal review (DPIA), international transfer arrangements |
+| Historical preview encryption | separate approval + verified backup + a **safe, isolated restore test** (via Emergent Support, never on production) |
+| Paid unit limits | separate commercial approval |
+
 ## Owner-controlled switches (no codes or passwords in chat)
 Use a desktop browser, signed in to the production site as admin. Open the developer console (F12 → Console) and paste one of the snippets below. Your 6-digit code is typed into your own browser's pop-up and goes only to your own backend.
 
 ```js
 // Read the release flags
 fetch("/api/admin/release-flags",{headers:{Authorization:"Bearer "+localStorage.getItem("aa_token")}}).then(r=>r.json()).then(console.log)
-// Switch one flag: lex_phase1 | lex_phase3 | phase4 | restricted_data_guard | case_intel_phase2 | family_law | safeguarding
+// Switch one flag: lex_phase1 | lex_phase3 | phase4 | restricted_data_guard | case_intel_phase2 | family_law | safeguarding | multilingual_lex | safety_translations
 fetch("/api/admin/release-flags",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+localStorage.getItem("aa_token")},body:JSON.stringify({flag:"lex_phase1",enabled:true})}).then(r=>r.json()).then(console.log)
 // Lex 3 needs its critic on too: {flag:"lex_phase3",enabled:true,critic:true}
+// Admin security status (shows how many recovery codes are left — never the codes)
+fetch("/api/auth/security/status",{headers:{Authorization:"Bearer "+localStorage.getItem("aa_token")}}).then(r=>r.json()).then(console.log)
 // Mandatory admin MFA (ONLY after you confirm recovery codes are saved and a recovery has been tested)
 fetch("/api/admin/security/admin-totp-required",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+localStorage.getItem("aa_token")},body:JSON.stringify({enabled:true,code:prompt("Current 6-digit authenticator code")})}).then(r=>r.json()).then(console.log)
 ```
@@ -25,6 +49,15 @@ fetch("/api/admin/security/admin-totp-required",{method:"POST",headers:{"Content
   - Changes take effect within about 30 seconds.
 - **Switching admin MFA off again** also needs a current code.
 - **Once admin MFA is on,** every `/admin/*` and Control Centre API rejects admins who have no authenticator (403). That includes the waitlist routes.
+
+## Activating mandatory admin MFA (owner only, in your own browser)
+Nobody else needs, or should ever be given, your codes, password, QR code, recovery codes or session token.
+1. **Saved:** confirm your recovery codes are stored somewhere safe offline (a password manager or paper), away from your phone.
+2. **Test a recovery:** in a private browser window, sign in to the admin account and, when asked for the 6-digit code, enter **one recovery code** instead. Sign-in should work. Then run the "Admin security status" snippet in your normal window: `recovery_codes_left` should be one lower, and that code no longer works.
+   - Low on codes? Generate a fresh set in the app's security settings (needs a current authenticator code); old codes stop working, so save the new set first.
+3. **Activate:** run the "Mandatory admin MFA" snippet. Your browser asks for your current 6-digit code; it goes only to your own backend. It refuses if your authenticator isn't set up or the code is wrong.
+4. **Check:** the Control Centre still loads for you; the release-flags snippet still works. From then on every `/admin/*` and Control Centre API refuses admins without an authenticator (403).
+5. **Switching it off** again also needs a current code. Lost your phone? Sign in with a recovery code, then set up the authenticator again.
 
 ## Release sequence
 1. **Deploy (the privacy and security release).**
@@ -46,10 +79,14 @@ fetch("/api/admin/security/admin-totp-required",{method:"POST",headers:{"Content
 5. **Phase 4/5.** Set `phase4` on.
    - This brings Free 30 units, the subscription wording, the confirmations, emergency at 3 a day and 10 a month, and the admin allowances card.
    - `apply_paid` stays false.
-5b. **Family Law & Divorce and safeguarding (after validation).**
+5b. **Family Law & Divorce, safeguarding and languages (after validation).**
    - Set `family_law` on. This adds the tile, the Family section and the public /help page.
    - Then set `safeguarding` on. This adds the safety guidance in Lex answers and the verified contact cards.
    - Both are OFF in production until you switch them on.
+   - `multilingual_lex` on: Lex replies in whatever language the customer writes in (not just the 11 app languages), follows an explicit language request, keeps the case when the language changes, and can write a letter in a different language from the chat. Off = previous behaviour.
+     - While `restricted_data_guard` is on (it is, by default), messages in languages the privacy screen can't check are **held on the device and the server** with an explanation (nothing sent, nothing charged). In practice that means: English and the 10 other app languages go through; other scripts (Greek, Cyrillic, Hebrew, Armenian, Syriac, Japanese, Korean, Bengali, Gurmukhi…), Latin-script languages with letters outside the app's languages (Turkish, Romanian, Vietnamese…) and longer transliterated text are held. This is a privacy safeguard and applies even with `multilingual_lex` off.
+     - Wider languages only reach Lex once Clause 4.6 is resolved and the guard may be relaxed, or reliable screening exists for them.
+   - `safety_translations` on: shows the translated safety-critical wording (danger box, silent-call advice, hold messages, shared-device advice). **Only after professional language review.** Off = those lines stay in verified English; all other translations show regardless.
 6. **Encrypt historical previews.** Only after separate approval and a verified backup:
    ```
    python3 encrypt_case_previews.py          # dry-run count
@@ -62,7 +99,8 @@ Phase 2 (`case_intel_phase2`) stays OFF throughout.
 ## Smoke tests after each step (synthetic accounts, no payments)
 - **Sign-in:** website sign-up and login; Google button visible; native sign-up message names only Google and the website.
 - **Usage:** the usage notice text is correct; a complex question shows the confirmation, and "Not now" sends nothing and shows "Cancelled — no units were used".
-- **Restricted data:** a message with health or criminal details shows the hold message; an upload is held.
+- **Restricted data:** a message with health or criminal details shows the hold message; an upload is held; a Greek or Russian test sentence shows the language hold (nothing sent).
+- **Languages:** switch the app to Polish and Arabic: the Family Law tile, Help & Support and usage confirmations are translated; Arabic/Urdu read right to left with phone numbers left to right.
 - **Emergency:** the button is visible; guidance appears (with the AI allowance used up, the static helplines appear).
 - **Subscription screen:** prices are £0, £19.99/month, £34.99/month and £319.99/year; no "Deep Think" and no "lifetime"; the footnote is visible.
 - **Admin:**

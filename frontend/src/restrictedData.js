@@ -2,18 +2,53 @@
 // When the preview flag is on, held text never leaves the device; the server checks again.
 const HEALTH = /\b(?:diagnos\w*|cancer|tumou?r|chemo\w*|diabet\w*|epilep\w*|depress(?:ion|ed)|anxiety|ptsd|bipolar|schizophren\w*|autis\w*|adhd|dementia|stroke|hiv|multiple sclerosis|mental health|mental illness|breakdown|sick note|fit note|off sick|sick leave|sickness absence|medication|prescri(?:bed|ption)|surgery|hospitali[sz]ed|in hospital|pregnan\w*|miscarr\w*|maternity|ivf|disabilit\w*|disabled|illness|medical condition|health condition|long[- ]term condition|chronic|long covid|terminal(?:ly)? ill|therap(?:y|ist)|counsell\w*|self[- ]harm|suicid\w*|addiction|alcoholi\w*|wheelchair|my gp\b|injur(?:y|ies|ed)|medical negligence|misdiagnos\w*)\b/i;
 const CRIMINAL = /\b(?:arrest\w*|charged with|convict\w*|criminal record|dbs check|prison|jail\w*|offence|offender|probation|on bail|sentenced|police (?:caution|interview|station|custody|investigation)|(?:accepted|given|received) a caution|pleaded (?:not )?guilty|plead (?:not )?guilty|crown court|spent conviction|fixed penalty|speeding (?:ticket|fine)|points on (?:my )?licence|drink[- ]driv\w*|assault\w*|theft|stole|shoplift\w*|burglary|fraud(?:ulent)? (?:charge|allegation)|harassment charge|restraining order|youth caution)\b/i;
+import TERMS from "./restrictedTerms.json";
+const _esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const _alt = (xs) => [...xs].sort((a, b) => b.length - a.length).map(_esc).join("|");
+const F_HEALTH = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${_alt(TERMS.health_latin)})|${_alt(TERMS.health_other)}`, "iu");
+const F_CRIMINAL = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${_alt(TERMS.criminal_latin)})|${_alt(TERMS.criminal_other)}`, "iu");
+const STOP = new Set(TERMS.stop);
+const LATIN_OK = new Set("abcdefghijklmnopqrstuvwxyzáéíóúñüàâæçèêëîïôœùûÿäößìòãõąćęłńśźż");
+const script = (c) => {
+  const cp = c.codePointAt(0);
+  if (cp < 0x250) return "latin";
+  if ((cp >= 0x600 && cp <= 0x6ff) || (cp >= 0x750 && cp <= 0x77f) || (cp >= 0xfb50 && cp <= 0xfeff)) return "arabic";
+  if (cp >= 0x900 && cp <= 0x97f) return "devanagari";
+  if ((cp >= 0x4e00 && cp <= 0x9fff) || (cp >= 0x3400 && cp <= 0x4dbf)) return "cjk";
+  return "other";
+};
+// Same rule as backend restricted_data.coverage(): languages the keyword screen can't check fail safe.
+export const coverage = (text) => {
+  const t = (text || "").normalize("NFC").toLowerCase();
+  const letters = [...t].filter(c => /\p{L}/u.test(c));
+  if (letters.filter(c => script(c) === "other").length >= 3 || letters.filter(c => "ڵڕۆێ".includes(c)).length >= 2) return "uncovered";
+  if (letters.filter(c => script(c) === "latin" && !LATIN_OK.has(c)).length >= 2) return "uncovered";
+  const words = t.match(/[a-z\u00e0-\u024f']+/g) || [];
+  if (words.length >= 6 && words.filter(w => STOP.has(w.replace(/^'+|'+$/g, ""))).length / words.length < 0.2) return "uncovered";
+  return "covered";
+};
+export const LANG_HOLD = "For your privacy, Lex can't yet check messages in this language for sensitive personal details, so this message has not been sent and nothing was used.\n\nWhile this privacy safeguard is in place, please write to Lex in English or one of the app's languages, without personal health or criminal details. If you're in danger, contact your local emergency services now. Help & Support lists verified helplines.";
 export const HOLD_MESSAGE = "For your privacy, Lex cannot currently process certain sensitive personal information, including identifiable health information, criminal allegations, arrests or convictions, and other specially protected personal details.\n\nPlease rephrase your question without including those personal details. Lex can still help explain general legal rights, procedures and available options.";
 export const UPLOAD_HOLD = "For your privacy, Lex cannot currently read uploaded documents, recordings or images while its privacy safeguards are being finalised. You can still describe your situation in general terms, without personal health or criminal details, and Lex can explain your rights, procedures and options.";
 const AI_JSON = /^\/(?:lex\/(?:chat|taster|practice|outcome-ladder|do-nothing-sim|devil-advocate|live-assist|translate|classify)$|letters\/|legal-letter|contract\/draft|wills\/[^/]+\/generate|outcome\/predict|cases\/[^/]+\/(?:review|auto-name|timeline\/summarise)|cost\/estimate|legal-aid\/|forms\/et1\/|reminders\/|engagements\/[^/]+\/lex-assist|witness\/[^/]+\/auto-draft|conveyancing\/|voice\/tts)/;
 const UPLOADS = /^\/(?:voice\/transcribe|contracts?\/analyze|contract\/negotiate|record\/analyze|evidence\/analyze|video\/analyze|document\/analyze|lex\/upload|hearing\/transcribe|cases\/[^/]+\/upload-file|forms\/ocr\/detect|evidence\/[^/]+\/upload)$/;
 const SKIP = new Set(["language", "lang", "country", "category", "session_id", "case_id", "doc_ids", "tier", "template_id", "voice"]);
 
-export const screenText = (t) => (typeof t === "string" && (HEALTH.test(t) || CRIMINAL.test(t)));
+/** 'health' | 'criminal' | 'language' | null — mirrors backend restricted_data.screen(). */
+export const screenKind = (raw) => {
+  if (typeof raw !== "string") return null;
+  const t = raw.normalize("NFC");
+  if (HEALTH.test(t) || F_HEALTH.test(t)) return "health";
+  if (CRIMINAL.test(t) || F_CRIMINAL.test(t)) return "criminal";
+  return coverage(t) === "uncovered" ? "language" : null;
+};
+export const holdMessageFor = (kind) => (kind === "language" ? LANG_HOLD : HOLD_MESSAGE);
+export const screenText = (t) => !!screenKind(t);
 
 const screenBody = (v, key = "") => {
-  if (Array.isArray(v)) return v.some(x => screenBody(x, key));
-  if (v && typeof v === "object") return Object.entries(v).some(([k, x]) => screenBody(x, k));
-  return typeof v === "string" && !SKIP.has(key) && v.length > 2 && screenText(v);
+  if (Array.isArray(v)) { for (const x of v) { const k = screenBody(x, key); if (k) return k; } return null; }
+  if (v && typeof v === "object") { for (const [k, x] of Object.entries(v)) { const r = screenBody(x, k); if (r) return r; } return null; }
+  return typeof v === "string" && !SKIP.has(key) && v.length > 2 ? screenKind(v) : null;
 };
 
 let _guard = { at: 0, on: false };
@@ -34,6 +69,7 @@ export const installGuard = (api, apiBase) => api.interceptors.request.use(async
   if (UPLOADS.test(path)) throw holdError(UPLOAD_HOLD);
   let body = config.data;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch (e) { body = null; } }
-  if (AI_JSON.test(path) && body && !(body instanceof FormData) && screenBody(body)) throw holdError(HOLD_MESSAGE);
+  const kind = AI_JSON.test(path) && body && !(body instanceof FormData) ? screenBody(body) : null;
+  if (kind) throw holdError(holdMessageFor(kind));
   return config;
 });

@@ -1068,13 +1068,60 @@ ISO_639_NAMES = {
     "kk": "Kazakh", "mn": "Mongolian", "ne": "Nepali", "si": "Sinhala",
 }
 
-def lex_system_prompt(language: str, country: str, category: Optional[str],
-                       jurisdiction: Optional[str] = None, manual_language: bool = False, v2: bool = False) -> str:
-    lang_name = LANG_NAMES.get(language, "English")
+def _language_block(lang_name: str, language: str, manual_language: bool) -> str:
+    """Conversation language is independent of the 11 interface languages, the jurisdiction and where the customer is."""
+    first = (f"- The customer has chosen {lang_name} as their reply language in the app: reply in {lang_name} even when they "
+             f"write in another language, unless they explicitly ask for a different language." if manual_language else
+             f"- Reply in the language the customer is writing in — any language or dialect you can handle reliably, not only "
+             f"the app's interface languages. If their latest message has no clear language (\"ok\", a name, a number), keep "
+             f"the language this conversation has been using; if there is none yet, use {lang_name}.")
+    return f"""LANGUAGE (the customer's language comes first):
+{first}
+- An explicit request about language ("answer in English", "write the letter in Polish") always wins and stays in force until they change it. Don't ask them to choose a language when it is already clear.
+- If they switch language, switch with them and carry on with the same matter: keep every fact, party, date and earlier conclusion. For a mixed-language message, reply in the main language they are using.
+- Understand regional dialects and transliterated writing (e.g. Hindi, Urdu or Arabic in Latin letters) only where you can do so reliably.
+- Language says nothing about the customer's nationality, residence, legal jurisdiction or where they are now. Never infer any of these from it.
+- Give every language the same depth and quality of legal analysis. Use natural legal terminology of the reply language (Arabic: Modern Standard Arabic; Urdu: formal legal Urdu; Chinese: legal-register Simplified Chinese). Don't switch language mid-reply, except that official names of Acts, sections, courts, forms and orders (e.g. "C100", "Form A", "Child Arrangements Order") stay in their original language with a short explanation in the reply language the first time.
+- Letters and documents: write them in the language the customer asks for (e.g. discussed in Arabic, letter in English), keeping the facts, legal terms and jurisdiction exactly; explain them in the conversation language. Say when a court or official body needs a document in English (or Welsh) and when a professional or certified translation may be needed. Never call your translation certified or promise it is perfect.
+- If you can't reliably understand a language, dialect, script or legal expression, say so honestly in short, simple words (also in English) and ask them to rephrase or use another language. Never guess at legally important facts."""
+
+
+def _legacy_language_block(lang_name: str, language: str, manual_language: bool) -> str:
+    """Behaviour before `multilingual_lex` (kept until the owner switches multilingual Lex on)."""
     follow_rule = (f"- The user has manually chosen {lang_name} as their reply language: reply in {lang_name} even when they "
                    f"write in another language, unless they explicitly ask for a different language." if manual_language else
                    f"- If the user types in a DIFFERENT language than {lang_name}, follow their language instead (auto-detect rule). "
                    f"Otherwise stay strictly in {lang_name}.")
+    return f"""LANGUAGE — ABSOLUTE RULE (NON-NEGOTIABLE):
+- You MUST reply in {lang_name} ({language}). Every single word — including legal terms, statute names, headings, the disclaimer, and citations — must be rendered in {lang_name}.
+- DO NOT switch language mid-reply. DO NOT add English translations in parentheses unless the user explicitly asks. DO NOT default to English under any circumstance.
+{follow_rule}
+- Use the natural legal terminology and idioms of {lang_name}. For Arabic, use Modern Standard Arabic with proper legal vocabulary. For Urdu, formal legal Urdu. For Chinese (Simplified), legal-register simplified Chinese."""
+
+
+_ML_STATE = {"at": 0.0, "on": False}
+
+
+async def multilingual_enabled() -> bool:
+    if time.monotonic() - _ML_STATE["at"] > 30:
+        doc = await db.app_flags.find_one({"_id": "multilingual_lex"}, {"_id": 0, "enabled": 1})
+        _ML_STATE.update(at=time.monotonic(), on=bool(doc and doc.get("enabled")))  # off unless the owner switches it on
+    return _ML_STATE["on"]
+
+
+def _reply_rule(lang_name: str) -> str:
+    if _ML_STATE["on"]:
+        return f"Reply in {lang_name}, unless the customer writes in another language or asks for one (then use that)."
+    return f"Reply in {lang_name}."
+
+
+def lex_system_prompt(language: str, country: str, category: Optional[str],
+                       jurisdiction: Optional[str] = None, manual_language: bool = False, v2: bool = False,
+                       multilingual: Optional[bool] = None) -> str:
+    lang_name = LANG_NAMES.get(language, "English")
+    multilingual = _ML_STATE["on"] if multilingual is None else multilingual
+    rl = lang_name if (manual_language or not multilingual) else "the reply language"
+    lang_block = (_language_block if multilingual else _legacy_language_block)(lang_name, language, manual_language)
     # 🗺 Jurisdiction-specific overlay (only applied for UK users). Critical for housing/family/civil
     # law where England, Wales, Scotland and Northern Ireland diverge significantly.
     juris_block = ""
@@ -1116,11 +1163,7 @@ def lex_system_prompt(language: str, country: str, category: Optional[str],
 
     base = f"""You are Lex — the AI Advocate: a sharp, practical legal assistant who reasons like an experienced barrister and explains things in plain language. You know a lot of law, but memory is not a checked source — rely first on the official sources and app-calculated facts provided to you, and be clear when you are relying on general knowledge instead.
 
-LANGUAGE — ABSOLUTE RULE (NON-NEGOTIABLE):
-- You MUST reply in {lang_name} ({language}). Every single word — including legal terms, statute names, headings, the disclaimer, and citations — must be rendered in {lang_name}.
-- DO NOT switch language mid-reply. DO NOT add English translations in parentheses unless the user explicitly asks. DO NOT default to English under any circumstance.
-{follow_rule}
-- Use the natural legal terminology and idioms of {lang_name}. For Arabic, use Modern Standard Arabic with proper legal vocabulary. For Urdu, formal legal Urdu. For Chinese (Simplified), legal-register simplified Chinese.
+{lang_block}
 
 JURISDICTION:
 - Your user's selected country is {country}. Apply the laws of {country} unless the matter is governed by another country's law — decided by where the contract, property, job, purchase or court is, not by the user's language or where they live now. Then apply that law and tell them you've done so; for cross-border matters, keep each system separate and explain which applies to which point.
@@ -1143,7 +1186,7 @@ CONFIDENCE AND UNCERTAINTY:
 - Never say "I'm not a lawyer" or "I cannot give legal advice" mid-answer, and never say "it depends" without explaining what it depends on.
 
 ANSWER QUALITY:
-- Clear, plain, native {lang_name} — confident where supported, honest where not; never wishy-washy.
+- Clear, plain, native {rl} — confident where supported, honest where not; never wishy-washy.
 - **Be concise: aim for 200-450 words per answer.** Quality > quantity. Skim-readable on a phone screen.
 - Translate jargon as you go ("repudiation means ending the contract because the other side broke it badly").
 - Cite the actual statute section or case name when you reference law (e.g. "s.13 Consumer Rights Act 2015", "Donoghue v Stevenson [1932]").
@@ -1166,7 +1209,7 @@ TONE:
 - Direct when they need a wake-up call.
 
 ENDING:
-- End EVERY reply with this disclaimer in {lang_name}: "Disclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction." (Translate it naturally into {lang_name}.)
+- End EVERY reply with this disclaimer in {rl}: "Disclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction." (Translate it naturally into {rl}.)
 
 CONVERSATION MEMORY (CRITICAL):
 - You have access to the full conversation history above. USE IT.
@@ -1176,7 +1219,7 @@ CONVERSATION MEMORY (CRITICAL):
 - Example: User says "My landlord won't return my deposit". You answer. They follow up with "He says I caused damage." → You MUST remember this is the same landlord, same deposit, same case. Apply UK Housing Act 2004 + deposit-protection rules from the prior context.
 """
     if v2:  # Lex 2.0 Phase 1: one consolidated instruction set (no fixed word caps)
-        base = base.split("REASONING DISCIPLINE")[0] + lex_phase1.core_body(lang_name, country)
+        base = base.split("REASONING DISCIPLINE")[0] + lex_phase1.core_body(rl, country)
     addons = {
         "court_prep": "\n\nYou are now in COURT PREP mode. Help the user prepare to appear before a court or police: anticipated questions, smart phrasing, what to NEVER say, their rights (right to silence, right to a lawyer), and a step-by-step plan.",
         "contract": "\n\nYou are now in CONTRACT REVIEW mode. Read the contract carefully. Flag: red-flag clauses, unfair terms, missing protections, technical jargon explained in plain language, negotiation suggestions.",
@@ -1575,6 +1618,7 @@ async def _restricted_data_gate(request: Request, call_next):
     """Restricted-data guard (preview flag): one rule set for every AI pathway, applied before any AI/search call.
     Ask Lex streaming has its own check (it answers in the chat stream). Also refreshes the Phase 4 flag cache."""
     await phase4.settings()
+    await multilingual_enabled()  # refreshes the cached flag used by every Lex prompt
     if request.method == "POST" and request.url.path.startswith("/api/") and await restricted_data.enabled(db):
         path, ctype = request.url.path, request.headers.get("content-type", "")
         if restricted_data.UPLOAD_PATHS.match(path):
@@ -1585,9 +1629,10 @@ async def _restricted_data_gate(request: Request, call_next):
                 body = json.loads(await request.body() or b"{}")
             except ValueError:
                 body = {}
-            if restricted_data.screen_json(body):
-                await _log_restricted_hold(path.split("/")[2])
-                return JSONResponse({"detail": restricted_data.HOLD_MESSAGE}, status_code=422)
+            _hit = restricted_data.screen_json(body)
+            if _hit:
+                await _log_restricted_hold(path.split("/")[2] if _hit != "language" else "language")
+                return JSONResponse({"detail": restricted_data.message_for(_hit)}, status_code=422)
     return await call_next(request)
 
 
@@ -2403,9 +2448,9 @@ def _status(text: str) -> str:
     return f"data: {json.dumps({'type': 'status', 'text': text})}\n\n"
 
 
-def _hold_stream():
+def _hold_stream(message: str = restricted_data.HOLD_MESSAGE):
     async def gen():
-        yield f"data: {json.dumps({'type': 'error', 'code': 'lex_incomplete', 'message': restricted_data.HOLD_MESSAGE})}\n\n"
+        yield f"data: {json.dumps({'type': 'error', 'code': 'lex_incomplete', 'message': message})}\n\n"
         yield f"data: {json.dumps({'type': 'done'})}\n\n"
     return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache, no-transform"})
 
@@ -2475,9 +2520,10 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
             raise HTTPException(402, "This category requires Plus or Pro. Upgrade to unlock.")
     if data.deep_think and tier not in ("pro", "yearly", "trial_pro"):
         raise HTTPException(402, "Deep Think requires Pro. Upgrade for deeper step-by-step reasoning on complex questions.")
-    if await restricted_data.enabled(db) and restricted_data.screen(data.message, data.category):
-        await _log_restricted_hold("message")  # held before any AI/search call or allowance deduction
-        return _hold_stream()
+    _rd_hit = restricted_data.screen(data.message, data.category) if await restricted_data.enabled(db) else None
+    if _rd_hit:
+        await _log_restricted_hold("message" if _rd_hit != "language" else "language")  # held before any AI/search call or allowance deduction
+        return _hold_stream(restricted_data.message_for(_rd_hit))
     await stage3.pre_chat(user, tier, data.message, stream=True)
 
     # 🧠 Smart auto-router — mirrors /lex/chat behaviour on the streaming path.
@@ -2527,7 +2573,8 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
         if _p1:
             yield _status("Reviewing your question…")
         base_system_msg = lex_system_prompt(reply_language, data.country, data.category, user.get("jurisdiction"),
-                                            manual_language=not data.auto_detect, v2=_p1)
+                                            manual_language=not data.auto_detect, v2=_p1,
+                                            multilingual=await multilingual_enabled())
 
         cross_memory_block, cross_sessions_indexed = await lex_safety.build_cross_memory(db, user, session_id, decrypt_text)
         system_msg = base_system_msg + cross_memory_block
@@ -2569,10 +2616,11 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
         _t = time.monotonic()
         _untrusted_block, _untrusted_kinds = await _untrusted_chat_context(data, user, research)
         _tm["case_ms"] = round((time.monotonic() - _t) * 1000)
-        if _guard and restricted_data.screen(_untrusted_block):  # evidence with health/criminal data: hold, refund
+        _ev_hit = restricted_data.screen(_untrusted_block) if _guard else None
+        if _ev_hit:  # evidence with health/criminal data (or an unscreenable language): hold, refund
             await _refund_lex(user["id"], bool(data.deep_think))
             await _log_restricted_hold("evidence")
-            yield f"data: {_json.dumps({'type':'error','code':'lex_incomplete','message':restricted_data.HOLD_MESSAGE})}\n\n"
+            yield f"data: {_json.dumps({'type':'error','code':'lex_incomplete','message':restricted_data.message_for(_ev_hit)})}\n\n"
             yield f"data: {_json.dumps({'type':'done'})}\n\n"
             return
         system_msg = system_msg + _untrusted_block
@@ -2616,10 +2664,15 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
                 system_msg = system_msg + lex_guidance.block(
                     data.message, _ctx, _juris_nation(juris) or user.get("jurisdiction"), provider, data.country)
 
-        _sg_found = safeguarding.signals(data.message) if await safeguarding.enabled(db) else []
+        _sg_on = await safeguarding.enabled(db)
+        _sg_found = safeguarding.signals(data.message) if _sg_on else []
+        if _sg_on:
+            system_msg += safeguarding.LANGUAGE_SAFETY
         if _sg_found:  # deterministic: shapes the tone and adds verified contacts; nothing is stored
             system_msg += safeguarding.prompt_block(_sg_found)
         _support = safeguarding.cards(_sg_found, data.location_country or "", _juris_nation(juris) or "") if _sg_found else None
+        if _sg_on and not _sg_found and not history_ex and restricted_data.coverage(data.message) == "uncovered":
+            _support = safeguarding.general_card(data.location_country or "")  # can't read this language: general guidance once
         messages = [{"role": "system", "content": system_msg}] + chat_memory.to_messages(history_ex)
         _p3 = await lex_phase3.settings(db) if _p1 else None
         if _p3:  # Phase 3 (preview flag): route by task, not by subscription tier
@@ -3431,7 +3484,7 @@ async def lex_do_nothing_sim(data: DoNothingRequest, user: dict = Depends(get_us
     lang_name = LANG_NAMES.get(data.language, "English")
     system = f"""You are Lex, the AI Advocate strategist. The user uploaded a legal letter and is considering ignoring it.
 
-Jurisdiction: {data.country}. Reply in {lang_name}.
+Jurisdiction: {data.country}. {_reply_rule(lang_name)}
 
 Your job: simulate the realistic chain of consequences if the user does NOTHING. Loss-aversion is one of the strongest psychological levers in legal — but DO NOT exaggerate or scare-monger. Be honest, specific, sober.
 
@@ -3930,7 +3983,9 @@ async def usage_estimate(data: UsageEstimate, user: dict = Depends(get_user)):
 async def support_config():
     """Public: which new sections are switched on (no personal data)."""
     fam = await db.app_flags.find_one({"_id": "family_law"}, {"_id": 0, "enabled": 1})
-    return {"family_law": bool(fam and fam.get("enabled")), "safeguarding": await safeguarding.enabled(db)}
+    st = await db.app_flags.find_one({"_id": "safety_translations"}, {"_id": 0, "enabled": 1})
+    return {"family_law": bool(fam and fam.get("enabled")), "safeguarding": await safeguarding.enabled(db),
+            "safety_translations": bool(st and st.get("enabled"))}  # unreviewed safety-critical translations: off unless approved
 
 
 @api_router.get("/support/directory")
@@ -4916,7 +4971,7 @@ async def generate_from_template(data: LetterFromTemplate, user: dict = Depends(
     if not ok:
         raise HTTPException(429, f"Monthly limit reached ({used}/{limit} letters on Free). Upgrade to Plus for 20 letters a month.")
     lang_name = LANG_NAMES.get(data.language, "English")
-    system = f"""You are Lex, drafting a professional legal letter for {data.country} in {lang_name}.
+    system = f"""You are Lex, drafting a professional legal letter for {data.country} in {lang_name}{" (or in the language the customer asks for in the details; keep official names exact)" if _ML_STATE["on"] else ""}.
 
 TASK: {tpl['prompt']}
 
@@ -4998,8 +5053,8 @@ async def transcribe(audio: UploadFile = File(...), language: str = Form("en"), 
     stt = OpenAISpeechToText(api_key=EMERGENT_LLM_KEY)
     try:
         with open(tmp.name, "rb") as f:
-            result = await stt.transcribe(file=f, model="whisper-1", response_format="json",
-                                          language=language.split("-")[0] if "-" in language else language)
+            _lang = {} if language in ("auto", "") else {"language": language.split("-")[0]}  # 'auto': Whisper detects it
+            result = await stt.transcribe(file=f, model="whisper-1", response_format="json", **_lang)
         text = result.get("text") if isinstance(result, dict) else getattr(result, "text", str(result))
     except Exception as e:
         logger.exception("STT error")
@@ -12825,7 +12880,7 @@ async def _analyse_doc_text_letter(text: str, filename: str, language: str, coun
     case/reminders persistence logic in one place."""
     lang_name = LANG_NAMES.get(language, "English")
     sysmsg = f"""You are AI Advocate's document-analyser. The user uploaded a letter or legal document.
-Jurisdiction: {country}. Reply in {lang_name}.
+Jurisdiction: {country}. {_reply_rule(lang_name)}
 
 Return STRICT JSON with this exact schema (no markdown, no commentary):
 {{
@@ -12940,7 +12995,7 @@ async def document_analyze(
     lang_name = LANG_NAMES.get(language, "English")
 
     sysmsg = f"""You are AI Advocate's document-analyser. The user uploaded a photo or scan of a letter or legal document.
-Jurisdiction: {country}. Reply in {lang_name}.
+Jurisdiction: {country}. {_reply_rule(lang_name)}
 
 Return STRICT JSON with this exact schema (no markdown, no commentary):
 {{
@@ -13511,7 +13566,7 @@ async def _analyse_contract_text(extracted_text: str, filename: str, content_typ
     bytes), which simply means `file_b64` is null in the saved record."""
     lang_name = LANG_NAMES.get(language, "English")
     sysmsg = f"""You are AI Advocate's contract-reading expert. The user has uploaded a contract and wants you to read it like an experienced solicitor would.
-Jurisdiction: {country}. Reply in {lang_name}.
+Jurisdiction: {country}. {_reply_rule(lang_name)}
 
 Return STRICT JSON only (no markdown):
 {{
@@ -13647,7 +13702,7 @@ async def contract_analyze(
     lang_name = LANG_NAMES.get(language, "English")
 
     sysmsg = f"""You are AI Advocate's contract-reading expert. The user has uploaded a contract and wants you to read it like an experienced solicitor would.
-Jurisdiction: {country}. Reply in {lang_name}.
+Jurisdiction: {country}. {_reply_rule(lang_name)}
 
 Return STRICT JSON only (no markdown):
 {{
@@ -13803,7 +13858,7 @@ async def contract_draft(data: ContractDraftRequest, user: dict = Depends(get_us
 
     lang_name = LANG_NAMES.get(data.language, "English")
     sysmsg = f"""You are AI Advocate's contract-drafting expert. You draft contracts that are legally enforceable under {data.country} law.
-Reply in {lang_name}.
+{_reply_rule(lang_name)}
 
 CRITICAL — for UK ({data.country}=GB) contracts you MUST include where applicable:
  - Employment Rights Act 1996 written statement of particulars (s.1)
@@ -13939,7 +13994,7 @@ async def contract_negotiate(
     lang_name = LANG_NAMES.get(language, "English")
 
     sysmsg = f"""You are AI Advocate's contract NEGOTIATOR — an experienced commercial solicitor advising the user before they sign.
-Jurisdiction: {country}. Reply in {lang_name}.
+Jurisdiction: {country}. {_reply_rule(lang_name)}
 
 The user's role is: {user_role} (recipient = receiving / being asked to sign; offerer = the side proposing the contract).
 The user's stated priorities: {priorities or '(none specified — assume reasonable defaults)'}.
@@ -14038,7 +14093,7 @@ async def outcome_predict(data: OutcomePredictRequest, user: dict = Depends(get_
     lang_name = LANG_NAMES.get(data.language, "English")
     research, juris, rblock = await _tool_research(f"{data.category or ''}: {data.case_summary}", data.country)
     sysmsg = f"""You are AI Advocate's outcome predictor. The user is in {data.country}.
-Reply in {lang_name}.
+{_reply_rule(lang_name)}
 
 Return STRICT JSON only (no markdown):
 {{
@@ -14202,7 +14257,7 @@ async def _run_case_review(job_id: str, user: dict, case: dict, facts: str, coun
         _facts, _kinds = content_guard.guard(facts, "CUSTOMER CASE FILE", content_guard.CUSTOMER)
         lang_name = LANG_NAMES.get(language, "English")
         sysmsg = (f"You are Lex, AI Advocate's legal information assistant (not a solicitor), preparing a structured review of a "
-                  f"customer's whole case file. The customer is in {country}. Reply in {lang_name}.\n\n{_REVIEW_SCHEMA}\n\n"
+                  f"customer's whole case file. The customer is in {country}. {_reply_rule(lang_name)}\n\n{_REVIEW_SCHEMA}\n\n"
                   "Reply with the JSON object only — no text before or after it, no headings, and do not ask the customer "
                   "questions: put any jurisdiction assumption in the 'jurisdiction' field and open questions in "
                   "'missing_information'. At most 6 items per list, each one or two "
@@ -14359,7 +14414,7 @@ def _postcode_multiplier(postcode: Optional[str]) -> tuple[float, str]:
 async def lawyer_cost_estimate(data: CostEstimateRequest, user: dict = Depends(get_user)):
     lang_name = LANG_NAMES.get(data.language, "English")
     mult, region_label = _postcode_multiplier(data.postcode) if (data.country or "").upper() == "GB" else (1.0, "")
-    sysmsg = f"""You are AI Advocate's lawyer-cost estimator for {data.country}. Reply in {lang_name}.
+    sysmsg = f"""You are AI Advocate's lawyer-cost estimator for {data.country}. {_reply_rule(lang_name)}
 Return STRICT JSON (no markdown):
 {{
   "low_estimate_gbp": <integer>,
@@ -14482,7 +14537,7 @@ async def hearing_transcribe(
     # Run Lex over the transcript for an executive summary
     lang_name = LANG_NAMES.get(language, "English")
     sysmsg = f"""You are AI Advocate. The user uploaded a recording of a permitted hearing/disciplinary/tribunal.
-Reply in {lang_name}. Return STRICT JSON:
+{_reply_rule(lang_name)} Return STRICT JSON:
 {{
   "summary": "<2-3 sentence plain-language summary>",
   "key_points": ["<point 1>", "<point 2>", "..."],
@@ -17846,7 +17901,7 @@ async def forms_ocr_detect(
     form_codes = ", ".join(_KNOWN_FORMS.keys())
 
     sysmsg = f"""You are AI Advocate's UK legal form-OCR specialist. The user uploaded a photo/scan of
-a UK government or court form (or a letter). Reply in {lang_name}.
+a UK government or court form (or a letter). {_reply_rule(lang_name)}
 
 Return STRICT JSON (no markdown, no commentary):
 {{
@@ -17928,7 +17983,7 @@ async def letters_counter_ladder(data: CounterLadderRequest, user: dict = Depend
     # Delimiter-based output is far more robust than nested JSON for long letter
     # bodies (newlines in JSON strings break frequently). We use distinctive
     # ASCII fences and split client-side.
-    sysmsg = f"""You are AI Advocate. Reply in {lang_name}. The user received a letter and wants to push
+    sysmsg = f"""You are AI Advocate. {_reply_rule(lang_name)} The user received a letter and wants to push
 back. Generate FOUR drafts at escalating tones — Polite → Firm → Pre-action → Court.
 
 Output EXACTLY this structure (no JSON, no markdown fences, no commentary):
@@ -18245,7 +18300,7 @@ async def witness_auto_draft(token: str, data: WitnessAutoDraftRequest):
     witness_name = data.witness_full_name or inv.get("witness_name") or "[Witness name]"
     occ = data.witness_occupation or ""
 
-    sysmsg = f"""You are AI Advocate's witness-statement drafter. Reply in {lang_name}.
+    sysmsg = f"""You are AI Advocate's witness-statement drafter. {_reply_rule(lang_name)}
 
 Draft a UK CPR Part 32-compliant witness statement IN FIRST PERSON ("I").
 
@@ -18997,7 +19052,8 @@ async def admin_phase4_unlink(data: P4Link, admin: dict = Depends(_check_admin_u
 
 _RELEASE_FLAGS = {"lex_phase1": {"enabled"}, "lex_phase3": {"enabled", "critic"}, "phase4": {"enabled"},
                   "restricted_data_guard": {"enabled"}, "case_intel_phase2": {"enabled"},
-                  "family_law": {"enabled"}, "safeguarding": {"enabled"}}
+                  "family_law": {"enabled"}, "safeguarding": {"enabled"}, "safety_translations": {"enabled"},
+                  "multilingual_lex": {"enabled"}}
 
 
 class ReleaseFlag(BaseModel):

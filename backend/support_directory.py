@@ -3,6 +3,7 @@ Only entries with status "verified" are ever shown. Numbers and hours were check
 on VERIFIED_ON. Re-check every 3 months (see /app/memory/SUPPORT_DIRECTORY_MAINTENANCE.md)."""
 
 VERIFIED_ON = "2026-11-29"
+NEXT_REVIEW_DUE = "2027-02-28"  # every 3 months: memory/SUPPORT_DIRECTORY_MAINTENANCE.md
 UK = ["england", "wales", "scotland", "northern_ireland"]
 
 _E = [

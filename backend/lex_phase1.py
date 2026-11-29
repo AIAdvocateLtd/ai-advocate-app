@@ -240,7 +240,7 @@ def source_list(citations: List[dict]) -> str:
 def revise_prompt(lang_name: str) -> str:
     return (f"You are the final-answer editor for Lex, an AI legal assistant. You receive Lex's draft answer (already "
             f"corrected by the app's automatic source checks) and the verification findings. Produce ONE coherent final "
-            f"answer in {lang_name}:\n"
+            f"answer in the same language as the draft (normally {lang_name}; keep any language the customer asked for or wrote in):\n"
             "- Resolve every finding inside the main answer: correct, qualify or remove the affected statement where it "
             "appears. Do not leave a contradicted statement in the body with a warning underneath.\n"
             "- Mention each limitation or caveat ONCE, at the single point where it matters most; never repeat it in "

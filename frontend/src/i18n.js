@@ -1,4 +1,5 @@
 // AI Advocate i18n strings (UI translations for primary screens)
+import LEX2 from "./i18nLex2.json";
 export const STRINGS = {
   "en-GB": {
     usageConfirmTitle: "Usage confirmation",
@@ -4337,6 +4338,14 @@ Object.keys(T).forEach(lc => {
 Object.keys(ROUND12).forEach(lc => {
   if (STRINGS[lc]) STRINGS[lc] = { ...STRINGS[lc], ...ROUND12[lc] };
 });
+// Lex 2.0 / Family Law / Help & Support translations (AI-drafted Nov 2026; safety-critical keys pending review).
+Object.keys(LEX2.strings).forEach(lc => {
+  if (STRINGS[lc]) STRINGS[lc] = { ...STRINGS[lc], ...LEX2.strings[lc] };
+});
+// Unreviewed safety-critical translations stay in verified English until the owner switches on `safety_translations`.
+export const SAFETY_REVIEW_PENDING = new Set(LEX2.safety_review_pending);
+let _safetyOn = false;
+export const setSafetyTranslations = (on) => { _safetyOn = !!on; };
 
 
 const REUSE = { usageCancel: "notNow" };
@@ -4352,6 +4361,10 @@ export const SERVER_TEMPLATES = {
   srvNativeSignup: "To create an account in the app, please continue with {providers}, or sign up at aiadvocate.co.uk and then sign in here.",
   srvNativeSignupWeb: "To create an account in the app, please sign up at aiadvocate.co.uk and then sign in here.",
   srvNeedsConfirm: "This question needs a deeper analysis ({units} units). Please ask it in the Lex chat, where you can see and confirm the cost first. Nothing was used for this message.",
+  srvLanguageHold: "For your privacy, Lex can't yet check messages in this language for sensitive personal details, so this message has not been sent and nothing was used.\n\nWhile this privacy safeguard is in place, please write to Lex in English or one of the app's languages, without personal health or criminal details. If you're in danger, contact your local emergency services now. Help & Support lists verified helplines.",
+  srvSgNoLocation: "If you're in danger, contact your local emergency services now. Tell Lex which country you're in and we'll show verified support services there.",
+  srvSgNoLocal: "We don't yet have verified specialist services for this country. In an emergency, contact your local emergency services.",
+  srvSgUnassessed: "Lex can't automatically check messages in this language for safety concerns. If you're in danger, contact your local emergency services now. Help & Support lists verified helplines.",
 };
 const _esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const _SRV = Object.entries(SERVER_TEMPLATES).map(([key, tpl]) => {
@@ -4372,10 +4385,10 @@ export const trServer = (lang, text) => {
   return text;
 };
 export const t = (lang, key, vars = {}) => {
-  const tbl = STRINGS[lang] || STRINGS["en-GB"];
+  const tbl = (!_safetyOn && SAFETY_REVIEW_PENDING.has(key) ? null : STRINGS[lang]) || STRINGS["en-GB"];
   let s = tbl[key];
   if (s === undefined && REUSE[key]) s = tbl[REUSE[key]];  // reuse an existing approved translation
-  if (s === undefined) s = STRINGS["en-GB"][key];
+  if (s === undefined) s = STRINGS["en-GB"][key] ?? SERVER_TEMPLATES[key];
   if (s === undefined) s = key;
   Object.entries(vars).forEach(([k, v]) => { s = s.replace(`{${k}}`, v); });
   return s;

@@ -10,7 +10,7 @@ import {
   Camera, MapPin, Phone, ExternalLink, Settings as SettingsIcon, Star, Building2, Image as ImageIcon,
   Download, Trash2, Video, Lock, Unlock, ShieldCheck, AlertTriangle, Share2, KeyRound, Fingerprint, Sparkles, Volume2, ChevronDown, Paperclip, FileType, Mail, BarChart3
 } from "lucide-react";
-import { STRINGS, t, RTL_LANGS, trServer } from "@/i18n";
+import { STRINGS, t, RTL_LANGS, trServer, setSafetyTranslations } from "@/i18n";
 import FamilyLaw from "@/FamilyLaw";
 import HelpSupport, { HelpSupportPublicPage, LexSupportCards, HeldSupport, localSignals } from "@/HelpSupport";
 import { setAutoTranslateLang } from "@/autoTranslate";
@@ -34,7 +34,7 @@ import { AdminFinanceCard } from "@/AdminFinance";
 import { AdminFairUseCard } from "@/AdminFairUse";
 import { AdminAllowancesCard } from "@/AdminAllowances";
 import { FairUseNotice } from "@/FairUseNotice";
-import { installGuard, guardOn, screenText, HOLD_MESSAGE } from "@/restrictedData";
+import { installGuard, guardOn, screenKind, holdMessageFor } from "@/restrictedData";
 import { ExtraCreditsCard } from "./components/ExtraCreditsCard";
 import { QueuedPassesList } from "./components/QueuedPassesList";
 import { HomeNationPrompt } from "./components/HomeNationPrompt";
@@ -2281,9 +2281,10 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
 
   const send = async (text) => {
     if (!text.trim()) return;
-    if (await guardOn(API) && screenText(text)) {  // held on the device: nothing is sent, nothing is used
+    const _hold = (await guardOn(API)) && screenKind(text);
+    if (_hold) {  // held on the device: nothing is sent, nothing is used
       setMessages(m => [...m, { role: "user", content: text, at: new Date().toISOString() },
-                            { role: "lex", content: trServer(lang, HOLD_MESSAGE), held: true, heldSupport: !!window.__aaSupportCfg?.safeguarding, heldSignals: localSignals(text), at: new Date().toISOString() }]);
+                            { role: "lex", content: trServer(lang, holdMessageFor(_hold)), held: true, heldSupport: !!window.__aaSupportCfg?.safeguarding, heldSignals: _hold === "language" ? ["unassessed", ...localSignals(text)] : localSignals(text), at: new Date().toISOString() }]);
       setInput("");
       return;
     }
@@ -2544,7 +2545,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
       const blob = await stop();
       if (!blob) return;
       setBusy(true);
-      const fd = new FormData(); fd.append("audio", blob, "rec.webm"); fd.append("language", lang.split("-")[0]);
+      const fd = new FormData(); fd.append("audio", blob, "rec.webm"); fd.append("language", "auto");
       try {
         const { data } = await api.post("/voice/transcribe", fd);
         if (data.text) await send(data.text);
@@ -17027,7 +17028,7 @@ function useSupportConfig() {
   const [cfg, setCfg] = useState(window.__aaSupportCfg || { family_law: false, safeguarding: false });
   useEffect(() => {
     if (window.__aaSupportCfg) return;
-    fetch(`${API}/support/config`).then(r => r.json()).then(c => { window.__aaSupportCfg = c; setCfg(c); })
+    fetch(`${API}/support/config`).then(r => r.json()).then(c => { window.__aaSupportCfg = c; setSafetyTranslations(c.safety_translations); setCfg(c); })
       .catch(() => { window.__aaSupportCfg = { family_law: false, safeguarding: false }; });
   }, []);
   return cfg;

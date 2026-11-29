@@ -3,7 +3,9 @@ Picks verified support contacts from support_directory and adds response guidanc
 Flag app_flags `safeguarding` (off unless switched on)."""
 import re
 import time
+import unicodedata
 
+import restricted_data
 import support_directory
 
 _CACHE = {"at": 0.0, "on": False}
@@ -62,9 +64,14 @@ async def enabled(db) -> bool:
     return _CACHE["on"]
 
 
+_ML = {k: restricted_data.TERMS["sg_" + k] for k in ("immediate", "self_harm", "abuse")}  # the other interface languages
+
+
 def signals(text: str) -> list:
     t = text or ""
     found = [k for k, rx in _R.items() if rx.search(t)]
+    low = unicodedata.normalize("NFC", t).lower()
+    found += [k for k, xs in _ML.items() if k not in found and any(x in low for x in xs)]
     if "immediate" in found and "abuse" not in found and _REL.search(t):
         found.append("abuse")  # danger from a partner or ex: show domestic abuse services too
     if "self_harm" in found and "distress" in found:
@@ -97,6 +104,22 @@ def cards(found: list, location: str = "", nation: str = "") -> dict:
     return {"location_known": True, "entries": out[:6],
             "note": None if loc == "GB" else "We don't yet have verified specialist services for this country. In an "
                                              "emergency, contact your local emergency services."}
+
+
+def general_card(location: str = "") -> dict:
+    """For languages the signal rules can't read: verified emergency guidance only, no guessed services."""
+    loc = (location or "").upper()
+    entries = [e for e in support_directory.entries(loc, "", ["emergency"]) if e["kind"] == "emergency"][:1] if loc else []
+    return {"location_known": bool(loc), "entries": entries, "unassessed": True,
+            "note": "Lex can't automatically check messages in this language for safety concerns. If you're in danger, "
+                    "contact your local emergency services now. Help & Support lists verified helplines."}
+
+
+LANGUAGE_SAFETY = ("\n\nSAFETY IN EVERY LANGUAGE: whatever language the customer writes in, notice signs of immediate danger, "
+                   "abuse, coercive control, self-harm, stalking, forced marriage or a child at risk. If you see them, put safety "
+                   "first: tell them to contact the emergency services where they are now (999 in the UK, 112 in the EU; "
+                   "otherwise 'your local emergency number' — never guess another number), and refer them to the verified "
+                   "contacts in the app's Help & Support. Never write other phone numbers yourself.")
 
 
 def prompt_block(found: list) -> str:

@@ -14,7 +14,7 @@ File: `backend/support_directory.py`, the single source used by Help & Support, 
 4. New services: add one only after checking it on an official page. Never copy from directories or AI output.
 5. Run `pytest tests/test_family_support.py` and redeploy (with approval).
 
-**Next due:** 2026-02-28.
+**Next due:** 2027-02-28.
 
 **Not verified yet, so not shown:**
 - Rape Crisis Scotland

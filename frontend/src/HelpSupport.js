@@ -1,7 +1,8 @@
 // Help & Support: verified helplines from the central directory. Free, no AI, no units, no sign-in needed.
 // Filtering happens on this device only; nothing about what someone looks at is sent or stored.
 import React, { useEffect, useMemo, useState } from "react";
-import { t } from "@/i18n";
+import { t, trServer, setSafetyTranslations } from "@/i18n";
+import TERMS from "./restrictedTerms.json";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const gold = "var(--gold, #D4AF37)";
@@ -124,6 +125,10 @@ export default function HelpSupport({ lang, compact = false }) {
 
 export function HelpSupportPublicPage() {
   const lang = localStorage.getItem("aa_lang") || "en-GB";
+  const [, setReady] = useState(false);
+  useEffect(() => {  // only says whether reviewed safety translations are switched on; nothing is sent about the visitor
+    fetch(`${API}/support/config`).then(r => r.json()).then(c => { setSafetyTranslations(c.safety_translations); setReady(true); }).catch(() => {});
+  }, []);
   return (
     <div style={{ maxWidth: 680, margin: "0 auto", padding: "28px 18px 80px", color: "#f5f1e6" }} data-testid="help-support-public">
       <img src="/icons/support.png" alt="" width={64} height={64} />
@@ -140,7 +145,7 @@ export const LexSupportCards = ({ support, lang }) => {
   return (
     <div data-testid="lex-support-cards" style={{ display: "grid", gap: 8, marginTop: 8, maxWidth: 560 }}>
       <div style={{ fontSize: 12, color: gold, fontWeight: 700 }}>{t(lang, "supportShownBelow")}</div>
-      {support.note && <div style={{ fontSize: 13, opacity: 0.85 }} data-testid="lex-support-note">{support.note}</div>}
+      {support.note && <div style={{ fontSize: 13, opacity: 0.85 }} data-testid="lex-support-note">{trServer(lang, support.note)}</div>}
       {(support.entries || []).map(e => e.kind === "emergency"
         ? <EmergencyBox key={e.id} lang={lang} country={e.id === "uk_999" ? "GB" : "EU"} />
         : <ContactCard key={e.id} e={e} lang={lang} />)}
@@ -160,7 +165,13 @@ const _LOCAL = {
   child: /\b(child|children|son|daughter|kid|kids|baby)\b.{0,50}\b(abus|hit|hurt|neglect|unsafe|in danger|groom|bruis|scared|afraid)/i,
   distress: /can'?t cope|struggling (emotionally|to cope|mentally)|overwhelmed|hopeless|falling apart/i,
 };
-export const localSignals = (text) => Object.keys(_LOCAL).filter(k => _LOCAL[k].test(text || ""));
+const _ML = { self_harm: TERMS.sg_self_harm, abuse: TERMS.sg_abuse, immediate: TERMS.sg_immediate };
+export const localSignals = (text) => {
+  const low = (text || "").normalize("NFC").toLowerCase();
+  const found = Object.keys(_LOCAL).filter(k => _LOCAL[k].test(text || ""));
+  Object.entries(_ML).forEach(([k, xs]) => { if (!found.includes(k) && xs.some(x => low.includes(x))) found.push(k); });
+  return found;
+};
 
 // Shown with a message held on the device: verified info only — nothing from the message is used or sent.
 export const HeldSupport = ({ lang, signals = [] }) => {
