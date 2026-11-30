@@ -1501,3 +1501,8 @@ Production redeploy required. All env vars unchanged.
 - Docs: LAUNCH_RUNBOOK.md (exact flag table, Turnstile, MFA checks, Phase 2 needs), SAFETY_TRANSLATION_REVIEW.md, SERVICE_NOTICE_DRAFT.md.
 - Tests: targeted 175 + parity passing; deployment scan pass.
 - Owner/Support items outstanding: production DB backup confirmation, key recovery stored, Save to GitHub.
+
+## 30 Nov 2026 — Production bug: retired AI model (fixed in preview, not deployed)
+- Live "I've been arrested" showed raw "AI error … model claude-sonnet-4-5-20250929 not_found". The provider has retired that model; live code uses it in 35 places (emergency, letters, many tools, and the Lex fallback).
+- Fix in workspace: all 31 remaining uses → claude-sonnet-5-5 (cheaper rate); Emergency Rights now always falls back to verified non-AI guidance on any AI failure; 19 raw "AI error: {e}" responses replaced by a plain message (503). Preview emergency check passed; targeted suite 175 passed.
+- Production stays broken for these features until the next deploy.
