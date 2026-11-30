@@ -3834,7 +3834,7 @@ async def lex_translate(data: TranslateRequest, user: dict = Depends(get_user)):
         response = await chat.send_message(UserMessage(text=user_prompt))
     except Exception as e:
         logger.exception("translate error")
-        raise HTTPException(500, f"Translate failed: {e}")
+        raise HTTPException(503, "Lex couldn't complete this right now. Please try again in a moment.")
 
     translation = response.strip()
     tip = ""
@@ -4039,11 +4039,14 @@ Be DIRECT. No disclaimers in this output. The user is scared and needs clarity i
         .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=1200)
     user_brief = f"I've been detained in {data.country}." + (f" Note: {data.note}" if data.note else "") + (f" Location: {data.location}" if data.location else "")
     try:
-        rights = await chat.send_message(UserMessage(text=user_brief))
-    except Exception as e:
+        rights = await asyncio.wait_for(chat.send_message(UserMessage(text=user_brief)), timeout=45)
+        if not (rights or "").strip():
+            raise ValueError("empty emergency answer")
+    except Exception:  # includes timeouts and provider errors
         logger.exception("emergency error")  # AI unavailable: verified non-AI guidance, never an error screen
+        await _log_event()
         return {"rights_script": stage3.EMERGENCY_STATIC, "country": data.country, "language": data.language,
-                "support_contacts": support_directory.entries(data.country, topics=["emergency"]), "limited": True}
+                "support_contacts": support_directory.entries(data.country, topics=["emergency"]), "fallback": True}
 
     if _reusable and rights:
         await stage3.emergency_rights_store(data.country, data.language, rights)
@@ -5053,7 +5056,7 @@ async def transcribe(audio: UploadFile = File(...), language: str = Form("en"), 
         text = result.get("text") if isinstance(result, dict) else getattr(result, "text", str(result))
     except Exception as e:
         logger.exception("STT error")
-        raise HTTPException(500, f"Transcription failed: {str(e)}")
+        raise HTTPException(500, "Transcription isn't available right now. Please try again in a moment.")
     finally:
         try: os.unlink(tmp.name)
         except Exception: pass
@@ -5078,7 +5081,7 @@ async def tts(data: TTSRequest, user: dict = Depends(get_user)):
         )
     except Exception as e:
         logger.exception("TTS error")
-        raise HTTPException(500, f"TTS failed: {str(e)}")
+        raise HTTPException(500, "Voice playback isn't available right now. Please try again in a moment.")
     audio_bytes = base64.b64decode(b64)
     return StreamingResponse(io.BytesIO(audio_bytes), media_type="audio/mpeg")
 
@@ -5127,7 +5130,7 @@ async def analyze_contract(
             response = immigration_scope.analysis_limit(language)
     except Exception as e:
         logger.exception("Contract analyze error")
-        raise HTTPException(500, f"Analysis failed: {str(e)}")
+        raise HTTPException(500, "Lex couldn't complete this right now. Please try again in a moment.")
     finally:
         try: os.unlink(tmp.name)
         except Exception: pass
@@ -5209,7 +5212,7 @@ Output ONLY the letter (no extra commentary)."""
     try:
         letter = await chat.send_message(UserMessage(text=prompt))
     except Exception as e:
-        raise HTTPException(500, f"Letter gen failed: {str(e)}")
+        raise HTTPException(500, "Lex couldn't complete this right now. Please try again in a moment.")
     try:
         letter, _ = lex_safety.verify_citations(letter, _letter_research.get("citations") or [], [])
         letter, _ = await legal_sources.check_answer(letter, _juris_nation(_letter_juris), [], document=True)
@@ -6696,7 +6699,7 @@ async def analyze_evidence(
             _ek.append("model_reported")
     except Exception as e:
         logger.exception("Evidence analyze error")
-        raise HTTPException(500, f"Analysis failed: {str(e)}")
+        raise HTTPException(500, "Lex couldn't complete this right now. Please try again in a moment.")
     finally:
         try: os.unlink(tmp.name)
         except Exception: pass
@@ -8814,7 +8817,7 @@ async def analyze_video(audio: UploadFile = File(...), language: str = "en-GB", 
             model="whisper-1", language=language[:2],
         )
     except Exception as e:
-        raise HTTPException(500, f"Transcription failed: {str(e)}")
+        raise HTTPException(500, "Transcription isn't available right now. Please try again in a moment.")
 
     # Lex analysis
     sys_prompt = lex_system_prompt(language, country, "record")
@@ -8835,7 +8838,7 @@ Please:
     try:
         analysis = await chat.send_message(UserMessage(text=analysis_prompt))
     except Exception as e:
-        raise HTTPException(500, f"Lex analysis failed: {str(e)}")
+        raise HTTPException(500, "Lex couldn't complete this right now. Please try again in a moment.")
     analysis = await _security_notice(analysis, _vk, language, "video")
     if await immigration_scope.check(f"{transcript}\n{analysis}", country, strict=True):
         analysis = immigration_scope.analysis_limit(language)
@@ -10385,7 +10388,7 @@ async def founder_content_generate(data: ContentGenerateReq, _: dict = Depends(_
         draft = await _generate_single_draft(topic, kind)
     except Exception as e:
         logger.exception("manual content generate failed")
-        raise HTTPException(502, f"Could not generate draft: {e}")
+        raise HTTPException(503, "Lex couldn't complete this right now. Please try again in a moment.")
     await db.content_drafts.insert_one(draft)
     draft.pop("_id", None)
     return draft
@@ -10622,7 +10625,7 @@ async def founder_broadcast(data: BroadcastPayload, _: dict = Depends(_check_fou
             except Exception:
                 failed += 1
     except Exception as e:
-        raise HTTPException(500, f"Email helper failed: {e}")
+        raise HTTPException(503, "Lex couldn't complete this right now. Please try again in a moment.")
 
     await db.founder_actions.insert_one({
         "id": str(uuid.uuid4()), "action": "broadcast",
@@ -14526,7 +14529,7 @@ async def hearing_transcribe(
         else:
             transcript = str(_stt_resp) if _stt_resp else ""
     except Exception as e:
-        os.unlink(tmp.name); logger.exception("hearing stt failed"); raise HTTPException(500, f"Transcription failed: {e}")
+        os.unlink(tmp.name); logger.exception("hearing stt failed"); raise HTTPException(503, "Transcription isn't available right now. Please try again in a moment.")
     os.unlink(tmp.name)
 
     # Run Lex over the transcript for an executive summary

@@ -52,6 +52,13 @@ Things to know about this configuration:
 - **Customer-visible changes in the first deploy:** uploads, recordings, photos and voice input are held; messages with health or criminal details are held; messages in languages the screen can't check are held. Nothing is charged for a held message. Draft notice: `SERVICE_NOTICE_DRAFT.md` (not sent).
 - **Phase 2 later needs:** Clause 4.6 answer from Emergent, the DPIA and privacy review, confirmation of where originals and case memory may be stored (no new storage was provisioned), then `ai_enabled` switched on by Emergent/you separately.
 
+## If the deploy fails (backup confirmation still outstanding)
+- **Build fails:** the deploy doesn't go live; the current production version keeps running unchanged. Send the error to Emergent Support or me.
+- **Goes live but a feature misbehaves:** switch that flag off (all new features already are). Privacy fixes and the model fix have no flag.
+- **Goes live and is badly broken:** roll back to the previous deployment via Emergent (redeploy the earlier version). The old version still has the retired AI model (emergency, letters and tools fail) and the known privacy weaknesses, so use this only to stop a worse failure, and plan a fixed redeploy straight away.
+- **Data:** this release runs no migration and rewrites no customer records, so a code rollback needs no data restore. Never request a database restore unless records are actually damaged, and then only through Emergent Support.
+- **Keys:** unchanged by the deploy; if a key is lost or replaced by mistake, put back the live value from your password manager.
+
 ## Owner-controlled switches (no codes or passwords in chat)
 Use a desktop browser, signed in to the production site as admin. Open the developer console (F12 → Console) and paste one of the snippets below. Your 6-digit code is typed into your own browser's pop-up and goes only to your own backend.
 
