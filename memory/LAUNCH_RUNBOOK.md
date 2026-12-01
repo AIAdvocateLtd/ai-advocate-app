@@ -59,7 +59,10 @@ Things to know about this configuration:
 - **Data:** this release runs no migration and rewrites no customer records, so a code rollback needs no data restore. Never request a database restore unless records are actually damaged, and then only through Emergent Support.
 - **Keys:** unchanged by the deploy; if a key is lost or replaced by mistake, put back the live value from your password manager.
 
-## Consolidated activation (one script, run after the hotfix is live)
+## Consolidated activation
+**Preferred:** Business Control Centre → Security → Release switches → "Activate all eligible upgrades". The script below does the same thing and is kept as a backup.
+
+### Backup: console script
 Run in the Console on https://aiadvocate.co.uk while signed in as admin. It switches on each eligible flag in order, waits for it to take effect, reads it back, and stops at the first failure.
 ```js
 (async()=>{const H={"Content-Type":"application/json",Authorization:"Bearer "+localStorage.getItem("aa_token")};

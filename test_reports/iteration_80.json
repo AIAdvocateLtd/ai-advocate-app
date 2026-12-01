@@ -1,0 +1,37 @@
+{
+  "summary": "Admin 'Release switches' card in Control Centre → Security tested end-to-end on preview. Admin login via normal login UI (no 2FA prompt) → settings-btn → open-control-centre-btn → cc-nav-security shows admin-release-flags-card with 5 eligible rows (all On, each with Switch off) and 5 restricted rows with reasons and zero buttons. Switch-off safeguarding: aa-confirm dialog → Cancel leaves it On; confirm → release-progress 'switching off — checking in 35 seconds…', all buttons disabled, after ~35s status Off + toast 'Intelligent safeguarding switched off'; GET API confirmed enabled=false. Activate all: dialog listed only 'Intelligent safeguarding' → after ~35s On + toast 'All eligible upgrades are on'; clicking again shows toast 'Everything eligible is already on' with no dialog. Audit entries written to p4_events (kind=release_flag, off then on). Non-admin qa.pro.preview: no Control Centre button, in-page and API GET → 403, POST → 403. Regression: Overview and Customer Management sections render fine, black/gold style unchanged. Final state restored to baseline: all 9 flags enabled=true exactly as before (lex_phase3 critic=true, case_intel_phase2 ai_enabled=false). No Lex/AI calls were made (/api/lex/** blocked in browser).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Control Centre → Security → Release switches", "issues": [
+        "When a change is running, the disabled buttons (release-activate-all-btn, release-off-*) look exactly the same as active ones: same opacity and a pointer cursor. Add opacity/cursor:not-allowed when disabled.",
+        "The Activate-all confirm text says 'Restricted items stay off', but on preview the card shows Phase 2 document AI, Wider multilingual Lex and Translated safety wording as On. The wording is wrong whenever those flags are on. Suggest 'Restricted items are not changed'."
+      ]}
+    ]
+  },
+  "test_report_links": ["/app/tests/test_admin_release_flags_live.py", "/app/test_reports/pytest/release_flags_card.xml"],
+  "action_items": [
+    "Optional: style disabled buttons in AdminReleaseFlags.js",
+    "Optional: change confirm copy 'Restricted items stay off' to 'Restricted items are not changed'",
+    "Optional: 'New paid unit limits' is hardcoded Off. Read flags.phase4.apply_paid so it shows the real state",
+    "Optional: if GET /admin/release-flags fails (e.g. 403 MFA enforcement), the card returns null without telling the user. Show an error line instead"
+  ],
+  "critical_code_review_comments": [
+    "AdminReleaseFlags.js: `if (!flags) return null` hides the card on any load error (including the MFA-gate 403). The admin gets no hint why it is missing.",
+    "switchOne: if the post-wait load() fails (network blip), it throws '<label> didn't take effect' even though the change may have been saved. The message could mislead.",
+    "Verification after switching on lex_phase3 checks only `enabled`, not `critic === true`.",
+    "Leaving the Security section during the 35 s wait leaves the async loop running against an unmounted component. It is harmless but leaks state updates; consider an abort ref.",
+    "Backend endpoint is fine: unknown flags (incl. apply_paid) → 400, missing enabled → 422, non-admin → 403, unauth → 401/403, audited via phase4.log_event, no _id leak."
+  ],
+  "updated_files": ["/app/tests/test_admin_release_flags_live.py"],
+  "success_rate": {"backend": "100% (7/7 pytest + manual GET verification)", "frontend": "100% (all 5 requested flows)"},
+  "seed_data_creation": "None. Only safeguarding was switched off then back on, through the UI as requested. Audit rows added to p4_events (2).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "backend/tests/conftest.py blocks HTTP to the preview host (AIA_NO_PAID guard), so live API tests are in /app/tests/test_admin_release_flags_live.py. Run: cd /app/tests && REACT_APP_BACKEND_URL=<url> python -m pytest test_admin_release_flags_live.py -p no:xdist -c /dev/null. The file is read-only and non-destructive. Confirm dialog selectors: aa-confirm / aa-confirm-ok / aa-confirm-cancel (no role=dialog). Login UI: email-input, password-input, auth-submit-btn; open-control-centre-btn needs a JS click. Preview flags baseline: all 9 enabled=true."
+}
