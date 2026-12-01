@@ -31,11 +31,11 @@ export default function FamilyLaw({ lang, onClose, onAsk }) {
 
   return (
     <div className="modal-bg" data-testid="family-law-modal" onClick={onClose}>
-      <div className="modal-card" onClick={e => e.stopPropagation()} style={{ maxWidth: 680, width: "100%", overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", paddingBottom: "calc(16px + env(safe-area-inset-bottom, 0px))" }}>
+      <div className="modal-card" onClick={e => e.stopPropagation()} style={{ maxWidth: 680, width: "100%", overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", boxSizing: "border-box", padding: "16px 16px calc(16px + env(safe-area-inset-bottom, 0px))" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
           <img src="/icons/family.png" alt="" width={44} height={44} />
           <h2 style={{ fontFamily: "'Cinzel', serif", color: gold, margin: 0, fontSize: 20, flex: 1 }}>{t(lang, "familyLaw")}</h2>
-          <button className="btn-ghost" onClick={topic ? () => setTopic(null) : onClose} data-testid="family-back-btn">
+          <button className="btn-ghost" onClick={topic ? () => setTopic(null) : onClose} data-testid="family-back-btn" style={{ flexShrink: 0 }}>
             {topic ? t(lang, "famBack") : "✕"}
           </button>
         </div>
