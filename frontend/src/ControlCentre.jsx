@@ -1,5 +1,6 @@
 // Business Control Centre: admin-only full-screen workspace. Server enforces admin on every endpoint.
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { X, LayoutDashboard, Users, CreditCard, Mail, Workflow, Cpu, LifeBuoy, Scale, ShieldCheck, BarChart3, SlidersHorizontal } from "lucide-react";
 import { Customers, TestAccounts } from "./cc/Customers";
 import { Billing, Analytics } from "./cc/Finance";
@@ -78,7 +79,7 @@ export function ControlCentre({ api, toast, prompt, confirm, slots, onClose }) {
     reports: <><Analytics api={api} />{S.founderFinance}</>,
     advanced: <><Safeguards api={api} />{S.fairUse}{S.lawMonitoring}<TestAccounts api={api} toast={toast} />{S.stripeResync}{S.priceAudit}{S.signature}</>,
   }[sec];
-  return (
+  return createPortal(
     <div data-testid="control-centre" className="cc-root">
       <aside className="cc-nav">
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 6px 14px" }}>
@@ -98,7 +99,8 @@ export function ControlCentre({ api, toast, prompt, confirm, slots, onClose }) {
         <h1 className="cc-h1" data-testid="cc-section-title">{SECTIONS.find(s => s[0] === sec)[1]}</h1>
         {body}
       </main>
-    </div>
+    </div>,
+    document.body
   );
 }
 

@@ -337,7 +337,7 @@ a { color: var(--gold); text-decoration: none; }
 [dir="rtl"] [style*="text-align: left"] { text-align: right !important; }
 
 /* Business Control Centre */
-.cc-root { position: fixed; inset: 0; z-index: 9000; background: var(--bg); color: var(--text, #f5f1e6); display: flex; overflow: hidden; animation: ccIn .25s ease-out; }
+.cc-root { position: fixed; inset: 0; z-index: 10050; height: 100dvh; background: var(--bg); color: var(--text, #f5f1e6); display: flex; overflow: hidden; animation: ccIn .25s ease-out; }
 @keyframes ccIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .cc-nav { width: 260px; flex-shrink: 0; border-right: 1px solid var(--line); padding: 18px 12px; overflow-y: auto; background: #050505; }
 .cc-nav-title { color: var(--gold); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; padding: 0 8px 10px; }
@@ -370,7 +370,9 @@ a { color: var(--gold); text-decoration: none; }
   .cc-nav-title { display: none; }
   .cc-nav-list { flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 6px; }
   .cc-nav-btn { white-space: nowrap; flex-shrink: 0; padding: 7px 10px; font-size: 12.5px; }
-  .cc-main { padding: 16px 14px 80px; }
+  .cc-nav { flex-shrink: 0; overflow-y: visible; }
+  .cc-main { padding: 16px 14px calc(80px + env(safe-area-inset-bottom, 0px)); min-height: 0; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .cc-close { width: 40px; height: 40px; }
   .cc-h1 { font-size: 21px; }
   .cc-two { grid-template-columns: 1fr; }
   .cc-grid { grid-template-columns: repeat(2, 1fr); }
