@@ -48,7 +48,7 @@
 Things to know about this configuration:
 - **Deep Think stays as it is in production today** until `phase4` is on; its removal is part of Phase 4.
 - **The public /help page is part of `family_law`.** It can't be switched on separately. Until then, the free non-AI Emergency Rights guidance stays available as today, and held messages tell people to contact local emergency services.
-- **No automatic data migration.** Indexes are created (additive). The only new startup write, account classification for the Control Centre, now runs only when `phase4` is switched on (additive; never overwrites an admin's choice). Existing startup jobs from the current production version are unchanged.
+- **No automatic data migration.** Indexes are created (additive). Existing accounts are never bulk-classified automatically. Existing startup jobs from the current production version are unchanged.
 - **Customer-visible changes in the first deploy:** uploads, recordings, photos and voice input are held; messages with health or criminal details are held; messages in languages the screen can't check are held. Nothing is charged for a held message. Draft notice: `SERVICE_NOTICE_DRAFT.md` (not sent).
 - **Phase 2 later needs:** Clause 4.6 answer from Emergent, the DPIA and privacy review, confirmation of where originals and case memory may be stored (no new storage was provisioned), then `ai_enabled` switched on by Emergent/you separately.
 
@@ -69,7 +69,7 @@ for(const s of steps){const r=await fetch("/api/admin/release-flags",{method:"PO
 console.log(await (await fetch("/api/admin/release-flags",{headers:H})).json());})();
 ```
 Undo any one: the same POST with `enabled:false` (takes effect in about 30 s).
-Phase 4 adds four reporting fields (`account_class`, `account_class_reason`, `account_class_source:"auto"`, `account_class_at`) to accounts that don't have them. These are used only for Control Centre reports, never for access or entitlements. To undo, remove those fields where `account_class_source` is "auto"; ask Emergent Support or me to prepare it, and don't run it without approval.
+Phase 4 makes **no bulk change** to existing accounts: automatic classification of existing accounts was removed (1 Dec 2026). New sign-ups get a class as before; older accounts show as unclassified in Control Centre reports until you separately approve a classification run.
 
 ## Owner-controlled switches (no codes or passwords in chat)
 Use a desktop browser, signed in to the production site as admin. Open the developer console (F12 → Console) and paste one of the snippets below. Your 6-digit code is typed into your own browser's pop-up and goes only to your own backend.

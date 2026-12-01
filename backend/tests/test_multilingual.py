@@ -189,4 +189,4 @@ def test_device_and_server_screens_agree(tmp_path):
 
 def test_no_account_backfill_in_protective_release():
     src = Path("/app/backend/server.py").read_text()
-    assert 'classify_missing(db, ADMIN_EMAILS) if (await phase4.settings())["enabled"] else 0' in src
+    assert "classify_missing(" not in src  # no automatic bulk write of existing accounts
