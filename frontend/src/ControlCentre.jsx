@@ -74,7 +74,7 @@ export function ControlCentre({ api, toast, prompt, confirm, slots, onClose }) {
     ai: <AiSpending api={api} />,
     support: <>{S.suggestions}{S.solicitorBrief}</>,
     legal: <LegalSection api={api} research={S.research} />,
-    security: <SecuritySection api={api} />,
+    security: <><SecuritySection api={api} />{S.releases}</>,
     reports: <><Analytics api={api} />{S.founderFinance}</>,
     advanced: <><Safeguards api={api} />{S.fairUse}{S.lawMonitoring}<TestAccounts api={api} toast={toast} />{S.stripeResync}{S.priceAudit}{S.signature}</>,
   }[sec];

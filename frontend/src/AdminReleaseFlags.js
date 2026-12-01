@@ -1,0 +1,78 @@
+// Business Control Centre — release switches for completed upgrades. Uses the existing admin endpoints
+// (/admin/release-flags, admin + authenticator gated, audited). Restricted items are shown but cannot be switched here.
+import React, { useEffect, useState } from "react";
+
+const card = { background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: 14, padding: 16, marginTop: 14 };
+const btn = (bg, col) => ({ background: bg, color: col, border: "1px solid var(--gold-deep)", borderRadius: 8, padding: "5px 10px", fontSize: 12, fontWeight: 700, cursor: "pointer" });
+const muted = { fontSize: 12, color: "var(--text-muted)" };
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+const ELIGIBLE = [
+  { flag: "lex_phase1", label: "Phase 1 — core reliability" },
+  { flag: "lex_phase3", label: "Phase 3 — Lex 2.0 intelligence (with answer verification)", extra: { critic: true } },
+  { flag: "phase4", label: "Phases 4/5 — units, automatic reasoning (no Deep Think), hardship, duplicates" },
+  { flag: "family_law", label: "Family Law & Divorce + public Help & Support" },
+  { flag: "safeguarding", label: "Intelligent safeguarding" },
+];
+const RESTRICTED = [
+  { flag: "restricted_data_guard", label: "Privacy screening", why: "Always on — protects sensitive data until Clause 4.6 and the privacy review are complete." },
+  { flag: "case_intel_phase2", label: "Phase 2 document AI", why: "Needs Emergent's Clause 4.6 answer and the privacy review (DPIA)." },
+  { flag: "multilingual_lex", label: "Wider multilingual Lex", why: "Needs a small real-AI spot check (about £1) and your approval." },
+  { flag: "safety_translations", label: "Translated safety wording", why: "Needs professional language review." },
+  { flag: null, label: "New paid unit limits", why: "Needs your separate commercial approval." },
+];
+
+export function AdminReleaseFlagsCard({ api, toast, confirm }) {
+  const [flags, setFlags] = useState(null);
+  const [busy, setBusy] = useState("");
+  const load = () => api.get("/admin/release-flags").then(r => { setFlags(r.data); return r.data; }).catch(() => null);
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const on = (f) => !!flags?.[f]?.enabled;
+  const switchOne = async (item, enabled) => {
+    await api.post("/admin/release-flags", { flag: item.flag, enabled, ...(enabled ? item.extra : {}) });
+    setBusy(`${item.label}: ${enabled ? "switching on" : "switching off"} — checking in 35 seconds…`);
+    await wait(35000);
+    const now = await load();
+    if (!!now?.[item.flag]?.enabled !== enabled) throw new Error(`${item.label} didn't take effect`);
+  };
+  const activateAll = async () => {
+    const todo = ELIGIBLE.filter(i => !on(i.flag));
+    if (!todo.length) return toast("Everything eligible is already on");
+    if (!(await confirm({ title: "Activate all eligible upgrades?", message: `Switches on, one at a time with a check after each: ${todo.map(i => i.label).join("; ")}. Stops at the first problem. Restricted items stay off. Prices and subscriptions are not touched.`, confirmLabel: "Activate" }))) return;
+    try {
+      for (const item of todo) await switchOne(item, true);
+      toast("All eligible upgrades are on");
+    } catch (e) { toast(e?.response?.data?.detail || e.message || "Stopped", "error"); }
+    setBusy("");
+  };
+  const turnOff = async (item) => {
+    if (!(await confirm({ title: `Switch off ${item.label}?`, message: "Customers go back to the previous behaviour within about 30 seconds.", confirmLabel: "Switch off" }))) return;
+    try { await switchOne(item, false); toast(`${item.label} switched off`); } catch (e) { toast(e?.response?.data?.detail || e.message, "error"); }
+    setBusy("");
+  };
+  if (!flags) return null;
+  return (
+    <div data-testid="admin-release-flags-card" style={card}>
+      <div style={{ fontWeight: 700, color: "var(--gold)", marginBottom: 4 }}>Release switches</div>
+      <div style={{ ...muted, marginBottom: 10 }}>Completed upgrades. Each change is audited and takes effect within about 30 seconds.</div>
+      {ELIGIBLE.map(i => (
+        <div key={i.flag} data-testid={`release-row-${i.flag}`} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid var(--line)", padding: "6px 0", fontSize: 13 }}>
+          <span>{i.label}</span>
+          <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <span data-testid={`release-status-${i.flag}`} style={{ color: on(i.flag) ? "var(--gold)" : "var(--text-muted)", fontWeight: 700 }}>{on(i.flag) ? "On" : "Off"}</span>
+            {on(i.flag) && <button data-testid={`release-off-${i.flag}`} disabled={!!busy} style={btn("transparent", "var(--text-muted)")} onClick={() => turnOff(i)}>Switch off</button>}
+          </span>
+        </div>
+      ))}
+      <button data-testid="release-activate-all-btn" disabled={!!busy} style={{ ...btn("var(--gold)", "#0a0a0a"), marginTop: 10 }} onClick={activateAll}>Activate all eligible upgrades</button>
+      {busy && <div data-testid="release-progress" style={{ ...muted, marginTop: 8 }}>{busy}</div>}
+      <div style={{ fontWeight: 700, fontSize: 13, margin: "14px 0 4px" }}>Restricted — not switchable here</div>
+      {RESTRICTED.map(i => (
+        <div key={i.label} data-testid={`release-restricted-${i.flag || "paid"}`} style={{ borderTop: "1px solid var(--line)", padding: "6px 0", fontSize: 12 }}>
+          <div>{i.label}: <b>{i.flag === "restricted_data_guard" ? (flags.restricted_data_guard?.enabled === false ? "Off" : "On") : (i.flag && on(i.flag) ? "On" : "Off")}</b></div>
+          <div style={muted}>{i.why}</div>
+        </div>
+      ))}
+    </div>
+  );
+}

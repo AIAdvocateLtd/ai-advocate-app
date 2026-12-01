@@ -33,6 +33,7 @@ import { ControlCentre } from "@/ControlCentre";
 import { AdminFinanceCard } from "@/AdminFinance";
 import { AdminFairUseCard } from "@/AdminFairUse";
 import { AdminAllowancesCard } from "@/AdminAllowances";
+import { AdminReleaseFlagsCard } from "@/AdminReleaseFlags";
 import { FairUseNotice } from "@/FairUseNotice";
 import { installGuard, guardOn, screenKind, holdMessageFor } from "@/restrictedData";
 // Same verified text as backend stage3.EMERGENCY_STATIC (kept identical by a test); shown if the server can't be reached.
@@ -8097,6 +8098,7 @@ function SettingsModal({ lang, country, user, onClose, onUpdate, setLang, setCou
           <AdminSafeBoundary>
             <ControlCentre api={api} toast={aaToast} prompt={aaPrompt} confirm={aaConfirm} onClose={() => setCcOpen(false)} slots={{
               allowances: <AdminAllowancesCard api={api} toast={aaToast} prompt={aaPrompt} confirm={aaConfirm} />,
+              releases: <AdminReleaseFlagsCard api={api} toast={aaToast} confirm={aaConfirm} />,
               compPro: <CompProAdminCard lang={lang} />, suggestions: <AdminSuggestionsCard lang={lang} />,
               solicitorBrief: <AdminSolicitorBriefCard lang={lang} />, compFirm: <CompFirmAdminCard lang={lang} />,
               commissions: <AdminCommissionsCard />, priceAudit: <AdminStripePriceAuditCard />,
