@@ -749,6 +749,16 @@ async def emergency_rights_allow(user: dict) -> bool:
     return True
 
 
+async def emergency_rights_refund(user: dict) -> None:
+    """The AI script failed and the verified guidance was shown instead: give the allowance back."""
+    if (await phase4.settings())["enabled"]:
+        g = phase4.group(user)
+        keys = [(g, f"s3er-{_uk_day()}", "emergency_rights"), (g, f"s3er-m-{_now().astimezone(UK):%Y-%m}", "emergency_rights")]
+    else:
+        keys = [(user["id"], f"s3er-{_uk_day()}", "emergency_rights")]
+    await _inc([k for k in keys if await _count(*k) > 0], -1)
+
+
 # ---------------- Customer usage view ----------------
 async def usage_view(user: dict, tier: str) -> dict:
     s = await settings()

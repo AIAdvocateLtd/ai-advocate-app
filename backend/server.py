@@ -1109,6 +1109,12 @@ async def multilingual_enabled() -> bool:
     return _ML_STATE["on"]
 
 
+def _tool_params(max_tokens: int) -> dict:
+    """claude-sonnet-5-5 thinks by default and could spend the whole token cap on it (empty answers). Cap thinking at
+    1,024 tokens and keep the original room for the visible answer."""
+    return {"max_tokens": max_tokens + 1024, "extra_body": {"thinking": {"type": "enabled", "budget_tokens": 1024}}}
+
+
 def _reply_rule(lang_name: str) -> str:
     if _ML_STATE["on"]:
         return f"Reply in {lang_name}, unless the customer writes in another language or asks for one (then use that)."
@@ -2784,7 +2790,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
             try:
                 chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=session_id, system_message=system_msg,
                                initial_messages=messages[:-1] if len(messages) > 1 else None
-                               ).with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=2048)
+                               ).with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(2048))
                 fallback_resp = await chat.send_message(UserMessage(text=_date_anchor() + data.message))
                 if lex_output.is_blank(fallback_resp):
                     raise lex_output.BlankReply("fallback returned a blank reply")
@@ -3254,7 +3260,7 @@ async def lex_practice(data: PracticeRequest, user: dict = Depends(get_user)):
         async def _llm(system: str, history: list, text: str, max_tokens: int) -> str:
             chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"practice-{uuid.uuid4()}", system_message=system,
                            initial_messages=([{"role": "system", "content": system}] + history) if history else None
-                           ).with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=max_tokens)
+                           ).with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(max_tokens))
             return await chat.send_message(UserMessage(text=text))
         try:
             return await courtroom.practice(db, user, data.role, data.message, data.session_id, data.facts, data.language,
@@ -3280,7 +3286,7 @@ Rules:
 """
     session_id = data.session_id or str(uuid.uuid4())
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=session_id, system_message=system)\
-        .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=600)
+        .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(600))
     try:
         response = await chat.send_message(UserMessage(text=data.message))
     except Exception as e:
@@ -3430,7 +3436,7 @@ Now produce the Outcome Ladder JSON for this situation."""
 
     try:
         chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"ladder-{data.session_id}", system_message=system)\
-            .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=1600)
+            .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(1600))
         raw = await chat.send_message(UserMessage(text=user_msg))
     except Exception as e:
         logger.exception("outcome-ladder error")
@@ -3503,7 +3509,7 @@ Return STRICT JSON only (no markdown, no commentary):
 Base your simulation on UK law where {data.country}=GB. If the letter is non-legal or low-stakes, say so honestly in headline.
 """
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"donothing-{uuid.uuid4()}", system_message=system)\
-        .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=1100)
+        .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(1100))
     try:
         resp = await chat.send_message(UserMessage(text=f"----- LETTER TEXT -----\n{source_text[:20000]}\n----- END -----"))
     except Exception as e:
@@ -3691,7 +3697,7 @@ Now help them prepare — produce the JSON above mapping out the opposing party'
 
     try:
         chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"devil-{data.session_id}", system_message=system)\
-            .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=2000)
+            .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(2000))
         raw = await chat.send_message(UserMessage(text=user_msg))
     except Exception as e:
         logger.exception("devil-advocate error")
@@ -3759,7 +3765,7 @@ CRITICAL RULES:
 """
     session_id = data.session_id or str(uuid.uuid4())
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=session_id, system_message=system)\
-        .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=120)
+        .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(120))
     try:
         response = await chat.send_message(UserMessage(text=f'Other party just said: "{data.other_party_said}"'))
     except Exception as e:
@@ -3829,7 +3835,7 @@ async def lex_translate(data: TranslateRequest, user: dict = Depends(get_user)):
     session_id = data.session_id or str(uuid.uuid4())
     chat = LlmChat(
         api_key=EMERGENT_LLM_KEY, session_id=session_id, system_message=system,
-    ).with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=240)
+    ).with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(240))
     try:
         response = await chat.send_message(UserMessage(text=user_prompt))
     except Exception as e:
@@ -4019,6 +4025,7 @@ async def emergency_rights(data: EmergencyRequest, user: dict = Depends(get_user
             return {"rights_script": hit["text"], "country": data.country, "language": data.language,
                     "support_contacts": support_directory.entries(data.country, topics=["emergency"]),
                     "reused": True, "generated_at": hit["at"]}
+    _er_counted = bool(_er_limits)
     if _er_limits and not await stage3.emergency_rights_allow(user):
         await _log_event()
         return {"rights_script": stage3.EMERGENCY_STATIC, "country": data.country, "language": data.language,
@@ -4036,7 +4043,7 @@ arrested, stopped, or detained in {data.country}. Output ONLY the following sect
 Be DIRECT. No disclaimers in this output. The user is scared and needs clarity in under 10 seconds of reading.
 """
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=str(uuid.uuid4()), system_message=system)\
-        .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=1200)
+        .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(1200))
     user_brief = f"I've been detained in {data.country}." + (f" Note: {data.note}" if data.note else "") + (f" Location: {data.location}" if data.location else "")
     try:
         rights = await asyncio.wait_for(chat.send_message(UserMessage(text=user_brief)), timeout=45)
@@ -4044,6 +4051,8 @@ Be DIRECT. No disclaimers in this output. The user is scared and needs clarity i
             raise ValueError("empty emergency answer")
     except Exception:  # includes timeouts and provider errors
         logger.exception("emergency error")  # AI unavailable: verified non-AI guidance, never an error screen
+        if _er_counted:
+            await stage3.emergency_rights_refund(user)  # a failed AI script doesn't use the emergency allowance
         await _log_event()
         return {"rights_script": stage3.EMERGENCY_STATIC, "country": data.country, "language": data.language,
                 "support_contacts": support_directory.entries(data.country, topics=["emergency"]), "fallback": True}
@@ -4976,7 +4985,7 @@ TASK: {tpl['prompt']}
 Output the FULL letter, properly formatted (sender block, date, recipient block, subject, opening, body, sign-off). Use the laws of {data.country}. Cite relevant statute/case where useful. Strong, professional, court-ready tone.
 """ + content_guard.RULES
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=str(uuid.uuid4()), system_message=system)\
-        .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=2000)
+        .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(2000))
     _facts, _fk = content_guard.guard(data.facts, "CUSTOMER FACTS AND REQUESTS", content_guard.CUSTOMER)
     user_input = f"Sender: {data.your_name}\nRecipient: {data.recipient}\nFacts:\n{_facts}"
     try:
@@ -5190,7 +5199,7 @@ async def generate_letter(data: LegalLetterRequest, user: dict = Depends(get_use
         api_key=EMERGENT_LLM_KEY,
         session_id=str(uuid.uuid4()),
         system_message=lex_system_prompt(data.language, user.get("country", "GB"), "legal_letter") + _letter_research_block,
-    ).with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=2000)
+    ).with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(2000))
     tone_instructions = {
         "polite": "Polite, professional, opens with goodwill and reasonable request. NO threats. Frames as 'I'd be grateful if you could…'. Suitable for first-contact / opening salvo.",
         "firm": "Firm and direct. Cites the user's rights and the relevant statute by name (e.g. 'Section 13 of the Employment Rights Act 1996'). Sets a clear 14-day deadline. No threats but the legal basis is unmistakable.",
@@ -5278,7 +5287,7 @@ async def analyze_recording(
         api_key=EMERGENT_LLM_KEY,
         session_id=str(uuid.uuid4()),
         system_message=lex_system_prompt(language, country, "record"),
-    ).with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=2500)
+    ).with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(2500))
     _tr, _tk = content_guard.guard(transcript or "", "RECORDING TRANSCRIPT")
     analysis = await chat.send_message(UserMessage(
         text=f"Here is the transcript of a legal interaction. Analyse it.\n\nTRANSCRIPT:\n{_tr}"
@@ -7384,7 +7393,7 @@ Output plain text only — no markdown symbols (#, *), no commentary before or a
         f"- {k.replace('_', ' ').title()}: {v}" for k, v in a.items() if k != "complexity" and str(v).strip())
     try:
         chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"will-{uuid.uuid4()}", system_message=sys_prompt
-                       ).with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=4000)
+                       ).with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(4000))
         draft = (await chat.send_message(UserMessage(text=prompt))).strip()
     except Exception:
         logger.exception("Will generation failed")
@@ -7867,7 +7876,7 @@ Items:
         try:
             chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"case_name_{case_id}",
                            system_message="Name legal case files. Reply with ONLY the case name."
-                           ).with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=40)
+                           ).with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(40))
             name = (await chat.send_message(UserMessage(text=prompt))).strip().strip('"').strip("'")[:80]
         except Exception:
             name = c["name"]
@@ -8822,7 +8831,7 @@ async def analyze_video(audio: UploadFile = File(...), language: str = "en-GB", 
     # Lex analysis
     sys_prompt = lex_system_prompt(language, country, "record")
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=str(uuid.uuid4()), system_message=sys_prompt
-                   ).with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=3000)
+                   ).with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(3000))
     _vtr, _vk = content_guard.guard(transcript[:8000], "VIDEO TRANSCRIPT")
     analysis_prompt = f"""I have video footage of a legal interaction (police questioning / public dispute / harassment / official interview).
 Here is the transcript of the audio:
@@ -8979,7 +8988,7 @@ ACCURACY: court fees, forms, waiting periods and procedures change and differ be
     sys_prompt += lex_guidance.block(prompt, "", _nation, None, country)
     try:
         chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"checklist-{uuid.uuid4()}", system_message=sys_prompt
-                       ).with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=700)
+                       ).with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(700))
         raw = (await chat.send_message(UserMessage(text=prompt))).strip()
         if raw.startswith("```"):
             raw = raw.split("```")[1].lstrip("json").strip()
@@ -9167,7 +9176,7 @@ If a relative date is mentioned (e.g. "within 14 days"), compute it from today.
         for attempt in range(2):
             try:
                 chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=str(uuid.uuid4()), system_message=sys_prompt
-                               ).with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=500)
+                               ).with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(500))
                 raw = (await chat.send_message(UserMessage(text=message))).strip()
                 break
             except Exception as e:
@@ -10319,7 +10328,7 @@ Return STRICT JSON only (no markdown fences):
         api_key=EMERGENT_LLM_KEY,
         session_id=f"content-{kind}-{uuid.uuid4()}",
         system_message=system,
-    ).with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=900)
+    ).with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(900))
 
     resp = await chat.send_message(UserMessage(text=prompt))
     data = _extract_json_object(resp) or {}
@@ -12569,7 +12578,7 @@ async def engagement_lex_assist(eid: str, data: EngagementLexAssist, authorizati
     )
     try:
         chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"engage-{eid}-{uuid.uuid4()}", system_message=system)\
-            .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=900)
+            .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(900))
         prompt = f"--- CASE THREAD (most recent last) ---\n{transcript}\n\n--- TASK ---\n{instruction}"
         if data.context: prompt += f"\n\n--- EXTRA CONTEXT FROM {role_name.upper()} ---\n{data.context}"
         result = await chat.send_message(UserMessage(text=prompt))
@@ -13586,7 +13595,7 @@ Be honest, plain, and protective of the user. Flag auto-renewing clauses, one-si
 If the document is NOT a contract, set contract_type=\"other\" and verdict_one_liner=\"This does not appear to be a contract.\"
 """ + content_guard.RULES
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"contract-{uuid.uuid4()}", system_message=sysmsg)\
-        .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=2800)
+        .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(2800))
     if await immigration_scope.check(extracted_text[:30000], country, strict=True):
         raise HTTPException(403, immigration_scope.refusal(language))
     try:
@@ -13722,7 +13731,7 @@ Be honest, plain, and protective of the user. Flag auto-renewing clauses, one-si
 If the document is NOT a contract, set contract_type=\"other\" and verdict_one_liner=\"This does not appear to be a contract.\"
 """ + content_guard.RULES
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"contract-{uuid.uuid4()}", system_message=sysmsg)\
-        .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=2800)
+        .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(2800))
     try:
         # Stage 1: extract text via Gemini (Claude doesn't accept file attachments here)
         extracted_text = await _extract_contract_text(tmp.name, file.content_type or "application/pdf")
@@ -13893,7 +13902,7 @@ Terms:
 Additional notes from user: {data.additional_notes or '(none)'}
 """
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"draft-{uuid.uuid4()}", system_message=sysmsg)\
-        .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=4500)
+        .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(4500))
     try:
         resp = await chat.send_message(UserMessage(text=user_input))
     except Exception as e:
@@ -14025,7 +14034,7 @@ CRITICAL: If the document is NOT a contract, return contract_type='other' and wo
 Stay in jurisdiction {country}. For UK, reference Employment Rights Act 1996 / Equality Act 2010 / Consumer Rights Act 2015 / Late Payment of Commercial Debts Act 1998 where directly relevant — never cite law you're unsure about.
 """ + content_guard.RULES
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"negotiate-{uuid.uuid4()}", system_message=sysmsg)\
-        .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=3000)
+        .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(3000))
     try:
         extracted_text = await _extract_contract_text(tmp.name, file.content_type or "application/pdf")
         if not extracted_text or len(extracted_text) < 30:
@@ -14110,7 +14119,7 @@ Be HONEST. If their case is weak, say so. Never inflate. NEVER give a percentage
 success — no reliable figure can be given; describe the outlook in words only.
 """ + rblock + content_guard.RULES
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"outcome-{uuid.uuid4()}", system_message=sysmsg)\
-        .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=1500)
+        .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(1500))
     _summary, _okinds = content_guard.guard(data.case_summary, "CUSTOMER CASE SUMMARY", content_guard.CUSTOMER)
     try:
         resp = await chat.send_message(UserMessage(text=f"Case category: {data.category or 'unspecified'}\n\nCase summary:\n{_summary}"))
@@ -14267,7 +14276,7 @@ async def _run_case_review(job_id: str, user: dict, case: dict, facts: str, coun
                   "text values use single quotes, never unescaped double quotes."
                   + (dl_block or "") + rblock + content_guard.RULES)
         chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"case-review-{uuid.uuid4()}", system_message=sysmsg)\
-            .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=4000)
+            .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(4000))
         # Own thread + loop: this long call was measured holding the server's event loop for ~75s in preview.
         resp = await asyncio.to_thread(lambda: asyncio.run(chat.send_message(UserMessage(text=_facts))))
         review = _extract_json_object(resp)
@@ -14546,7 +14555,7 @@ async def hearing_transcribe(
 }}
 """
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"hearing-{uuid.uuid4()}", system_message=sysmsg)\
-        .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=1500)
+        .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(1500))
     try:
         resp = await chat.send_message(UserMessage(text=f"Transcript:\n\n{(transcript or '')[:14000]}"))
     except Exception as e:
@@ -14817,7 +14826,7 @@ Draft the full Statement in Support now."""
 
     try:
         chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"laa-{uuid.uuid4().hex[:12]}", system_message=system)\
-            .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=3500)
+            .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(3500))
         markdown = await chat.send_message(UserMessage(text=user_msg))
     except Exception as e:
         logger.exception("legal-aid draft-application error")
@@ -15002,7 +15011,7 @@ Produce the ET1 JSON now."""
 
     try:
         chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"et1-{uuid.uuid4().hex[:12]}", system_message=system)\
-            .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=6000)
+            .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(6000))
         raw = await chat.send_message(UserMessage(text=user_msg))
     except Exception as e:
         logger.exception("ET1 draft error")
@@ -18013,7 +18022,7 @@ Tone rules:
 - COURT: numbered paragraphs, "To the Honourable [Tribunal/Court]", statement of truth.
 """ + content_guard.RULES
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"ladder-{uuid.uuid4()}", system_message=sysmsg)\
-        .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=4500)
+        .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(4500))
     _rls, _lk = content_guard.guard(data.received_letter_summary, "RECEIVED LETTER")
     await content_guard.record(db, "counter_ladder", _lk if content_guard.suspicious(_lk) else [])
     user_msg = f"""RECEIVED LETTER SUMMARY:
@@ -18122,7 +18131,7 @@ RULES:
 - next_legal_steps: max 4 — actionable, deadline-aware.
 """ + content_guard.RULES
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"casesum-{case_id[:8]}", system_message=sysmsg)\
-        .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=2500)
+        .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(2500))
     _tl, _tlk = content_guard.guard(timeline_text, "CASE CHRONOLOGY")
     await content_guard.record(db, "case_summary", _tlk if content_guard.suspicious(_tlk) else [])
     user_msg = f"""CASE: {case.get('name')} ({case.get('category') or 'general'})
@@ -18328,7 +18337,7 @@ Draft the witness statement now."""
 
     try:
         chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"wdraft-{uuid.uuid4().hex[:10]}", system_message=sysmsg)\
-            .with_model("anthropic", "claude-sonnet-5-5").with_params(max_tokens=2500)
+            .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(2500))
         draft = await chat.send_message(UserMessage(text=user_msg))
     except Exception as e:
         logger.exception("witness auto-draft failed"); raise HTTPException(503, "Lex couldn't complete this right now. Please try again in a moment.")

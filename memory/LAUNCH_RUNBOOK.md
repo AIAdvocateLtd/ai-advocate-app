@@ -59,6 +59,18 @@ Things to know about this configuration:
 - **Data:** this release runs no migration and rewrites no customer records, so a code rollback needs no data restore. Never request a database restore unless records are actually damaged, and then only through Emergent Support.
 - **Keys:** unchanged by the deploy; if a key is lost or replaced by mistake, put back the live value from your password manager.
 
+## Consolidated activation (one script, run after the hotfix is live)
+Run in the Console on https://aiadvocate.co.uk while signed in as admin. It switches on each eligible flag in order, waits for it to take effect, reads it back, and stops at the first failure.
+```js
+(async()=>{const H={"Content-Type":"application/json",Authorization:"Bearer "+localStorage.getItem("aa_token")};
+const steps=[{flag:"lex_phase1",enabled:true},{flag:"lex_phase3",enabled:true,critic:true},{flag:"phase4",enabled:true},{flag:"family_law",enabled:true},{flag:"safeguarding",enabled:true}];
+for(const s of steps){const r=await fetch("/api/admin/release-flags",{method:"POST",headers:H,body:JSON.stringify(s)});const j=await r.json();
+ if(!r.ok||!j.ok){console.error("STOPPED at",s.flag,j);return;} console.log("on:",s.flag,"- waiting 35s");await new Promise(t=>setTimeout(t,35000));}
+console.log(await (await fetch("/api/admin/release-flags",{headers:H})).json());})();
+```
+Undo any one: the same POST with `enabled:false` (takes effect in about 30 s).
+Phase 4 adds four reporting fields (`account_class`, `account_class_reason`, `account_class_source:"auto"`, `account_class_at`) to accounts that don't have them. These are used only for Control Centre reports, never for access or entitlements. To undo, remove those fields where `account_class_source` is "auto"; ask Emergent Support or me to prepare it, and don't run it without approval.
+
 ## Owner-controlled switches (no codes or passwords in chat)
 Use a desktop browser, signed in to the production site as admin. Open the developer console (F12 → Console) and paste one of the snippets below. Your 6-digit code is typed into your own browser's pop-up and goes only to your own backend.
 

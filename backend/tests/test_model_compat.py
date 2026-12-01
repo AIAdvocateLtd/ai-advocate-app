@@ -168,3 +168,21 @@ def test_tools_use_live_model_and_never_leak_provider_errors(user, name):
         assert "litellm" not in str(e.detail) and "not_found" not in str(e.detail), e.detail
     except Exception as e:  # an unhandled provider error would become a generic 500, never shown verbatim
         assert "litellm" in str(e)
+
+
+def test_every_tool_call_caps_thinking_so_answers_are_never_empty():
+    src = (BACKEND / "server.py").read_text()
+    assert src.count('"claude-sonnet-5-5").with_params(**_tool_params(') + len(re.findall(
+        r'"claude-sonnet-5-5"\)\s+\.with_params\(\*\*_tool_params\(', src)) >= 31
+    assert not re.search(r'"claude-sonnet-5-5"\)\s*\.with_params\(max_tokens=', src)
+    p = server._tool_params(1200)
+    assert p["max_tokens"] == 2224 and p["extra_body"]["thinking"]["budget_tokens"] == 1024
+
+
+def test_failed_emergency_script_does_not_use_the_allowance(user):
+    Rec.MODE = "error"
+    for _ in range(2):
+        run(server.emergency_rights(server.EmergencyRequest(country="GB", language="en-GB", location="Leeds"), user))
+    docs = run(db.usage.find({"feature": "emergency_rights", "user_id": {"$in": [user["id"], server.phase4.group(user)]}},
+                             {"_id": 0, "count": 1}).to_list(10))
+    assert sum(d.get("count", 0) for d in docs) == 0
