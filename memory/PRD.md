@@ -1509,3 +1509,9 @@ Production redeploy required. All env vars unchanged.
 - 30 Nov (later): emergency AI call now has a 45 s timeout and treats empty answers as failure → verified script (`fallback: true`, distinct note); the app shows the same verified script on the device if the server can't be reached (test keeps it identical). 11 more AI routes no longer show raw provider errors. `tests/test_model_compat.py` (18 mocked checks): no live call uses the retired model; all models used answered a ping; 12 tools run on the new model with mocked AI.
 - 1 Dec 2026: production Sentry "empty emergency answer" = claude-sonnet-5-5 default thinking consumed max_tokens (reproduced: finish_reason length, reasoning≈max). Fix in workspace: `_tool_params(n)` → max_tokens n+1024 with thinking budget 1024 on all 31 tool calls; failed emergency scripts refund the emergency allowance. Verified in preview with real calls (emergency ×2, legal letter: complete answers, reasoning 0, stop). NOT yet deployed (needs owner approval). Consolidated activation script added to runbook.
 - 1 Dec 2026: Business Control Centre → Security → "Release switches" card (`frontend/src/AdminReleaseFlags.js`): status of all flags, one "Activate all eligible upgrades" action (confirm, one at a time, 35 s check after each, stops on failure), per-item switch off, restricted items listed with reasons and no controls. Uses existing /admin/release-flags (admin + MFA gate, audited). Tested iteration_80 (100%). Deployment dispatched with the hotfix.
+
+## 2026-12-01 — Mobile scrolling fix (preview)
+- Family Law modal: removed 92vh override (iOS top clipping), contained scroll, added gold icons to all 10 topic cards.
+- Voice Mode overlay: solid black, scrolls within itself, fits iOS visible screen (no 100vh), no page bleed-through.
+- Global .modal-bg/.modal-card overscroll containment.
+- Needs redeploy to reach production.

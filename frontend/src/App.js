@@ -1695,8 +1695,8 @@ function VoiceModeOverlay({ lang, country, category, initialText, onClose }) {
                     : "Tap mic to speak";
 
   return (
-    <div className="modal-bg" data-testid="voice-mode-overlay" style={{ background: "rgba(0,0,0,0.96)" }}>
-      <div style={{ maxWidth: 480, margin: "0 auto", padding: 24, height: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", position: "relative" }}>
+    <div className="modal-bg" data-testid="voice-mode-overlay" style={{ background: "#000", backdropFilter: "none", overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", alignItems: "stretch" }}>
+      <div style={{ width: "100%", maxWidth: 480, margin: "0 auto", padding: "calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px))", minHeight: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", position: "relative" }}>
         <button onClick={onClose} data-testid="voice-mode-close" style={{ position: "absolute", top: 22, right: 22, background: "transparent", border: "none", color: "var(--text)", cursor: "pointer" }}>
           <X size={28} />
         </button>

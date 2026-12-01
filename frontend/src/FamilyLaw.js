@@ -6,6 +6,7 @@ import HelpSupport from "@/HelpSupport";
 
 const gold = "var(--gold, #D4AF37)";
 const TOPICS = ["divorce", "children", "maintenance", "finances", "home", "abuse", "agreements", "mediation", "court", "forms"];
+const ICONS = { divorce: "family", children: "family", maintenance: "cost", finances: "cost", home: "property", abuse: "emergency", agreements: "contract", mediation: "lawyer", court: "court", forms: "letter" };
 const NATIONS = [["england", "England"], ["wales", "Wales"], ["scotland", "Scotland"], ["northern_ireland", "Northern Ireland"], ["other", "other"]];
 const STAGES = ["stageThinking", "stageStarted", "stageCourt"];
 
@@ -30,7 +31,7 @@ export default function FamilyLaw({ lang, onClose, onAsk }) {
 
   return (
     <div className="modal-bg" data-testid="family-law-modal" onClick={onClose}>
-      <div className="modal-card" onClick={e => e.stopPropagation()} style={{ maxWidth: 680, width: "100%", maxHeight: "92vh", overflowY: "auto" }}>
+      <div className="modal-card" onClick={e => e.stopPropagation()} style={{ maxWidth: 680, width: "100%", overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", paddingBottom: "calc(16px + env(safe-area-inset-bottom, 0px))" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
           <img src="/icons/family.png" alt="" width={44} height={44} />
           <h2 style={{ fontFamily: "'Cinzel', serif", color: gold, margin: 0, fontSize: 20, flex: 1 }}>{t(lang, "familyLaw")}</h2>
@@ -44,9 +45,12 @@ export default function FamilyLaw({ lang, onClose, onAsk }) {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 10 }}>
               {TOPICS.map(k => (
                 <button key={k} className="btn-ghost" onClick={() => setTopic(k)} data-testid={`family-topic-${k}`}
-                        style={{ textAlign: "left", padding: 12, borderRadius: 12, border: "1px solid rgba(212,175,55,0.3)" }}>
-                  <div style={{ color: gold, fontWeight: 700 }}>{t(lang, `famT_${k}`)}</div>
-                  <div style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}>{t(lang, `famS_${k}`)}</div>
+                        style={{ textAlign: "left", padding: 12, borderRadius: 12, border: "1px solid rgba(212,175,55,0.3)", display: "flex", gap: 10, alignItems: "center" }}>
+                  <img src={`/icons/${ICONS[k]}.png`} alt="" width={36} height={36} loading="eager" decoding="async" style={{ flexShrink: 0 }} data-testid={`family-topic-icon-${k}`} />
+                  <div>
+                    <div style={{ color: gold, fontWeight: 700 }}>{t(lang, `famT_${k}`)}</div>
+                    <div style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}>{t(lang, `famS_${k}`)}</div>
+                  </div>
                 </button>
               ))}
               <button className="btn-ghost" onClick={() => setTopic("support")} data-testid="family-topic-support"

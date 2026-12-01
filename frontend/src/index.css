@@ -269,7 +269,9 @@ textarea.input { resize: vertical; min-height: 80px; font-family: 'Outfit', sans
   backdrop-filter: blur(6px);
   display: flex; align-items: flex-end;
   z-index: 9999;
+  overscroll-behavior: contain;
 }
+.modal-card { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .modal-card {
   background: #0c0c0c;
   border-top: 1px solid var(--line);
