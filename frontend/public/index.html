@@ -74,8 +74,18 @@
                         location.hostname === "localhost" ||
                         location.hostname === "127.0.0.1";
                     if (location.protocol === "https:" || isLocalhost) {
+                        var hadController = !!navigator.serviceWorker.controller;
+                        navigator.serviceWorker.addEventListener("controllerchange", function () {
+                            if (hadController && !window.__aaReloaded) { window.__aaReloaded = true; window.location.reload(); }
+                        });
                         navigator.serviceWorker
-                            .register("/sw.js", { scope: "/" })
+                            .register("/sw.js", { scope: "/", updateViaCache: "none" })
+                            .then(function (reg) {
+                                reg.update();
+                                document.addEventListener("visibilitychange", function () {
+                                    if (document.visibilityState === "visible") reg.update();
+                                });
+                            })
                             .catch(function (err) {
                                 console.warn("SW registration failed", err);
                             });

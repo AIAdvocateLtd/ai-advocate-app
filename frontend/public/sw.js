@@ -12,7 +12,7 @@
  * drop the old cache on activate.
  */
 
-const CACHE_VERSION = "aa-v1";
+const CACHE_VERSION = "aa-v2";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
 const PRECACHE_URLS = [
@@ -63,7 +63,7 @@ self.addEventListener("fetch", (event) => {
   // Network-first for navigations / HTML.
   if (req.mode === "navigate" || (req.headers.get("accept") || "").includes("text/html")) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-store" })
         .then((res) => {
           const copy = res.clone();
           caches.open(STATIC_CACHE).then((c) => c.put(req, copy)).catch(() => null);

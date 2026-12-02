@@ -1,6 +1,6 @@
 """AI Advocate - Backend API"""
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, UploadFile, File, Form, Request, Header
-from fastapi.responses import StreamingResponse, Response, JSONResponse
+from fastapi.responses import StreamingResponse, Response, JSONResponse, FileResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -19103,6 +19103,12 @@ async def admin_set_release_flag(data: ReleaseFlag, admin: dict = Depends(_check
     await db.app_flags.update_one({"_id": data.flag}, {"$set": upd, "$setOnInsert": setdefault}, upsert=True)
     await phase4.log_event("release_flag", admin, {"flag": data.flag, "enabled": data.enabled})
     return {"ok": True, "flag": data.flag, "enabled": data.enabled, "note": "takes effect within about 30 seconds"}
+
+
+@api_router.get("/admin/safety-translation-review.xlsx")
+async def admin_safety_translation_review(admin: dict = Depends(_check_admin_user)):
+    return FileResponse(ROOT_DIR / "data" / "SAFETY_TRANSLATION_REVIEW.xlsx", filename="AI-Advocate-safety-translation-review.xlsx",
+                        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 
 @api_router.post("/admin/phase4/hardship-units/revoke")

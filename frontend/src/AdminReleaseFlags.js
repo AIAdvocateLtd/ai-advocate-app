@@ -38,11 +38,12 @@ export function AdminReleaseFlagsCard({ api, toast, confirm }) {
   const activateAll = async () => {
     const todo = ELIGIBLE.filter(i => !on(i.flag));
     if (!todo.length) return toast("Everything eligible is already on");
-    if (!(await confirm({ title: "Activate all eligible upgrades?", message: `Switches on, one at a time with a check after each: ${todo.map(i => i.label).join("; ")}. Stops at the first problem. Restricted items stay off. Prices and subscriptions are not touched.`, confirmLabel: "Activate" }))) return;
-    try {
-      for (const item of todo) await switchOne(item, true);
-      toast("All eligible upgrades are on");
-    } catch (e) { toast(e?.response?.data?.detail || e.message || "Stopped", "error"); }
+    if (!(await confirm({ title: "Activate all eligible upgrades?", message: `Switches on, one at a time with a check after each: ${todo.map(i => i.label).join("; ")}. Reports anything that does not take effect. Restricted items stay off. Prices and subscriptions are not touched.`, confirmLabel: "Activate" }))) return;
+    const failed = [];
+    for (const item of todo) {
+      try { await switchOne(item, true); } catch (e) { failed.push(`${item.label}: ${e?.response?.data?.detail || e.message}`); }
+    }
+    toast(failed.length ? `Not switched on — ${failed.join("; ")}` : "All eligible upgrades are on", failed.length ? "error" : undefined);
     setBusy("");
   };
   const turnOff = async (item) => {
@@ -71,6 +72,10 @@ export function AdminReleaseFlagsCard({ api, toast, confirm }) {
         <div key={i.label} data-testid={`release-restricted-${i.flag || "paid"}`} style={{ borderTop: "1px solid var(--line)", padding: "6px 0", fontSize: 12 }}>
           <div>{i.label}: <b>{i.flag === "restricted_data_guard" ? (flags.restricted_data_guard?.enabled === false ? "Off" : "On") : (i.flag === "case_intel_phase2" ? (flags.case_intel_phase2?.ai_enabled ? "On" : "Off (document AI)") : i.flag && on(i.flag) ? "On" : "Off")}</b></div>
           <div style={muted}>{i.why}</div>
+          {i.flag === "safety_translations" && <button data-testid="release-download-safety-review" style={{ ...btn("transparent", "var(--gold)"), marginTop: 6 }}
+            onClick={async () => { try { const r = await api.get("/admin/safety-translation-review.xlsx", { responseType: "blob" });
+              const u = URL.createObjectURL(r.data); const el = document.createElement("a"); el.href = u; el.download = "AI-Advocate-safety-translation-review.xlsx"; el.click(); URL.revokeObjectURL(u);
+            } catch { toast("Download failed", "error"); } }}>Download review spreadsheet</button>}
         </div>
       ))}
     </div>
