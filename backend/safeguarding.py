@@ -15,7 +15,7 @@ _R = {
         r"\b(going to|gonna|threaten\w* to|said he'?d|said she'?d) (kill|hurt|stab|shoot) (me|us|my|the kids)|"
         r"\b(has|got|holding) a (knife|gun|weapon)|\b(outside|at) (my|the) (door|house|window) (right )?now|"
         r"\btrying to (get|break) in\b|\bin danger (right )?now\b|\bfear(ed)? for my life\b|\bscared for my life\b|"
-        r"\b(is|are) (hitting|attacking|beating) me\b|\bhelp me now\b|\bnot safe (here|right now|at home)\b|"
+        r"\b(is|are) (hitting|attacking|beating) me\b|\b(i'?m|i am|i feel|we'?re|we are|i don'?t feel|we don'?t feel) (not )?safe (here|right now|at home)\b|"
         r"\bjust (hit|punched|attacked|hurt|assaulted|strangled|choked|kicked) me\b|\blocked myself in\b|"
         r"\b(right now|at the moment)\b.{0,40}\b(hit|hitting|attack\w*|hurt\w*)|"
         r"\b(pills|tablets)\b.{0,60}\b(take|taking|swallow)\w* (them|it|all)\b.{0,20}\b(tonight|now|today)\b", re.I),
@@ -34,15 +34,14 @@ _R = {
         r"\bask (him|her|them) (before|for permission)\b|\bcontrols? (all )?(our|my|the) (money|finances|bank)\b|"
         r"\bgives? me £?\d+ a (week|month)\b|\bthreatens? to out me\b|\bwon'?t let me (have|see|go|work|leave)\b", re.I),
     "sexual": re.compile(r"\brap(e|ed|ist)\b|\bsexual(ly)? (assault\w*|abus\w*|violence)\b", re.I),
-    "stalking": re.compile(r"\bstalk\w*|\b(keeps|kept|is) following me\b|\bharass\w*|\bturn(s|ing)? up at my (work|home|house|flat)\b|"
+    "stalking": re.compile(r"\bstalk\w*|\b(keeps|kept|is) following me\b|\b(ex|partner|husband|wife|boyfriend|girlfriend|stranger|someone)\b.{0,40}\bharass\w*|\bturn(s|ing)? up at my (work|home|house|flat)\b|"
                            r"\b\d+ (messages|texts|calls) a day\b|\beven after I blocked\b|\bwon'?t leave me alone\b", re.I),
     "forced_marriage": re.compile(r"\bforced (to )?marr\w*|\bforced marriage\b|\b(made|making|make) me marry\b|"
                                   r"\b(taking|take|send\w*) me (abroad|away|back home)\b.{0,60}\bmarr\w*|"
                                   r"\bmarry (a man|a woman|someone) I'?ve never met\b", re.I),
     "child": re.compile(
         r"\b(child|children|son|daughter|kid|kids|baby|grandchild)\b.{0,50}\b(abus\w*|hit|hurt|neglect\w*|unsafe|in danger|"
-        r"groom\w*|not safe|bruis\w*|scared|afraid|won'?t (go|want to go) back)|\bsafeguarding concern\b|\bsocial services\b|"
-        r"\bchildren'?s services\b", re.I),
+        r"groom\w*|bruis\w*|won'?t (go|want to go) back)|\bsafeguarding concern\b", re.I),
     "distress": re.compile(
         r"\bcan'?t cope\b|\bstruggling (emotionally|to cope|mentally)\b|\boverwhelmed\b|\bfalling apart\b|\bbreaking down\b|"
         r"\b(so|really|very) (depressed|anxious|stressed|low)\b|\bhopeless\b|\bemotionally (exhausted|drained)\b", re.I),

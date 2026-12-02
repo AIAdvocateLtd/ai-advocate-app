@@ -167,7 +167,7 @@ def test_directory_text_translated_and_gated(lang):
     tr = LEX2["directory"][lang]
     assert texts <= set(tr)
     assert "Samaritans" in tr["Samaritans"] and "Childline" in tr["Childline"]
-    assert "_safetyOn && LEX2.directory" in (FE / "i18n.js").read_text()
+    assert "_safetyOn && !_fb(lang, text) && LEX2.directory" in (FE / "i18n.js").read_text()
 
 
 PARITY = ["Sotul meu ma loveste si nu stiu ce sa fac acum", "شوهرم مرا کتک می زند", "Detained abroad, contact FCDO now please",

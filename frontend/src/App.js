@@ -36,7 +36,7 @@ import { AdminFairUseCard } from "@/AdminFairUse";
 import { AdminAllowancesCard } from "@/AdminAllowances";
 import { AdminReleaseFlagsCard } from "@/AdminReleaseFlags";
 import { FairUseNotice } from "@/FairUseNotice";
-import { installGuard, guardOn, screenKind, holdMessageFor, UPLOAD_HOLD } from "@/restrictedData";
+import { installGuard, guardOn, screenKind, holdMessageFor, UPLOAD_HOLD, redactText } from "@/restrictedData";
 import { kindOf, readLocally } from "@/localDocText";
 // Same verified text as backend stage3.EMERGENCY_STATIC (kept identical by a test); shown if the server can't be reached.
 const EMERGENCY_STATIC = "**WHAT TO SAY RIGHT NOW**\n\"I want free legal advice before I answer any questions.\" \"Why am I being held?\" \"I want someone told where I am.\"\n\n**WHAT NEVER TO SAY**\n- Do not guess or explain before you get legal advice.\n- Do not sign anything you do not understand.\n- Do not lie.\n- Do not resist or argue with officers.\n\n**NEXT STEPS**\n1. Ask for free legal advice (a solicitor) — at a UK police station this is free.\n2. Ask why you are being held.\n3. Ask for someone to be told where you are.\n4. Ask for medical help if you need it.\n\n**EMERGENCY NUMBERS**\n- Emergency (danger to life): 999\n- Police non-emergency: 101\n- Civil Legal Advice (legal aid, England & Wales): 0345 345 4345\n- Citizens Advice (England): 0800 144 8848\n- Citizens Advice (Wales): 0800 702 2020\n- Citizens Advice Scotland: 0800 028 1456\n- Shelter housing emergency: 0808 800 4444\n- National Domestic Abuse Helpline: 0808 2000 247\n- Acas (work problems): 0300 123 1100\n\nOutside the UK, call the local emergency number (112 works across Europe) and ask for a lawyer and your embassy.";
@@ -196,6 +196,7 @@ const aaToast = (msg, type = "success") => {
   if (!__aaUI.toast) { try { console.log(`[toast/${type}]`, msg); } catch (e) {} return; }
   __aaUI.toast(msg, type);
 };
+if (typeof window !== "undefined") window.__aaToast = aaToast;
 
 function SavedRemindersNote({ items, idx }) {
   if (!items || !items.length) return null;
@@ -2287,7 +2288,10 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
 
   const send = async (text) => {
     if (!text.trim()) return;
-    const _hold = (await guardOn(API)) && screenKind(text);
+    const _kind = (await guardOn(API)) && screenKind(text);
+    const _hold = _kind === "language" || (_kind && category === "medical_negligence") ? _kind : null;
+    const _redacted = !!(_kind && !_hold);
+    if (_redacted) text = redactText(text);
     if (_hold) {  // held on the device: nothing is sent, nothing is used
       setMessages(m => [...m, { role: "user", content: text, at: new Date().toISOString() },
                             { role: "lex", content: trServer(lang, holdMessageFor(_hold)), held: true, heldSupport: !!window.__aaSupportCfg?.safeguarding, heldSignals: _hold === "language" ? ["unassessed", ...localSignals(text)] : localSignals(text), at: new Date().toISOString() }]);
@@ -2426,7 +2430,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
             finalMeta = payload;
             setSessionId(payload.session_id);
             setMessages(ms => ms.map((mm, idx) => idx === lexMsgIndex
-              ? { ...mm, citations: payload.citations || [], model: payload.model, replyLang: payload.reply_language, support: payload.support || null }
+              ? { ...mm, citations: payload.citations || [], model: payload.model, replyLang: payload.reply_language, support: payload.support || null, privacyNote: payload.privacy_note || (_redacted ? "For your privacy, specific health or criminal-record details in your message were replaced with general terms before Lex read it. Lex has answered using everything else you shared." : null) }
               : mm));
           } else if (payload.type === "status") {
             setLexStatus(payload.text || "");
@@ -2805,6 +2809,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                                 : linkifyStatutes(txt, `m${i}-${k}`)))
                             : meta.body}
                         </div>
+                        {m.role === "lex" && m.privacyNote && <div data-testid="lex-privacy-note" style={{ fontSize: 11.5, color: "var(--text-dim)", marginTop: 6, lineHeight: 1.45 }}>{trServer(lang, m.privacyNote)}</div>}
                         {m.role === "lex" && m.support && <LexSupportCards support={m.support} lang={lang} />}
                         {m.role === "lex" && m.heldSupport && <HeldSupport lang={lang} signals={m.heldSignals || []} />}
                         {m.role === "lex" && m.deepThink && isPro && !p4 && <DeepThinkBadge auto={m.deepThinkAuto} usage={m.deepThinkLive ? dtUsed : null} testid={`deep-think-badge-${i}`} />}

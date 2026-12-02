@@ -11,12 +11,12 @@ _CACHE = {"at": 0.0, "on": False}
 
 HEALTH = re.compile(r"\b(?:diagnos\w*|cancer|tumou?r|chemo\w*|diabet\w*|epilep\w*|depress(?:ion|ed)|anxiety|ptsd|bipolar|"
                     r"schizophren\w*|autis\w*|adhd|dementia|stroke|hiv|multiple sclerosis|mental health|mental illness|"
-                    r"breakdown|sick note|fit note|off sick|sick leave|sickness absence|medication|prescri(?:bed|ption)|"
+                    r"nervous breakdown|sick note|fit note|off sick|sick leave|sickness absence|medication|prescri(?:bed|ption)|"
                     r"surgery|hospitali[sz]ed|in hospital|pregnan\w*|miscarr\w*|maternity|ivf|disabilit\w*|disabled|"
-                    r"illness|medical condition|health condition|long[- ]term condition|chronic|long covid|terminal(?:ly)? ill|"
+                    r"illness|medical condition|long[- ]term condition|chronic (?:illness|pain|condition)|long covid|terminal(?:ly)? ill|"
                     r"therap(?:y|ist)|counsell\w*|self[- ]harm|suicid\w*|addiction|alcoholi\w*|wheelchair|my gp\b|"
                     r"injur(?:y|ies|ed)|medical negligence|misdiagnos\w*)\b", re.I)
-CRIMINAL = re.compile(r"\b(?:arrest\w*|charged with|convict\w*|criminal record|dbs check|prison|jail\w*|offence|offender|"
+CRIMINAL = re.compile(r"\b(?:arrest\w*|charged with|convict\w*|criminal record|dbs check|prison|jail\w*|"
                       r"probation|on bail|sentenced|police (?:caution|interview|station|custody|investigation)|"
                       r"(?:accepted|given|received) a caution|pleaded (?:not )?guilty|plead (?:not )?guilty|crown court|"
                       r"spent conviction|fixed penalty|speeding (?:ticket|fine)|points on (?:my )?licence|drink[- ]driv\w*|"
@@ -124,12 +124,12 @@ def screen(text: str, category: Optional[str] = None) -> Optional[str]:
     if category in HOLD_CATEGORIES:
         return "health"
     t = unicodedata.normalize("NFC", text or "")
+    if coverage(t) == "uncovered":
+        return "language"
     if HEALTH.search(t) or F_HEALTH.search(t):
         return "health"
     if CRIMINAL.search(t) or F_CRIMINAL.search(t):
         return "criminal"
-    if coverage(t) == "uncovered":
-        return "language"
     return None
 
 
@@ -138,6 +138,30 @@ def message_for(hit: Optional[str]) -> str:
 
 
 def generalise(text: str) -> str:
-    """For outbound search queries: specific health/criminal facts become generic legal terms."""
-    t = CRIMINAL.sub("criminal matter", HEALTH.sub("health condition", text or ""))
-    return F_CRIMINAL.sub("criminal matter", F_HEALTH.sub("health condition", t))
+    """Specific health/criminal facts become generic legal terms, so the rest of the message can still be answered."""
+    t = CRIMINAL.sub("[criminal-law matter]", HEALTH.sub("[health matter]", text or ""))
+    return F_CRIMINAL.sub("[criminal-law matter]", F_HEALTH.sub("[health matter]", t))
+
+
+# Shown with the answer when details were generalised (the conversation continues; nothing is blocked).
+REDACT_NOTE = ("For your privacy, specific health or criminal-record details in your message were replaced with general "
+               "terms before Lex read it. Lex has answered using everything else you shared.")
+
+
+def redact_json(obj, key: str = ""):
+    """-> (body with health/criminal details generalised, changed?, language_hold?)."""
+    if isinstance(obj, dict):
+        out, ch, lg = {}, False, False
+        for k, v in obj.items():
+            out[k], c, l = redact_json(v, k)
+            ch, lg = ch or c, lg or l
+        return out, ch, lg
+    if isinstance(obj, list):
+        res = [redact_json(v, key) for v in obj]
+        return [r[0] for r in res], any(r[1] for r in res), any(r[2] for r in res)
+    if isinstance(obj, str) and key not in SKIP_KEYS and len(obj) > 2:
+        if coverage(obj) == "uncovered":
+            return obj, False, True
+        g = generalise(obj)
+        return g, g != obj, False
+    return obj, False, False

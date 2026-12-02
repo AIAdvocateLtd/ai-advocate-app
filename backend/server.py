@@ -1635,10 +1635,18 @@ async def _restricted_data_gate(request: Request, call_next):
                 body = json.loads(await request.body() or b"{}")
             except ValueError:
                 body = {}
-            _hit = restricted_data.screen_json(body)
-            if _hit:
-                await _log_restricted_hold(path.split("/")[2] if _hit != "language" else "language")
-                return JSONResponse({"detail": restricted_data.message_for(_hit)}, status_code=422)
+            body, _changed, _lang = restricted_data.redact_json(body)
+            if _lang:
+                await _log_restricted_hold("language")
+                return JSONResponse({"detail": restricted_data.LANG_HOLD}, status_code=422)
+            if _changed:
+                # Generalise health/criminal specifics and carry on: the AI never sees them, the customer still gets an answer.
+                await _log_restricted_hold("redacted")
+                new = json.dumps(body).encode()
+                request._body = new  # Starlette replays request._body to the route
+                resp = await call_next(request)
+                resp.headers["X-AA-Privacy-Note"] = "redacted"
+                return resp
     return await call_next(request)
 
 
@@ -2524,9 +2532,15 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
     if data.deep_think and tier not in ("pro", "yearly", "trial_pro"):
         raise HTTPException(402, "Deep Think requires Pro. Upgrade for deeper step-by-step reasoning on complex questions.")
     _rd_hit = restricted_data.screen(data.message, data.category) if await restricted_data.enabled(db) else None
-    if _rd_hit:
+    _rd_note = None
+    if _rd_hit == "language" or (_rd_hit and data.category in restricted_data.HOLD_CATEGORIES):
         await _log_restricted_hold("message" if _rd_hit != "language" else "language")  # held before any AI/search call or allowance deduction
         return _hold_stream(restricted_data.message_for(_rd_hit))
+    if _rd_hit:
+        # Health/criminal specifics are generalised before any AI/search call; the conversation continues.
+        await _log_restricted_hold("redacted")
+        data.message = restricted_data.generalise(data.message)
+        _rd_note = restricted_data.REDACT_NOTE
     await stage3.pre_chat(user, tier, data.message, stream=True)
 
     # 🧠 Smart auto-router — mirrors /lex/chat behaviour on the streaming path.
@@ -2717,7 +2731,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
         messages.append({"role": "user", "content": _date_anchor() + data.message + _suffix(_p1, model_id)})
 
         # 1) Emit metadata event first so the UI can show citations + session_id immediately
-        yield f"data: {_json.dumps({'type':'meta','session_id':session_id,'citations':citations,'model':model_id,'reply_language':reply_language,'research_status':research['status'],'support':_support})}\n\n"
+        yield f"data: {_json.dumps({'type':'meta','session_id':session_id,'citations':citations,'model':model_id,'reply_language':reply_language,'research_status':research['status'],'support':_support,'privacy_note':_rd_note})}\n\n"
         if _p1:  # wording reflects what is actually happening (sources only if research returned them)
             _lv = (juris.get("phase3") or {}).get("level")
             yield _status("Examining competing legal arguments…" if _lv in ("C", "X") else lex_phase1.status_text('draft', bool(citations)))
@@ -4016,7 +4030,7 @@ async def emergency_rights(data: EmergencyRequest, user: dict = Depends(get_user
         })
     _er_limits = (await stage3.settings())["emergency_rights_limits_enabled"] or (await phase4.settings())["enabled"]
     if data.note and await restricted_data.enabled(db) and restricted_data.screen(data.note):
-        data.note = None  # restricted-data guard: the personal note is not sent; the general rights script still is
+        data.note = restricted_data.generalise(data.note)  # specifics generalised; the personalised script still uses the rest
     _reusable = _er_limits and not data.note and not data.location
     if _reusable:
         hit = await stage3.emergency_rights_cached(data.country, data.language)
