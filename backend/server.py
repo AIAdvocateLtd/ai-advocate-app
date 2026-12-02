@@ -16601,8 +16601,14 @@ async def admin_list_subscribers(include_test: bool = False, _: dict = Depends(r
         if not u.get("subscription_paused") and u.get("subscription_status") == "active" and plan in PLAN_PRICE_GBP:
             monthly += PLAN_PRICE_GBP[plan] / (12 if plan == "yearly" else 1)
     st = [u.get("subscription_status") for u in items]
+    live = {"$and": [{"deleted": {"$ne": True}}, {} if include_test else _CC_GENUINE]}
+    comp = await db.users.count_documents({"deleted": {"$ne": True}, "account_class": {"$nin": ["test", "demo", "internal"]}, "comp_pro_until": {"$gt": datetime.now(timezone.utc).isoformat()},
+                                           "stripe_subscription_id": {"$in": [None, ""]}})
+    cancelled = await db.users.count_documents({**live, "stripe_subscription_id": {"$nin": [None, ""]},
+                                                "subscription_status": {"$in": ["canceled", "incomplete_expired"]}})
     return {"items": items, "count": len(items), "monthly_gbp": round(monthly, 2),
-            "active": st.count("active") + st.count("trialing"), "payment_problem": sum(x in ("past_due", "unpaid", "incomplete") for x in st)}
+            "active": st.count("active") + st.count("trialing"), "payment_problem": sum(x in ("past_due", "unpaid", "incomplete") for x in st),
+            "complimentary": comp, "cancelled": cancelled}
 
 
 class SubscriberAction(BaseModel):

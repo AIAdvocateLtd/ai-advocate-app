@@ -1522,3 +1522,4 @@ Production redeploy required. All env vars unchanged.
 - Advanced Settings: staged Lex 2.0 labels now reflect Phase 4 (Free units, £1.50 backstop, emergency 3/10, warnings = On; passes v2 = needs approval; credits = needs Stripe packs).
 - Multilingual real-AI check: es/pl/ar/fr answered in-language; fr→en switch followed; Romanian held by privacy guard. Est. cost ~£1.1.
 - SAFETY_TRANSLATION_REVIEW.xlsx created in /app/memory (one sheet per language).
+- 2026-12-02: Subscribers card adds complimentary + cancelled counts. test_phase4 (18) and test_model_compat (20) pass. Owner-approved redeploy queued; owner to press "Activate all eligible upgrades" to switch on multilingual_lex in production.
