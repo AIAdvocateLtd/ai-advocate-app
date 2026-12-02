@@ -17730,6 +17730,11 @@ async def _case_intel_upload(c: dict, user: dict, raw: bytes, sha: str, mt: str,
     return {**item, "document_id": doc_id, "relinked": bool(legacy), "document": {"id": doc_id, "status": "processing"}}
 
 
+DEVICE_DOC_HOLD = ("For your privacy, this document was not read: it appears to include identifiable health information, criminal allegations, "
+                "arrests or convictions, or text in a language Lex cannot yet check. Nothing from it was used. You can remove those "
+                "details and try again, or describe your situation in general terms and Lex can explain your rights and options.")
+
+
 class DeviceDocPage(BaseModel):
     n: int = Field(ge=1, le=2000)
     text: str = Field(max_length=40000)
@@ -17757,9 +17762,8 @@ async def case_document_from_device_text(case_id: str, data: DeviceDocText, user
         raise HTTPException(404, "Case not found")
     joined = "\n".join(p.text for p in data.pages)
     if await restricted_data.enabled(db):
-        kind = restricted_data.screen(joined) or restricted_data.screen(data.filename)
-        if kind:
-            raise HTTPException(422, restricted_data.message_for(kind))
+        if restricted_data.screen(joined) or restricted_data.screen(data.filename) or restricted_data.screen(data.title or ""):
+            raise HTTPException(422, DEVICE_DOC_HOLD)
     live = {"$in": [None, "", False]}
     item = await db.case_items.find_one({"user_id": user["id"], "case_id": case_id, "sha256": data.sha256, "deleted_at": live,
                                          "document_id": {"$exists": True}}, {"_id": 0})
@@ -17767,12 +17771,18 @@ async def case_document_from_device_text(case_id: str, data: DeviceDocText, user
         return {**item, "duplicate": True}
     now = datetime.now(timezone.utc).isoformat()
     doc_id = str(uuid.uuid4())
-    item = {"id": str(uuid.uuid4()), "case_id": case_id, "user_id": user["id"], "item_type": "document",
-            "title": (data.title or data.filename or "document")[:200], "preview": "", "filename": data.filename,
-            "content_type": data.mime, "size_bytes": data.size_bytes, "sha256": data.sha256, "timestamp_utc": now,
-            "created_at": now, "document_id": doc_id, "source": "device_text"}
-    await db.case_items.insert_one(dict(item))
-    await db.cases.update_one({"id": case_id}, {"$inc": {"items_count": 1}, "$set": {"updated_at": now}})
+    legacy = await db.case_items.find_one({"user_id": user["id"], "case_id": case_id, "sha256": data.sha256, "deleted_at": live,
+                                           "document_id": {"$exists": False}}, {"_id": 0})
+    if legacy:
+        item = {**legacy, "document_id": doc_id}
+        await db.case_items.update_one({"id": legacy["id"]}, {"$set": {"document_id": doc_id}})
+    else:
+        item = {"id": str(uuid.uuid4()), "case_id": case_id, "user_id": user["id"], "item_type": "document",
+                "title": (data.title or data.filename or "document")[:200], "preview": "", "filename": data.filename,
+                "content_type": data.mime, "size_bytes": data.size_bytes, "sha256": data.sha256, "timestamp_utc": now,
+                "created_at": now, "document_id": doc_id, "source": "device_text"}
+        await db.case_items.insert_one(dict(item))
+        await db.cases.update_one({"id": case_id}, {"$inc": {"items_count": 1}, "$set": {"updated_at": now}})
 
     async def _run():
         try:

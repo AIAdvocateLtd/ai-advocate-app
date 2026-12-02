@@ -1,0 +1,40 @@
+{
+  "summary": "Consolidated release tested on preview. Backend: new live suite /app/tests/test_phase2_device_text_live.py 9/9 passed (POST /cases/{id}/documents/text accept -> case_item + case_documents source=device_text, original.retained=false, status partial with pages_read [1]/unreadable [2], page text stored encrypted; duplicate sha -> duplicate:true; 'arrested'/'depression diagnosis' -> 422 privacy hold and nothing created; other user's case -> 404; bad sha/ref/empty pages -> 422; no auth -> 401/403; /admin/control/overview backups=confirmed_by_provider with all 5 facts and no 'Backup status not verified' attention item; non-admin 403; safety-translation-review.xlsx admin 200 (valid xlsx, 11 sheets), non-admin 403; /welcome.html has 30 usage units, no 'Deep Think'/'2 free Lex questions'). Frontend at 390px: qa.pro.preview case upload: fictional_tenancy.pdf and fictional_letter.docx -> POST /documents/text 200, no /upload-file POST, both shown in the case; fictional_sensitive.docx -> red privacy toast, zero POSTs; PNG -> upload-hold toast, zero POSTs. Admin Control Centre: Overview renders Customers now / Activity in this period / Money in this period; Security card shows 'Confirmed by Emergent Support', Point-in-time recovery, Snapshots, Additional restoration test Deferred, Exact recovery point Not independently verified, plus the Release testing rows. Release switches: safety_translations, phase2_text_docs and multilingual_lex rows are listed and On; the Restricted section shows 'Phase 2 scans, photos, voice and recordings: Off' with the DPA reason; Download review spreadsheet downloads the xlsx. The Switch off confirm dialog is on top (elementFromPoint check). Cancel kept it On. Confirm switched safety_translations Off after about 35s (support/config false). Activate all opened its dialog on top, listed only that item, and switched it back On after about 35s. Flags are back to baseline. Help /help in fr-FR: helpline descriptions use 'violences domestiques' and 0808 2000 247 is unchanged, BUT the topic filter chip still reads 'Violences conjugales'. No paid AI calls (ai_enabled=false, /api/lex blocked in browser). Only fictional data was used.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/cases/{id}/documents/text", "issue": "The 422 privacy hold reuses the chat wording 'Please rephrase your question without including those personal details', which reads oddly when the user uploaded a document."},
+      {"endpoint": "POST /api/cases/{id}/documents/text", "issue": "Only joined page text and filename are screened server-side. The optional 'title' field is not screened but is stored as the item title. The frontend sends title=f.name, so the risk is low, but a direct API caller could store sensitive text in the title. The frontend interceptor does screen it."},
+      {"endpoint": "POST /api/cases/{id}/documents/text", "issue": "Unlike /upload-file, an existing metadata-only item with the same sha256 (no document_id) is not relinked, so the same file can appear twice in a case."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Case Files duplicate upload", "issue": "Re-uploading the same PDF returns duplicate:true, but the UI still shows the toast 'Read on your device and checked for sensitive details. Lex is analysing the text.' It should say the file is already in this case.", "affected_selectors": ["[data-testid='case-upload-input']"]}
+    ],
+    "design_issues": [
+      {"screen": "Help & Support (fr-FR)", "issues": ["The topic filter chip 'Violences conjugales' (i18nLex2.json strings.fr-FR.supportTopic_abuse) was not broadened to 'Violences domestiques'. Family Law topic famT_abuse is also still 'Violences conjugales et protection'. These keys are not in safety_review_pending, so they show regardless of the switch. es/it/pt topic labels use 'Violencia/Violenza/Violência doméstica', while the directory uses 'maltrato/abusi/abuso doméstico'. That is inconsistent but acceptable."]},
+      {"screen": "Case detail", "issues": ["The delete-case button (trash icon) is a wide outlined button with only an icon and empty space. It looks unfinished at 390px."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/test_phase2_device_text_live.py", "/app/test_reports/pytest/phase2_device_text_live.xml"],
+  "action_items": [
+    "Change fr-FR supportTopic_abuse to 'Violences domestiques' and famT_abuse to 'Violences domestiques et protection' in frontend/src/i18nLex2.json, and add them to the safety review spreadsheet if needed.",
+    "Show a 'This file is already in this case' toast when /documents/text returns duplicate:true.",
+    "Use document-specific hold wording for 422 from /documents/text and for the device-side hold in localDocText.js. For example: 'This document contains sensitive health or criminal details, so it was not sent. Nothing left your device.'",
+    "Optional: screen data.title server-side as well."
+  ],
+  "critical_code_review_comments": [
+    "server.py case_document_from_device_text: title is not passed through restricted_data.screen.",
+    "App.js onUpload: the success toast ignores the response's duplicate flag.",
+    "case_intel.ingest_text correctly never runs OCR, and FACTS runs only when ai_enabled is true. In preview ai_enabled=false, so no fact extraction happens there. When it is enabled in production, each accepted doc costs one FACTS call, as designed.",
+    "The device-text path skips the legacy relink logic that the upload-file path has, so duplicates are possible."
+  ],
+  "updated_files": ["/app/tests/test_phase2_device_text_live.py"],
+  "success_rate": {"backend": "100% (9/9)", "frontend": "95% (all requested flows pass; French topic chip wording miss)"},
+  "seed_data_creation": "Created TEST_ cases on qa.pro.preview (one by pytest fixture, one 'TEST_UI phase2 upload' via API for UI test), plus 2 device_text items/docs from UI; all soft-deleted via API and hard-removed by id. safety_translations was toggled off then on via UI; final flags equal baseline (all enabled; case_intel_phase2 ai_enabled=false; lex_phase3 critic=true).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run live suite: cd /app/tests && REACT_APP_BACKEND_URL=<url> python -m pytest test_phase2_device_text_live.py -p no:xdist -c /dev/null (uses pymongo to verify case_documents and cleans by id). For the UI, inject aa_token, aa_welcomed=1 and aa_cookie_consent=1 into localStorage, then dismiss the 'I understand — continue' geo modal. tile-cases, case-<id> and settings-btn need JS clicks. The /help public page requires picking a region chip (Angleterre) before helplines render. Fictional files: /tmp/fictional_tenancy.pdf, /tmp/fictional_letter.docx, /tmp/fictional_sensitive.docx, /tmp/fictional_image.png."
+}

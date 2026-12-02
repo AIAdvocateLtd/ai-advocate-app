@@ -79,7 +79,7 @@ async def test_device_text_flow(monkeypatch):
             bad = _body("The tenant was arrested and has a criminal record. His depression diagnosis is attached.")
             bad["sha256"] = "b" * 64
             r3 = await c.post(f"/api/cases/{cid}/documents/text", json=bad)
-            assert r3.status_code == 422
+            assert r3.status_code == 422 and "this document was not read" in r3.json()["detail"]
             assert await db.case_items.count_documents({"user_id": uid}) == 1
     finally:
         await _cleanup(db, uid, prev)

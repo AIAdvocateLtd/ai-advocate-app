@@ -6603,8 +6603,8 @@ function CaseFilesModal({ lang, onClose, openCaseId, isPro, onUpgrade }) {
         // Privacy guard on: read digital documents on this device; only screened text is sent.
         const res = await readLocally(f);
         if (!res.ok) { aaToast(res.hold || res.error, "error"); return; }
-        await api.post(`/cases/${open.id}/documents/text`, { ...res.body, title: f.name });
-        aaToast("Read on your device and checked for sensitive details. Lex is analysing the text.", "success");
+        const up = await api.post(`/cases/${open.id}/documents/text`, { ...res.body, title: f.name });
+        aaToast(up.data?.duplicate ? "This document is already in this case." : "Read on your device and checked for sensitive details. Lex is analysing the text.", "success");
       } else {
       const fd = new FormData();
       fd.append("file", f);

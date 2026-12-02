@@ -82,7 +82,7 @@ UPLOAD_HOLD = ("For your privacy, Lex cannot currently read uploaded documents, 
                "health or criminal details, and Lex can explain your rights, procedures and options.")
 AI_JSON_PATHS = re.compile(r"^/api/(?:lex/(?:chat|taster|practice|outcome-ladder|do-nothing-sim|devil-advocate|live-assist|"
                            r"translate|classify)$|letters/|legal-letter|contract/(?:draft)|wills/[^/]+/generate|outcome/predict|"
-                           r"cases/[^/]+/(?:review|auto-name|timeline/summarise|documents/text)|cost/estimate|legal-aid/|forms/et1/|reminders/|"
+                           r"cases/[^/]+/(?:review|auto-name|timeline/summarise)|cost/estimate|legal-aid/|forms/et1/|reminders/|"
                            r"engagements/[^/]+/lex-assist|witness/[^/]+/auto-draft|conveyancing/|voice/tts)")
 # Shown when a message is in a language the privacy screen can't check yet (fails safe; nothing is sent).
 LANG_HOLD = ("For your privacy, Lex can't yet check messages in this language for sensitive personal details, so this "

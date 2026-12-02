@@ -1,6 +1,8 @@
 // Phase 2 text-only path: read a PDF / Word / text file ON THE DEVICE. Only the extracted text can leave the device,
 // and only after the device privacy screen passes. Scanned pages and embedded images are never sent.
-import { screenKind, holdMessageFor } from "./restrictedData";
+import { screenKind } from "./restrictedData";
+
+export const DOC_HOLD = "For your privacy, this document was not read: it appears to include identifiable health information, criminal allegations, arrests or convictions, or text in a language Lex cannot yet check. Nothing from it was sent or used. You can remove those details and try again, or describe your situation in general terms and Lex can explain your rights and options.";
 
 const SECTION_CHARS = 3000, PAGE_CAP = 200, MIN_PAGE_CHARS = 30;
 
@@ -60,7 +62,6 @@ export async function readLocally(file) {
     return { ok: false, error: e?.name === "PasswordException" ? "This PDF is password-protected." : "This file couldn't be read on your device." };
   }
   if (!ex.pages.length) return { ok: false, error: "No readable text was found — it may be a scan or photo. Scanned pages stay paused for privacy." };
-  const kindHit = screenKind(ex.pages.map(p => p.text).join("\n"));
-  if (kindHit) return { ok: false, hold: holdMessageFor(kindHit) };
+  if (screenKind(ex.pages.map(p => p.text).join("\n")) || screenKind(file.name)) return { ok: false, hold: DOC_HOLD };
   return { ok: true, body: { filename: file.name, mime: file.type || kind, size_bytes: file.size, sha256: await sha256(buf), ...ex } };
 }
