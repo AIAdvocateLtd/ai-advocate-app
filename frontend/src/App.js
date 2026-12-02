@@ -11955,7 +11955,7 @@ function CompGiftBanner({ user, lang }) {
               : `The AI Advocate team has gifted you full Pro features for ${daysLeft} more day${daysLeft === 1 ? "" : "s"}. Enjoy.`}
           </div>
           <div style={{ fontSize: 10.5, color: "var(--gold-soft)", marginTop: 4, opacity: 0.85 }}>
-            ✓ Deep Think · ✓ Translation Mode · ✓ Whisper Mode · ✓ Lawyer Standby · ✓ 24h SOS tracking
+            ✓ Automatic advanced reasoning · ✓ Translation Mode · ✓ Whisper Mode · ✓ Lawyer Standby · ✓ 24h SOS tracking
           </div>
         </div>
         <button data-testid="comp-gift-dismiss" onClick={dismiss}
@@ -16057,7 +16057,7 @@ const TOS_TEXT = `# Terms of Service
 
 **6. Subscriptions & auto-renewal.** Paid plans renew automatically at £19.99/mo (Plus), £34.99/mo (Pro), or £319.99/yr (Yearly Pro). All payments are processed by Stripe. Cancel any time 24h before renewal via Settings → Manage Subscription.
 
-**6a. Fair use.** Each plan includes the monthly allowances shown on our pricing page (Free: 2 lifetime Lex questions, shared across chat, letters and document checks). Allowances reset on the 1st of each month (UK time) and do not roll over. Answers that fail, come back blank or are cut off are not counted. To protect the service from automated or abnormal use, we may apply a temporary one-hour pause if an account's AI usage in a single day is far above normal use (and pause until midnight if it continues). We will never switch a paid plan to a lower-quality AI model. If a pause affects you in error, contact support@aiadvocate.co.uk and we will lift it.
+**6a. Fair use.** Each plan includes the monthly allowances shown on our pricing page (Free: 30 usage units a month, shared across chat, letters and other Lex tools). Allowances reset on the 1st of each month (UK time) and do not roll over. Answers that fail, come back blank or are cut off are not counted. To protect the service from automated or abnormal use, we may apply a temporary one-hour pause if an account's AI usage in a single day is far above normal use (and pause until midnight if it continues). We will never switch a paid plan to a lower-quality AI model. If a pause affects you in error, contact support@aiadvocate.co.uk and we will lift it.
 
 **6b. Legal sources.** Lex checks legislation it cites against legislation.gov.uk. Contains public sector information licensed under the Open Government Licence v3.0.
 

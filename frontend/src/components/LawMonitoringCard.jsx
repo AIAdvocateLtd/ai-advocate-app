@@ -22,7 +22,7 @@ const Status = ({ ov }) => (
     <div style={row}><span>Last run</span>
       <span data-testid="law-monitoring-last-run">{ov.last_run ? `${ov.last_run.day} · ${ov.last_run.result.replace(/_/g, " ")}` : "no runs yet"}</span></div>
     <div style={row}><span>Failed checks last run</span><span data-testid="law-monitoring-failures" style={{ color: ov.last_failures ? "#fca5a5" : undefined }}>{ov.last_failures || 0}</span></div>
-    <div style={row}><span>Changes awaiting professional review</span><span data-testid="law-monitoring-awaiting">{ov.awaiting_review}</span></div>
+    <div style={row}><span>Detected changes (handled automatically)</span><span data-testid="law-monitoring-awaiting">{ov.awaiting_review}</span></div>
     <div style={row}><span>Provisions with amendments not yet in the text</span><span data-testid="law-monitoring-pending">{ov.pending_amendments}</span></div>
     <div style={{ ...row, borderBottom: "none" }}><span>Email alerts to</span><span data-testid="law-monitoring-alerts" style={dim}>{(ov.alerts_to || []).join(", ")}</span></div>
   </div>
@@ -77,7 +77,7 @@ export const LawMonitoringCard = ({ api }) => {
           {maint ? "Hide maintenance tools" : "Maintenance tools (advanced)"}
         </button>
       </div>
-      <div style={{ ...dim, marginTop: 8 }}>Detecting a change is an official-record fact; its legal meaning still needs professional review. 17 provisions do not cover all UK law.</div>
+      <div style={{ ...dim, marginTop: 8 }}>Monitoring runs automatically. A detected change is an official-record fact; Lex answers from the current official wording and flags recent or future changes to customers. Lex also reads current legislation live for questions beyond these 17 tracked provisions. Professional sign-off is optional.</div>
       <LawUpdateReview api={api} />
       {maint && <div style={{ marginTop: 12 }}><LawWatchAdminCard key={`${ov.monitoring_on}-${ov.emergency_stop}`} api={api} onChange={load} /></div>}
     </div>

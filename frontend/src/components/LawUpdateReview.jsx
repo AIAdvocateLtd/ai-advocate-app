@@ -32,6 +32,13 @@ const Decide = ({ p, api, done }) => {
   );
 };
 
+const Optional = ({ p, api, done }) => {
+  const [open, setOpen] = useState(false);
+  return open ? <Decide p={p} api={api} done={done} />
+    : <button data-testid={`law-update-optional-review-${p._id}`} className="btn-ghost" style={{ fontSize: 11, marginTop: 6 }} onClick={() => setOpen(true)}>
+        Optional: record a solicitor's sign-off</button>;
+};
+
 export const LawUpdateReview = ({ api }) => {
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState("");
@@ -41,9 +48,11 @@ export const LawUpdateReview = ({ api }) => {
   useEffect(() => { load(); }, [load]);
   return (
     <div data-testid="law-update-review" style={{ marginTop: 14, fontSize: 12 }}>
-      <b>Detected law changes awaiting professional review</b>
-      <div style={{ color: "var(--text-dim)", margin: "4px 0 8px" }}>
-        Source facts from legislation.gov.uk only. Approval records a qualified reviewer's view of the change's effect; linked Lex facts stay withheld until re-signed.
+      <b>Detected law changes — handled automatically</b>
+      <div data-testid="law-update-auto-note" style={{ color: "var(--text-dim)", margin: "4px 0 8px" }}>
+        No action is needed from you. Lex reads the current official wording from legislation.gov.uk when it answers, tells customers when a provision has
+        recently changed or has changes not yet in force, and no longer relies on any older stored fact linked to it. A sign-off below is optional and only
+        for a qualified, regulated lawyer who wants to record a professional review — it is never filled in automatically.
       </div>
       {err && <div style={{ color: "#fca5a5" }}>{err}</div>}
       {rows && rows.length === 0 && <div data-testid="law-update-empty" style={{ color: "var(--text-dim)" }}>No detected changes.</div>}
@@ -60,9 +69,9 @@ export const LawUpdateReview = ({ api }) => {
                 {p.affecting_instruments?.length > 0 && <div>by {p.affecting_instruments.join(", ")}</div>}
                 <div style={{ color: "var(--text-dim)" }}>interpretation: {p.interpretation}</div></td>
               <td style={cell}>{(p.linked_rules || []).join(", ") || "—"} · {(p.linked_lessons || []).length} fact(s) withheld</td>
-              <td style={cell}><span data-testid={`law-update-status-${p._id}`}>{p.status.replace(/_/g, " ")}</span>
+              <td style={cell}><span data-testid={`law-update-status-${p._id}`}>{p.status === "awaiting_review" ? "Detected · Lex uses current official text" : p.status.replace(/_/g, " ")}</span>
                 {p.decision && <div style={{ color: "var(--text-dim)" }}>last: {p.decision.decision} by {p.decision.reviewer?.reviewer_name || p.decision.by}{p.decision.notes ? ` — ${p.decision.notes}` : ""}</div>}
-                {["awaiting_review", "amend_requested"].includes(p.status) && <Decide p={p} api={api} done={load} />}</td>
+                {["awaiting_review", "amend_requested"].includes(p.status) && <Optional p={p} api={api} done={load} />}</td>
             </tr>
           ))}</tbody>
         </table>
