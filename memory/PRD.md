@@ -1523,3 +1523,4 @@ Production redeploy required. All env vars unchanged.
 - Multilingual real-AI check: es/pl/ar/fr answered in-language; fr→en switch followed; Romanian held by privacy guard. Est. cost ~£1.1.
 - SAFETY_TRANSLATION_REVIEW.xlsx created in /app/memory (one sheet per language).
 - 2026-12-02: Subscribers card adds complimentary + cancelled counts. test_phase4 (18) and test_model_compat (20) pass. Owner-approved redeploy queued; owner to press "Activate all eligible upgrades" to switch on multilingual_lex in production.
+- 2026-12-02: Overview Accuracy Fix (preview): grouped Now / In period / Money; active paid conversion + subscribed rate (current totals); overdue, complimentary, unverified, excluded counts; Stripe fees + net collected; "Estimated operating contribution". Reconciles. Awaiting owner approval to deploy.

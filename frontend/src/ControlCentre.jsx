@@ -31,22 +31,37 @@ function Overview({ api, toast }) {
                   style={{ padding: "6px 12px", fontSize: 12, borderRadius: 999 }}>{l}</button>
         ))}
       </div>
+      <div className="cc-sub" data-testid="cc-group-now">Customers now</div>
       <div className="cc-grid">
-        <Kpi id="customers" label="Genuine customers" value={m.customers} />
-        <Kpi id="paying" label="Active paid subscribers" value={m.paying} />
-        <Kpi id="new-registrations" label="New registrations" value={m.new_registrations} />
-        <Kpi id="new-subscriptions" label="New subscriptions" value={m.new_subscriptions} />
-        <Kpi id="cancellations" label="Cancellations" value={m.cancellations} />
-        <Kpi id="conversion" label="Conversion to paid" value={m.conversion_pct == null ? "—" : `${m.conversion_pct}%`} />
-        <Kpi id="mrr" label="Monthly recurring revenue" value={money(m.mrr)} tag="Recurring" />
-        <Kpi id="collected" label="Revenue collected" value={rev.available ? money(rev.collected) : "—"} tag="Actual · Stripe" />
-        <Kpi id="refunds" label="Refunds" value={rev.available ? money(rev.refunds) : "—"} tag="Actual · Stripe" />
-        <Kpi id="ai-cost" label="AI operating costs" value={money(f.ai_cost_estimated)} tag="Estimate" />
-        <Kpi id="expenses" label="Other recorded expenses" value={money(f.expenses.actual + f.expenses.estimated)} tag={f.expenses.estimated ? "Incl. estimates" : "Recorded"} />
-        <Kpi id="profit" label="Operating profit" value={f.estimated_profit == null ? "—" : money(f.estimated_profit)} tag="Estimated" />
+        <Kpi id="customers" label="Genuine customers" value={m.customers} tag="Now" />
+        <Kpi id="paying" label="Active paid subscribers" value={m.paying} tag="Now" />
+        <Kpi id="past-due" label="Overdue subscribers (payment failed)" value={m.past_due} tag="Now · not paying" />
+        <Kpi id="complimentary" label="Complimentary access" value={m.complimentary} tag="Now · not paid" />
+        <Kpi id="unverified" label="Unverified accounts" value={m.unverified_accounts} tag="Now · needs review" />
+        <Kpi id="active-conversion" label="Active paid conversion" value={m.active_conversion_pct == null ? "—" : `${m.active_conversion_pct}%`} tag={`${m.paying} ÷ ${m.customers} now`} />
+        <Kpi id="subscribed-rate" label="Subscribed customer rate" value={m.subscribed_rate_pct == null ? "—" : `${m.subscribed_rate_pct}%`} tag={`${m.paying + m.past_due} ÷ ${m.customers} now`} />
+        <Kpi id="mrr" label="Monthly recurring revenue" value={money(m.mrr)} tag="Now · active plans" />
+      </div>
+      <div className="cc-sub" data-testid="cc-group-period">Activity in this period</div>
+      <div className="cc-grid">
+        <Kpi id="new-registrations" label="New genuine registrations" value={m.new_registrations} tag="In period" />
+        <Kpi id="new-subscriptions" label="New subscriptions" value={m.new_subscriptions} tag="In period" />
+        <Kpi id="cancellations" label="Cancellations" value={m.cancellations} tag="In period" />
+      </div>
+      <div className="cc-sub" data-testid="cc-group-money">Money in this period</div>
+      <div className="cc-grid">
+        <Kpi id="collected" label="Gross revenue collected" value={rev.available ? money(rev.collected) : "—"} tag="Actual · Stripe" />
+        <Kpi id="refunds" label="Refunds" value={rev.available ? `− ${money(rev.refunds + (rev.disputes || 0))}` : "—"} tag={rev.disputes ? "Incl. disputes" : "Actual · Stripe"} />
+        <Kpi id="fees" label="Stripe processing fees" value={rev.available ? `− ${money(rev.fees)}` : "—"} tag="Actual · Stripe" />
+        <Kpi id="net-collected" label="Net collected revenue" value={f.net_collected == null ? "—" : money(f.net_collected)} tag="Actual · Stripe" />
+        <Kpi id="ai-cost" label="AI operating costs" value={`− ${money(f.ai_cost_counted)}`} tag={f.ai_cost_source === "recorded expense" ? "In expenses" : "Estimate"} />
+        <Kpi id="expenses" label="Other recorded expenses" value={`− ${money(f.expenses.actual + f.expenses.estimated)}`} tag={f.expenses.estimated ? "Incl. estimates" : "Recorded"} />
+        <Kpi id="profit" label="Estimated operating contribution" value={f.estimated_profit == null ? "—" : money(f.estimated_profit)} tag="Estimated" />
       </div>
       <div data-testid="cc-profit-status" style={{ fontSize: 11.5, color: "var(--text-dim)", margin: "8px 0 16px", lineHeight: 1.5 }}>
-        Profit: {f.profit_status}. {rev.note}. Monthly recurring revenue is what active plans are worth per month, not money received.
+        Net collected = gross − refunds − Stripe fees. Contribution = net collected − AI costs − other recorded expenses ({f.profit_status}); it is not definitive profit until all business expenses are recorded. {rev.note}.
+        Conversion uses current totals: active paid = active subscribers ÷ genuine customers; subscribed = active + overdue ÷ genuine customers. Monthly recurring revenue is what active plans are worth per month, not money received.
+        Excluded from customer figures: {m.excluded_accounts.test} test, {m.excluded_accounts.demo} demo, {m.excluded_accounts.internal} internal.
       </div>
       <Attention items={d.attention} api={api} onChange={load} toast={toast} />
       <div className="cc-two">

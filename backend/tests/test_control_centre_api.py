@@ -60,7 +60,7 @@ def test_overview(period, admin_h):
     r = requests.get(f"{API}/admin/control/overview", params={"period": period}, headers=admin_h, timeout=90)
     assert r.status_code == 200, r.text
     d = r.json()
-    for k in ("customers", "paying", "new_registrations", "mrr", "conversion_pct"):
+    for k in ("customers", "paying", "new_registrations", "mrr", "active_conversion_pct", "subscribed_rate_pct", "past_due", "complimentary"):
         assert k in d["metrics"]
     assert "estimated" in d["financials"]["profit_status"] or "not available" in d["financials"]["profit_status"]
     assert d["backups"]["status"] == "not_verified"

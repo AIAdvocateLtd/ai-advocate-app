@@ -310,6 +310,7 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
             profit = rev["collected"] - rev["refunds"] - rev["disputes"] - total_exp
             net_rev = rev["collected"] - rev["refunds"] - rev["disputes"]
             out.update(total_operating_expenses=round(total_exp, 2), estimated_profit=round(profit, 2),
+                       net_collected=round(net_rev - rev["fees"], 2),
                        estimated_margin_pct=(round(profit / net_rev * 100, 1) if net_rev > 0 else None),
                        profit_status=("estimated — no business expenses recorded for this period" if not (exp["actual"] or exp["estimated"])
                                       else "estimated — includes estimated costs" if (exp["estimated"] or not ai_manual)
@@ -329,11 +330,17 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
         cancelled = await db.users.count_documents({"$and": [live, {"$or": [{"subscription_status": "canceled"}, {"cancel_at_period_end": True}]}],
                                                     "subscription_updated_at": {"$gte": s}})
         customers = await db.users.count_documents(live)
-        ever_paid = await db.users.count_documents({**live, "stripe_subscription_id": {"$exists": True, "$nin": [None, ""]}})
+        has_sub = {"stripe_subscription_id": {"$exists": True, "$nin": [None, ""]}}
+        past_due = await db.users.count_documents({**live, **has_sub, "subscription_status": {"$in": ["past_due", "unpaid", "incomplete"]}})
+        pct = lambda n: round(n / customers * 100, 1) if customers else None
+        others = {c: await db.users.count_documents({"account_class": c, "deleted": {"$ne": True}}) for c in ("test", "demo", "internal")}
         return {"customers": customers, "paying": len(paying), "new_registrations": regs, "new_subscriptions": new_subs,
-                "cancellations": cancelled, "past_due": await db.users.count_documents({**live, "subscription_status": "past_due"}),
+                "cancellations": cancelled, "past_due": past_due,
+                "complimentary": await db.users.count_documents({"deleted": {"$ne": True}, "account_class": {"$nin": ["test", "demo", "internal"]},
+                                                                 "comp_pro_until": {"$gt": e}, "stripe_subscription_id": {"$in": [None, ""]}}),
+                "excluded_accounts": others,
                 "mrr": round(sum(TIER_MONTHLY.get(p.get("tier"), 0) for p in paying), 2),
-                "conversion_pct": round(ever_paid / customers * 100, 1) if customers else None,
+                "active_conversion_pct": pct(len(paying)), "subscribed_rate_pct": pct(len(paying) + past_due),
                 "unverified_accounts": await db.users.count_documents({"account_class": {"$in": ["unverified", None]}, "deleted": {"$ne": True}}),
                 **(await _consent_counts(s))}
 
