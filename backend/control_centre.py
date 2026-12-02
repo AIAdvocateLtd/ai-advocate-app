@@ -18,7 +18,11 @@ from pydantic import BaseModel, EmailStr, Field
 
 LONDON = ZoneInfo("Europe/London")
 CLASSES = ["customer", "test", "demo", "internal", "unverified"]
-GENUINE = {"account_class": "customer", "deleted": {"$ne": True}}
+# Customers by class, plus not-yet-classified accounts with real Stripe billing (Stripe is the source of truth).
+GENUINE = {"deleted": {"$ne": True}, "$or": [
+    {"account_class": "customer"},
+    {"account_class": {"$in": [None, "unverified"]}, "is_test": {"$ne": True}, "is_owner": {"$ne": True}, "is_admin": {"$ne": True},
+     "stripe_customer_id": {"$regex": "^cus_(?!test_)"}, "email": {"$not": re.compile(r"@aiadvocate\.co\.uk$", re.I)}}]}
 TIER_MONTHLY = {"plus": 19.99, "pro": 34.99, "yearly": 319.99 / 12}
 EXPENSE_CATEGORIES = {
     "ai_api": "AI API and token costs", "emergent": "Emergent subscription and development credits",
@@ -321,8 +325,8 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
         regs = await db.users.count_documents({**live, "created_at": {"$gte": s, "$lt": e}})
         paying_q = {**live, "stripe_subscription_id": {"$exists": True, "$nin": [None, ""]}, "subscription_status": {"$in": ["active", "trialing"]}}
         paying = await db.users.find(paying_q, {"_id": 0, "tier": 1}).to_list(20000)
-        new_subs = await db.users.count_documents({**paying_q, "$or": [{"subscription_started_at": {"$gte": s}}, {"subscription_updated_at": {"$gte": s}, "created_at": {"$gte": s}}]})
-        cancelled = await db.users.count_documents({**live, "$or": [{"subscription_status": "canceled"}, {"cancel_at_period_end": True}],
+        new_subs = await db.users.count_documents({"$and": [paying_q, {"$or": [{"subscription_started_at": {"$gte": s}}, {"subscription_updated_at": {"$gte": s}, "created_at": {"$gte": s}}]}]})
+        cancelled = await db.users.count_documents({"$and": [live, {"$or": [{"subscription_status": "canceled"}, {"cancel_at_period_end": True}]}],
                                                     "subscription_updated_at": {"$gte": s}})
         customers = await db.users.count_documents(live)
         ever_paid = await db.users.count_documents({**live, "stripe_subscription_id": {"$exists": True, "$nin": [None, ""]}})

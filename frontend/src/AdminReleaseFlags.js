@@ -13,11 +13,11 @@ const ELIGIBLE = [
   { flag: "phase4", label: "Phases 4/5 — units, automatic reasoning (no Deep Think), hardship, duplicates" },
   { flag: "family_law", label: "Family Law & Divorce + public Help & Support" },
   { flag: "safeguarding", label: "Intelligent safeguarding" },
+  { flag: "multilingual_lex", label: "Wider multilingual Lex (11 screened languages; others stay on hold)" },
 ];
 const RESTRICTED = [
   { flag: "restricted_data_guard", label: "Privacy screening", why: "Always on — protects sensitive data until Clause 4.6 and the privacy review are complete." },
   { flag: "case_intel_phase2", label: "Phase 2 document AI", why: "Needs Emergent's Clause 4.6 answer and the privacy review (DPIA)." },
-  { flag: "multilingual_lex", label: "Wider multilingual Lex", why: "Needs a small real-AI spot check (about £1) and your approval." },
   { flag: "safety_translations", label: "Translated safety wording", why: "Needs professional language review." },
   { flag: null, label: "New paid unit limits", why: "Needs your separate commercial approval." },
 ];
@@ -69,7 +69,7 @@ export function AdminReleaseFlagsCard({ api, toast, confirm }) {
       <div style={{ fontWeight: 700, fontSize: 13, margin: "14px 0 4px" }}>Restricted — not switchable here</div>
       {RESTRICTED.map(i => (
         <div key={i.label} data-testid={`release-restricted-${i.flag || "paid"}`} style={{ borderTop: "1px solid var(--line)", padding: "6px 0", fontSize: 12 }}>
-          <div>{i.label}: <b>{i.flag === "restricted_data_guard" ? (flags.restricted_data_guard?.enabled === false ? "Off" : "On") : (i.flag && on(i.flag) ? "On" : "Off")}</b></div>
+          <div>{i.label}: <b>{i.flag === "restricted_data_guard" ? (flags.restricted_data_guard?.enabled === false ? "Off" : "On") : (i.flag === "case_intel_phase2" ? (flags.case_intel_phase2?.ai_enabled ? "On" : "Off (document AI)") : i.flag && on(i.flag) ? "On" : "Off")}</b></div>
           <div style={muted}>{i.why}</div>
         </div>
       ))}

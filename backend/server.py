@@ -15654,14 +15654,16 @@ async def admin_law_watch_review(key: str, data: LawWatchReview, admin: dict = D
     return {"ok": True, "D_professional_review": status}
 
 
+from control_centre import GENUINE as _CC_GENUINE
+
 @api_router.get("/admin/stats")
 async def admin_stats(_: dict = Depends(require_admin)):
     return {
         "users_total": await db.users.count_documents({"account_class": "customer", "deleted": {"$ne": True}}),
         "users_trial": await db.users.count_documents({"account_class": "customer", "tier": "trial_pro"}),
-        "users_plus": await db.users.count_documents({"account_class": "customer", "tier": "plus", "subscription_status": "active"}),
-        "users_pro": await db.users.count_documents({"account_class": "customer", "tier": "pro", "subscription_status": "active"}),
-        "users_yearly": await db.users.count_documents({"account_class": "customer", "tier": "yearly", "subscription_status": "active"}),
+        "users_plus": await db.users.count_documents({**_CC_GENUINE, "tier": "plus", "subscription_status": "active"}),
+        "users_pro": await db.users.count_documents({**_CC_GENUINE, "tier": "pro", "subscription_status": "active"}),
+        "users_yearly": await db.users.count_documents({**_CC_GENUINE, "tier": "yearly", "subscription_status": "active"}),
         "firms_pending": await db.firm_accounts.count_documents({"status": "pending_review"}),
         "firms_approved": await db.firm_accounts.count_documents({"status": "approved"}),
         "chats_today": await db.conversations.count_documents({"created_at": {"$gte": datetime.now(timezone.utc).date().isoformat()}}),
@@ -15698,7 +15700,7 @@ async def admin_founder_finance(_: dict = Depends(require_admin)):
     counts = {}
     for tier in ("free", "plus", "pro", "yearly", "trial_pro", "trial_plus"):
         if tier in ("plus", "pro", "yearly"):
-            counts[tier] = await db.users.count_documents({"account_class": "customer", "tier": tier, "subscription_status": "active"})
+            counts[tier] = await db.users.count_documents({**_CC_GENUINE, "tier": tier, "subscription_status": "active"})
         elif tier == "free":
             counts[tier] = await db.users.count_documents({"account_class": "customer", "$or": [
                 {"tier": "free"}, {"tier": {"$exists": False}}, {"tier": None},
@@ -16587,7 +16589,7 @@ async def admin_list_subscribers(include_test: bool = False, _: dict = Depends(r
     """Every consumer with a Stripe subscription that hasn't ended (genuine customers unless include_test)."""
     q = {"stripe_subscription_id": {"$nin": [None, ""]}, "subscription_status": {"$in": PAYING_STATUSES}}
     if not include_test:
-        q["account_class"] = "customer"
+        q = {"$and": [q, _CC_GENUINE]}
     proj = {"_id": 0, "id": 1, "email": 1, "full_name": 1, "tier": 1, "subscription_status": 1, "subscription_started_at": 1,
             "stripe_customer_id": 1, "stripe_subscription_id": 1, "cancel_at_period_end": 1, "current_period_end": 1,
             "subscription_paused": 1, "subscription_plan": 1}
@@ -16598,7 +16600,9 @@ async def admin_list_subscribers(include_test: bool = False, _: dict = Depends(r
         u["plan"] = plan
         if not u.get("subscription_paused") and u.get("subscription_status") == "active" and plan in PLAN_PRICE_GBP:
             monthly += PLAN_PRICE_GBP[plan] / (12 if plan == "yearly" else 1)
-    return {"items": items, "count": len(items), "monthly_gbp": round(monthly, 2)}
+    st = [u.get("subscription_status") for u in items]
+    return {"items": items, "count": len(items), "monthly_gbp": round(monthly, 2),
+            "active": st.count("active") + st.count("trialing"), "payment_problem": sum(x in ("past_due", "unpaid", "incomplete") for x in st)}
 
 
 class SubscriberAction(BaseModel):
@@ -18949,6 +18953,7 @@ async def admin_fair_use(_: dict = Depends(require_admin)):
     exempt = await db.users.find({"s3_exempt": True}, {"_id": 0, "id": 1, "email": 1, "tier": 1}).to_list(100)
     return {
         "settings": await stage3.settings(),
+        "phase4": {k: v for k, v in (await phase4.settings()).items() if k in ("enabled", "apply_paid", "units", "free_cost_cap_gbp", "emergency")},
         "brake": await stage3.brake_status(),
         "estimated_month_gbp": await stage3._sum_cost({"ts": {"$gte": stage3._uk_midnight_utc(True).isoformat()}}),
         "estimate_note": "Estimated AI cost = our calculation from each provider's published token prices. "

@@ -1515,3 +1515,10 @@ Production redeploy required. All env vars unchanged.
 - Voice Mode overlay: solid black, scrolls within itself, fits iOS visible screen (no 100vh), no page bleed-through.
 - Global .modal-bg/.modal-card overscroll containment.
 - Needs redeploy to reach production.
+
+## 2026-12-02 — Reporting accuracy (preview, awaiting redeploy approval)
+- Root cause (prod, read-only RCA): 346/347 users have no account_class; reports required account_class=="customer", so the 2 real Stripe subscribers (1 active Pro, 1 past_due Pro) were hidden.
+- Fix: control_centre.GENUINE now also includes unclassified accounts with real Stripe billing (cus_ not cus_test_, not staff/test); admin_subscribers/admin_stats/founder-finance use it; $or collisions fixed with $and. Subscribers card shows active vs failed/overdue; MRR counts active only.
+- Advanced Settings: staged Lex 2.0 labels now reflect Phase 4 (Free units, £1.50 backstop, emergency 3/10, warnings = On; passes v2 = needs approval; credits = needs Stripe packs).
+- Multilingual real-AI check: es/pl/ar/fr answered in-language; fr→en switch followed; Romanian held by privacy guard. Est. cost ~£1.1.
+- SAFETY_TRANSLATION_REVIEW.xlsx created in /app/memory (one sheet per language).

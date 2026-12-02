@@ -91,7 +91,8 @@ export function AdminSubscribersCard({ api, toast }) {
         <div style={{ fontWeight: 700, color: "var(--gold)" }}>Paying subscribers {data ? `(${data.count})` : ""}</div>
         {data && <div data-testid="admin-subscribers-mrr" style={{ fontSize: 12, color: "var(--text-dim)" }}>≈ £{data.monthly_gbp.toFixed(2)}/month</div>}
       </div>
-      <div style={{ fontSize: 12, color: "var(--text-muted)", margin: "4px 0 6px" }}>People paying through Stripe (free comps aren't shown). Every action emails the subscriber a short confirmation.</div>
+      {data && <div data-testid="admin-subscribers-split" style={{ fontSize: 12, margin: "4px 0 0" }}><span style={{ color: "#86efac" }}>{data.active} active</span>{data.payment_problem ? <span style={{ color: "#fbbf24" }}> · {data.payment_problem} failed or overdue payment</span> : null}</div>}
+      <div style={{ fontSize: 12, color: "var(--text-muted)", margin: "4px 0 6px" }}>People with a Stripe subscription (free comps and test accounts aren't shown). The monthly figure is expected recurring revenue from active plans only; failed payments are not counted. Collected revenue is under Subscriptions and Billing. Every action emails the subscriber a short confirmation.</div>
       {!data && <div style={{ textAlign: "center", padding: 14 }}><span className="spinner" /></div>}
       {data && data.items.length === 0 && <div data-testid="admin-subscribers-empty" style={{ fontSize: 13, color: "var(--text-dim)", padding: "10px 0" }}>No paying subscribers yet.</div>}
       {data && data.items.map(s => <SubscriberRow key={s.id} s={s} act={act} busy={busyId === s.id} />)}

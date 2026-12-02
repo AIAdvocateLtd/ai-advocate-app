@@ -86,7 +86,7 @@ export function AdminFairUseCard({ api, toast, prompt, confirm }) {
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, margin: "8px 0" }}>
         {SWITCHES.map(([k, label]) => (
           <button key={k} data-testid={`fair-use-switch-${k}`} style={btn(s[k] ? "var(--gold)" : "transparent", s[k] ? "#0a0a0a" : "var(--text-muted)")}
-                  onClick={() => save({ [k]: !s[k] })}>{label}: {s[k] ? "On" : "Off"}</button>
+                  onClick={() => save({ [k]: !s[k] })}>{label}: {s[k] ? "On" : "Off"}{k === "free_lifetime_enabled" && d.phase4?.enabled ? " (replaced by monthly units)" : ""}</button>
         ))}
       </div>
       <div data-testid="fair-use-lex2-caps" style={{ ...muted, marginBottom: 6 }}>
