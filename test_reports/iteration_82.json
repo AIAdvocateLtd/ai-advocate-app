@@ -1,0 +1,36 @@
+{
+  "summary": "Frontend-only live test of Lex answer restoration on preview (desktop 1920x1080, test@advocate.app). I sent each of the 2 requested messages ONCE. MSG1 (Leeds damp/mould + arrested + unprotected £1,200 deposit, Property Law chat): the usage-confirm dialog appeared (4 units) and I clicked Continue. POST /lex/chat/stream returned 200, then the preview ingress cut it at about 59s (net::ERR_ABORTED) with no 'done' event. During the wait the bubble showed only the typing status ('Checking the legal analysis...'); no sources were shown in place of the answer. Recovery polling of GET /lex/sessions/{sid} ran every 5s. The saved answer appeared in the same Lex bubble at about 95s: 9,591 visible characters (10,144 saved server-side). It is complete and covers: eviction needs a court order, the Protection from Eviction Act 1977 offence, the 1x-3x deposit claim (£1,200-£3,600), repair duties under LTA 1985 s.11/9A, a numbered action plan (Leeds council, Shelter, court route), facts needed and risks. The user's bubble shows the original words including 'arrested'. One lex-privacy-note is shown, as expected. No deadline cards, no Acas/employment tribunal card, and no card offering the 'without notice' threat as a deadline. No toasts. MSG2 in a new Ask Lex chat (session_id null): the request body carried the message verbatim (not redacted). The stream finished normally in about 32s with a 4,741-character answer: criminal offence under PfEA 1977 s.1, penalties, HA 2004 s.213/214 deposit claim. There was no lex-privacy-note, no privacy toast (no toasts at all) and no deadline cards. The 'Looks like property. Switch?' suggestion appeared as designed. Layout unchanged. Remaining issues are about answer content and robustness only (see minor issues).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/lex/chat/stream (answer content, MSG1)", "issue": "The generalisation placeholder leaks into Lex's visible answer: 'I can't find ... that a past [criminal-law matter] is, by itself, a reason...'. The bracketed token reads like a template artefact. Lex should phrase it naturally (e.g. 'a past arrest' or 'a past criminal-law matter'), without brackets."},
+      {"endpoint": "/api/lex/chat/stream (answer content, MSG1)", "issue": "'section 21 of the Housing Act 1988 [⚠ unverified]' is marked unverified although s.21 HA 1988 is listed in SOURCES. The footer note 'Date check: 1 May 2026 was not given by you ... Check the exact deadline on your letter, notice or court order' treats a commencement date as if it were a deadline, which is confusing. The draft letter also contains an unfilled '[x days]' placeholder."},
+      {"endpoint": "/api/lex/chat/stream (answer content, MSG2)", "issue": "The legislation-check footer says '“Housing Act 1988, section 214” could not be found ... treat as unverified', but the answer correctly cites Housing Act 2004 s.214. The reference extractor mis-pairs the Act year with the section, so a correct citation gets an unverified warning."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Stream-cut recovery (App.js send ~2463-2481)", "issue": "The recovery path rebuilds finalDone from the saved turn only. proposed_reminders, home_nation_prompt, deep_think_used and connected_session_id are lost, so a legitimate verified deadline card is never offered when the stream is cut (it was correctly absent in this test). The saved turn is also matched by exact equality x.user_message === text. If the server ever normalises or trims the stored message, polling runs for the full 3 minutes and then shows the 'interrupted' message. Matching by a turn id or request id returned in 'meta' would be more robust.", "affected_selectors": ["[data-testid^='msg-lex-']", "[data-testid^='deadline-card-']"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Stop the '[criminal-law matter]' bracketed placeholder appearing verbatim in Lex's answer; have Lex word the generalised detail naturally.",
+    "Fix the legislation checker mis-pairing 'Housing Act 1988' with 's.214' (it should be HA 2004), and stop flagging s.21 HA 1988 as unverified when it is in SOURCES.",
+    "Treat statutory commencement dates (1 May 2026) differently from customer deadlines in the 'Date check' footer.",
+    "Optional: include proposed_reminders/turn id in the saved session turn (or in meta) so the recovery path keeps verified deadline cards and matches the turn by id, not by message text."
+  ],
+  "critical_code_review_comments": [
+    "App.js is about 17.8k lines. send() alone is about 260 lines, with the stream path and the buffered fallback duplicated. Extract it into a useLexSend hook.",
+    "Recovery polling (36 x 5s) has no cancel when the modal closes or unmounts. Closing the chat mid-poll keeps calling setMessages on an unmounted component and keeps polling for up to 3 minutes. Add an abort flag or ref.",
+    "privacyNote fallback text is hardcoded in English inside send(). It goes through trServer, but it would be better as an i18n key."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend only)", "frontend": "100% of requested checks (MSG1: answer visible after stream cut, original words shown, privacy note present, no Acas/firm-deadline card; MSG2: answer visible, no privacy note, no toast)"},
+  "seed_data_creation": "None. Two real Lex sessions were created for test@advocate.app (session 8a1f61e7-bf7a-4cac-af80-707d2ad06b42 for MSG1, plus a new Ask Lex session for MSG2), consuming 4 + 2 usage units (18 -> 12 left). Not deleted, because they are normal chat history.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login: '/' redirects to /welcome.html without a token. Open welcome.html, wait 3s, set localStorage aa_token (from POST /api/auth/login; urllib inside the browser tool gets 403, so use curl), aa_welcomed=1, aa_cookie_consent=1, aa_terms=1, then page.goto('/'). Open chats with a JS click on [data-testid=tile-property] or tile-ask_lex. The confirm dialog is [data-testid=aa-confirm] / aa-confirm-ok. Bubbles are msg-user-{i} / msg-lex-{i}. The preview ingress cuts the stream at about 60s and recovery GET /lex/sessions/{sid} fills the bubble (MSG1 took about 95s in total). send-btn is disabled whenever the input is empty, which is not a busy indicator. The test account had 12/30 units left after this run; do not rerun the expensive messages."
+}

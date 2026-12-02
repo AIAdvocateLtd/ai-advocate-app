@@ -148,6 +148,16 @@ async def check_si(ref: dict) -> dict:
         return res
 
 
+def _owner(sec, acts, sent):
+    """'section 214 of the Housing Act 2004' belongs to the Act that follows; 'Housing Act 2004 s.214' to the one before."""
+    if re.match(r"\s*(?:\([^)]*\)\s*)?(?:of|under|in)\s+(?:the\s+)?", sent[sec.end():]):
+        after = [a for a in acts if a.start() >= sec.end()]
+        if after:
+            return after[0]
+    before = [a for a in acts if a.end() <= sec.start()]
+    return before[-1] if before else min(acts, key=lambda x: abs(x.start() - sec.start()))
+
+
 def extract_refs(text: str) -> List[dict]:
     """Act + section references, paired within a sentence. Capped at MAX_REFS."""
     out, seen = [], set()
@@ -166,7 +176,7 @@ def extract_refs(text: str) -> List[dict]:
             while len(w2) > 2 and (w2[0].strip(",") in _PLACE_LEAD or w2[0] in _LEAD or w2[0].lower() in ("of", "and", "the")):
                 w2 = w2[1:]
             a_title = " ".join(w2)
-            mine = [s for s in secs if min(acts, key=lambda x: abs(x.start() - s.start())) is a]
+            mine = [s for s in secs if _owner(s, acts, sent) is a]
             for sec in ([n for s in mine for n in _SEC_NUM.findall(s.group(1))] or [None]):
                 key = (a_title.lower(), year, sec)
                 if key not in seen:

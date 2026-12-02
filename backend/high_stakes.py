@@ -309,6 +309,8 @@ _MONTHS = "january|february|march|april|may|june|july|august|september|october|n
 _DATE = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?\s+({_MONTHS})\s+(\d{{4}})\b|\b(\d{{1,2}})/(\d{{1,2}})/(\d{{4}})\b", _I)
 _DEADLINE_WORD = re.compile(r"\b(deadline|by|before|no later than|time limit|expires?|must (?:file|submit|respond|reply|"
                             r"appeal|apply|lodge|claim)|last day|due)\b", _I)
+_LAW_DATE = re.compile(r"\b(?:in(?:to)? force|commence\w*|came into|comes into|took effect|takes effect|abolish\w*|omitted|"
+                       r"repeal\w*|amended|abolition|replaced|introduced|Act \d{4}|Regulations \d{4})\b", _I)
 _GUARANTEE = [
     (re.compile(r"\byou(?:'ll| will)\s+(?:definitely|certainly|surely|absolutely)\s+(?:win|succeed)\b[^.\n]*", _I),
      "you may have a strong case, but no outcome can be guaranteed"),
@@ -339,6 +341,10 @@ def unconfirmed_deadline_dates(answer: str, allowed_text: str) -> List[str]:
     for m in _DATE.finditer(answer or ""):
         window = answer[max(0, m.start() - 80):m.end() + 40]
         key = next(iter(_dates(m.group(0))), None)
+        near = re.split(r"[.!?\n]", answer[max(0, m.start() - 60):m.start()])[-1] + m.group(0) + \
+            re.split(r"[.!?\n]", answer[m.end():m.end() + 25])[0]
+        if _LAW_DATE.search(near):  # when a law changed or came into force is not the customer's deadline
+            continue
         if key and key not in allowed and _DEADLINE_WORD.search(window) and m.group(0) not in found:
             found.append(m.group(0))
     return found

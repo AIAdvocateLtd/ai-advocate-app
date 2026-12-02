@@ -188,6 +188,11 @@ PLACEHOLDER_PROMPT = ("\n\nPRIVACY GENERALISATION: the app replaced one or more 
                       "could affect their position.\n")
 
 
+def unbracket(text: str) -> str:
+    """The answer never shows the app's bracketed placeholders."""
+    return (text or "").replace("[criminal-law matter]", "criminal-law matter").replace("[health matter]", "health matter")
+
+
 def has_placeholder(text: str) -> bool:
     return "[health matter]" in (text or "") or "[criminal-law matter]" in (text or "")
 

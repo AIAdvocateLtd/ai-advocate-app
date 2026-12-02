@@ -2467,12 +2467,13 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
           await new Promise(r => setTimeout(r, 5000));
           try {
             const turns = (await api.get(`/lex/sessions/${sid}`)).data || [];
-            saved = [...turns].reverse().find(x => x.user_message === text && (x.assistant_response || "").trim()) || null;
+            saved = [...turns].reverse().find(x => (x.user_message || "").trim() === text.trim() && (x.assistant_response || "").trim()) || null;
           } catch (e) { /* keep waiting */ }
         }
         if (saved) {
           assembled = saved.assistant_response;
-          finalDone = { ...(finalDone || {}), full_text: saved.assistant_response, citations: saved.citations || [] };
+          finalDone = { ...(finalDone || {}), full_text: saved.assistant_response, citations: saved.citations || [],
+                        proposed_reminders: saved.proposed_reminders || [], deep_think_used: !!saved.deep_think_used };
           setMessages(ms => ms.map((mm, idx) => idx === lexMsgIndex ? { ...mm, citations: saved.citations || [] } : mm));
         } else {
           assembled = t(lang, "lexInterrupted"); incomplete = true;

@@ -2856,6 +2856,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
             full_text, safety_rep = await _lex_finalize("".join(full_text_parts), citations, research, risk, reply_language,
                                                   data.message, juris)
         full_text = await _security_notice(full_text, _untrusted_kinds, reply_language, "lex_chat", history_ex)
+        full_text = restricted_data.unbracket(full_text)
         connected_session_id = None
         try:
             m = re.search(r"\[CONNECTED_TO:\s*#(\d+)", full_text, re.IGNORECASE)
@@ -2883,6 +2884,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
                 "citations": citations,
                 "safety_checks": safety_rep,
                 "linked_case_id": data.case_id or None,  # 💬 attach to case (streamed path)
+                "proposed_reminders": _propose_reminders(auto_reminders),  # lets a reconnecting app still offer verified dates
                 "created_at": datetime.now(timezone.utc).isoformat(),
             })
         except Exception:
