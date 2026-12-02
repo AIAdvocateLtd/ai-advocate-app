@@ -24,7 +24,7 @@ import app_crypto
 import content_guard
 
 logger = logging.getLogger(__name__)
-_FLAG = {"at": 0.0, "on": False, "ai": False}
+_FLAG = {"at": 0.0, "on": False, "ai": False, "ocr": False, "text": False}
 MAX_BYTES = 20 * 1024 * 1024
 PAGE_CAP = 200
 SECTION_CHARS = 3000
@@ -39,9 +39,16 @@ LIVE = {"$in": [None, "", False]}
 async def enabled(db) -> bool:
     if time.monotonic() - _FLAG["at"] < 30:
         return _FLAG["on"]
-    doc = await db.app_flags.find_one({"_id": "case_intel_phase2"}, {"enabled": 1, "ai_enabled": 1})
-    _FLAG.update(at=time.monotonic(), on=bool(doc and doc.get("enabled")), ai=bool(doc and doc.get("ai_enabled")))
+    doc = await db.app_flags.find_one({"_id": "case_intel_phase2"}, {"enabled": 1, "ai_enabled": 1}) or {}
+    txt = bool((await db.app_flags.find_one({"_id": "phase2_text_docs"}, {"enabled": 1}) or {}).get("enabled"))
+    full = bool(doc.get("enabled") and doc.get("ai_enabled"))
+    # phase2_text_docs: digital text read on the customer's device only; scans/photos (OCR) need the full Phase 2 switch.
+    _FLAG.update(at=time.monotonic(), on=bool(doc.get("enabled")) or txt, ai=full or txt, ocr=full, text=txt or full)
     return _FLAG["on"]
+
+
+async def text_docs_enabled(db) -> bool:
+    return await enabled(db) and _FLAG["text"]
 
 
 async def ai_enabled(db) -> bool:
@@ -349,12 +356,17 @@ async def _process(db, doc: dict, f: Fernet, raw: bytes, filename: str):
         upd.update(status="unreadable", error=ex["error"], pages_total=ex["total"], pages_read=[], pages_unreadable=[])
         await db.case_documents.update_one({"id": doc["id"]}, {"$set": upd})
         return
+    await _finish(db, doc, f, filename, ex, upd, [])
+
+
+async def _finish(db, doc: dict, f: Fernet, filename: str, ex: dict, upd: dict, unreadable: list):
     pages = [(n, t, "text") for n, t in ex["pages"]]
-    unreadable, use_ai = [], await ai_enabled(db)
-    if not use_ai and ex["ocr"]:
+    use_ai = await ai_enabled(db)
+    use_ocr = use_ai and not (_FLAG["text"] and not _FLAG["ocr"])  # text-only mode never runs OCR
+    if not use_ocr and ex["ocr"]:
         upd["ocr_skipped"] = True
-    unreadable += [] if use_ai else [n for n, _, _ in ex["ocr"]]
-    for n, data, mime in (ex["ocr"] if use_ai else []):
+    unreadable += [] if use_ocr else [n for n, _, _ in ex["ocr"]]
+    for n, data, mime in (ex["ocr"] if use_ocr else []):
         try:
             t = (await OCR(data, mime, doc["id"])).strip()
         except Exception:
@@ -385,6 +397,26 @@ async def _process(db, doc: dict, f: Fernet, raw: bytes, filename: str):
             upd["embedded_instructions"] = bool(facts.get("embedded_instructions"))
         upd["injection_kinds"] = content_guard.scan(joined)
     await db.case_documents.update_one({"id": doc["id"]}, {"$set": upd})
+
+
+async def ingest_text(db, *, user_id: str, case_id: str, item_id: str, doc_id: str, filename: str, mime: str,
+                      size_bytes: int, sha256: str, ref: str, total: int, pages: List[Tuple[int, str]],
+                      unreadable: List[int]) -> None:
+    """Text already extracted and privacy-screened on the customer's device. No file bytes are received or stored."""
+    f, wrapped = _new_key()
+    doc = {"id": doc_id, "user_id": user_id, "case_id": case_id, "item_id": item_id, "sha256": sha256,
+           "filename_enc": _enc(f, filename or "document"), "filename_sha": hashlib.sha256((filename or "").encode()).hexdigest(),
+           "mime": mime, "size_bytes": size_bytes, "uploaded_at": _now(), "version": 1, "supersedes": None,
+           "wrapped_key": wrapped, "status": "processing", "source": "device_text",
+           "original": {"retained": False, "store": None, "reason": "device_text_only"}}
+    await db.case_documents.insert_one(dict(doc))
+    try:
+        await _finish(db, doc, f, filename, {"ref": ref, "total": total, "pages": pages, "ocr": []},
+                      {"original": doc["original"]}, list(unreadable))
+    except Exception as e:
+        logger.warning(f"case_intel text ingest failed: {type(e).__name__}")
+        await db.case_documents.update_one({"id": doc_id}, {"$set": {"status": "unreadable", "error": "processing_failed"}})
+    schedule_refresh(db, user_id, case_id)
 
 
 # ---------------------------------------------------------------- case memory

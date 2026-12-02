@@ -139,10 +139,14 @@ function SecuritySection({ api }) {
     <Card title="System health and backups" testid="cc-security">
       {!d && <span className="spinner" />}
       {b && (<>
-        <div className="cc-row"><span>Database backups</span><span data-testid="cc-backup-status" style={{ color: b.status === "ok" ? "#86efac" : "#fbbf24" }}>{b.status === "ok" ? "Healthy" : b.status === "not_verified" ? "Not verified" : b.status}</span></div>
+        <div className="cc-row"><span>Database backups</span><span data-testid="cc-backup-status" style={{ color: b.status === "ok" ? "#86efac" : "#fbbf24" }}>{b.status === "ok" ? "Healthy" : b.status === "confirmed_by_provider" ? "Confirmed by Emergent Support" : b.status === "not_verified" ? "Not verified" : b.status}</span></div>
+        {(b.facts || []).map(([k, v]) => <div key={k} className="cc-row" data-testid={`cc-backup-fact-${k.toLowerCase().replace(/\W+/g, "-")}`}><span>{k}</span><span style={{ textAlign: "right" }}>{v}</span></div>)}
         {b.last_backup && <div className="cc-row"><span>Last successful backup</span><span>{fmtDate(b.last_backup, true)}</span></div>}
         {b.next_backup && <div className="cc-row"><span>Next scheduled backup</span><span>{fmtDate(b.next_backup, true)}</span></div>}
         {b.note && <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 8, lineHeight: 1.5 }}>{b.note} Restores are never automatic and always need your approval.</div>}
+        <div className="cc-sub" data-testid="cc-release-testing">Release testing</div>
+        {[["Development testing", "Accepted by director"], ["Separate ChatGPT assessment", "Deferred by director (not performed)"],
+          ["Independent tester and customer feedback", "Active"]].map(([k, v]) => <div key={k} className="cc-row"><span>{k}</span><span style={{ textAlign: "right" }}>{v}</span></div>)}
         {Object.entries(d.last_runs).map(([k, v]) => <div key={k} className="cc-row"><span>Scheduled job: {k}</span><span>{v ? fmtDate(v, true) : "no run recorded"}</span></div>)}
       </>)}
     </Card>

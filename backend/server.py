@@ -17730,6 +17730,62 @@ async def _case_intel_upload(c: dict, user: dict, raw: bytes, sha: str, mt: str,
     return {**item, "document_id": doc_id, "relinked": bool(legacy), "document": {"id": doc_id, "status": "processing"}}
 
 
+class DeviceDocPage(BaseModel):
+    n: int = Field(ge=1, le=2000)
+    text: str = Field(max_length=40000)
+
+
+class DeviceDocText(BaseModel):
+    filename: str = Field(max_length=200)
+    mime: str = Field(default="", max_length=120)
+    size_bytes: int = Field(ge=0, le=50 * 1024 * 1024)
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    ref: Literal["page", "section"]
+    total: int = Field(ge=1, le=5000)
+    pages: List[DeviceDocPage] = Field(min_length=1, max_length=200)
+    unreadable: List[int] = Field(default_factory=list, max_length=2000)
+    title: Optional[str] = Field(default=None, max_length=200)
+
+
+@api_router.post("/cases/{case_id}/documents/text")
+async def case_document_from_device_text(case_id: str, data: DeviceDocText, user: dict = Depends(get_user)):
+    """Phase 2 text path: the customer's device extracted and privacy-screened this text; no file is received."""
+    if not await case_intel.text_docs_enabled(db):
+        raise HTTPException(404, "Not available")
+    c = await db.cases.find_one({"id": case_id, "user_id": user["id"], "deleted_at": {"$in": [None, "", False]}})
+    if not c:
+        raise HTTPException(404, "Case not found")
+    joined = "\n".join(p.text for p in data.pages)
+    if await restricted_data.enabled(db):
+        kind = restricted_data.screen(joined) or restricted_data.screen(data.filename)
+        if kind:
+            raise HTTPException(422, restricted_data.message_for(kind))
+    live = {"$in": [None, "", False]}
+    item = await db.case_items.find_one({"user_id": user["id"], "case_id": case_id, "sha256": data.sha256, "deleted_at": live,
+                                         "document_id": {"$exists": True}}, {"_id": 0})
+    if item:
+        return {**item, "duplicate": True}
+    now = datetime.now(timezone.utc).isoformat()
+    doc_id = str(uuid.uuid4())
+    item = {"id": str(uuid.uuid4()), "case_id": case_id, "user_id": user["id"], "item_type": "document",
+            "title": (data.title or data.filename or "document")[:200], "preview": "", "filename": data.filename,
+            "content_type": data.mime, "size_bytes": data.size_bytes, "sha256": data.sha256, "timestamp_utc": now,
+            "created_at": now, "document_id": doc_id, "source": "device_text"}
+    await db.case_items.insert_one(dict(item))
+    await db.cases.update_one({"id": case_id}, {"$inc": {"items_count": 1}, "$set": {"updated_at": now}})
+
+    async def _run():
+        try:
+            await case_intel.ingest_text(db, user_id=user["id"], case_id=case_id, item_id=item["id"], doc_id=doc_id,
+                                         filename=data.filename, mime=data.mime, size_bytes=data.size_bytes,
+                                         sha256=data.sha256, ref=data.ref, total=data.total,
+                                         pages=[(p.n, p.text) for p in data.pages], unreadable=data.unreadable)
+        except Exception as e:
+            logger.warning(f"device text document failed: {type(e).__name__}")
+    asyncio.create_task(_run())
+    return {**item, "document": {"id": doc_id, "status": "processing"}}
+
+
 @api_router.get("/cases/{case_id}/documents")
 async def case_documents_status(case_id: str, user: dict = Depends(get_user)):
     """Phase 2 (preview flag): what Lex can actually read on this case. Owner only."""
@@ -19071,7 +19127,7 @@ async def admin_phase4_unlink(data: P4Link, admin: dict = Depends(_check_admin_u
 _RELEASE_FLAGS = {"lex_phase1": {"enabled"}, "lex_phase3": {"enabled", "critic"}, "phase4": {"enabled"},
                   "restricted_data_guard": {"enabled"}, "case_intel_phase2": {"enabled"},
                   "family_law": {"enabled"}, "safeguarding": {"enabled"}, "safety_translations": {"enabled"},
-                  "multilingual_lex": {"enabled"}}
+                  "multilingual_lex": {"enabled"}, "phase2_text_docs": {"enabled"}}
 
 
 class ReleaseFlag(BaseModel):

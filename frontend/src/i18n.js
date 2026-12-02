@@ -4347,7 +4347,10 @@ export const SAFETY_REVIEW_PENDING = new Set(LEX2.safety_review_pending);
 let _safetyOn = false;
 export const setSafetyTranslations = (on) => { _safetyOn = !!on; };
 /** Verified helpline directory text (eligibility, hours, channels) — also review-gated; organisation names kept. */
-export const tDir = (lang, text) => (_safetyOn && LEX2.directory?.[lang]?.[text]) || text;
+// Per-entry fallback: a translation listed in LEX2.safety_fallback[lang] shows verified English even when the switch is on.
+const _FALLBACK = Object.fromEntries(Object.entries(LEX2.safety_fallback || {}).map(([l, xs]) => [l, new Set(xs)]));
+const _fb = (lang, k) => !!_FALLBACK[lang]?.has(k);
+export const tDir = (lang, text) => (_safetyOn && !_fb(lang, text) && LEX2.directory?.[lang]?.[text]) || text;
 
 
 const REUSE = { usageCancel: "notNow" };
@@ -4387,7 +4390,7 @@ export const trServer = (lang, text) => {
   return text;
 };
 export const t = (lang, key, vars = {}) => {
-  const tbl = (!_safetyOn && SAFETY_REVIEW_PENDING.has(key) ? null : STRINGS[lang]) || STRINGS["en-GB"];
+  const tbl = (SAFETY_REVIEW_PENDING.has(key) && (!_safetyOn || _fb(lang, key)) ? null : STRINGS[lang]) || STRINGS["en-GB"];
   let s = tbl[key];
   if (s === undefined && REUSE[key]) s = tbl[REUSE[key]];  // reuse an existing approved translation
   if (s === undefined) s = STRINGS["en-GB"][key] ?? SERVER_TEMPLATES[key];

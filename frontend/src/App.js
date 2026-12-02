@@ -36,7 +36,8 @@ import { AdminFairUseCard } from "@/AdminFairUse";
 import { AdminAllowancesCard } from "@/AdminAllowances";
 import { AdminReleaseFlagsCard } from "@/AdminReleaseFlags";
 import { FairUseNotice } from "@/FairUseNotice";
-import { installGuard, guardOn, screenKind, holdMessageFor } from "@/restrictedData";
+import { installGuard, guardOn, screenKind, holdMessageFor, UPLOAD_HOLD } from "@/restrictedData";
+import { kindOf, readLocally } from "@/localDocText";
 // Same verified text as backend stage3.EMERGENCY_STATIC (kept identical by a test); shown if the server can't be reached.
 const EMERGENCY_STATIC = "**WHAT TO SAY RIGHT NOW**\n\"I want free legal advice before I answer any questions.\" \"Why am I being held?\" \"I want someone told where I am.\"\n\n**WHAT NEVER TO SAY**\n- Do not guess or explain before you get legal advice.\n- Do not sign anything you do not understand.\n- Do not lie.\n- Do not resist or argue with officers.\n\n**NEXT STEPS**\n1. Ask for free legal advice (a solicitor) — at a UK police station this is free.\n2. Ask why you are being held.\n3. Ask for someone to be told where you are.\n4. Ask for medical help if you need it.\n\n**EMERGENCY NUMBERS**\n- Emergency (danger to life): 999\n- Police non-emergency: 101\n- Civil Legal Advice (legal aid, England & Wales): 0345 345 4345\n- Citizens Advice (England): 0800 144 8848\n- Citizens Advice (Wales): 0800 702 2020\n- Citizens Advice Scotland: 0800 028 1456\n- Shelter housing emergency: 0808 800 4444\n- National Domestic Abuse Helpline: 0808 2000 247\n- Acas (work problems): 0300 123 1100\n\nOutside the UK, call the local emergency number (112 works across Europe) and ask for a lawyer and your embassy.";
 import { ExtraCreditsCard } from "./components/ExtraCreditsCard";
@@ -6598,13 +6599,21 @@ function CaseFilesModal({ lang, onClose, openCaseId, isPro, onUpgrade }) {
     if (f.size > 50 * 1024 * 1024) { aaToast("File too large (50MB max).", "error"); return; }
     setBusy(true);
     try {
+      if (kindOf(f) && await guardOn(API)) {
+        // Privacy guard on: read digital documents on this device; only screened text is sent.
+        const res = await readLocally(f);
+        if (!res.ok) { aaToast(res.hold || res.error, "error"); return; }
+        await api.post(`/cases/${open.id}/documents/text`, { ...res.body, title: f.name });
+        aaToast("Read on your device and checked for sensitive details. Lex is analysing the text.", "success");
+      } else {
       const fd = new FormData();
       fd.append("file", f);
       fd.append("title", f.name);
       await api.post(`/cases/${open.id}/upload-file`, fd);
+      }
       const r = await api.get(`/cases/${open.id}`);
       setOpen(r.data);
-    } catch (err) { aaToast(err?.response?.data?.detail || "Upload failed", "error"); }
+    } catch (err) { aaToast(err?.response?.status === 404 ? UPLOAD_HOLD : (err?.response?.data?.detail || "Upload failed"), "error"); }
     finally { setBusy(false); }
   };
 

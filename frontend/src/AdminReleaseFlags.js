@@ -13,12 +13,13 @@ const ELIGIBLE = [
   { flag: "phase4", label: "Phases 4/5 — units, automatic reasoning (no Deep Think), hardship, duplicates" },
   { flag: "family_law", label: "Family Law & Divorce + public Help & Support" },
   { flag: "safeguarding", label: "Intelligent safeguarding" },
+  { flag: "safety_translations", label: "Translated safety wording (AI-assisted validation; not professionally certified)" },
+  { flag: "phase2_text_docs", label: "Phase 2 documents: digital PDF / Word read and privacy-checked on the customer's device" },
   { flag: "multilingual_lex", label: "Wider multilingual Lex (11 screened languages; others stay on hold)" },
 ];
 const RESTRICTED = [
   { flag: "restricted_data_guard", label: "Privacy screening", why: "Always on — protects sensitive data until Clause 4.6 and the privacy review are complete." },
-  { flag: "case_intel_phase2", label: "Phase 2 document AI", why: "Needs Emergent's Clause 4.6 answer and the privacy review (DPIA)." },
-  { flag: "safety_translations", label: "Translated safety wording", why: "Needs professional language review." },
+  { flag: "case_intel_phase2", label: "Phase 2 scans, photos, voice and recordings", why: "These must be sent to the AI before they can be checked, and Emergent's current DPA prohibits special-category and criminal-offence data. Needs the enhanced contractual arrangement (or a provider whose terms permit it) plus the privacy assessment." },
   { flag: null, label: "New paid unit limits", why: "Needs your separate commercial approval." },
 ];
 
@@ -66,16 +67,16 @@ export function AdminReleaseFlagsCard({ api, toast, confirm }) {
         </div>
       ))}
       <button data-testid="release-activate-all-btn" disabled={!!busy} style={{ ...btn("var(--gold)", "#0a0a0a"), marginTop: 10 }} onClick={activateAll}>Activate all eligible upgrades</button>
+      {<button data-testid="release-download-safety-review" style={{ ...btn("transparent", "var(--gold)"), marginTop: 8, marginLeft: 8 }}
+            onClick={async () => { try { const r = await api.get("/admin/safety-translation-review.xlsx", { responseType: "blob" });
+              const u = URL.createObjectURL(r.data); const el = document.createElement("a"); el.href = u; el.download = "AI-Advocate-safety-translation-review.xlsx"; el.click(); URL.revokeObjectURL(u);
+            } catch { toast("Download failed", "error"); } }}>Download review spreadsheet</button>}
       {busy && <div data-testid="release-progress" style={{ ...muted, marginTop: 8 }}>{busy}</div>}
       <div style={{ fontWeight: 700, fontSize: 13, margin: "14px 0 4px" }}>Restricted — not switchable here</div>
       {RESTRICTED.map(i => (
         <div key={i.label} data-testid={`release-restricted-${i.flag || "paid"}`} style={{ borderTop: "1px solid var(--line)", padding: "6px 0", fontSize: 12 }}>
-          <div>{i.label}: <b>{i.flag === "restricted_data_guard" ? (flags.restricted_data_guard?.enabled === false ? "Off" : "On") : (i.flag === "case_intel_phase2" ? (flags.case_intel_phase2?.ai_enabled ? "On" : "Off (document AI)") : i.flag && on(i.flag) ? "On" : "Off")}</b></div>
+          <div>{i.label}: <b>{i.flag === "restricted_data_guard" ? (flags.restricted_data_guard?.enabled === false ? "Off" : "On") : (i.flag === "case_intel_phase2" ? (flags.case_intel_phase2?.ai_enabled ? "On" : "Off") : i.flag && on(i.flag) ? "On" : "Off")}</b></div>
           <div style={muted}>{i.why}</div>
-          {i.flag === "safety_translations" && <button data-testid="release-download-safety-review" style={{ ...btn("transparent", "var(--gold)"), marginTop: 6 }}
-            onClick={async () => { try { const r = await api.get("/admin/safety-translation-review.xlsx", { responseType: "blob" });
-              const u = URL.createObjectURL(r.data); const el = document.createElement("a"); el.href = u; el.download = "AI-Advocate-safety-translation-review.xlsx"; el.click(); URL.revokeObjectURL(u);
-            } catch { toast("Download failed", "error"); } }}>Download review spreadsheet</button>}
         </div>
       ))}
     </div>

@@ -198,7 +198,7 @@ WORKFLOWS = [
     ("Customer-requested deadline reminders", "automatic", "daily scheduled job"),
     ("Trustpilot invitations respecting consent", "automatic", "consent + suppression checked on every send"),
     ("Legal change detection and escalation", "automatic", "06:00 daily check of 17 provisions; changes queued for review"),
-    ("Database backups", "infrastructure", "MongoDB Atlas; status shown when Atlas read access is connected"),
+    ("Database backups", "infrastructure", "Managed by Emergent; backups and 7-day point-in-time recovery confirmed by Emergent Support"),
     ("System health monitoring", "automatic", "hourly sweep raises alerts here"),
     ("Business performance reporting", "automatic", "daily and weekly email reports"),
 ]
@@ -375,11 +375,14 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
     async def backup_status() -> dict:
         keys = [os.environ.get(k) for k in ("ATLAS_PUBLIC_KEY", "ATLAS_PRIVATE_KEY", "ATLAS_PROJECT_ID", "ATLAS_CLUSTER_NAME")]
         if not all(keys):
-            return {"connected": False, "status": "not_verified",
-                    "note": "Production MongoDB is managed by Emergent, whose stated policy is hourly, daily, weekly and monthly "
-                            "encrypted backups with 7-day point-in-time recovery. This app cannot read that backup status, so it stays "
-                            "NOT VERIFIED until Emergent support (support@emergent.sh) confirms it. Vault files, uploads and legal "
-                            "documents are stored inside MongoDB, so they are covered by the same backups."}
+            return {"connected": False, "status": "confirmed_by_provider",
+                    "facts": [["Production backups", "Confirmed by Emergent Support (in writing)"],
+                              ["Point-in-time recovery", "Confirmed: 7 days"],
+                              ["Snapshots", "6-hourly and daily (7 days), weekly (4 weeks), monthly (12 months), yearly (1 year)"],
+                              ["Additional restoration test", "Deferred by director (not performed)"],
+                              ["Exact recovery point", "Not independently verified"]],
+                    "note": "Emergent manages the production database; this app cannot read live backup status itself. Vault files and "
+                            "case documents are stored inside the database, so they are covered by the same backups."}
         pub, priv, proj, cluster = keys
         base = f"https://cloud.mongodb.com/api/atlas/v2/groups/{proj}/clusters/{cluster}/backup"
         hdr = {"Accept": "application/vnd.atlas.2023-01-01+json"}
@@ -428,7 +431,7 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
         bk = await backup_status()
         if bk["status"] in ("overdue", "error"):
             add("urgent", "Backups", "Database backup overdue or unreadable", bk.get("note", ""))
-        elif not bk["connected"]:
+        elif not bk["connected"] and bk["status"] != "confirmed_by_provider":
             add("info", "Backups", "Backup status not verified", bk["note"])
         unv = await db.users.count_documents({"account_class": {"$in": ["unverified", None]}, "deleted": {"$ne": True}})
         if unv:

@@ -63,7 +63,7 @@ def test_overview(period, admin_h):
     for k in ("customers", "paying", "new_registrations", "mrr", "active_conversion_pct", "subscribed_rate_pct", "past_due", "complimentary"):
         assert k in d["metrics"]
     assert "estimated" in d["financials"]["profit_status"] or "not available" in d["financials"]["profit_status"]
-    assert d["backups"]["status"] == "not_verified"
+    assert d["backups"]["status"] == "confirmed_by_provider"
     assert isinstance(d["attention"], list)
     assert "provisions" in d["law"] and "protections_on" in d["ai"]
 
