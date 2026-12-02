@@ -2532,7 +2532,6 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
     if data.deep_think and tier not in ("pro", "yearly", "trial_pro"):
         raise HTTPException(402, "Deep Think requires Pro. Upgrade for deeper step-by-step reasoning on complex questions.")
     _rd_hit = restricted_data.screen(data.message, data.category) if await restricted_data.enabled(db) else None
-    _rd_note = None
     if _rd_hit == "language" or (_rd_hit and data.category in restricted_data.HOLD_CATEGORIES):
         await _log_restricted_hold("message" if _rd_hit != "language" else "language")  # held before any AI/search call or allowance deduction
         return _hold_stream(restricted_data.message_for(_rd_hit))
@@ -2540,7 +2539,6 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
         # A person's own health/criminal details are generalised before any AI/search call; the conversation continues.
         await _log_restricted_hold("redacted")
         data.message = restricted_data.generalise(data.message)
-        _rd_note = restricted_data.REDACT_NOTE
     await stage3.pre_chat(user, tier, data.message, stream=True)
 
     # 🧠 Smart auto-router — mirrors /lex/chat behaviour on the streaming path.
@@ -2733,7 +2731,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
         messages.append({"role": "user", "content": _date_anchor() + data.message + _suffix(_p1, model_id)})
 
         # 1) Emit metadata event first so the UI can show citations + session_id immediately
-        yield f"data: {_json.dumps({'type':'meta','session_id':session_id,'citations':citations,'model':model_id,'reply_language':reply_language,'research_status':research['status'],'support':_support,'privacy_note':_rd_note})}\n\n"
+        yield f"data: {_json.dumps({'type':'meta','session_id':session_id,'citations':citations,'model':model_id,'reply_language':reply_language,'research_status':research['status'],'support':_support})}\n\n"
         if _p1:  # wording reflects what is actually happening (sources only if research returned them)
             _lv = (juris.get("phase3") or {}).get("level")
             yield _status("Examining competing legal arguments…" if _lv in ("C", "X") else lex_phase1.status_text('draft', bool(citations)))

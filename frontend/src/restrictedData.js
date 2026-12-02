@@ -49,6 +49,7 @@ const SKIP = new Set(["language", "lang", "country", "category", "session_id", "
 const PERSONAL = /\b(?:i|i'm|i’m|im|i've|i’ve|i'd|i’d|i'll|me|my|mine|myself|we|we're|our|ours|us|he|he's|she|she's|him|his|her|hers|they|them|their|son|daughter|husband|wife|partner|child|children|kids?|baby|mum|mom|mother|dad|father|brother|sister)\b/i;
 const HYPO = /\b(?:hypothetical(?:ly)?|fictional|fictitious|imaginary|made[- ]up|invented|test scenario|example scenario|in theory|theoretically)\b|hipot[eé]tic|hypoth[eé]ti|ipotetic|hipotetycz|fictic|fictíci|fictif|fiktiv|fittizi|fikcyjn|افتراض|فرضی|काल्पनिक|मान लीजिए|假设|假如|虚构/i;
 const LEGAL_REF = /^\w*(?:(?:\s+[A-Z][\w’'-]*){0,3}\s+(?:Act|Acts|Regulations?|Order|Code|Bill)\b|(?:\s+[a-z]+){0,2}\s+(?:law|laws|legislation)\b)/;
+const PHRASES = /personal injury|(?:doctor[’']?s?|gp|dental|dentist[’']?s?|vet[’']?s?)\s+surgery/gi;  // names of claims/places
 const SENT = /[^.!?\n。！？؟]+[.!?\n。！？؟]*/g;
 const _g = (re) => new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
 const RULES = [[HEALTH, "health", true], [F_HEALTH, "health", false], [CRIMINAL, "criminal", true], [F_CRIMINAL, "criminal", false]];
@@ -58,10 +59,11 @@ export const spans = (text, strict = false) => {
   const out = [];
   for (const s of t.matchAll(SENT)) {
     const sent = s[0], base = s.index, personal = strict || PERSONAL.test(sent);
+    const legal = strict ? [] : [...sent.matchAll(PHRASES)].map(x => [x.index, x.index + x[0].length]);
     for (const [rx, kind, english] of RULES) {
       for (const m of sent.matchAll(_g(rx))) {
         const end = m.index + m[0].length + (/^[\p{L}\p{N}_]*/u.exec(sent.slice(m.index + m[0].length))[0].length);  // whole word replaced
-        if (!strict && ((english && !personal) || LEGAL_REF.test(sent.slice(end)))) continue;
+        if (!strict && ((english && !personal) || LEGAL_REF.test(sent.slice(end)) || legal.some(([a, b]) => a <= m.index && m.index < b))) continue;
         out.push([base + m.index, base + end, kind]);
       }
     }
@@ -123,9 +125,16 @@ export const installGuard = (api, apiBase) => api.interceptors.request.use(async
   const kind = AI_JSON.test(path) && body && !(body instanceof FormData) ? screenBody(body) : null;
   if (kind === "language") throw holdError(holdMessageFor(kind));
   const red = kind ? redactBody(body) : body;
-  if (kind && JSON.stringify(red) !== JSON.stringify(body)) {  // generalised on the device, then sent; nothing is blocked
+  if (kind && JSON.stringify(red) !== JSON.stringify(body)) {  // the customer reviews the change before anything is sent
+    const terms = [];
+    const walk = (v) => { if (typeof v === "string") spans(v).forEach(([a, b]) => terms.push(v.slice(a, b)));
+                          else if (v && typeof v === "object") Object.values(v).forEach(walk); };
+    walk(body);
+    if (window.__aaPrivacyReview && !(await window.__aaPrivacyReview([...new Set(terms)]))) {
+      const msg = window.__aaCancelledMsg?.() || "Cancelled — nothing was sent.";
+      throw Object.assign(new Error(msg), { response: { status: 499, data: { detail: msg } }, privacyCancelled: true });
+    }
     config.data = red;
-    window.__aaToast?.("For your privacy, specific health or criminal-record details were replaced with general terms before Lex read them.", "info");
   }
   return config;
 });

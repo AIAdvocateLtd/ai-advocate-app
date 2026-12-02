@@ -129,6 +129,7 @@ _HYPO = re.compile(r"\b(?:hypothetical(?:ly)?|fictional|fictitious|imaginary|mad
                    r"fittizi|fikcyjn|افتراض|فرضی|काल्पनिक|मान लीजिए|假设|假如|虚构", re.I)
 _LEGAL_REF = re.compile(r"\w*(?:(?:\s+[A-Z][\w’'-]*){0,3}\s+(?:Act|Acts|Regulations?|Order|Code|Bill)\b|(?:\s+[a-z]+){0,2}\s+(?:law|laws|legislation)\b)")
 _WORD_END = re.compile(r"\w*")
+_PHRASES = re.compile(r"personal injury|(?:doctor[’']?s?|gp|dental|dentist[’']?s?|vet[’']?s?)\s+surgery", re.I)  # names of claims/places
 _SENT = re.compile(r"[^.!?\n。！？؟]+[.!?\n。！？؟]*")
 _RULES = ((HEALTH, "health", True), (F_HEALTH, "health", False), (CRIMINAL, "criminal", True), (F_CRIMINAL, "criminal", False))
 
@@ -142,9 +143,11 @@ def spans(text: str, strict: bool = False) -> list:
     for s in _SENT.finditer(t):
         sent, base = s.group(0), s.start()
         personal = strict or bool(_PERSONAL.search(sent))
+        legal = [] if strict else [(x.start(), x.end()) for x in _PHRASES.finditer(sent)]
         for rx, kind, english in _RULES:
             for m in rx.finditer(sent):
-                if not strict and ((english and not personal) or _LEGAL_REF.match(sent, m.end())):
+                if not strict and ((english and not personal) or _LEGAL_REF.match(sent, m.end())
+                                   or any(a <= m.start() < b for a, b in legal)):
                     continue
                 out.append((base + m.start(), base + _WORD_END.match(sent, m.end()).end(), kind))  # whole word replaced
     return sorted(out)
@@ -176,9 +179,6 @@ def generalise(text: str) -> str:
     return "".join(out) + t[last:]
 
 
-# Shown with the answer when details were generalised (the conversation continues; nothing is blocked).
-REDACT_NOTE = ("For your privacy, specific health or criminal-record details in your message were replaced with general "
-               "terms before Lex read it. Lex has answered using everything else you shared.")
 
 
 PLACEHOLDER_PROMPT = ("\n\nPRIVACY GENERALISATION: the app replaced one or more of the customer's own health or criminal-record "

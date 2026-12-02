@@ -59,3 +59,18 @@ def test_property_answer_gets_no_employment_points_and_disputed_notice_gets_no_r
     items = dc.compute_annotated([{"type": "tenancy_notice", "served_date": "2026-11-20", "ground": "8",
                                    "jurisdiction": "england"}], date(2026, 12, 2), True)
     assert items and all(t is None and d is None for _, t, d in items) and "DISPUTED" in items[0][0]
+
+
+def test_claim_and_place_names_are_not_health_details():
+    for t in ["I want to make a personal injury claim after a car crash", "My doctor's surgery refused to register me",
+              "I'm sick of my landlord ignoring me", "I feel stressed about the eviction"]:
+        assert rd.generalise(t) == t, t
+    assert rd.generalise("I had surgery last year") == "I had [health matter] last year"
+
+
+def test_no_privacy_paragraph_is_attached_to_answers():
+    import server, pathlib
+    src = pathlib.Path(server.__file__).read_text()
+    assert "privacy_note" not in src and not hasattr(rd, "REDACT_NOTE")
+    app = (pathlib.Path(server.__file__).parent.parent / "frontend/src/App.js").read_text()
+    assert "lex-privacy-note" not in app and "privacyReviewMsg" in app

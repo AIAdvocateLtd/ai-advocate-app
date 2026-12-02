@@ -1538,3 +1538,8 @@ Production redeploy required. All env vars unchanged.
 - Deadlines: ET/Acas points only with employment context. Disputed or possibly invalid notices get no reminder card. Commencement dates are not flagged as deadlines. Section-to-Act pairing is fixed.
 - Tests: tests/test_privacy_redaction.py (8). The iteration_82 live UI test passed (recovery at ~95s, full answer, no Acas card).
 - PENDING: read-only production verification after deploy e36385d4.
+
+## 2026-12-02 — Privacy note presentation (deploy 7e2d25c6)
+- Removed the privacy paragraph shown under Lex answers: backend meta no longer sends privacy_note, REDACT_NOTE was deleted, and the lex-privacy-note UI is gone.
+- New: a translated "Privacy check" dialog (aaPrivacyReview, keys privacyReview* in 11 languages) appears before sending, only when a personal health/criminal detail would be generalised. It lists the exact words; Edit means nothing is sent. The same check runs in the axios interceptor for the other Lex tools.
+- False positives fixed: "personal injury" claim, doctor's/GP/dental surgery. Tests: test_privacy_redaction.py (10).

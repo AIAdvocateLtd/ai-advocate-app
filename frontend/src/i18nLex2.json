@@ -128,7 +128,11 @@
    "srvLanguageHold": "Para proteger tu privacidad, Lex todavía no puede comprobar si los mensajes en este idioma contienen datos personales sensibles, por lo que este mensaje no se ha enviado y no se ha consumido nada.\n\nMientras esta medida de protección de la privacidad siga activa, escribe a Lex en inglés o en uno de los idiomas de la app, sin datos personales de salud ni penales. Si estás en peligro, contacta ahora con los servicios de emergencia de tu zona. En Ayuda y apoyo encontrarás líneas de ayuda verificadas.",
    "srvSgNoLocation": "Si estás en peligro, contacta ahora con los servicios de emergencia de tu zona. Dile a Lex en qué país estás y te mostraremos los servicios de apoyo verificados allí.",
    "srvSgNoLocal": "Todavía no disponemos de servicios especializados verificados para este país. En caso de emergencia, contacta con los servicios de emergencia de tu zona.",
-   "srvSgUnassessed": "Lex no puede comprobar automáticamente si los mensajes en este idioma plantean problemas de seguridad. Si estás en peligro, contacta ahora con los servicios de emergencia de tu zona. En Ayuda y apoyo encontrarás líneas de ayuda verificadas."
+   "srvSgUnassessed": "Lex no puede comprobar automáticamente si los mensajes en este idioma plantean problemas de seguridad. Si estás en peligro, contacta ahora con los servicios de emergencia de tu zona. En Ayuda y apoyo encontrarás líneas de ayuda verificadas.",
+   "privacyReviewTitle": "Revisión de privacidad",
+   "privacyReviewMsg": "Para proteger tu privacidad, Lex no recibirá estos datos personales: {terms}. Se enviarán como términos generales. Puedes editar tu mensaje o enviarlo así.",
+   "privacyReviewSend": "Enviar",
+   "privacyReviewEdit": "Editar"
   },
   "fr-FR": {
    "usageConfirmTitle": "Confirmation d'utilisation",
@@ -258,7 +262,11 @@
    "srvLanguageHold": "Pour protéger votre vie privée, Lex ne peut pas encore vérifier dans cette langue la présence d'informations personnelles sensibles dans les messages ; ce message n'a donc pas été envoyé et aucune unité n'a été utilisée.\n\nTant que cette mesure de protection est en place, veuillez écrire à Lex en anglais ou dans l'une des langues de l'application, sans données de santé ni informations pénales personnelles. Si vous êtes en danger, contactez dès maintenant les services d'urgence locaux. La rubrique Aide et assistance répertorie des lignes d'aide vérifiées.",
    "srvSgNoLocation": "Si vous êtes en danger, contactez dès maintenant les services d'urgence locaux. Indiquez à Lex dans quel pays vous vous trouvez et nous vous montrerons les services d'aide vérifiés sur place.",
    "srvSgNoLocal": "Nous n'avons pas encore de services spécialisés vérifiés pour ce pays. En cas d'urgence, contactez les services d'urgence locaux.",
-   "srvSgUnassessed": "Lex ne peut pas vérifier automatiquement les risques pour la sécurité dans les messages écrits dans cette langue. Si vous êtes en danger, contactez dès maintenant les services d'urgence locaux. La rubrique Aide et assistance répertorie des lignes d'aide vérifiées."
+   "srvSgUnassessed": "Lex ne peut pas vérifier automatiquement les risques pour la sécurité dans les messages écrits dans cette langue. Si vous êtes en danger, contactez dès maintenant les services d'urgence locaux. La rubrique Aide et assistance répertorie des lignes d'aide vérifiées.",
+   "privacyReviewTitle": "Vérification de confidentialité",
+   "privacyReviewMsg": "Pour protéger votre vie privée, Lex ne recevra pas ces informations personnelles : {terms}. Elles seront transmises sous forme de termes généraux. Vous pouvez modifier votre message ou l'envoyer ainsi.",
+   "privacyReviewSend": "Envoyer",
+   "privacyReviewEdit": "Modifier"
   },
   "ar-IQ": {
    "usageConfirmTitle": "تأكيد الاستخدام",
@@ -388,7 +396,11 @@
    "srvSgNoLocation": "إذا كنت في خطر، اتصل بخدمات الطوارئ المحلية لديك الآن. أخبر Lex بالبلد الذي توجد فيه وسنعرض لك خدمات الدعم الموثّقة هناك.",
    "srvSgNoLocal": "لا تتوفر لدينا بعد خدمات متخصصة موثّقة لهذا البلد. في حالات الطوارئ، اتصل بخدمات الطوارئ المحلية لديك.",
    "srvSgUnassessed": "لا يستطيع Lex فحص الرسائل بهذه اللغة تلقائياً بحثاً عن مخاوف تتعلق بالسلامة. إذا كنت في خطر، اتصل بخدمات الطوارئ المحلية لديك الآن. تعرض صفحة المساعدة والدعم خطوط مساعدة موثّقة.",
-   "tryLexFree": "جرّب Lex مجاناً — 1 سؤال مجاني، دون تسجيل"
+   "tryLexFree": "جرّب Lex مجاناً — 1 سؤال مجاني، دون تسجيل",
+   "privacyReviewTitle": "مراجعة الخصوصية",
+   "privacyReviewMsg": "لحماية خصوصيتك، لن يتلقى Lex هذه التفاصيل الشخصية: {terms}. سيتم إرسالها بعبارات عامة. يمكنك تعديل رسالتك أو إرسالها كما هي.",
+   "privacyReviewSend": "إرسال",
+   "privacyReviewEdit": "تعديل"
   },
   "pl-PL": {
    "usageConfirmTitle": "Potwierdzenie zużycia",
@@ -518,7 +530,11 @@
    "srvLanguageHold": "Dla Twojej prywatności Lex nie potrafi jeszcze sprawdzać w tym języku wiadomości pod kątem wrażliwych danych osobowych, dlatego ta wiadomość nie została wysłana i nic nie zostało zużyte.\n\nDopóki obowiązuje to zabezpieczenie prywatności, pisz do Lex po angielsku lub w jednym z języków aplikacji, bez danych o zdrowiu i danych karnych. Jeśli jesteś w niebezpieczeństwie, natychmiast skontaktuj się z lokalnymi służbami ratunkowymi. W sekcji Pomoc i wsparcie znajdziesz zweryfikowane infolinie.",
    "srvSgNoLocation": "Jeśli jesteś w niebezpieczeństwie, natychmiast skontaktuj się z lokalnymi służbami ratunkowymi. Powiedz Lex, w jakim kraju jesteś, a pokażemy zweryfikowane usługi wsparcia w tym kraju.",
    "srvSgNoLocal": "Nie mamy jeszcze zweryfikowanych wyspecjalizowanych usług dla tego kraju. W sytuacji zagrożenia skontaktuj się z lokalnymi służbami ratunkowymi.",
-   "srvSgUnassessed": "Lex nie może automatycznie sprawdzać wiadomości w tym języku pod kątem zagrożeń bezpieczeństwa. Jeśli jesteś w niebezpieczeństwie, natychmiast skontaktuj się z lokalnymi służbami ratunkowymi. W sekcji Pomoc i wsparcie znajdziesz zweryfikowane infolinie."
+   "srvSgUnassessed": "Lex nie może automatycznie sprawdzać wiadomości w tym języku pod kątem zagrożeń bezpieczeństwa. Jeśli jesteś w niebezpieczeństwie, natychmiast skontaktuj się z lokalnymi służbami ratunkowymi. W sekcji Pomoc i wsparcie znajdziesz zweryfikowane infolinie.",
+   "privacyReviewTitle": "Kontrola prywatności",
+   "privacyReviewMsg": "Aby chronić Twoją prywatność, Lex nie otrzyma tych danych osobowych: {terms}. Zostaną przesłane jako ogólne określenia. Możesz edytować wiadomość lub wysłać ją w tej formie.",
+   "privacyReviewSend": "Wyślij",
+   "privacyReviewEdit": "Edytuj"
   },
   "de-DE": {
    "usageConfirmTitle": "Nutzung bestätigen",
@@ -648,7 +664,11 @@
    "srvLanguageHold": "Zum Schutz Ihrer Privatsphäre kann Lex Nachrichten in dieser Sprache noch nicht auf sensible personenbezogene Angaben prüfen. Deshalb wurde diese Nachricht nicht gesendet und nichts verbraucht.\n\nSolange diese Datenschutzvorkehrung gilt, schreiben Sie Lex bitte auf Englisch oder in einer der Sprachen der App, ohne persönliche Gesundheits- oder Strafdaten. Wenn Sie in Gefahr sind, wenden Sie sich jetzt an Ihren örtlichen Notdienst. Unter Hilfe & Support finden Sie geprüfte Hilfetelefone.",
    "srvSgNoLocation": "Wenn Sie in Gefahr sind, wenden Sie sich jetzt an Ihren örtlichen Notdienst. Sagen Sie Lex, in welchem Land Sie sich befinden, dann zeigen wir Ihnen dort geprüfte Hilfsangebote.",
    "srvSgNoLocal": "Für dieses Land haben wir noch keine geprüften Fachstellen. Wenden Sie sich im Notfall an Ihren örtlichen Notdienst.",
-   "srvSgUnassessed": "Lex kann Nachrichten in dieser Sprache nicht automatisch auf Sicherheitsbedenken prüfen. Wenn Sie in Gefahr sind, wenden Sie sich jetzt an Ihren örtlichen Notdienst. Unter Hilfe & Support finden Sie geprüfte Hilfetelefone."
+   "srvSgUnassessed": "Lex kann Nachrichten in dieser Sprache nicht automatisch auf Sicherheitsbedenken prüfen. Wenn Sie in Gefahr sind, wenden Sie sich jetzt an Ihren örtlichen Notdienst. Unter Hilfe & Support finden Sie geprüfte Hilfetelefone.",
+   "privacyReviewTitle": "Datenschutzprüfung",
+   "privacyReviewMsg": "Zum Schutz Ihrer Privatsphäre erhält Lex diese persönlichen Angaben nicht: {terms}. Sie werden als allgemeine Begriffe übermittelt. Sie können Ihre Nachricht bearbeiten oder so senden.",
+   "privacyReviewSend": "Senden",
+   "privacyReviewEdit": "Bearbeiten"
   },
   "hi-IN": {
    "usageConfirmTitle": "उपयोग की पुष्टि",
@@ -778,7 +798,11 @@
    "srvLanguageHold": "आपकी गोपनीयता के लिए, Lex अभी इस भाषा के संदेशों में संवेदनशील व्यक्तिगत विवरणों की जाँच नहीं कर सकता, इसलिए यह संदेश भेजा नहीं गया और कुछ भी खर्च नहीं हुआ।\n\nजब तक यह गोपनीयता सुरक्षा उपाय लागू है, कृपया Lex को अंग्रेज़ी या ऐप की किसी अन्य भाषा में, व्यक्तिगत स्वास्थ्य या आपराधिक विवरणों के बिना लिखें। यदि आप खतरे में हैं, तो अभी अपनी स्थानीय आपातकालीन सेवाओं से संपर्क करें। सहायता और समर्थन में सत्यापित हेल्पलाइन सूचीबद्ध हैं।",
    "srvSgNoLocation": "यदि आप खतरे में हैं, तो अभी अपनी स्थानीय आपातकालीन सेवाओं से संपर्क करें। Lex को बताएँ कि आप किस देश में हैं, और हम वहाँ की सत्यापित सहायता सेवाएँ दिखाएँगे।",
    "srvSgNoLocal": "इस देश के लिए हमारे पास अभी सत्यापित विशेषज्ञ सेवाएँ नहीं हैं। आपातकाल में अपनी स्थानीय आपातकालीन सेवाओं से संपर्क करें।",
-   "srvSgUnassessed": "Lex इस भाषा के संदेशों में सुरक्षा संबंधी चिंताओं की अपने आप जाँच नहीं कर सकता। यदि आप खतरे में हैं, तो अभी अपनी स्थानीय आपातकालीन सेवाओं से संपर्क करें। सहायता और समर्थन में सत्यापित हेल्पलाइन सूचीबद्ध हैं।"
+   "srvSgUnassessed": "Lex इस भाषा के संदेशों में सुरक्षा संबंधी चिंताओं की अपने आप जाँच नहीं कर सकता। यदि आप खतरे में हैं, तो अभी अपनी स्थानीय आपातकालीन सेवाओं से संपर्क करें। सहायता और समर्थन में सत्यापित हेल्पलाइन सूचीबद्ध हैं।",
+   "privacyReviewTitle": "गोपनीयता जाँच",
+   "privacyReviewMsg": "आपकी गोपनीयता की रक्षा के लिए, Lex को ये व्यक्तिगत विवरण नहीं मिलेंगे: {terms}। इन्हें सामान्य शब्दों के रूप में भेजा जाएगा। आप अपना संदेश संपादित कर सकते हैं या इसे ऐसे ही भेज सकते हैं।",
+   "privacyReviewSend": "भेजें",
+   "privacyReviewEdit": "संपादित करें"
   },
   "ur-PK": {
    "usageConfirmTitle": "استعمال کی تصدیق",
@@ -908,7 +932,11 @@
    "srvLanguageHold": "آپ کی پرائیویسی کے لیے، Lex ابھی اس زبان کے پیغامات میں حساس ذاتی تفصیلات کی جانچ نہیں کر سکتا، اس لیے یہ پیغام بھیجا نہیں گیا اور کچھ بھی استعمال نہیں ہوا۔\n\nجب تک یہ پرائیویسی تحفظ نافذ ہے، براہِ کرم Lex کو انگریزی یا ایپ کی کسی اور زبان میں لکھیں، ذاتی صحت یا مجرمانہ تفصیلات کے بغیر۔ اگر آپ خطرے میں ہیں تو ابھی اپنی مقامی ہنگامی خدمات سے رابطہ کریں۔ مدد اور معاونت میں تصدیق شدہ ہیلپ لائنز درج ہیں۔",
    "srvSgNoLocation": "اگر آپ خطرے میں ہیں تو ابھی اپنی مقامی ہنگامی خدمات سے رابطہ کریں۔ Lex کو بتائیں کہ آپ کس ملک میں ہیں اور ہم وہاں کی تصدیق شدہ معاونتی خدمات دکھائیں گے۔",
    "srvSgNoLocal": "اس ملک کے لیے ہمارے پاس ابھی تصدیق شدہ ماہر خدمات موجود نہیں ہیں۔ ہنگامی صورت میں اپنی مقامی ہنگامی خدمات سے رابطہ کریں۔",
-   "srvSgUnassessed": "Lex اس زبان کے پیغامات میں حفاظتی خدشات کی خود بخود جانچ نہیں کر سکتا۔ اگر آپ خطرے میں ہیں تو ابھی اپنی مقامی ہنگامی خدمات سے رابطہ کریں۔ مدد اور معاونت میں تصدیق شدہ ہیلپ لائنز درج ہیں۔"
+   "srvSgUnassessed": "Lex اس زبان کے پیغامات میں حفاظتی خدشات کی خود بخود جانچ نہیں کر سکتا۔ اگر آپ خطرے میں ہیں تو ابھی اپنی مقامی ہنگامی خدمات سے رابطہ کریں۔ مدد اور معاونت میں تصدیق شدہ ہیلپ لائنز درج ہیں۔",
+   "privacyReviewTitle": "رازداری کا جائزہ",
+   "privacyReviewMsg": "آپ کی رازداری کے تحفظ کے لیے، Lex کو یہ ذاتی تفصیلات نہیں ملیں گی: {terms}۔ انہیں عمومی الفاظ کے طور پر بھیجا جائے گا۔ آپ اپنا پیغام تبدیل کر سکتے ہیں یا اسی طرح بھیج سکتے ہیں۔",
+   "privacyReviewSend": "بھیجیں",
+   "privacyReviewEdit": "ترمیم کریں"
   },
   "it-IT": {
    "usageConfirmTitle": "Conferma di utilizzo",
@@ -1038,7 +1066,11 @@
    "srvLanguageHold": "Per la tua privacy, Lex non è ancora in grado di verificare in questa lingua la presenza di dati personali sensibili nei messaggi, quindi questo messaggio non è stato inviato e non è stato utilizzato nulla.\n\nFinché questa misura di tutela della privacy resta attiva, scrivi a Lex in inglese o in una delle lingue dell'app, senza dati personali sulla salute o di natura penale. Se sei in pericolo, contatta subito i servizi di emergenza locali. In Aiuto e supporto trovi le linee di assistenza verificate.",
    "srvSgNoLocation": "Se sei in pericolo, contatta subito i servizi di emergenza locali. Indica a Lex in quale paese ti trovi e ti mostreremo i servizi di supporto verificati disponibili lì.",
    "srvSgNoLocal": "Non disponiamo ancora di servizi specializzati verificati per questo paese. In caso di emergenza, contatta i servizi di emergenza locali.",
-   "srvSgUnassessed": "Lex non è in grado di verificare automaticamente in questa lingua se i messaggi contengono segnali di pericolo. Se sei in pericolo, contatta subito i servizi di emergenza locali. In Aiuto e supporto trovi le linee di assistenza verificate."
+   "srvSgUnassessed": "Lex non è in grado di verificare automaticamente in questa lingua se i messaggi contengono segnali di pericolo. Se sei in pericolo, contatta subito i servizi di emergenza locali. In Aiuto e supporto trovi le linee di assistenza verificate.",
+   "privacyReviewTitle": "Verifica privacy",
+   "privacyReviewMsg": "Per proteggere la tua privacy, Lex non riceverà questi dati personali: {terms}. Verranno inviati come termini generici. Puoi modificare il messaggio o inviarlo così.",
+   "privacyReviewSend": "Invia",
+   "privacyReviewEdit": "Modifica"
   },
   "pt-PT": {
    "usageConfirmTitle": "Confirmação de utilização",
@@ -1168,7 +1200,11 @@
    "srvLanguageHold": "Para proteger a sua privacidade, o Lex ainda não consegue verificar mensagens neste idioma quanto a dados pessoais sensíveis, por isso esta mensagem não foi enviada e não foi utilizada nenhuma unidade.\n\nEnquanto esta salvaguarda de privacidade estiver em vigor, escreva ao Lex em inglês ou num dos idiomas da app, sem dados pessoais de saúde ou criminais. Se estiver em perigo, contacte já os serviços de emergência locais. A secção Ajuda e Apoio apresenta linhas de apoio verificadas.",
    "srvSgNoLocation": "Se estiver em perigo, contacte já os serviços de emergência locais. Diga ao Lex em que país se encontra e mostraremos os serviços de apoio verificados nesse país.",
    "srvSgNoLocal": "Ainda não dispomos de serviços especializados verificados para este país. Em caso de emergência, contacte os serviços de emergência locais.",
-   "srvSgUnassessed": "O Lex não consegue verificar automaticamente mensagens neste idioma quanto a preocupações de segurança. Se estiver em perigo, contacte já os serviços de emergência locais. A secção Ajuda e Apoio apresenta linhas de apoio verificadas."
+   "srvSgUnassessed": "O Lex não consegue verificar automaticamente mensagens neste idioma quanto a preocupações de segurança. Se estiver em perigo, contacte já os serviços de emergência locais. A secção Ajuda e Apoio apresenta linhas de apoio verificadas.",
+   "privacyReviewTitle": "Verificação de privacidade",
+   "privacyReviewMsg": "Para proteger a sua privacidade, o Lex não receberá estes dados pessoais: {terms}. Serão enviados como termos gerais. Pode editar a mensagem ou enviá-la assim.",
+   "privacyReviewSend": "Enviar",
+   "privacyReviewEdit": "Editar"
   },
   "zh-CN": {
    "usageConfirmTitle": "用量确认",
@@ -1298,7 +1334,11 @@
    "srvLanguageHold": "为保护您的隐私，Lex 暂时无法检查此语言的消息中是否含有敏感个人信息，因此这条消息未被发送，也没有使用任何单位。\n\n在此隐私保护措施生效期间，请使用英语或应用支持的其他语言向 Lex 发送消息，且不要包含个人健康或刑事方面的细节。如果您处于危险中，请立即联系当地紧急服务机构。“帮助与支持”中列有已核实的求助热线。",
    "srvSgNoLocation": "如果您处于危险中，请立即联系当地紧急服务机构。告诉 Lex 您所在的国家，我们将为您显示当地已核实的支持服务。",
    "srvSgNoLocal": "我们暂时没有该国家的已核实专业服务。如遇紧急情况，请联系当地紧急服务机构。",
-   "srvSgUnassessed": "Lex 无法自动检查此语言的消息是否存在安全隐患。如果您处于危险中，请立即联系当地紧急服务机构。“帮助与支持”中列有已核实的求助热线。"
+   "srvSgUnassessed": "Lex 无法自动检查此语言的消息是否存在安全隐患。如果您处于危险中，请立即联系当地紧急服务机构。“帮助与支持”中列有已核实的求助热线。",
+   "privacyReviewTitle": "隐私检查",
+   "privacyReviewMsg": "为保护您的隐私，Lex 不会收到以下个人信息：{terms}。这些内容将以概括性用语发送。您可以编辑消息，或按此发送。",
+   "privacyReviewSend": "发送",
+   "privacyReviewEdit": "编辑"
   }
  },
  "safety_review_pending": [
