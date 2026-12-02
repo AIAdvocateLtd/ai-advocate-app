@@ -2288,12 +2288,13 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
 
   const send = async (text) => {
     if (!text.trim()) return;
+    const shown = text;  // the customer's own words stay on screen; only what Lex reads may be generalised
     const _kind = (await guardOn(API)) && screenKind(text);
     const _hold = _kind === "language" || (_kind && category === "medical_negligence") ? _kind : null;
-    const _redacted = !!(_kind && !_hold);
-    if (_redacted) text = redactText(text);
+    if (_kind && !_hold) text = redactText(text);
+    const _redacted = text !== shown;
     if (_hold) {  // held on the device: nothing is sent, nothing is used
-      setMessages(m => [...m, { role: "user", content: text, at: new Date().toISOString() },
+      setMessages(m => [...m, { role: "user", content: shown, at: new Date().toISOString() },
                             { role: "lex", content: trServer(lang, holdMessageFor(_hold)), held: true, heldSupport: !!window.__aaSupportCfg?.safeguarding, heldSignals: _hold === "language" ? ["unassessed", ...localSignals(text)] : localSignals(text), at: new Date().toISOString() }]);
       setInput("");
       return;
@@ -2317,11 +2318,11 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
           : t(lang, "usageConfirmAdvanced", { units: est.units, left: est.units_left });
         const ok = await aaConfirm({ title: t(lang, "usageConfirmTitle"), message: msg,
           confirmLabel: t(lang, "usageContinue"), cancelLabel: t(lang, "usageCancel") });
-        if (!ok) { setInput(text); try { aaToast(t(lang, "usageCancelled"), "info"); } catch (e) { /* no toast */ } return; }
+        if (!ok) { setInput(shown); try { aaToast(t(lang, "usageCancelled"), "info"); } catch (e) { /* no toast */ } return; }
       }
       if (est?.active) { unitsOk = est.units; reducedOk = !!est.reduced; }  // what the customer saw (and confirmed)
     }
-    setMessages(m => [...m, { role: "user", content: text, at: new Date().toISOString() }]); setInput(""); setBusy(true); setLexStatus("");
+    setMessages(m => [...m, { role: "user", content: shown, at: new Date().toISOString() }]); setInput(""); setBusy(true); setLexStatus("");
 
     const autoDetect = localStorage.getItem("aa_autodetect") !== "0";
     // 🚀 Real SSE streaming — tokens render as the LLM produces them.
@@ -2457,6 +2458,27 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
         }
       }
 
+      // The stream closed before the final answer arrived: Lex keeps working on the server and saves the answer, so
+      // fetch it from this conversation. Sources are never shown on their own in place of an answer.
+      if (!incomplete && !(finalDone && stripMarkers(assembled).trim())) {
+        const sid = finalMeta?.session_id;
+        let saved = null;
+        for (let i = 0; sid && !saved && i < 36; i++) {
+          await new Promise(r => setTimeout(r, 5000));
+          try {
+            const turns = (await api.get(`/lex/sessions/${sid}`)).data || [];
+            saved = [...turns].reverse().find(x => x.user_message === text && (x.assistant_response || "").trim()) || null;
+          } catch (e) { /* keep waiting */ }
+        }
+        if (saved) {
+          assembled = saved.assistant_response;
+          finalDone = { ...(finalDone || {}), full_text: saved.assistant_response, citations: saved.citations || [] };
+          setMessages(ms => ms.map((mm, idx) => idx === lexMsgIndex ? { ...mm, citations: saved.citations || [] } : mm));
+        } else {
+          assembled = t(lang, "lexInterrupted"); incomplete = true;
+          setMessages(ms => ms.map((mm, idx) => idx === lexMsgIndex ? { ...mm, citations: [], privacyNote: null } : mm));
+        }
+      }
       // Signal the typewriter that no more tokens are coming — it will finish
       // revealing whatever's left then mark the bubble as no longer typing.
       streamDone = true;
@@ -2481,15 +2503,10 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
           if (u) setDtUsed({ used: u.used, limit: u.limit });
         }).catch(() => {});
       }
-      const fd = new FormData();
-      fd.append("message", text); fd.append("language", lang); fd.append("country", country);
       if (finalDone?.home_nation_prompt) setMessages(m => m.some(x => x.role === "home-nation") ? m : [...m, { role: "home-nation", content: "", suggest: finalDone.home_nation_prompt.suggest }]);
       const proposed = finalDone?.proposed_reminders || [];
+      // Only dates the app calculated from verified rules for THIS question are offered (no second, unverified guess).
       if (proposed.length) setMessages(m => [...m, { role: "deadlines", proposed: true, content: "", at: new Date().toISOString(), deadlines: proposed }]);
-      else if (!finalDone?.hypothetical && !(finalDone?.saved_reminders || []).length) api.post("/reminders/detect", fd).then(r => {
-        const dls = r.data?.deadlines || [];
-        if (dls.length) setMessages(m => [...m, { role: "deadlines", content: "", at: new Date().toISOString(), deadlines: dls }]);
-      }).catch(() => {});
       // Auto-read-back removed — users found it slow and annoying. Voice mode still
       // reads answers aloud on its own dedicated screen; chat replies stay silent.
     } catch (streamErr) {

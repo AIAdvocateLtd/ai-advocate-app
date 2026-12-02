@@ -28,3 +28,34 @@ def test_safeguarding_not_triggered_by_landlord_harassment_or_disrepair():
         assert not [k for k, r in sg._R.items() if r.search(t)], t
     assert sg._R["stalking"].search("My ex keeps harassing me with texts")
     assert sg._R["immediate"].search("I am not safe at home, he is going to hurt me")
+
+
+def test_ordinary_legal_wording_is_not_modified():
+    for t in ["Is it a criminal offence for my landlord to evict me without a court order?",
+              "Does the Mental Health Act 1983 affect my tenancy?", "What are my rights under disability discrimination law?",
+              "My landlord stole my deposit and assaulted me", "Can a landlord refuse a tenant with a criminal record?",
+              "I am on maternity leave and my employer cut my pay", "I reported my landlord to the police station",
+              "Hypothetical scenario: a tenant was arrested and has depression; can the landlord evict without notice?",
+              "¿Es delito que mi casero me eche sin aviso?"]:
+        assert rd.screen(t) is None and rd.generalise(t) == t, t
+
+
+def test_only_the_personal_detail_is_generalised_whole_word():
+    assert rd.generalise("I was arrested years ago and my landlord wants me out") == \
+        "I was [criminal-law matter] years ago and my landlord wants me out"
+    assert rd.generalise("Estoy embarazada y me despidieron") == "Estoy [health matter] y me despidieron"
+
+
+def test_documents_stay_strict():
+    assert rd.screen("Mr Example was convicted in 2019.", strict=True) == "criminal"
+    assert rd.screen("Mr Example was convicted in 2019.") is None
+
+
+def test_property_answer_gets_no_employment_points_and_disputed_notice_gets_no_reminder():
+    import deadline_calc as dc
+    from datetime import date
+    assert dc.ensure_et_points("Apply to the First-tier Tribunal; a time limit applies.",
+                               "My landlord keeps harassing me and won't fix the damp", "england")[1] == {"added": []}
+    items = dc.compute_annotated([{"type": "tenancy_notice", "served_date": "2026-11-20", "ground": "8",
+                                   "jurisdiction": "england"}], date(2026, 12, 2), True)
+    assert items and all(t is None and d is None for _, t, d in items) and "DISPUTED" in items[0][0]

@@ -1,7 +1,7 @@
 // Restricted-data guard — device-side copy of backend/restricted_data.py (same rules, same approved wording).
 // When the preview flag is on, held text never leaves the device; the server checks again.
-const HEALTH = /\b(?:diagnos\w*|cancer|tumou?r|chemo\w*|diabet\w*|epilep\w*|depress(?:ion|ed)|anxiety|ptsd|bipolar|schizophren\w*|autis\w*|adhd|dementia|stroke|hiv|multiple sclerosis|mental health|mental illness|nervous breakdown|sick note|fit note|off sick|sick leave|sickness absence|medication|prescri(?:bed|ption)|surgery|hospitali[sz]ed|in hospital|pregnan\w*|miscarr\w*|maternity|ivf|disabilit\w*|disabled|illness|medical condition|long[- ]term condition|chronic (?:illness|pain|condition)|long covid|terminal(?:ly)? ill|therap(?:y|ist)|counsell\w*|self[- ]harm|suicid\w*|addiction|alcoholi\w*|wheelchair|my gp\b|injur(?:y|ies|ed)|medical negligence|misdiagnos\w*)\b/i;
-const CRIMINAL = /\b(?:arrest\w*|charged with|convict\w*|criminal record|dbs check|prison|jail\w*|probation|on bail|sentenced|police (?:caution|interview|station|custody|investigation)|(?:accepted|given|received) a caution|pleaded (?:not )?guilty|plead (?:not )?guilty|crown court|spent conviction|fixed penalty|speeding (?:ticket|fine)|points on (?:my )?licence|drink[- ]driv\w*|assault\w*|theft|stole|shoplift\w*|burglary|fraud(?:ulent)? (?:charge|allegation)|harassment charge|restraining order|youth caution)\b/i;
+const HEALTH = /\b(?:diagnos\w*|cancer|tumou?r|chemo\w*|diabet\w*|epilep\w*|depress(?:ion|ed)|anxiety|ptsd|bipolar|schizophren\w*|autis\w*|adhd|dementia|stroke|hiv|multiple sclerosis|mental health|mental illness|nervous breakdown|sick note|fit note|off sick|sick leave|sickness absence|medication|prescri(?:bed|ption)|surgery|hospitali[sz]ed|in hospital|pregnan\w*|miscarr\w*|ivf|disabilit\w*|disabled|illness|medical condition|long[- ]term condition|chronic (?:illness|pain|condition)|long covid|terminal(?:ly)? ill|therap(?:y|ist)|counsell\w*|self[- ]harm|suicid\w*|addiction|alcoholi\w*|wheelchair|my gp\b|injur(?:y|ies|ed)|misdiagnos\w*)\b/i;
+const CRIMINAL = /\b(?:arrest\w*|charged with|convict\w*|criminal record|dbs check|prison|jail\w*|probation|on bail|sentenced|police (?:caution|interview|custody)|(?:accepted|given|received) a caution|pleaded (?:not )?guilty|plead (?:not )?guilty|crown court|spent conviction|fixed penalty|speeding (?:ticket|fine)|points on (?:my )?licence|drink[- ]driv\w*|fraud(?:ulent)? (?:charge|allegation)|harassment charge|restraining order|youth caution)\b/i;
 import TERMS from "./restrictedTerms.json";
 const _esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const _alt = (xs) => [...xs].sort((a, b) => b.length - a.length).map(_esc).join("|");
@@ -44,21 +44,52 @@ const AI_JSON = /^\/(?:lex\/(?:chat|taster|practice|outcome-ladder|do-nothing-si
 const UPLOADS = /^\/(?:voice\/transcribe|contracts?\/analyze|contract\/negotiate|record\/analyze|evidence\/analyze|video\/analyze|document\/analyze|lex\/upload|hearing\/transcribe|cases\/[^/]+\/upload-file|forms\/ocr\/detect|evidence\/[^/]+\/upload)$/;
 const SKIP = new Set(["language", "lang", "country", "category", "session_id", "case_id", "doc_ids", "tier", "template_id", "voice", "sha256", "mime", "ref"]);
 
+// Same rules as backend restricted_data.spans(): only a person's own health/criminal details count; generic legal wording,
+// named legislation and clearly hypothetical/fictional scenarios are left as written. strict (documents): every term counts.
+const PERSONAL = /\b(?:i|i'm|i’m|im|i've|i’ve|i'd|i’d|i'll|me|my|mine|myself|we|we're|our|ours|us|he|he's|she|she's|him|his|her|hers|they|them|their|son|daughter|husband|wife|partner|child|children|kids?|baby|mum|mom|mother|dad|father|brother|sister)\b/i;
+const HYPO = /\b(?:hypothetical(?:ly)?|fictional|fictitious|imaginary|made[- ]up|invented|test scenario|example scenario|in theory|theoretically)\b|hipot[eé]tic|hypoth[eé]ti|ipotetic|hipotetycz|fictic|fictíci|fictif|fiktiv|fittizi|fikcyjn|افتراض|فرضی|काल्पनिक|मान लीजिए|假设|假如|虚构/i;
+const LEGAL_REF = /^\w*(?:(?:\s+[A-Z][\w’'-]*){0,3}\s+(?:Act|Acts|Regulations?|Order|Code|Bill)\b|(?:\s+[a-z]+){0,2}\s+(?:law|laws|legislation)\b)/;
+const SENT = /[^.!?\n。！？؟]+[.!?\n。！？؟]*/g;
+const _g = (re) => new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
+const RULES = [[HEALTH, "health", true], [F_HEALTH, "health", false], [CRIMINAL, "criminal", true], [F_CRIMINAL, "criminal", false]];
+export const spans = (text, strict = false) => {
+  const t = text || "";
+  if (!strict && HYPO.test(t)) return [];
+  const out = [];
+  for (const s of t.matchAll(SENT)) {
+    const sent = s[0], base = s.index, personal = strict || PERSONAL.test(sent);
+    for (const [rx, kind, english] of RULES) {
+      for (const m of sent.matchAll(_g(rx))) {
+        const end = m.index + m[0].length + (/^[\p{L}\p{N}_]*/u.exec(sent.slice(m.index + m[0].length))[0].length);  // whole word replaced
+        if (!strict && ((english && !personal) || LEGAL_REF.test(sent.slice(end)))) continue;
+        out.push([base + m.index, base + end, kind]);
+      }
+    }
+  }
+  return out.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+};
+
 /** 'health' | 'criminal' | 'language' | null — mirrors backend restricted_data.screen(). */
-export const screenKind = (raw) => {
+export const screenKind = (raw, strict = false) => {
   if (typeof raw !== "string") return null;
   const t = raw.normalize("NFC");
   if (coverage(t) === "uncovered") return "language";
-  if (HEALTH.test(t) || F_HEALTH.test(t)) return "health";
-  return CRIMINAL.test(t) || F_CRIMINAL.test(t) ? "criminal" : null;
+  const kinds = new Set(spans(t, strict).map(x => x[2]));
+  return kinds.has("health") ? "health" : (kinds.size ? "criminal" : null);
 };
 export const holdMessageFor = (kind) => (kind === "language" ? LANG_HOLD : HOLD_MESSAGE);
 export const screenText = (t) => !!screenKind(t);
 
-// Same as backend restricted_data.generalise(): specifics become general terms so the rest can still be answered.
-const _g = (re) => new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
-export const redactText = (t) => (t || "").replace(_g(HEALTH), "[health matter]").replace(_g(F_HEALTH), "[health matter]")
-  .replace(_g(CRIMINAL), "[criminal-law matter]").replace(_g(F_CRIMINAL), "[criminal-law matter]");
+// Same as backend restricted_data.generalise(): a person's specific details become general terms; the rest is kept as written.
+export const redactText = (t) => {
+  let out = "", last = 0;
+  for (const [a, b, kind] of spans(t || "")) {
+    if (a < last) continue;
+    out += t.slice(last, a) + (kind === "health" ? "[health matter]" : "[criminal-law matter]");
+    last = b;
+  }
+  return out + (t || "").slice(last);
+};
 const redactBody = (v, key = "") => {
   if (Array.isArray(v)) return v.map(x => redactBody(x, key));
   if (v && typeof v === "object" && !(v instanceof FormData)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, redactBody(x, k)]));
@@ -91,8 +122,9 @@ export const installGuard = (api, apiBase) => api.interceptors.request.use(async
   if (typeof body === "string") { try { body = JSON.parse(body); } catch (e) { body = null; } }
   const kind = AI_JSON.test(path) && body && !(body instanceof FormData) ? screenBody(body) : null;
   if (kind === "language") throw holdError(holdMessageFor(kind));
-  if (kind) {  // generalised on the device, then sent; nothing is blocked
-    config.data = redactBody(body);
+  const red = kind ? redactBody(body) : body;
+  if (kind && JSON.stringify(red) !== JSON.stringify(body)) {  // generalised on the device, then sent; nothing is blocked
+    config.data = red;
     window.__aaToast?.("For your privacy, specific health or criminal-record details were replaced with general terms before Lex read them.", "info");
   }
   return config;

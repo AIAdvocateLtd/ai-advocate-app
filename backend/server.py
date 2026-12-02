@@ -2536,8 +2536,8 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
     if _rd_hit == "language" or (_rd_hit and data.category in restricted_data.HOLD_CATEGORIES):
         await _log_restricted_hold("message" if _rd_hit != "language" else "language")  # held before any AI/search call or allowance deduction
         return _hold_stream(restricted_data.message_for(_rd_hit))
-    if _rd_hit:
-        # Health/criminal specifics are generalised before any AI/search call; the conversation continues.
+    if _rd_hit and restricted_data.generalise(data.message) != data.message:
+        # A person's own health/criminal details are generalised before any AI/search call; the conversation continues.
         await _log_restricted_hold("redacted")
         data.message = restricted_data.generalise(data.message)
         _rd_note = restricted_data.REDACT_NOTE
@@ -2633,7 +2633,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
         _t = time.monotonic()
         _untrusted_block, _untrusted_kinds = await _untrusted_chat_context(data, user, research)
         _tm["case_ms"] = round((time.monotonic() - _t) * 1000)
-        _ev_hit = restricted_data.screen(_untrusted_block) if _guard else None
+        _ev_hit = restricted_data.screen(_untrusted_block, strict=True) if _guard else None
         if _ev_hit:  # evidence with health/criminal data (or an unscreenable language): hold, refund
             await _refund_lex(user["id"], bool(data.deep_think))
             await _log_restricted_hold("evidence")
@@ -2690,6 +2690,8 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
         _support = safeguarding.cards(_sg_found, data.location_country or "", _juris_nation(juris) or "") if _sg_found else None
         if _sg_on and not _sg_found and not history_ex and restricted_data.coverage(data.message) == "uncovered":
             _support = safeguarding.general_card(data.location_country or "")  # can't read this language: general guidance once
+        if restricted_data.has_placeholder(data.message):
+            system_msg += restricted_data.PLACEHOLDER_PROMPT
         messages = [{"role": "system", "content": system_msg}] + chat_memory.to_messages(history_ex)
         _p3 = await lex_phase3.settings(db) if _p1 else None
         if _p3:  # Phase 3 (preview flag): route by task, not by subscription tier
@@ -2914,7 +2916,11 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
 
     async def _released_stream():
         while True:
-            chunk = await _q.get()
+            try:
+                chunk = await asyncio.wait_for(_q.get(), 10)
+            except asyncio.TimeoutError:
+                yield ": keepalive\n\n"  # keeps proxies from closing a quiet stream while Lex drafts (the app ignores it)
+                continue
             if chunk is None:
                 return
             yield chunk
@@ -17776,7 +17782,7 @@ async def case_document_from_device_text(case_id: str, data: DeviceDocText, user
         raise HTTPException(404, "Case not found")
     joined = "\n".join(p.text for p in data.pages)
     if await restricted_data.enabled(db):
-        if restricted_data.screen(joined) or restricted_data.screen(data.filename) or restricted_data.screen(data.title or ""):
+        if any(restricted_data.screen(x, strict=True) for x in (joined, data.filename, data.title or "")):
             raise HTTPException(422, DEVICE_DOC_HOLD)
     live = {"$in": [None, "", False]}
     item = await db.case_items.find_one({"user_id": user["id"], "case_id": case_id, "sha256": data.sha256, "deleted_at": live,

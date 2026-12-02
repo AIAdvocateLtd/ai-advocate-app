@@ -12,15 +12,15 @@ _CACHE = {"at": 0.0, "on": False}
 HEALTH = re.compile(r"\b(?:diagnos\w*|cancer|tumou?r|chemo\w*|diabet\w*|epilep\w*|depress(?:ion|ed)|anxiety|ptsd|bipolar|"
                     r"schizophren\w*|autis\w*|adhd|dementia|stroke|hiv|multiple sclerosis|mental health|mental illness|"
                     r"nervous breakdown|sick note|fit note|off sick|sick leave|sickness absence|medication|prescri(?:bed|ption)|"
-                    r"surgery|hospitali[sz]ed|in hospital|pregnan\w*|miscarr\w*|maternity|ivf|disabilit\w*|disabled|"
+                    r"surgery|hospitali[sz]ed|in hospital|pregnan\w*|miscarr\w*|ivf|disabilit\w*|disabled|"
                     r"illness|medical condition|long[- ]term condition|chronic (?:illness|pain|condition)|long covid|terminal(?:ly)? ill|"
                     r"therap(?:y|ist)|counsell\w*|self[- ]harm|suicid\w*|addiction|alcoholi\w*|wheelchair|my gp\b|"
-                    r"injur(?:y|ies|ed)|medical negligence|misdiagnos\w*)\b", re.I)
+                    r"injur(?:y|ies|ed)|misdiagnos\w*)\b", re.I)
 CRIMINAL = re.compile(r"\b(?:arrest\w*|charged with|convict\w*|criminal record|dbs check|prison|jail\w*|"
-                      r"probation|on bail|sentenced|police (?:caution|interview|station|custody|investigation)|"
+                      r"probation|on bail|sentenced|police (?:caution|interview|custody)|"
                       r"(?:accepted|given|received) a caution|pleaded (?:not )?guilty|plead (?:not )?guilty|crown court|"
                       r"spent conviction|fixed penalty|speeding (?:ticket|fine)|points on (?:my )?licence|drink[- ]driv\w*|"
-                      r"assault\w*|theft|stole|shoplift\w*|burglary|fraud(?:ulent)? (?:charge|allegation)|harassment charge|"
+                      r"fraud(?:ulent)? (?:charge|allegation)|harassment charge|"
                       r"restraining order|youth caution)\b", re.I)
 HOLD_CATEGORIES = {"medical_negligence"}
 TERMS = json.loads((Path(__file__).parent / "restricted_terms.json").read_text(encoding="utf-8"))
@@ -119,18 +119,46 @@ async def enabled(db) -> bool:
     return _CACHE["on"]
 
 
-def screen(text: str, category: Optional[str] = None) -> Optional[str]:
+# Only a person's own health or criminal-record details are restricted: generic legal wording, named legislation and
+# clearly hypothetical or fictional scenarios are left exactly as written (director instruction, Dec 2026).
+_PERSONAL = re.compile(r"\b(?:i|i'm|i’m|im|i've|i’ve|i'd|i’d|i'll|me|my|mine|myself|we|we're|our|ours|us|he|he's|she|she's|him|"
+                       r"his|her|hers|they|them|their|son|daughter|husband|wife|partner|child|children|kids?|baby|mum|mom|"
+                       r"mother|dad|father|brother|sister)\b", re.I)
+_HYPO = re.compile(r"\b(?:hypothetical(?:ly)?|fictional|fictitious|imaginary|made[- ]up|invented|test scenario|example scenario|"
+                   r"in theory|theoretically)\b|hipot[eé]tic|hypoth[eé]ti|ipotetic|hipotetycz|fictic|fictíci|fictif|fiktiv|"
+                   r"fittizi|fikcyjn|افتراض|فرضی|काल्पनिक|मान लीजिए|假设|假如|虚构", re.I)
+_LEGAL_REF = re.compile(r"\w*(?:(?:\s+[A-Z][\w’'-]*){0,3}\s+(?:Act|Acts|Regulations?|Order|Code|Bill)\b|(?:\s+[a-z]+){0,2}\s+(?:law|laws|legislation)\b)")
+_WORD_END = re.compile(r"\w*")
+_SENT = re.compile(r"[^.!?\n。！？؟]+[.!?\n。！？؟]*")
+_RULES = ((HEALTH, "health", True), (F_HEALTH, "health", False), (CRIMINAL, "criminal", True), (F_CRIMINAL, "criminal", False))
+
+
+def spans(text: str, strict: bool = False) -> list:
+    """[(start, end, kind)] of restricted personal details. strict=True (documents/evidence): every term counts."""
+    t = text or ""
+    if not strict and _HYPO.search(t):
+        return []
+    out = []
+    for s in _SENT.finditer(t):
+        sent, base = s.group(0), s.start()
+        personal = strict or bool(_PERSONAL.search(sent))
+        for rx, kind, english in _RULES:
+            for m in rx.finditer(sent):
+                if not strict and ((english and not personal) or _LEGAL_REF.match(sent, m.end())):
+                    continue
+                out.append((base + m.start(), base + _WORD_END.match(sent, m.end()).end(), kind))  # whole word replaced
+    return sorted(out)
+
+
+def screen(text: str, category: Optional[str] = None, strict: bool = False) -> Optional[str]:
     """'health' | 'criminal' | 'language' | None. Category-based hold covers flows that are special-category by nature."""
     if category in HOLD_CATEGORIES:
         return "health"
     t = unicodedata.normalize("NFC", text or "")
     if coverage(t) == "uncovered":
         return "language"
-    if HEALTH.search(t) or F_HEALTH.search(t):
-        return "health"
-    if CRIMINAL.search(t) or F_CRIMINAL.search(t):
-        return "criminal"
-    return None
+    kinds = {k for _, _, k in spans(t, strict)}
+    return "health" if "health" in kinds else ("criminal" if kinds else None)
 
 
 def message_for(hit: Optional[str]) -> str:
@@ -138,14 +166,30 @@ def message_for(hit: Optional[str]) -> str:
 
 
 def generalise(text: str) -> str:
-    """Specific health/criminal facts become generic legal terms, so the rest of the message can still be answered."""
-    t = CRIMINAL.sub("[criminal-law matter]", HEALTH.sub("[health matter]", text or ""))
-    return F_CRIMINAL.sub("[criminal-law matter]", F_HEALTH.sub("[health matter]", t))
+    """A person's specific health/criminal details become generic terms; everything else is kept word for word."""
+    t, out, last = text or "", [], 0
+    for a, b, kind in spans(text or ""):
+        if a < last:
+            continue
+        out += [t[last:a], "[health matter]" if kind == "health" else "[criminal-law matter]"]
+        last = b
+    return "".join(out) + t[last:]
 
 
 # Shown with the answer when details were generalised (the conversation continues; nothing is blocked).
 REDACT_NOTE = ("For your privacy, specific health or criminal-record details in your message were replaced with general "
                "terms before Lex read it. Lex has answered using everything else you shared.")
+
+
+PLACEHOLDER_PROMPT = ("\n\nPRIVACY GENERALISATION: the app replaced one or more of the customer's own health or criminal-record "
+                      "details with a general term in square brackets ([health matter], [criminal-law matter]). Answer "
+                      "naturally and fully around it: do not quote the bracketed term, do not ask the customer to reveal the "
+                      "specific detail, and where it matters explain in general terms how different kinds of such matter "
+                      "could affect their position.\n")
+
+
+def has_placeholder(text: str) -> bool:
+    return "[health matter]" in (text or "") or "[criminal-law matter]" in (text or "")
 
 
 def redact_json(obj, key: str = ""):

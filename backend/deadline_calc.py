@@ -529,6 +529,7 @@ Reply ONLY with JSON: {"calcs": [ ... ]} — empty list if none. Allowed items:
 {"type":"ilr_eligibility","route_start_date":"YYYY-MM-DD","qualifying_years":5|10}
 {"type":"visa_expiry","expiry_date":"YYYY-MM-DD"}
 {"type":"tenancy_notice","served_date":"YYYY-MM-DD","ground":"1|1A|8|null","tenancy_start_date":"YYYY-MM-DD|null","jurisdiction":"..."}
+(tenancy_notice only for a formal written notice the customer says was actually served. A threat to evict, a verbal or text demand to leave, "without notice", or a notice the customer says is invalid or disputed is NOT a served notice — leave it out.)
 {"type":"deposit_protection","paid_date":"YYYY-MM-DD","tenancy_start_date":"YYYY-MM-DD|null","jurisdiction":"..."}
 {"type":"limitation","event_date":"YYYY-MM-DD","claim_kind":"contract|debt|personal_injury","jurisdiction":"..."}
 {"type":"benefit_challenge","decision_date":"YYYY-MM-DD|null","mrn_date":"YYYY-MM-DD|null","jurisdiction":"...","scottish_benefit":true|false}
@@ -603,13 +604,26 @@ def annotate(kind: str, items: List[Item], today: date, approx: bool) -> List[It
     return out
 
 
-def compute_annotated(calcs: list, today: date) -> List[Item]:
+# Notices the customer disputes or that may not be valid: the period is explained but never offered as a firm deadline.
+_DISPUTED = re.compile(r"without (?:any |proper |a |giving )?notice|verbal(?:ly)?|told me to (?:leave|get out)|text(?:ed)? me|"
+                       r"text message|whatsapp|invalid|not valid|isn'?t valid|disput\w*|no proper notice|threat\w* to evict|"
+                       r"(?:illegal|unlawful)(?:ly)? evict|change (?:the )?locks", re.I)
+_NOTICE_TYPES = {"tenancy_notice", "section8_notice"}
+_DISPUTED_NOTE = (" DISPUTED OR POSSIBLY INVALID NOTICE: the customer's facts suggest this notice may not have been validly "
+                  "served or is disputed. Explain what a valid notice would require and that this date only applies if the notice "
+                  "is valid; do not present it as a deadline the customer must meet.")
+
+
+def compute_annotated(calcs: list, today: date, disputed: bool = False) -> List[Item]:
     items: List[Item] = []
     for c in calcs[:6]:
         fn = CALCS.get((c or {}).get("type"))
         if fn:
             try:
-                items += annotate(c["type"], fn(c), today, str(c.get("approx")).lower() == "true")
+                got = annotate(c["type"], fn(c), today, str(c.get("approx")).lower() == "true")
+                if disputed and c["type"] in _NOTICE_TYPES:
+                    got = [(text + _DISPUTED_NOTE, None, None) for text, _, _ in got]  # no reminder card for a disputed notice
+                items += got
             except Exception as e:
                 logger.warning(f"deadline calc failed for {c}: {e!r}")
     return items
@@ -668,8 +682,9 @@ async def build_deadlines(message: str, context: str, api_key: str, jurisdiction
         if (c or {}).get("type") == "employment_tribunal" and (c.get("interim_relief") in (None, "", "none")) and \
                 _IR_Q.search(f"{context or ''}\n{message}") and _DISMISS_Q.search(message or ""):
             c["interim_relief"], c["dismissed"] = "possible", True
+    disputed = bool(_DISPUTED.search(f"{context or ''}\n{message}"))
     items, seen = [], set()
-    for it in compute_annotated(calcs, today):  # the same dismissal extracted twice must not produce duplicate cards
+    for it in compute_annotated(calcs, today, disputed):  # the same dismissal extracted twice must not produce duplicate cards
         key = (it[1], it[2]) if it[1] else it[0]
         if key not in seen:
             seen.add(key)
@@ -724,6 +739,8 @@ def ensure_dates(answer: str, items: list, block: str) -> Tuple[str, dict]:
 
 _ET_Q = re.compile(r"\b(employ\w*|dismiss\w*|sacked|fired|redundan\w*|tribunal|acas|wages?|holiday pay|discriminat\w*|"
                    r"pregnan\w*|maternity|harass\w*|victimis\w*)\b", re.I)
+_EMP_CTX = re.compile(r"\b(employ\w*|job|work(?:place|ing|ed)?|boss|manager|colleague|dismiss\w*|sacked|fired|redundan\w*|"
+                      r"acas|employment tribunal|wages?|salary|holiday pay|payslip|contract of employment|HR)\b", re.I)
 _SERIES_Q = re.compile(r"\b(wages?|holiday pay|deduct\w*|not paid|hasn'?t paid|unpaid|underpaid)\b", re.I)
 _CONT_Q = re.compile(r"\b(discriminat\w*|pregnan\w*|maternity|harass\w*|victimis\w*|treated|bullied)\b", re.I)
 
@@ -733,6 +750,7 @@ def ensure_et_points(answer: str, message: str, nation: Optional[str]) -> Tuple[
     answer left out (date-of-act rule, series of deductions, continuing conduct). Never adds a calendar date."""
     rep = {"added": []}
     if nation == "northern_ireland" or _NON_UK.search(message or "") or not _ET_Q.search(message or "") or \
+            not _EMP_CTX.search(message or "") or \
             not re.search(r"\btribunal\b|time limit", answer or "", re.I):
         return answer, rep
     a, pts = answer or "", []
