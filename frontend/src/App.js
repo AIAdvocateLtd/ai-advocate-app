@@ -1,6 +1,7 @@
 import { LegalVerificationNote } from "./components/LegalVerificationNote";
 import { CaseReviewPanel } from "./components/CaseReviewPanel";
 import { DeepThinkBadge } from "./components/DeepThinkBadge";
+import { createPortal } from "react-dom";
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import "@/App.css";
 import axios from "axios";
@@ -239,7 +240,7 @@ function AAConfirmHost() {
   }, []);
   const close = (ok) => { if (c) { c.resolve(ok); setC(null); } };
   const closeP = (val) => { if (p) { p.resolve(val); setP(null); setPVal(""); } };
-  return (
+  return createPortal(
     <>
       {c && (
         <div data-testid="aa-confirm" style={{
@@ -333,7 +334,8 @@ function AAConfirmHost() {
           }}>{t.msg}</div>
         ))}
       </div>
-    </>
+    </>,
+    document.body
   );
 }
 
