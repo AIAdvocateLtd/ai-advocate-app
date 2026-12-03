@@ -201,7 +201,8 @@ if (typeof window !== "undefined") window.__aaToast = aaToast;
 const aaCoolingOffConsent = async (plan) => {
   const lang = localStorage.getItem("aa_lang") || "en-GB";
   if (!(await aaConfirm({ title: t(lang, "coolingOffTitle"), message: t(lang, "coolingOffMsg"), confirmLabel: t(lang, "coolingOffStart") }))) return false;
-  try { await api.post("/subscription/immediate-start-consent", { plan }); } catch (e) { return false; }
+  try { await api.post("/subscription/immediate-start-consent", { plan }); }
+  catch (e) { aaToast("Couldn't start checkout. Please try again.", "error"); return false; }
   return true;
 };
 // Discreet pre-send check used by every Lex tool: lists the personal details that will be generalised; Edit = nothing sent.
@@ -8405,8 +8406,9 @@ function SubscribeModal({ lang, user, onClose, onActivated, presetPlan }) {
   const checkout = async (plan) => {
     setBusy(true);
     try {
-      if (!(await aaCoolingOffConsent(plan))) { setBusy(false); return; }
-      const { data } = await api.post("/subscription/checkout", { plan, immediate_start: true });
+      const isNew = !["active", "trialing", "past_due"].includes(user?.subscription_status);  // plan changes are not new contracts
+      if (isNew && !(await aaCoolingOffConsent(plan))) { setBusy(false); return; }
+      const { data } = await api.post("/subscription/checkout", { plan, immediate_start: isNew });
       track("subscription_checkout_started", { plan });
       if (data.subscription_updated) {
         // 🔁 In-place plan change — Stripe modified the existing subscription

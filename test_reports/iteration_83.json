@@ -1,0 +1,41 @@
+{
+  "summary": "Tested the Control Centre redesign (5 sections + Advanced), Customer Support, the attention filter, the downgrade dialog UI, the cooling-off disclosure before checkout, the Phase 2 device-text gate and on-device OCR in Case files. BLOCKER: STRIPE_API_KEY in /app/backend/.env is a LIVE key (sk_live_...), not a test key as the briefing says. So no Stripe customers, subscriptions or refunds were created, and these flows were NOT tested end to end: downgrade-preview with real data, period_end / immediate downgrades, the statutory refund, re-POST 409 after a successful downgrade, and express_request after consent. Backend: 13/14 in-process tests pass. 1 real bug: a request_id is used up when a downgrade fails. Frontend: all requested UI flows pass on desktop 1920x800 and mobile 390x844. The downgrade dialog was checked with a mocked downgrade-preview response on a synthetic Mongo-only subscriber (now deleted). On-device OCR was verified: tesseract read the PNG in the browser and only text was posted to /documents/text, with no /upload-file request. The documents/text response was mocked to avoid AI cost. In-browser Whisper was skipped (large model download).",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "ENV STRIPE_API_KEY", "issue": "The preview backend uses the LIVE Stripe key (sk_live) and live price IDs. Any downgrade or refund tested in preview acts on real money and real customers. The Stripe test-mode scenarios in the briefing cannot be run safely until a sk_test key and test price IDs are configured.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/admin/subscribers/{id}/downgrade-free", "issue": "The admin_action_locks entry is inserted before _load(). It is only removed on an HTTPException raised inside the try. So a 404 or Stripe retrieve error from _load, or a StripeError from modify/cancel/refund, leaves the lock in place. DowngradeDialog keeps the same p.request_id, so the director's retry returns 409 'This downgrade has already been submitted' even though nothing happened. Reproduced: a 404, then the same request_id, gives 409 (test_downgrade_free_404_does_not_burn_request_id)."},
+      {"endpoint": "POST /api/admin/subscribers/{id}/downgrade-free (immediate + refund)", "issue": "If Stripe.Subscription.cancel succeeds but Refund.create raises a StripeError: the DB is not set to free, suppress_cancel_email is unset (so the webhook sends the generic cancellation email instead of the downgrade email), no refund is issued, and the request_id stays locked. The intended refund is lost with no retry path. Consider issuing the refund before cancelling, or recording a pending refund case."},
+      {"endpoint": "cooling_off() express_request", "issue": "Any immediate_start consent recorded before start+1 day counts, including consents from an earlier subscription made months ago. Consider bounding it to a window, e.g. start-1 day to start+1 day."},
+      {"endpoint": "POST /api/lex/upload (device text)", "issue": "The stored document text and preview still include the '[Text extracted on the customer's device] ... SHA-256 ...' header line. Cosmetic; it could be stripped using device_text()."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Checkout cooling-off consent", "issue": "If POST /subscription/immediate-start-consent fails, aaCoolingOffConsent returns false and checkout silently stops with no toast. The dialog also appears for in-place plan changes of existing subscribers (subscription_updated path), which are not new contracts.", "affected_selectors": ["[data-testid^=checkout-]"]}
+    ],
+    "design_issues": [
+      {"screen": "Customer Management (genuine list)", "issues": ["test_e87d33a1@advocate.app shows as a Genuine customer ('real Stripe customer record'). It looks like a test account; check its classification (data, not code)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_control_centre_downgrade_iter83.py", "/app/test_reports/pytest/iter83.xml"],
+  "action_items": [
+    "Set a Stripe TEST key (sk_test_...) and test price IDs in the preview backend/.env, or confirm that the live key is intended. Then re-run the Stripe downgrade and refund scenarios.",
+    "downgrade_free: release the admin_action_locks entry on every failure path (404 from _load, Stripe errors), or have the dialog fetch a new request_id after an error.",
+    "downgrade_free immediate: handle a refund failure after cancel so the refund is not silently lost (refund first, or create a pending case and alert).",
+    "Optional: bound the express_request consent window; strip the device-text header in lex/upload; show a toast when recording consent fails."
+  ],
+  "critical_code_review_comments": [
+    "subscription_admin.downgrade_free: the lock is inserted outside the try and _load() is outside the try, so the lock leaks on a 404 or Stripe error.",
+    "attention(): the $not regex on key correctly hides payfail:/lawchange: alerts and keeps alerts that have no key. Routine law/blocked/classify/past-due items are removed. Verified.",
+    "Webhook subscription.deleted: suppress_cancel_email prevents on_customer_cancel and the email for director immediate downgrades. Period-end director downgrades rely on admin_cancel_at (30-minute window) only in subscription.updated. On deletion at period end, on_customer_cancel runs, but in_window will normally be false for monthly plans."
+  ],
+  "updated_files": ["/app/backend/tests/test_control_centre_downgrade_iter83.py"],
+  "success_rate": {"backend": "93% (13/14 executed; Stripe scenarios not executed because the key is live)", "frontend": "100% of executed flows"},
+  "seed_data_creation": "Temporary only, all deleted by id: synthetic Mongo user TEST_qa_1152aac9 (fake sub_TESTQA_fake, no Stripe objects), the case TEST_OCR case for test@advocate.app, test admin_alerts/feedback docs, two lex_uploads docs and one consumer_consents doc.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The repo's tests/conftest.py blocks HTTP to the preview URL, so the backend tests run in-process through ASGITransport (see the _Req facade in test_control_centre_downgrade_iter83.py). STRIPE_API_KEY is LIVE, so never create subscriptions unless a sk_test key is configured. Admin login token key: access_token. Control Centre opens via settings-btn then a JS click on open-control-centre-btn. The subscribe modal opens via window event 'aa:open-subscribe'. Case upload input: case-upload-input. Device OCR posts JSON to /api/cases/{id}/documents/text."
+}

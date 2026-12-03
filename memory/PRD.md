@@ -1543,3 +1543,16 @@ Production redeploy required. All env vars unchanged.
 - Removed the privacy paragraph shown under Lex answers: backend meta no longer sends privacy_note, REDACT_NOTE was deleted, and the lex-privacy-note UI is gone.
 - New: a translated "Privacy check" dialog (aaPrivacyReview, keys privacyReview* in 11 languages) appears before sending, only when a personal health/criminal detail would be generalised. It lists the exact words; Edit means nothing is sent. The same check runs in the axios interceptor for the other Lex tools.
 - False positives fixed: "personal injury" claim, doctor's/GP/dental surgery. Tests: test_privacy_redaction.py (10).
+
+## 2026-12-03: Control Centre redesign, Free downgrade, consumer law and Phase 2 on-device (PREVIEW ONLY, awaiting director approval)
+- Control Centre has 5 sections (Business Overview, Customer Management, Finance & Billing, Marketing & Growth, Customer Support) plus a discreet "Advanced System Settings" entry with expandable sections.
+- attention() hides routine items: law review queue, blocked requests, classification, past-due counts, and alerts keyed payfail:/lawchange:.
+- New backend/subscription_admin.py:
+  - downgrade-preview and downgrade-free (immediate or end of period; void or keep unpaid invoices; goodwill or statutory refund; request_id lock; audit; email).
+  - 14-day cooling-off: CCR treated as a service, with a proportionate deduction only if an express request to start now was recorded. Automatic refund on a clear-cut customer cancellation (subscription deleted); otherwise the case goes to Customer Support → Cancellation refunds.
+  - Endpoints: /subscription/immediate-start-consent, /admin/statutory-cases, /admin/subscription-audit, /admin/control/support.
+- Checkout: a cooling-off dialog (11 languages) for new contracts only, plus Stripe custom_text.
+- Phase 2: localMedia.js (tesseract.js OCR; Whisper via the transformers.js CDN). The interceptor converts uploads into device text with the header X-AA-Device-Text. The middleware's device_text_ok enforces this, and the OpenAISpeechToText subclass returns device text. Release flag: phase2_device_media (ON in preview DB, OFF in production until the director switches it on).
+- The PREVIEW backend .env uses the LIVE Stripe key, so Stripe flows were verified only with a fake Stripe (tests/selftest_subscription_admin_stripe_test.py).
+- Proposed Terms changes are in /app/memory/TERMS_PROPOSED_CHANGES.md (not applied).
+- Testing: iteration_83 (UI passed, OCR passed; Whisper not run headless). The request_id-lock and refund-failure bugs it found are fixed.

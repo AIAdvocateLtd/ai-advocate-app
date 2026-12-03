@@ -63,9 +63,9 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
         out["window_ends"] = (start + timedelta(days=COOLING_OFF_DAYS)).isoformat()
         prior = [s for s in stripe.Subscription.list(customer=sub["customer"], status="all", limit=10).to_dict().get("data", [])
                  if s["id"] != sub["id"]]
-        consent = await db.consumer_consents.find_one({"user_id": u["id"], "kind": "immediate_start"}, {"_id": 0},
-                                                      sort=[("at", -1)])
-        out["express_request"] = bool(consent and consent["at"] <= (start + timedelta(days=1)).isoformat())
+        consent = await db.consumer_consents.find_one({"user_id": u["id"], "kind": "immediate_start",
+                                                       "at": {"$lte": (start + timedelta(days=1)).isoformat()}}, {"_id": 0}, sort=[("at", -1)])
+        out["express_request"] = bool(consent and (start - timedelta(days=1)).isoformat() <= consent["at"] <= (start + timedelta(days=1)).isoformat())
         if not charge:
             out["refer"] = "No settled payment was found to refund."
         elif prior:
@@ -115,10 +115,20 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
 
     @r.post("/admin/subscribers/{user_id}/downgrade-free")
     async def downgrade_free(user_id: str, data: DowngradeIn, admin: dict = Depends(require_admin)):
+        lock = f"downgrade:{data.request_id}"
         try:
-            await db.admin_action_locks.insert_one({"_id": f"downgrade:{data.request_id}", "at": _now().isoformat()})
+            await db.admin_action_locks.insert_one({"_id": lock, "at": _now().isoformat()})
         except DuplicateKeyError:
             raise HTTPException(409, "This downgrade has already been submitted")
+        try:
+            return await _downgrade(user_id, data, admin)
+        except Exception:
+            # Nothing irreversible happened in Stripe (cancellation is the last risky step), so the director may retry.
+            await db.admin_action_locks.delete_one({"_id": lock, "done": {"$ne": True}})
+            raise
+
+    async def _downgrade(user_id: str, data, admin: dict):
+        lock = f"downgrade:{data.request_id}"
         u, sub = await _load(user_id)
         if sub.get("status") in ("canceled", "incomplete_expired"):
             raise HTTPException(409, "This subscription has already ended")
@@ -150,13 +160,24 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
                         stripe.Invoice.void_invoice(inv["id"])
                         voided.append(inv["id"])
                 stripe.Subscription.cancel(sid, invoice_now=False, prorate=False)  # no new invoice, no extra charge
+                await db.admin_action_locks.update_one({"_id": lock}, {"$set": {"done": True}})  # cancelled: never repeat
                 amount = co.get("statutory_refund_gbp") if data.statutory_refund else co.get("unused_refund_gbp") if data.discretionary_refund else 0
-                refunded = 0.0
+                refunded, refund_failed = 0.0, None
                 if amount and co.get("charge_id"):
-                    ref = stripe.Refund.create(charge=co["charge_id"], amount=int(round(amount * 100)),
-                                               metadata={"kind": "statutory" if data.statutory_refund else "goodwill", "request_id": data.request_id},
-                                               idempotency_key=f"refund-{data.request_id}").to_dict()
-                    refunded = (ref.get("amount") or 0) / 100
+                    try:
+                        ref = stripe.Refund.create(charge=co["charge_id"], amount=int(round(amount * 100)),
+                                                   metadata={"kind": "statutory" if data.statutory_refund else "goodwill", "request_id": data.request_id},
+                                                   idempotency_key=f"refund-{data.request_id}").to_dict()
+                        refunded = (ref.get("amount") or 0) / 100
+                    except stripe.error.StripeError as e:  # plan change stands; the refund waits for the director
+                        refund_failed = e.user_message or str(e)
+                        await db.statutory_cases.update_one({"subscription_id": sid}, {"$setOnInsert": {
+                            "id": str(uuid.uuid4()), "subscription_id": sid, "user_id": u["id"], "email": u["email"], "at": _now().isoformat(),
+                            "facts": {**co, "statutory_refund_gbp": amount}, "status": "pending",
+                            "reason": f"Refund failed during the downgrade ({refund_failed}); retry it here."}}, upsert=True)
+                        await alert("billing", "warning", "A downgrade refund failed and needs retrying", f"{u['email']} · £{amount:.2f}",
+                                    key=f"refundfail:{data.request_id}")
+                detail["refund_failed"] = refund_failed
                 now = _now().isoformat()
                 await db.users.update_one({"id": user_id}, {"$set": {"subscription_status": "canceled", "tier": "free", "subscription_ended_at": now,
                                                                      "cancel_at_period_end": False, "subscription_updated_at": now}})
@@ -171,7 +192,6 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
                     body += " An earlier unpaid invoice remains due."
                 mail = ("Your plan has changed to Free", body)
         except HTTPException:
-            await db.admin_action_locks.delete_one({"_id": f"downgrade:{data.request_id}"})
             await db.users.update_one({"id": user_id}, {"$unset": {"suppress_cancel_email": ""}})
             raise
         except stripe.error.StripeError as e:
