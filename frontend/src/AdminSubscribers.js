@@ -1,6 +1,7 @@
 // Admin: paying subscribers list with billing controls.
 import React, { useEffect, useState } from "react";
 import { ExternalLink, RefreshCw } from "lucide-react";
+import { DowngradeDialog, SubscriberHistory } from "./cc/Downgrade";
 
 const PLAN = { plus: "Plus", pro: "Pro", yearly: "Pro Yearly" };
 const fmt = (iso) => iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -24,8 +25,10 @@ const CONFIRM = {
   resume: "Resume billing? Their paid plan comes back immediately and billing restarts.",
 };
 
-function SubscriberRow({ s, act, busy }) {
+function SubscriberRow({ s, act, busy, api, toast, reload }) {
   const [plan, setPlan] = useState("");
+  const [down, setDown] = useState(false);
+  const [hist, setHist] = useState(false);
   const [label, color] = statusOf(s);
   const run = (action, extra) => {
     if (CONFIRM[action] && !window.confirm(`${s.email}\n\n${CONFIRM[action]}`)) return;
@@ -52,9 +55,10 @@ function SubscriberRow({ s, act, busy }) {
           ? <button disabled={busy} style={btn("#86efac")} onClick={() => run("resume")} data-testid={`sub-resume-${s.id}`}>Resume billing</button>
           : <button disabled={busy} style={btn("#93c5fd")} onClick={() => run("pause")} data-testid={`sub-pause-${s.id}`}>Pause billing</button>}
         <select value={plan} disabled={busy} data-testid={`sub-plan-select-${s.id}`}
-          onChange={(e) => { const p = e.target.value; setPlan(""); if (p) run("change_plan", { plan: p }); }}
+          onChange={(e) => { const p = e.target.value; setPlan(""); if (p === "free") setDown(true); else if (p) run("change_plan", { plan: p }); }}
           style={{ ...btn(), background: "#0a0a0a" }}>
           <option value="">Change plan…</option>
+          <option value="free">Free</option>
           {Object.entries(PLAN).filter(([k]) => k !== s.plan).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
         <button disabled={busy} style={btn()} onClick={() => run("resync")} data-testid={`sub-resync-${s.id}`}><RefreshCw size={11} style={{ display: "inline", marginRight: 4 }} />Re-sync</button>
@@ -64,7 +68,10 @@ function SubscriberRow({ s, act, busy }) {
             Stripe <ExternalLink size={11} />
           </a>
         )}
+        <button style={btn()} onClick={() => setHist(!hist)} data-testid={`sub-history-${s.id}`}>{hist ? "Hide history" : "History"}</button>
       </div>
+      {hist && <SubscriberHistory api={api} userId={s.id} />}
+      {down && <DowngradeDialog api={api} toast={toast} s={s} onClose={(done) => { setDown(false); if (done) reload(); }} />}
     </div>
   );
 }
@@ -92,10 +99,10 @@ export function AdminSubscribersCard({ api, toast }) {
         {data && <div data-testid="admin-subscribers-mrr" style={{ fontSize: 12, color: "var(--text-dim)" }}>≈ £{data.monthly_gbp.toFixed(2)}/month</div>}
       </div>
       {data && <div data-testid="admin-subscribers-split" style={{ fontSize: 12, margin: "4px 0 0" }}><span style={{ color: "#86efac" }}>{data.active} active</span>{data.payment_problem ? <span style={{ color: "#fbbf24" }}> · {data.payment_problem} failed or overdue payment</span> : null}<span style={{ color: "var(--text-dim)" }}> · {data.complimentary} complimentary · {data.cancelled} cancelled</span></div>}
-      <div style={{ fontSize: 12, color: "var(--text-muted)", margin: "4px 0 6px" }}>People with a Stripe subscription (free comps and test accounts aren't shown). The monthly figure is expected recurring revenue from active plans only; failed payments are not counted. Collected revenue is under Subscriptions and Billing. Every action emails the subscriber a short confirmation.</div>
+      <div style={{ fontSize: 12, color: "var(--text-muted)", margin: "4px 0 6px" }}>People with a Stripe subscription (free comps and test accounts aren't shown). The monthly figure is expected recurring revenue from active plans only; failed payments are not counted. Collected revenue is under Finance & Billing. Every action emails the subscriber a short confirmation.</div>
       {!data && <div style={{ textAlign: "center", padding: 14 }}><span className="spinner" /></div>}
       {data && data.items.length === 0 && <div data-testid="admin-subscribers-empty" style={{ fontSize: 13, color: "var(--text-dim)", padding: "10px 0" }}>No paying subscribers yet.</div>}
-      {data && data.items.map(s => <SubscriberRow key={s.id} s={s} act={act} busy={busyId === s.id} />)}
+      {data && data.items.map(s => <SubscriberRow key={s.id} s={s} act={act} busy={busyId === s.id} api={api} toast={toast} reload={load} />)}
     </div>
   );
 }

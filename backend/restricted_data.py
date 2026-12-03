@@ -112,6 +112,17 @@ def screen_json(obj, key: str = "") -> Optional[str]:
     return None
 
 
+_MEDIA = {"at": -1e9, "on": False}
+
+
+async def device_media_enabled(db) -> bool:
+    """Phase 2 on-device scans, photos and recordings (release switch, off until the director turns it on)."""
+    if time.monotonic() - _MEDIA["at"] > 5:
+        doc = await db.app_flags.find_one({"_id": "phase2_device_media"}, {"_id": 0, "enabled": 1})
+        _MEDIA.update(at=time.monotonic(), on=bool(doc and doc.get("enabled")))
+    return _MEDIA["on"]
+
+
 async def enabled(db) -> bool:
     if time.monotonic() - _CACHE["at"] > 5:
         doc = await db.app_flags.find_one({"_id": "restricted_data_guard"}, {"_id": 0, "enabled": 1})
@@ -214,3 +225,33 @@ def redact_json(obj, key: str = ""):
         g = generalise(obj)
         return g, g != obj, False
     return obj, False, False
+
+
+DEVICE_MAGIC = b"[Text extracted on the customer's device]"
+
+
+def device_text(raw: bytes) -> Optional[str]:
+    """Body of a device-extracted text file (header line removed), or None if this is not one."""
+    if not raw.startswith(DEVICE_MAGIC):
+        return None
+    return raw.decode("utf-8", "replace").split("\n", 1)[-1]
+
+
+async def device_text_ok(request) -> bool:
+    """Every file in the upload must be device-extracted text that passes the strict screen."""
+    from starlette.datastructures import UploadFile as _UF
+    try:
+        await request.body()  # cached, so the endpoint still receives the same upload
+        form = await request.form()
+    except Exception:
+        return False
+    files = [v for _, v in form.multi_items() if isinstance(v, _UF)]
+    if not files:
+        return False
+    for f in files:
+        raw = await f.read()
+        await f.seek(0)
+        t = device_text(raw)
+        if t is None or not (f.content_type or "").startswith("text/plain") or screen(t, strict=True) or screen(f.filename or "", strict=True):
+            return False
+    return True

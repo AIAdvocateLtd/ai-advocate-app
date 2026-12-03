@@ -197,6 +197,13 @@ const aaToast = (msg, type = "success") => {
   __aaUI.toast(msg, type);
 };
 if (typeof window !== "undefined") window.__aaToast = aaToast;
+// Consumer Contracts Regulations 2013: cancellation terms shown and the express request to start now recorded before checkout.
+const aaCoolingOffConsent = async (plan) => {
+  const lang = localStorage.getItem("aa_lang") || "en-GB";
+  if (!(await aaConfirm({ title: t(lang, "coolingOffTitle"), message: t(lang, "coolingOffMsg"), confirmLabel: t(lang, "coolingOffStart") }))) return false;
+  try { await api.post("/subscription/immediate-start-consent", { plan }); } catch (e) { return false; }
+  return true;
+};
 // Discreet pre-send check used by every Lex tool: lists the personal details that will be generalised; Edit = nothing sent.
 const aaPrivacyReview = (terms) => {
   const lang = localStorage.getItem("aa_lang") || "en-GB";
@@ -2148,7 +2155,8 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
   const upgradeToPlus = async () => {
     setPaywallBusy(true);
     try {
-      const { data } = await api.post("/subscription/checkout", { plan: "plus" });
+      if (!(await aaCoolingOffConsent("plus"))) return;
+      const { data } = await api.post("/subscription/checkout", { plan: "plus", immediate_start: true });
       if (data?.checkout_url) {
         window.location.href = data.checkout_url;
       } else {
@@ -6633,9 +6641,9 @@ function CaseFilesModal({ lang, onClose, openCaseId, isPro, onUpgrade }) {
     if (f.size > 50 * 1024 * 1024) { aaToast("File too large (50MB max).", "error"); return; }
     setBusy(true);
     try {
-      if (kindOf(f) && await guardOn(API)) {
+      if (await guardOn(API) && kindOf(f)) {
         // Privacy guard on: read digital documents on this device; only screened text is sent.
-        const res = await readLocally(f);
+        const res = await readLocally(f, lang, (m) => aaToast(m, "info"));
         if (!res.ok) { aaToast(res.hold || res.error, "error"); return; }
         const up = await api.post(`/cases/${open.id}/documents/text`, { ...res.body, title: f.name });
         aaToast(up.data?.duplicate ? "This document is already in this case." : "Read on your device and checked for sensitive details. Lex is analysing the text.", "success");
@@ -8397,7 +8405,8 @@ function SubscribeModal({ lang, user, onClose, onActivated, presetPlan }) {
   const checkout = async (plan) => {
     setBusy(true);
     try {
-      const { data } = await api.post("/subscription/checkout", { plan });
+      if (!(await aaCoolingOffConsent(plan))) { setBusy(false); return; }
+      const { data } = await api.post("/subscription/checkout", { plan, immediate_start: true });
       track("subscription_checkout_started", { plan });
       if (data.subscription_updated) {
         // 🔁 In-place plan change — Stripe modified the existing subscription

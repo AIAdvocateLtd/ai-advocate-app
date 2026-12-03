@@ -399,6 +399,8 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
         except Exception as e:
             return {"connected": True, "status": "error", "note": f"Atlas API error: {type(e).__name__}"}
 
+    ROUTINE_ALERT_KEYS = re.compile(r"^(?:payfail:|lawchange:)")  # automated; kept in history only
+
     async def attention() -> list:
         items = []
 
@@ -409,34 +411,20 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
             add("urgent", "AI spending", "Site spending brake is active", f"Today £{ai['today_gbp']:.2f}")
         elif ai["daily_alert_gbp"] and ai["today_gbp"] > ai["daily_alert_gbp"]:
             add("warning", "AI spending", "AI spending above the daily alert level", f"£{ai['today_gbp']:.2f} today")
-        law = await law_summary()
-        if law["awaiting_review"]:
-            add("warning" if not law["overdue_reviews"] else "urgent", "Legal compliance",
-                f"{law['awaiting_review']} detected legal change(s) awaiting professional review",
-                f"{law['overdue_reviews']} older than 7 days" if law["overdue_reviews"] else "")
+        law = await law_summary()  # routine detected changes are handled automatically; only failures are shown
         if law["last_failures"] or law["system_error"]:
             add("urgent", "Legal compliance", "Last law monitoring run had failures", f"{law['last_failures']} failed check(s)")
         uk = _uk(_now())
         if law["enabled"] and (uk.hour >= 7) and (not law["last_successful_check"] or law["last_successful_check"][:10] < uk.date().isoformat()):
             add("urgent", "Legal compliance", "Today's law monitoring run has not completed")
-        pd = await db.users.count_documents({**GENUINE, "subscription_status": "past_due"})
-        if pd:
-            add("warning", "Billing", f"{pd} customer payment(s) failed and are past due")
-        atk = await db.attack_detections.count_documents({"at": {"$gte": (_now() - timedelta(hours=24)).isoformat()}})
-        if atk:
-            add("warning", "Security", f"{atk} suspicious request(s) blocked in the last 24 hours")
+        # Payment retries, blocked requests and account classification run automatically: not shown here.
         failed = await db.automation_audit.count_documents({"status": "failed", "at": {"$gte": (_now() - timedelta(hours=48)).isoformat()}})
         if failed:
             add("urgent", "Automation", f"{failed} automation job failure(s) in the last 48 hours")
         bk = await backup_status()
         if bk["status"] in ("overdue", "error"):
             add("urgent", "Backups", "Database backup overdue or unreadable", bk.get("note", ""))
-        elif not bk["connected"] and bk["status"] != "confirmed_by_provider":
-            add("info", "Backups", "Backup status not verified", bk["note"])
-        unv = await db.users.count_documents({"account_class": {"$in": ["unverified", None]}, "deleted": {"$ne": True}})
-        if unv:
-            add("info", "Customers", f"{unv} account(s) need classifying", "Customer Management → Account classification")
-        for a in await db.admin_alerts.find({"acknowledged": False}, {"_id": 0}).sort("at", -1).to_list(50):
+        for a in await db.admin_alerts.find({"acknowledged": False, "key": {"$not": ROUTINE_ALERT_KEYS}}, {"_id": 0}).sort("at", -1).to_list(50):
             items.append({"severity": a["severity"], "area": a["kind"], "title": a["title"], "detail": a.get("detail", ""),
                           "alert_id": a["id"], "at": a["at"]})
         order = {"urgent": 0, "warning": 1, "info": 2}

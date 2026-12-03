@@ -105,10 +105,11 @@ const screenBody = (v, key = "") => {
 };
 
 let _guard = { at: 0, on: false };
+export const deviceMediaOn = () => !!_guard.media;
 export async function guardOn(apiBase) {
   if (Date.now() - _guard.at > 60000) {
-    try { const r = await fetch(`${apiBase}/privacy/guard`); _guard = { at: Date.now(), on: !!(await r.json()).enabled }; }
-    catch (e) { _guard = { at: Date.now(), on: _guard.on }; }
+    try { const j = await (await fetch(`${apiBase}/privacy/guard`)).json(); _guard = { at: Date.now(), on: !!j.enabled, media: !!j.device_media }; }
+    catch (e) { _guard = { ..._guard, at: Date.now() }; }
   }
   return _guard.on;
 }
@@ -119,7 +120,19 @@ const holdError = (msg) => Object.assign(new Error(msg), { response: { status: 4
 export const installGuard = (api, apiBase) => api.interceptors.request.use(async (config) => {
   if ((config.method || "").toLowerCase() !== "post" || !(await guardOn(apiBase))) return config;
   const path = (config.url || "").replace(apiBase, "").split("?")[0];
-  if (UPLOADS.test(path)) throw holdError(UPLOAD_HOLD);
+  if (UPLOADS.test(path)) {  // Phase 2: scans, photos and recordings are read on the device; only screened text is sent
+    if (!_guard.media || !(config.data instanceof FormData)) throw holdError(UPLOAD_HOLD);
+    const { deviceForm } = await import("./localMedia");
+    let shown = false;
+    try {
+      config.data = await deviceForm(config.data, localStorage.getItem("aa_lang") || "en-GB",
+                                     (m) => { if (!shown) { shown = true; window.__aaToast?.(m, "info"); } });
+    } catch (e) {
+      throw holdError(e.hold || e.empty || e.unsupported ? e.message : "This file couldn't be read on your device. Nothing was sent.");
+    }
+    config.headers["X-AA-Device-Text"] = "1";
+    return config;
+  }
   let body = config.data;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch (e) { body = null; } }
   const kind = AI_JSON.test(path) && body && !(body instanceof FormData) ? screenBody(body) : null;

@@ -12,7 +12,28 @@ from typing import List, Optional, Literal, Tuple
 from datetime import datetime, timezone, timedelta
 
 from emergentintegrations.llm.chat import LlmChat, UserMessage, FileContentWithMimeType
-from emergentintegrations.llm.openai.speech_to_text import OpenAISpeechToText
+from emergentintegrations.llm.openai.speech_to_text import OpenAISpeechToText as _OpenAISpeechToText
+
+
+class OpenAISpeechToText(_OpenAISpeechToText):
+    """Phase 2: a recording transcribed on the customer's device arrives as screened text; it is used as-is (no audio)."""
+    @staticmethod
+    def _device(raw):
+        raw = raw if isinstance(raw, (bytes, bytearray)) else b""
+        return restricted_data.device_text(raw)
+
+    async def transcribe(self, file=None, **kw):
+        pos = file.tell() if hasattr(file, "tell") else 0
+        t = self._device(file.read()) if hasattr(file, "read") else None
+        if t is not None:
+            return {"text": t}
+        if hasattr(file, "seek"):
+            file.seek(pos)
+        return await super().transcribe(file=file, **kw)
+
+    async def transcribe_audio(self, audio_data=None, **kw):
+        t = self._device(audio_data)
+        return t if t is not None else await super().transcribe_audio(audio_data=audio_data, **kw)
 from emergentintegrations.llm.openai.text_to_speech import OpenAITextToSpeech
 import stripe
 
@@ -247,6 +268,7 @@ class LegalLetterRequest(BaseModel):
 
 class CheckoutRequest(BaseModel):
     plan: str = "plus"  # free-form so unknown plans return 400 via our handler, not 422 from pydantic
+    immediate_start: bool = False  # express request to start now (CCR 2013), recorded via /subscription/immediate-start-consent
 
 class LawFirmInquiry(BaseModel):
     firm_id: str
@@ -1628,8 +1650,11 @@ async def _restricted_data_gate(request: Request, call_next):
     if request.method == "POST" and request.url.path.startswith("/api/") and await restricted_data.enabled(db):
         path, ctype = request.url.path, request.headers.get("content-type", "")
         if restricted_data.UPLOAD_PATHS.match(path):
-            await _log_restricted_hold("upload")
-            return JSONResponse({"detail": restricted_data.UPLOAD_HOLD}, status_code=422)
+            # Phase 2: only text the customer's device extracted and screened may pass; original images/audio never do.
+            if not (request.headers.get("x-aa-device-text") == "1" and await restricted_data.device_media_enabled(db)
+                    and await restricted_data.device_text_ok(request)):
+                await _log_restricted_hold("upload")
+                return JSONResponse({"detail": restricted_data.UPLOAD_HOLD}, status_code=422)
         if restricted_data.AI_JSON_PATHS.match(path) and "json" in ctype:
             try:
                 body = json.loads(await request.body() or b"{}")
@@ -4021,7 +4046,7 @@ async def support_directory_public(country: str = "", nation: str = "", topic: s
 @api_router.get("/privacy/guard")
 async def privacy_guard_state():
     """Lets the app screen restricted text on the device before sending it (preview flag)."""
-    return {"enabled": await restricted_data.enabled(db)}
+    return {"enabled": await restricted_data.enabled(db), "device_media": await restricted_data.device_media_enabled(db)}
 
 
 @api_router.post("/emergency/rights")
@@ -5404,8 +5429,12 @@ async def create_checkout(data: CheckoutRequest, request: Request, user: dict = 
             client_reference_id=user["id"],
             success_url=f"{origin}/?subscription=success",
             cancel_url=f"{origin}/?subscription=cancel",
-            metadata={"user_id": user["id"], "plan": plan},
+            metadata={"user_id": user["id"], "plan": plan, "immediate_start_requested": "yes" if data.immediate_start else "no"},
             allow_promotion_codes=True,
+            custom_text={"submit": {"message": "Your plan renews automatically until you cancel. You can cancel within 14 days of "
+                                               "subscribing for a refund, less a proportionate amount for days already used if you "
+                                               "asked for it to start straight away. After that, cancelling stops future renewals and "
+                                               "you keep access until the end of the paid period."}},
         )
         return {"checkout_url": session.url, "session_id": session.id}
     except Exception as e:
@@ -6472,6 +6501,11 @@ async def stripe_webhook(request: Request):
                 await db.lawfirms.update_one({"firm_account_id": firm["id"]},
                                              {"$set": {"featured": False, "verified": False}})
             logger.info(f"Subscription canceled for customer {customer_id} — consumer={consumer_res.modified_count} firm={firm_res.modified_count}")
+            if not suppress:
+                try:
+                    await _sa["on_customer_cancel"](customer_id, obj, True)  # 14-day statutory refund (automatic or referred)
+                except Exception:
+                    logger.exception("statutory cancellation check failed")
 
             # 📧 Branded cancellation email — covers self-cancels via the Stripe portal.
             # We send to whichever side matched (consumer OR firm). Wrapped to never
@@ -6531,7 +6565,14 @@ async def stripe_webhook(request: Request):
         if period_end:
             consumer_update["current_period_end"] = datetime.fromtimestamp(period_end, tz=timezone.utc).isoformat()
         if customer_id:
-            await db.users.update_one({"stripe_customer_id": customer_id}, {"$set": consumer_update})
+            _was = await db.users.find_one_and_update({"stripe_customer_id": customer_id}, {"$set": consumer_update},
+                                                      projection={"_id": 0, "id": 1, "cancel_at_period_end": 1, "admin_cancel_at": 1})
+            if _was and obj.get("cancel_at_period_end") and not _was.get("cancel_at_period_end") and \
+                    not (_was.get("admin_cancel_at") or "") > (datetime.now(timezone.utc) - timedelta(minutes=30)).isoformat():
+                try:
+                    await _sa["on_customer_cancel"](customer_id, obj, False)
+                except Exception:
+                    logger.exception("statutory cancellation check failed")
             # Update firm if it matches
             firm_update = {"subscription_updated_at": now_iso}
             if status_val:
@@ -16651,6 +16692,7 @@ async def admin_subscriber_action(user_id: str, data: SubscriberAction, admin: d
         end_ts = sub.get("current_period_end") or item.get("current_period_end")
         end_label = datetime.fromtimestamp(end_ts, tz=timezone.utc).strftime("%d %B %Y") if end_ts else "the end of your billing period"
         if data.action == "cancel_period_end":
+            await db.users.update_one({"id": user_id}, {"$set": {"admin_cancel_at": now.isoformat()}})
             stripe.Subscription.modify(sid, cancel_at_period_end=True)
             upd["cancel_at_period_end"] = True
             mail = ("Your subscription will end on " + end_label,
@@ -16707,6 +16749,7 @@ async def admin_subscriber_action(user_id: str, data: SubscriberAction, admin: d
             await send_subscription_update(u["email"], u.get("full_name") or "", mail[0], mail[1])
         except Exception as e:
             logger.warning(f"Subscriber update email failed for {user_id}: {e}")
+    await _sa["audit"](admin["email"], u, data.action, {"plan": data.plan})
     logger.info(f"[admin] subscriber {u['email']} action={data.action} plan={data.plan}")
     return {"ok": True, "action": data.action}
 
@@ -19157,7 +19200,7 @@ async def admin_phase4_unlink(data: P4Link, admin: dict = Depends(_check_admin_u
 _RELEASE_FLAGS = {"lex_phase1": {"enabled"}, "lex_phase3": {"enabled", "critic"}, "phase4": {"enabled"},
                   "restricted_data_guard": {"enabled"}, "case_intel_phase2": {"enabled"},
                   "family_law": {"enabled"}, "safeguarding": {"enabled"}, "safety_translations": {"enabled"},
-                  "multilingual_lex": {"enabled"}, "phase2_text_docs": {"enabled"}}
+                  "multilingual_lex": {"enabled"}, "phase2_text_docs": {"enabled"}, "phase2_device_media": {"enabled"}}
 
 
 class ReleaseFlag(BaseModel):
@@ -19241,6 +19284,12 @@ _cc_router, _cc_state = control_centre.build(
 app.include_router(_cc_router, prefix="/api")
 _email_helper_mod.set_marketing_gate(email_prefs.make_gate(db))
 
+import subscription_admin  # noqa: E402
+_sa_router, _sa = subscription_admin.build(
+    db, require_admin, get_user, _email_helper_mod.send_subscription_update, _cc_alert, _email_helper_mod.PLAN_LABELS,
+    PRICE_TO_TIER, PLAN_PRICE_GBP)
+app.include_router(_sa_router, prefix="/api")
+
 # 🤝 Partner Programme — referral attribution + monthly commission ledger.
 # Keeps the B2B partner code separated from the consumer code path.
 try:
@@ -19286,6 +19335,10 @@ async def _translate_email(lang: str, subject: str, html: str):
 
 @app.on_event("startup")
 async def startup():
+    try:
+        await _sa["ensure_indexes"]()
+    except Exception as e:
+        logger.warning(f"subscription index setup: {e}")
     await phase4.settings()  # warm the flag cache used by sync access checks
     try:
         await stage3.ensure_indexes()

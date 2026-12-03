@@ -71,6 +71,18 @@ export function Customers({ api, toast }) {
   );
 }
 
+export function CustomerSearch({ api, toast }) {
+  const [all, setAll] = useState(false);
+  return (
+    <>
+      <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5, color: "var(--text-muted)", margin: "0 0 8px" }}>
+        <input type="checkbox" data-testid="cc-show-test-accounts" checked={all} onChange={(e) => setAll(e.target.checked)} style={{ accentColor: "var(--gold)" }} />
+        Show developer, internal and test accounts</label>
+      {all ? <TestAccounts api={api} toast={toast} /> : <AccountList api={api} toast={toast} cls="customer" testid="cc-customer-search" title="Genuine customers" />}
+    </>
+  );
+}
+
 export function TestAccounts({ api, toast }) {
   const [cls, setCls] = useState("test");
   return (

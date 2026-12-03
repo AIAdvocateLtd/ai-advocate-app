@@ -16,10 +16,11 @@ const ELIGIBLE = [
   { flag: "safety_translations", label: "Translated safety wording (AI-assisted validation; not professionally certified)" },
   { flag: "phase2_text_docs", label: "Phase 2 documents: digital PDF / Word read and privacy-checked on the customer's device" },
   { flag: "multilingual_lex", label: "Wider multilingual Lex (11 screened languages; others stay on hold)" },
+  { flag: "phase2_device_media", label: "Phase 2 scans, photographed documents, voice and recordings — read on the customer's device, only screened text sent" },
 ];
 const RESTRICTED = [
   { flag: "restricted_data_guard", label: "Privacy screening", why: "Always on — protects sensitive data until Clause 4.6 and the privacy review are complete." },
-  { flag: "case_intel_phase2", label: "Phase 2 scans, photos, voice and recordings", why: "These must be sent to the AI before they can be checked, and Emergent's current DPA prohibits special-category and criminal-offence data. Needs the enhanced contractual arrangement (or a provider whose terms permit it) plus the privacy assessment." },
+  { flag: "case_intel_phase2", label: "Sending original photos or audio to AI (visual photo analysis, cloud transcription)", why: "Images and audio can't be checked before they reach the AI, and Emergent's current DPA prohibits special-category and criminal-offence data. Needs the Clause 4.6 answer or a separately contracted provider (your approval)." },
   { flag: null, label: "New paid unit limits", why: "Needs your separate commercial approval." },
 ];
 
@@ -72,6 +73,15 @@ export function AdminReleaseFlagsCard({ api, toast, confirm }) {
               const u = URL.createObjectURL(r.data); const el = document.createElement("a"); el.href = u; el.download = "AI-Advocate-safety-translation-review.xlsx"; el.click(); URL.revokeObjectURL(u);
             } catch { toast("Download failed", "error"); } }}>Download review spreadsheet</button>}
       {busy && <div data-testid="release-progress" style={{ ...muted, marginTop: 8 }}>{busy}</div>}
+      <div style={{ fontWeight: 700, fontSize: 13, margin: "14px 0 4px" }}>Phase 2 status</div>
+      {[["Digital document intelligence (PDF, Word, multiple documents, timelines, contradictions, page references)", on("phase2_text_docs") ? "On" : "Off"],
+        ["Scanned documents and photographed documents (text read on the device)", on("phase2_device_media") ? "On" : "Off"],
+        ["Voice input, recordings and audio transcription (on the device)", on("phase2_device_media") ? "On" : "Off"],
+        ["Visual photo analysis (what a photo shows, e.g. damp or a scene)", "Restricted"],
+        ["Local encrypted Legal Vault", "On"]].map(([k, v]) => (
+        <div key={k} data-testid={`phase2-status-${k.split(" ")[0].toLowerCase()}`} style={{ display: "flex", justifyContent: "space-between", gap: 10, borderTop: "1px solid var(--line)", padding: "6px 0", fontSize: 12.5 }}>
+          <span>{k}</span><b style={{ color: v === "On" ? "var(--gold)" : "var(--text-muted)", flexShrink: 0 }}>{v}</b></div>))}
+      <div style={{ ...muted, marginBottom: 8 }}>Automatic privacy screening lowers the risk but cannot guarantee every sensitive detail is found.</div>
       <div style={{ fontWeight: 700, fontSize: 13, margin: "14px 0 4px" }}>Restricted — not switchable here</div>
       {RESTRICTED.map(i => (
         <div key={i.label} data-testid={`release-restricted-${i.flag || "paid"}`} style={{ borderTop: "1px solid var(--line)", padding: "6px 0", fontSize: 12 }}>

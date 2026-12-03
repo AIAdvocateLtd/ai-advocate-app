@@ -132,7 +132,10 @@
    "privacyReviewTitle": "Revisión de privacidad",
    "privacyReviewMsg": "Para proteger tu privacidad, Lex no recibirá estos datos personales: {terms}. Se enviarán como términos generales. Puedes editar tu mensaje o enviarlo así.",
    "privacyReviewSend": "Enviar",
-   "privacyReviewEdit": "Editar"
+   "privacyReviewEdit": "Editar",
+   "coolingOffTitle": "Antes de suscribirte",
+   "coolingOffMsg": "Tu plan se renueva automáticamente hasta que lo canceles. Puedes cancelar en un plazo de 14 días desde la suscripción y recibir un reembolso, menos una parte proporcional por los días ya utilizados si pides que empiece de inmediato. Después, cancelar detiene las renovaciones y mantienes el acceso hasta el final del periodo pagado.",
+   "coolingOffStart": "Quiero que mi plan empiece ahora"
   },
   "fr-FR": {
    "usageConfirmTitle": "Confirmation d'utilisation",
@@ -266,7 +269,10 @@
    "privacyReviewTitle": "Vérification de confidentialité",
    "privacyReviewMsg": "Pour protéger votre vie privée, Lex ne recevra pas ces informations personnelles : {terms}. Elles seront transmises sous forme de termes généraux. Vous pouvez modifier votre message ou l'envoyer ainsi.",
    "privacyReviewSend": "Envoyer",
-   "privacyReviewEdit": "Modifier"
+   "privacyReviewEdit": "Modifier",
+   "coolingOffTitle": "Avant de vous abonner",
+   "coolingOffMsg": "Votre forfait se renouvelle automatiquement jusqu'à résiliation. Vous pouvez annuler dans les 14 jours suivant l'abonnement et être remboursé, moins une part proportionnelle aux jours déjà utilisés si vous demandez un démarrage immédiat. Ensuite, l'annulation arrête les renouvellements et vous gardez l'accès jusqu'à la fin de la période payée.",
+   "coolingOffStart": "Je veux que mon forfait commence maintenant"
   },
   "ar-IQ": {
    "usageConfirmTitle": "تأكيد الاستخدام",
@@ -400,7 +406,10 @@
    "privacyReviewTitle": "مراجعة الخصوصية",
    "privacyReviewMsg": "لحماية خصوصيتك، لن يتلقى Lex هذه التفاصيل الشخصية: {terms}. سيتم إرسالها بعبارات عامة. يمكنك تعديل رسالتك أو إرسالها كما هي.",
    "privacyReviewSend": "إرسال",
-   "privacyReviewEdit": "تعديل"
+   "privacyReviewEdit": "تعديل",
+   "coolingOffTitle": "قبل الاشتراك",
+   "coolingOffMsg": "يتجدد اشتراكك تلقائيًا حتى تلغيه. يمكنك الإلغاء خلال 14 يومًا من الاشتراك واسترداد المبلغ، مع خصم جزء متناسب مع الأيام التي استخدمتها إذا طلبت البدء فورًا. بعد ذلك، يوقف الإلغاء التجديدات وتحتفظ بالوصول حتى نهاية الفترة المدفوعة.",
+   "coolingOffStart": "أريد أن يبدأ اشتراكي الآن"
   },
   "pl-PL": {
    "usageConfirmTitle": "Potwierdzenie zużycia",
@@ -534,7 +543,10 @@
    "privacyReviewTitle": "Kontrola prywatności",
    "privacyReviewMsg": "Aby chronić Twoją prywatność, Lex nie otrzyma tych danych osobowych: {terms}. Zostaną przesłane jako ogólne określenia. Możesz edytować wiadomość lub wysłać ją w tej formie.",
    "privacyReviewSend": "Wyślij",
-   "privacyReviewEdit": "Edytuj"
+   "privacyReviewEdit": "Edytuj",
+   "coolingOffTitle": "Zanim wykupisz subskrypcję",
+   "coolingOffMsg": "Plan odnawia się automatycznie do czasu anulowania. Możesz zrezygnować w ciągu 14 dni od zakupu i otrzymać zwrot pomniejszony o proporcjonalną kwotę za wykorzystane dni, jeśli poprosisz o natychmiastowe rozpoczęcie. Później anulowanie zatrzymuje odnowienia, a dostęp pozostaje do końca opłaconego okresu.",
+   "coolingOffStart": "Chcę, aby mój plan zaczął się teraz"
   },
   "de-DE": {
    "usageConfirmTitle": "Nutzung bestätigen",
@@ -668,7 +680,10 @@
    "privacyReviewTitle": "Datenschutzprüfung",
    "privacyReviewMsg": "Zum Schutz Ihrer Privatsphäre erhält Lex diese persönlichen Angaben nicht: {terms}. Sie werden als allgemeine Begriffe übermittelt. Sie können Ihre Nachricht bearbeiten oder so senden.",
    "privacyReviewSend": "Senden",
-   "privacyReviewEdit": "Bearbeiten"
+   "privacyReviewEdit": "Bearbeiten",
+   "coolingOffTitle": "Vor dem Abschluss",
+   "coolingOffMsg": "Ihr Tarif verlängert sich automatisch, bis Sie kündigen. Sie können innerhalb von 14 Tagen nach Abschluss widerrufen und erhalten eine Erstattung, abzüglich eines anteiligen Betrags für bereits genutzte Tage, wenn Sie einen sofortigen Beginn verlangen. Danach stoppt eine Kündigung künftige Verlängerungen und Sie behalten den Zugang bis zum Ende des bezahlten Zeitraums.",
+   "coolingOffStart": "Mein Tarif soll jetzt beginnen"
   },
   "hi-IN": {
    "usageConfirmTitle": "उपयोग की पुष्टि",
@@ -802,7 +817,10 @@
    "privacyReviewTitle": "गोपनीयता जाँच",
    "privacyReviewMsg": "आपकी गोपनीयता की रक्षा के लिए, Lex को ये व्यक्तिगत विवरण नहीं मिलेंगे: {terms}। इन्हें सामान्य शब्दों के रूप में भेजा जाएगा। आप अपना संदेश संपादित कर सकते हैं या इसे ऐसे ही भेज सकते हैं।",
    "privacyReviewSend": "भेजें",
-   "privacyReviewEdit": "संपादित करें"
+   "privacyReviewEdit": "संपादित करें",
+   "coolingOffTitle": "सदस्यता लेने से पहले",
+   "coolingOffMsg": "आपका प्लान रद्द करने तक अपने-आप नवीनीकृत होता है। आप सदस्यता के 14 दिनों के भीतर रद्द करके धनवापसी पा सकते हैं; यदि आपने तुरंत शुरू करने को कहा है तो उपयोग किए गए दिनों की आनुपातिक राशि घटाई जाएगी। उसके बाद रद्द करने से आगे के नवीनीकरण रुक जाते हैं और भुगतान अवधि के अंत तक पहुँच बनी रहती है।",
+   "coolingOffStart": "मैं चाहता/चाहती हूँ कि मेरा प्लान अभी शुरू हो"
   },
   "ur-PK": {
    "usageConfirmTitle": "استعمال کی تصدیق",
@@ -936,7 +954,10 @@
    "privacyReviewTitle": "رازداری کا جائزہ",
    "privacyReviewMsg": "آپ کی رازداری کے تحفظ کے لیے، Lex کو یہ ذاتی تفصیلات نہیں ملیں گی: {terms}۔ انہیں عمومی الفاظ کے طور پر بھیجا جائے گا۔ آپ اپنا پیغام تبدیل کر سکتے ہیں یا اسی طرح بھیج سکتے ہیں۔",
    "privacyReviewSend": "بھیجیں",
-   "privacyReviewEdit": "ترمیم کریں"
+   "privacyReviewEdit": "ترمیم کریں",
+   "coolingOffTitle": "سبسکرائب کرنے سے پہلے",
+   "coolingOffMsg": "آپ کا پلان منسوخ کرنے تک خود بخود تجدید ہوتا ہے۔ آپ سبسکرپشن کے 14 دن کے اندر منسوخ کر کے رقم واپس لے سکتے ہیں؛ اگر آپ نے فوراً شروع کرنے کو کہا ہو تو استعمال شدہ دنوں کی متناسب رقم کاٹی جائے گی۔ اس کے بعد منسوخی آئندہ تجدید روک دیتی ہے اور ادا شدہ مدت کے اختتام تک رسائی برقرار رہتی ہے۔",
+   "coolingOffStart": "میں چاہتا/چاہتی ہوں کہ میرا پلان ابھی شروع ہو"
   },
   "it-IT": {
    "usageConfirmTitle": "Conferma di utilizzo",
@@ -1070,7 +1091,10 @@
    "privacyReviewTitle": "Verifica privacy",
    "privacyReviewMsg": "Per proteggere la tua privacy, Lex non riceverà questi dati personali: {terms}. Verranno inviati come termini generici. Puoi modificare il messaggio o inviarlo così.",
    "privacyReviewSend": "Invia",
-   "privacyReviewEdit": "Modifica"
+   "privacyReviewEdit": "Modifica",
+   "coolingOffTitle": "Prima di abbonarti",
+   "coolingOffMsg": "Il piano si rinnova automaticamente finché non lo annulli. Puoi recedere entro 14 giorni dall'abbonamento e ricevere un rimborso, meno una quota proporzionale ai giorni già utilizzati se chiedi di iniziare subito. Dopo, l'annullamento blocca i rinnovi e mantieni l'accesso fino alla fine del periodo pagato.",
+   "coolingOffStart": "Voglio che il mio piano inizi ora"
   },
   "pt-PT": {
    "usageConfirmTitle": "Confirmação de utilização",
@@ -1204,7 +1228,10 @@
    "privacyReviewTitle": "Verificação de privacidade",
    "privacyReviewMsg": "Para proteger a sua privacidade, o Lex não receberá estes dados pessoais: {terms}. Serão enviados como termos gerais. Pode editar a mensagem ou enviá-la assim.",
    "privacyReviewSend": "Enviar",
-   "privacyReviewEdit": "Editar"
+   "privacyReviewEdit": "Editar",
+   "coolingOffTitle": "Antes de subscrever",
+   "coolingOffMsg": "O seu plano renova-se automaticamente até cancelar. Pode cancelar no prazo de 14 dias após a subscrição e obter um reembolso, deduzido de um valor proporcional aos dias já utilizados se pedir para começar de imediato. Depois disso, cancelar impede renovações e mantém o acesso até ao fim do período pago.",
+   "coolingOffStart": "Quero que o meu plano comece agora"
   },
   "zh-CN": {
    "usageConfirmTitle": "用量确认",
@@ -1338,7 +1365,10 @@
    "privacyReviewTitle": "隐私检查",
    "privacyReviewMsg": "为保护您的隐私，Lex 不会收到以下个人信息：{terms}。这些内容将以概括性用语发送。您可以编辑消息，或按此发送。",
    "privacyReviewSend": "发送",
-   "privacyReviewEdit": "编辑"
+   "privacyReviewEdit": "编辑",
+   "coolingOffTitle": "订阅前须知",
+   "coolingOffMsg": "您的套餐会自动续订，直至您取消。您可在订阅后 14 天内取消并获得退款；如您要求立即开始，将扣除已使用天数的相应费用。此后取消将停止续订，您可使用至已付费期限结束。",
+   "coolingOffStart": "我希望套餐现在开始"
   }
  },
  "safety_review_pending": [

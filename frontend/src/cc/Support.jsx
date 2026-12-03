@@ -1,0 +1,88 @@
+import React, { useEffect, useState } from "react";
+import { Card, Kpi, money, fmtDate } from "./ui";
+
+function RefundCases({ api, toast, confirm }) {
+  const [items, setItems] = useState(null);
+  const load = () => api.get("/admin/statutory-cases").then(r => setItems(r.data.items)).catch(() => setItems([]));
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const decide = async (c, decision) => {
+    const msg = decision === "refund" ? `Refund ${money(c.facts.statutory_refund_gbp)} to ${c.email}? They will be emailed.` : `Decline the 14-day refund for ${c.email}?`;
+    if (!(await confirm({ title: "Cancellation refund", message: msg, confirmLabel: decision === "refund" ? "Refund" : "Decline" }))) return;
+    try { await api.post(`/admin/statutory-cases/${c.id}`, { decision }); toast(decision === "refund" ? "Refund issued" : "Declined"); load(); }
+    catch (e) { toast(e?.response?.data?.detail || "Could not complete", "error"); }
+  };
+  const pending = (items || []).filter(c => c.status === "pending");
+  return (
+    <Card title={`Cancellation refunds${items ? ` (${pending.length} to decide)` : ""}`} testid="cc-refund-cases">
+      {items === null && <span className="spinner" />}
+      {items && items.length === 0 && <div style={{ fontSize: 13, color: "var(--text-dim)" }}>No 14-day cancellations so far.</div>}
+      {(items || []).slice(0, 20).map(c => (
+        <div key={c.id} className="cc-row" data-testid={`cc-refund-case-${c.id}`} style={{ alignItems: "flex-start" }}>
+          <div style={{ minWidth: 0 }}>
+            <div>{c.email} · {money(c.facts.statutory_refund_gbp)}</div>
+            <div style={{ fontSize: 11.5, color: "var(--text-dim)" }}>{fmtDate(c.at)} · {c.status === "pending" ? c.reason : c.status === "refunded" ? `Refunded ${money(c.refund_gbp)} (${c.by === "automation" ? "automatically" : c.by})` : c.status}</div>
+          </div>
+          {c.status === "pending" && <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+            <button className="btn-gold" data-testid={`cc-refund-approve-${c.id}`} onClick={() => decide(c, "refund")} style={{ padding: "4px 10px", fontSize: 12 }}>Refund</button>
+            <button className="btn-ghost" data-testid={`cc-refund-decline-${c.id}`} onClick={() => decide(c, "decline")} style={{ padding: "4px 10px", fontSize: 12 }}>Decline</button>
+          </div>}
+        </div>
+      ))}
+      <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 8 }}>Clear-cut 14-day cancellations are refunded automatically. Only uncertain cases wait here for your decision.</div>
+    </Card>
+  );
+}
+
+function LexReports({ api, toast }) {
+  const [d, setD] = useState(null);
+  const load = () => api.get("/admin/control/support").then(r => setD(r.data)).catch(() => setD(false));
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const resolve = (id) => api.post(`/admin/control/support/reports/${id}/resolve`).then(() => { toast("Marked resolved"); load(); }).catch(() => toast("Could not update", "error"));
+  if (!d) return <Card title="Reported Lex answers">{d === null ? <span className="spinner" /> : "Could not load."}</Card>;
+  return (
+    <>
+      <div className="cc-grid">
+        <Kpi id="open-lex-reports" label="Unresolved Lex answer reports" value={d.open_lex_reports} />
+        <Kpi id="open-suggestions" label="Open customer suggestions" value={d.open_suggestions} />
+        <Kpi id="refund-decisions" label="Refund decisions waiting" value={d.pending_refund_decisions} />
+      </div>
+      <Card title="Reported Lex answers (thumbs down)" testid="cc-lex-reports">
+        {d.lex_reports.length === 0 && <div style={{ fontSize: 13, color: "var(--text-dim)" }}>No reports.</div>}
+        <div style={{ maxHeight: 360, overflowY: "auto" }}>
+          {d.lex_reports.map(x => (
+            <div key={x.id} className="cc-row" data-testid={`cc-lex-report-${x.id}`} style={{ alignItems: "flex-start" }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 13 }}>{x.comment || <span style={{ color: "var(--text-dim)" }}>No comment given</span>}</div>
+                <div style={{ fontSize: 11, color: "var(--text-dim)" }}>{x.email || "unknown"} · {x.surface} · {fmtDate(x.created_at, true)}</div>
+              </div>
+              {x.resolved_at ? <span style={{ fontSize: 11.5, color: "#86efac", flexShrink: 0 }}>Resolved</span>
+                : <button className="btn-ghost" data-testid={`cc-lex-report-resolve-${x.id}`} onClick={() => resolve(x.id)} style={{ padding: "4px 10px", fontSize: 12, flexShrink: 0 }}>Resolve</button>}
+            </div>
+          ))}
+        </div>
+        <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 8 }}>Support requests and complaints arrive by email at support@aiadvocate.co.uk; there is no separate in-app ticket system.</div>
+      </Card>
+    </>
+  );
+}
+
+export function Support({ api, toast, confirm, suggestions }) {
+  return <><LexReports api={api} toast={toast} /><RefundCases api={api} toast={toast} confirm={confirm} />{suggestions}</>;
+}
+
+export function Growth({ api }) {
+  const [d, setD] = useState(null);
+  useEffect(() => { api.get("/admin/control/overview", { params: { period: "30d" } }).then(r => setD(r.data.metrics)).catch(() => setD(false)); }, [api]);
+  return (
+    <Card title="Acquisition, conversion and retention (last 30 days)" testid="cc-growth">
+      {d === null && <span className="spinner" />}
+      {d && <div className="cc-grid">
+        <Kpi id="g-registrations" label="New genuine registrations" value={d.new_registrations} tag="Actual" />
+        <Kpi id="g-subscriptions" label="New subscriptions" value={d.new_subscriptions} tag="Actual · Stripe" />
+        <Kpi id="g-cancellations" label="Cancellations" value={d.cancellations} tag="Actual" />
+        <Kpi id="g-conversion" label="Active paid conversion" value={d.active_conversion_pct == null ? "—" : `${d.active_conversion_pct}%`} tag="Now" />
+      </div>}
+      <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 8 }}>Trustpilot review invitations are sent automatically (a week after a customer's first Lex chat and before renewals); review scores are kept on Trustpilot, not in this app.</div>
+    </Card>
+  );
+}

@@ -1,19 +1,19 @@
 // Business Control Centre: admin-only full-screen workspace. Server enforces admin on every endpoint.
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, LayoutDashboard, Users, CreditCard, Mail, Workflow, Cpu, LifeBuoy, Scale, ShieldCheck, BarChart3, SlidersHorizontal } from "lucide-react";
-import { Customers, TestAccounts } from "./cc/Customers";
-import { Billing, Analytics } from "./cc/Finance";
+import { X, LayoutDashboard, Users, CreditCard, TrendingUp, LifeBuoy, SlidersHorizontal } from "lucide-react";
+import { Customers, CustomerSearch, TestAccounts } from "./cc/Customers";
+import { Billing } from "./cc/Finance";
 import { Automation } from "./cc/Automation";
 import { AiSpending, Safeguards } from "./cc/Safeguards";
+import { Support, Growth } from "./cc/Support";
 import { Card, Kpi, money, fmtDate, Attention, LawCompact } from "./cc/ui";
 
 const SECTIONS = [
-  ["overview", "Overview", LayoutDashboard], ["customers", "Customer Management", Users], ["billing", "Subscriptions and Billing", CreditCard],
-  ["marketing", "Marketing and Emails", Mail], ["automation", "Business Automation", Workflow], ["ai", "AI Usage and Spending", Cpu],
-  ["support", "Customer Support", LifeBuoy], ["legal", "Legal Compliance", Scale], ["security", "Security and System Health", ShieldCheck],
-  ["reports", "Reports and Analytics", BarChart3], ["advanced", "Advanced Settings", SlidersHorizontal],
+  ["overview", "Business Overview", LayoutDashboard], ["customers", "Customer Management", Users], ["finance", "Finance & Billing", CreditCard],
+  ["marketing", "Marketing & Growth", TrendingUp], ["support", "Customer Support", LifeBuoy],
 ];
+const ADVANCED = ["advanced", "Advanced System Settings", SlidersHorizontal];
 
 function Overview({ api, toast }) {
   const [period, setPeriod] = useState("30d");
@@ -37,7 +37,6 @@ function Overview({ api, toast }) {
         <Kpi id="paying" label="Active paid subscribers" value={m.paying} tag="Now" />
         <Kpi id="past-due" label="Overdue subscribers (payment failed)" value={m.past_due} tag="Now · not paying" />
         <Kpi id="complimentary" label="Complimentary access" value={m.complimentary} tag="Now · not paid" />
-        <Kpi id="unverified" label="Unverified accounts" value={m.unverified_accounts} tag="Now · needs review" />
         <Kpi id="active-conversion" label="Active paid conversion" value={m.active_conversion_pct == null ? "—" : `${m.active_conversion_pct}%`} tag={`${m.paying} ÷ ${m.customers} now`} />
         <Kpi id="subscribed-rate" label="Subscribed customer rate" value={m.subscribed_rate_pct == null ? "—" : `${m.subscribed_rate_pct}%`} tag={`${m.paying + m.past_due} ÷ ${m.customers} now`} />
         <Kpi id="mrr" label="Monthly recurring revenue" value={money(m.mrr)} tag="Now · active plans" />
@@ -55,7 +54,7 @@ function Overview({ api, toast }) {
         <Kpi id="fees" label="Stripe processing fees" value={rev.available ? `− ${money(rev.fees)}` : "—"} tag="Actual · Stripe" />
         <Kpi id="net-collected" label="Net collected revenue" value={f.net_collected == null ? "—" : money(f.net_collected)} tag="Actual · Stripe" />
         <Kpi id="ai-cost" label="AI operating costs" value={`− ${money(f.ai_cost_counted)}`} tag={f.ai_cost_source === "recorded expense" ? "In expenses" : "Estimate"} />
-        <Kpi id="expenses" label="Other recorded expenses" value={`− ${money(f.expenses.actual + f.expenses.estimated)}`} tag={f.expenses.estimated ? "Incl. estimates" : "Recorded"} />
+        <Kpi id="expenses" label="Operating expenses (recorded)" value={`− ${money(f.expenses.actual + f.expenses.estimated)}`} tag={f.expenses.estimated ? "Incl. estimates" : "Recorded"} />
         <Kpi id="profit" label="Estimated operating contribution" value={f.estimated_profit == null ? "—" : money(f.estimated_profit)} tag="Estimated" />
       </div>
       <div data-testid="cc-profit-status" style={{ fontSize: 11.5, color: "var(--text-dim)", margin: "8px 0 16px", lineHeight: 1.5 }}>
@@ -64,16 +63,33 @@ function Overview({ api, toast }) {
         Excluded from customer figures: {m.excluded_accounts.test} test, {m.excluded_accounts.demo} demo, {m.excluded_accounts.internal} internal.
       </div>
       <Attention items={d.attention} api={api} onChange={load} toast={toast} />
-      <div className="cc-two">
-        <LawCompact law={d.law} />
-        <Card title="AI operating costs" testid="cc-ai-compact">
-          <div className="cc-row"><span>Today (estimate)</span><strong>{money(d.ai.today_gbp)}</strong></div>
-          <div className="cc-row"><span>This month (estimate)</span><strong>{money(d.ai.month_gbp)}</strong></div>
-          <div className="cc-row"><span>Daily alert / brake</span><span>{money(d.ai.daily_alert_gbp)} / {money(d.ai.brake_limit_gbp)}</span></div>
-          <div className="cc-row"><span>Usage protection</span><span style={{ color: d.ai.protections_on ? "#86efac" : "#fca5a5" }}>{d.ai.protections_on ? "On" : "Check"}</span></div>
-        </Card>
-      </div>
+      <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 4 }}>Routine automatic work (law monitoring, renewals, reminders, payment retries, backups, security checks) only appears here if it fails or needs you.</div>
       <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 8 }}>Period from {fmtDate(d.start)}. Test, demo, internal and unverified accounts are excluded from customer figures; AI costs include all usage.</div>
+    </div>
+  );
+}
+
+function Section({ title, testid, children, open }) {
+  return (
+    <details className="cc-card" data-testid={testid} open={open} style={{ padding: 0 }}>
+      <summary className="cc-card-head" style={{ cursor: "pointer", padding: "14px 16px", margin: 0 }}><span>{title}</span></summary>
+      <div style={{ padding: "0 16px 14px" }}>{children}</div>
+    </details>
+  );
+}
+
+function AdvancedSettings({ api, toast, S }) {
+  return (
+    <div data-testid="cc-advanced">
+      <div style={{ fontSize: 12.5, color: "var(--text-muted)", marginBottom: 12 }}>Configuration, history and audit records for everything that runs automatically. Nothing here needs routine attention.</div>
+      <Section title="Release switches and feature status" testid="cc-adv-releases">{S.releases}</Section>
+      <Section title="System health, backups and recovery" testid="cc-adv-health"><SecuritySection api={api} /></Section>
+      <Section title="Automation configuration, reports and audit trail" testid="cc-adv-automation"><Automation api={api} toast={toast} /></Section>
+      <Section title="Financial safeguards and allowances" testid="cc-adv-safeguards"><Safeguards api={api} />{S.fairUse}</Section>
+      <Section title="Legal compliance and automatic law monitoring" testid="cc-adv-legal"><LegalSection api={api} research={S.research} />{S.lawMonitoring}{S.solicitorBrief}</Section>
+      <Section title="Stripe tools (re-sync, price audit)" testid="cc-adv-stripe">{S.stripeResync}{S.priceAudit}</Section>
+      <Section title="Developer, internal and test accounts" testid="cc-adv-accounts"><TestAccounts api={api} toast={toast} /></Section>
+      <Section title="Founder records, firms and commissions" testid="cc-adv-founder">{S.founderFinance}{S.signature}{S.compFirm}{S.commissions}</Section>
     </div>
   );
 }
@@ -83,17 +99,14 @@ export function ControlCentre({ api, toast, prompt, confirm, slots, onClose }) {
   const S = slots;
   const body = {
     overview: <Overview api={api} toast={toast} />,
-    customers: <><Customers api={api} toast={toast} />{S.subscribers}{S.compPro}{S.compFirm}{S.allowances}</>,
-    billing: <><Billing api={api} toast={toast} confirm={confirm} />{S.finance}{S.commissions}</>,
-    marketing: <>{S.emailPrefs}{S.testimonials}</>,
-    automation: <Automation api={api} toast={toast} />,
-    ai: <AiSpending api={api} />,
-    support: <>{S.suggestions}{S.solicitorBrief}</>,
-    legal: <LegalSection api={api} research={S.research} />,
-    security: <><SecuritySection api={api} />{S.releases}</>,
-    reports: <><Analytics api={api} />{S.founderFinance}</>,
-    advanced: <><Safeguards api={api} />{S.fairUse}{S.lawMonitoring}<TestAccounts api={api} toast={toast} />{S.stripeResync}{S.priceAudit}{S.signature}</>,
+    customers: <><CustomerSearch api={api} toast={toast} />{S.subscribers}{S.compPro}{S.allowances}<Customers api={api} toast={toast} /></>,
+    finance: <>{S.finance}<Billing api={api} toast={toast} confirm={confirm} /><AiSpending api={api} /></>,
+    marketing: <><Growth api={api} />{S.emailPrefs}{S.testimonials}</>,
+    support: <Support api={api} toast={toast} confirm={confirm} suggestions={S.suggestions} />,
+    advanced: <AdvancedSettings api={api} toast={toast} S={S} />,
   }[sec];
+  const title = [...SECTIONS, ADVANCED].find(s => s[0] === sec)[1];
+  const AdvIcon = ADVANCED[2];
   return createPortal(
     <div data-testid="control-centre" className="cc-root">
       <aside className="cc-nav">
@@ -108,10 +121,13 @@ export function ControlCentre({ api, toast, prompt, confirm, slots, onClose }) {
               <Icon size={16} /><span>{l}</span>
             </button>
           ))}
+          <button data-testid="cc-nav-advanced" onClick={() => setSec("advanced")} className={`cc-nav-btn cc-nav-adv${sec === "advanced" ? " on" : ""}`}>
+            <AdvIcon size={14} /><span>{ADVANCED[1]}</span>
+          </button>
         </nav>
       </aside>
       <main className="cc-main">
-        <h1 className="cc-h1" data-testid="cc-section-title">{SECTIONS.find(s => s[0] === sec)[1]}</h1>
+        <h1 className="cc-h1" data-testid="cc-section-title">{title}</h1>
         {body}
       </main>
     </div>,
@@ -144,9 +160,6 @@ function SecuritySection({ api }) {
         {b.last_backup && <div className="cc-row"><span>Last successful backup</span><span>{fmtDate(b.last_backup, true)}</span></div>}
         {b.next_backup && <div className="cc-row"><span>Next scheduled backup</span><span>{fmtDate(b.next_backup, true)}</span></div>}
         {b.note && <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 8, lineHeight: 1.5 }}>{b.note} Restores are never automatic and always need your approval.</div>}
-        <div className="cc-sub" data-testid="cc-release-testing">Release testing</div>
-        {[["Development testing", "Accepted by director"], ["Separate ChatGPT assessment", "Deferred by director (not performed)"],
-          ["Independent tester and customer feedback", "Active"]].map(([k, v]) => <div key={k} className="cc-row"><span>{k}</span><span style={{ textAlign: "right" }}>{v}</span></div>)}
         {Object.entries(d.last_runs).map(([k, v]) => <div key={k} className="cc-row"><span>Scheduled job: {k}</span><span>{v ? fmtDate(v, true) : "no run recorded"}</span></div>)}
       </>)}
     </Card>
