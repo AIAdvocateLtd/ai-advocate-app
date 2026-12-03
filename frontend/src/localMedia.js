@@ -39,8 +39,14 @@ let _asr = null;
 async function asrPipeline(onStatus) {
   if (!_asr) {
     onStatus && onStatus("Preparing speech recognition on your device (one-off download)…");
+    let shown = 0;
+    const progress_callback = (e) => {  // model download progress (cached by the browser after the first time)
+      if (e.status !== "progress" || !e.total || !onStatus) return;
+      const pct = Math.floor((e.loaded / e.total) * 100);
+      if (pct >= shown + 25) { shown = pct - (pct % 25); onStatus(`Downloading speech recognition to your device… ${shown}%`); }
+    };
     _asr = import(/* webpackIgnore: true */ TRANSFORMERS_URL).then(T =>
-      T.pipeline("automatic-speech-recognition", "onnx-community/whisper-base", { dtype: "q8" }));
+      T.pipeline("automatic-speech-recognition", "onnx-community/whisper-base", { dtype: "q8", progress_callback }));
     _asr.catch(() => { _asr = null; });
   }
   return _asr;
@@ -59,7 +65,11 @@ async function decode16k(blob) {
 }
 
 /** Speech to text on the device (Whisper running in the browser). The audio is never uploaded. */
+export const DEVICE_UNSUPPORTED = "This device or browser can't transcribe recordings on the device. Nothing was sent. Please type your question, or try a recent version of Safari, Chrome or Edge.";
+
 export async function transcribeLocal(blob, lang, onStatus) {
+  if (typeof WebAssembly === "undefined" || !(window.AudioContext || window.webkitAudioContext))
+    throw Object.assign(new Error(DEVICE_UNSUPPORTED), { unsupported: true });
   const asr = await asrPipeline(onStatus);
   onStatus && onStatus("Transcribing on your device…");
   const audio = await decode16k(blob);

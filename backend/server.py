@@ -6476,6 +6476,7 @@ async def stripe_webhook(request: Request):
                     try:
                         from email_helper import send_subscription_thanks
                         await send_subscription_thanks(u["email"], u.get("full_name") or "", tier)
+                        await _sa["contract_confirmation"]({**u, "id": user_id, "stripe_subscription_id": sub_id}, tier)
                     except Exception as e:
                         logger.warning(f"Subscription thank-you email failed for {user_id}: {e}")
     elif etype == "customer.subscription.deleted":
@@ -6648,7 +6649,7 @@ async def get_tiers():
         "fair_use_note": stage3.fair_use_note(_s3),
         "tiers": [
             {"id": "free", "name": "Free", "price_gbp": 0, "period": "forever",
-             "highlights": ["2 free Lex questions (lifetime — chat, letter or document check)",
+             "highlights": ["30 usage units a month, renewed on the 1st (a simple question uses 1; deeper analysis uses more)",
                             "View 31 templates", "3 files", "Emergency rights (always free)",
                             "Read-Aloud rights (20 / day)"]},
             {"id": "plus", "name": "Plus", "price_gbp": 19.99, "period": "month",
@@ -19287,7 +19288,7 @@ _email_helper_mod.set_marketing_gate(email_prefs.make_gate(db))
 import subscription_admin  # noqa: E402
 _sa_router, _sa = subscription_admin.build(
     db, require_admin, get_user, _email_helper_mod.send_subscription_update, _cc_alert, _email_helper_mod.PLAN_LABELS,
-    PRICE_TO_TIER, PLAN_PRICE_GBP)
+    PRICE_TO_TIER, PLAN_PRICE_GBP, cron_ok=_cc_cron_auth)
 app.include_router(_sa_router, prefix="/api")
 
 # 🤝 Partner Programme — referral attribution + monthly commission ledger.

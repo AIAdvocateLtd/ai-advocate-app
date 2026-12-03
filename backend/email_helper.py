@@ -159,6 +159,11 @@ async def _send(to_email: str, subject: str, html: str, attachments: Optional[li
     attachments: optional list of {filename, content} dicts. `content` must be a
     base64-encoded string of the file bytes. Resend handles the rest.
     reply_to_override: route replies to a non-default mailbox (e.g. firms@ for B2B)."""
+    if os.environ.get("EMAIL_CAPTURE_FILE"):  # isolated Stripe sandbox runs only: record instead of sending
+        import json as _j
+        with open(os.environ["EMAIL_CAPTURE_FILE"], "a") as fh:
+            fh.write(_j.dumps({"to": to_email, "subject": subject, "html": html}) + "\n")
+        return True
     api_key = _api_key()
     if not api_key:
         logger.info(f"[email-skip] {to_email} | {subject!r} (no RESEND_API_KEY)")

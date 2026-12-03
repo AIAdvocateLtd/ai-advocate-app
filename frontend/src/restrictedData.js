@@ -123,10 +123,8 @@ export const installGuard = (api, apiBase) => api.interceptors.request.use(async
   if (UPLOADS.test(path)) {  // Phase 2: scans, photos and recordings are read on the device; only screened text is sent
     if (!_guard.media || !(config.data instanceof FormData)) throw holdError(UPLOAD_HOLD);
     const { deviceForm } = await import("./localMedia");
-    let shown = false;
     try {
-      config.data = await deviceForm(config.data, localStorage.getItem("aa_lang") || "en-GB",
-                                     (m) => { if (!shown) { shown = true; window.__aaToast?.(m, "info"); } });
+      config.data = await deviceForm(config.data, localStorage.getItem("aa_lang") || "en-GB", (m) => window.__aaToast?.(m, "info"));
     } catch (e) {
       throw holdError(e.hold || e.empty || e.unsupported ? e.message : "This file couldn't be read on your device. Nothing was sent.");
     }

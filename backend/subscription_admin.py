@@ -28,7 +28,18 @@ def _ts(v):
     return datetime.fromtimestamp(v, tz=timezone.utc) if v else None
 
 
-def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to_tier, plan_price):
+DMCC_START = datetime(2027, 1, 1, tzinfo=timezone.utc)  # Consumer Subscription Contracts Regulations 2026 (draft), contracts from this date
+
+
+def regime(start) -> str:
+    """'dmcc' for contracts entered on/after 1 Jan 2027 (DMCC Act 2024 Part 4 Ch 2); 'ccr' (CCR 2013) for earlier ones."""
+    return "dmcc" if start and start >= DMCC_START else "ccr"
+
+
+REMINDER_WINDOWS = {"year_early": (28, 21), "year_final": (7, 3), "month": (7, 3)}  # days before renewal (stated pre-contract)
+
+
+def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to_tier, plan_price, cron_ok=None):
     r = APIRouter()
 
     async def audit(actor: str, user: dict, action: str, detail: dict, status: str = "done"):
@@ -57,7 +68,18 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
             if p_start and p_end and p_end > p_start:
                 frac_left = max(0.0, min(1.0, (p_end - _now()) / (p_end - p_start)))
                 out["unused_refund_gbp"] = round(paid * frac_left, 2)
-        if not start or _now() > start + timedelta(days=COOLING_OFF_DAYS):
+        out["regime"] = regime(start)
+        interval = (item.get("price") or {}).get("recurring", {}).get("interval") or (item.get("plan") or {}).get("interval")
+        renewal = bool(start and p_start and p_start > start + timedelta(days=1))
+        if renewal and out["regime"] == "dmcc" and interval == "year" and _now() <= p_start + timedelta(days=COOLING_OFF_DAYS):
+            # DMCC renewal cooling-off (12-month renewals): proportionate refund for the renewal period's unused share.
+            out.update(in_window=True, renewal_cooling_off=True, window_ends=(p_start + timedelta(days=COOLING_OFF_DAYS)).isoformat(),
+                       refer=None if charge else "No settled renewal payment was found to refund.")
+            used = max(0.0, min(1.0, (_now() - p_start) / (p_end - p_start))) if p_end else 0.0
+            out["deduction_gbp"] = round(out["paid_gbp"] * used, 2)
+            out["statutory_refund_gbp"] = round(max(0.0, out["paid_gbp"] - out["deduction_gbp"]), 2)
+            return out
+        if not start or _now() > start + timedelta(days=COOLING_OFF_DAYS) or renewal:
             return out
         out["in_window"] = True
         out["window_ends"] = (start + timedelta(days=COOLING_OFF_DAYS)).isoformat()
@@ -215,6 +237,8 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
         u = await db.users.find_one({"stripe_customer_id": customer_id}, {"_id": 0})
         if not u or (u.get("account_class") in ("test", "demo", "internal")):
             return
+        if not ended:
+            await end_notice(u, sub)
         if await db.statutory_cases.find_one({"subscription_id": sub["id"]}):
             return
         try:
@@ -319,8 +343,108 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
             raise HTTPException(409, "Already resolved or not found")
         return {"ok": True}
 
+    # ---- DMCC subscription regime: reminder, cooling-off and end-of-contract notices (durable, recorded) ----
+    async def _notice(u: dict, sub_id: str, kind: str, key: str, subject: str, body: str) -> bool:
+        try:
+            await db.compliance_notices.insert_one({"_id": f"{sub_id}:{kind}:{key}", "user_id": u.get("id"), "email": u.get("email"),
+                                                    "subscription_id": sub_id, "kind": kind, "subject": subject, "body": body,
+                                                    "at": _now().isoformat(), "sent": False})
+        except DuplicateKeyError:
+            return False
+        ok = await send_update(u["email"], u.get("full_name") or "", subject, body)
+        await db.compliance_notices.update_one({"_id": f"{sub_id}:{kind}:{key}"}, {"$set": {"sent": bool(ok)}})
+        return True
+
+    def _months_between(a, b):
+        return (b.year - a.year) * 12 + (b.month - a.month)
+
+    async def compliance_run() -> dict:
+        """Daily: send the notices each contract's regime requires. CCR (pre-2027) contracts get none unless required."""
+        sent = {"reminders": 0, "cooling_off": 0, "checked": 0}
+        q = {"stripe_subscription_id": {"$nin": [None, ""]}, "subscription_status": {"$in": ["active", "trialing", "past_due"]},
+             "account_class": {"$nin": ["test", "demo", "internal"]}}
+        for u in await db.users.find(q, {"_id": 0}).to_list(2000):
+            try:
+                sub = stripe.Subscription.retrieve(u["stripe_subscription_id"]).to_dict()
+            except stripe.error.StripeError:
+                continue
+            sent["checked"] += 1
+            start = _ts(sub.get("start_date") or sub.get("created"))
+            if regime(start) != "dmcc" or sub.get("status") not in ("active", "trialing", "past_due"):
+                continue
+            item = sub["items"]["data"][0]
+            price = item.get("price") or {}
+            interval = (price.get("recurring") or {}).get("interval")
+            p_start = _ts(sub.get("current_period_start") or item.get("current_period_start"))
+            p_end = _ts(sub.get("current_period_end") or item.get("current_period_end"))
+            amount = (price.get("unit_amount") or 0) / 100
+            label = plan_labels.get(price_to_tier.get(price.get("id")), "AI Advocate plan").split(" (")[0]
+            days = (p_end - _now()).total_seconds() / 86400 if p_end else -1
+            when = p_end.strftime("%d %B %Y") if p_end else ""
+            def body(extra=""):
+                per = "year" if interval == "year" else "month"
+                monthly = f" (equivalent to £{amount / 12:.2f} a month)" if interval == "year" else ""
+                return (f"<strong>Your {label} renews automatically on {when}</strong> and £{amount:.2f}{monthly} will be taken then, unless "
+                        f"you stop it before that date. The previous payment was £{amount:.2f}. After that, £{amount:.2f} is charged every {per} "
+                        f"until you cancel; the minimum you will owe if it renews is £{amount:.2f}. To stop the renewal, open AI Advocate → "
+                        f"Settings → Manage subscription → Cancel, or email support@aiadvocate.co.uk, before {when}.{extra}")
+            if not sub.get("cancel_at_period_end") and p_end:
+                if interval == "year":
+                    for kind in ("year_early", "year_final"):
+                        hi, lo = REMINDER_WINDOWS[kind]
+                        if lo <= days <= hi and await _notice(u, sub["id"], f"reminder_{kind}", str(int(p_end.timestamp())),
+                                                              f"Reminder: your AI Advocate plan renews on {when}",
+                                                              body(" After renewal you can still cancel within 14 days for a refund of the unused part.")):
+                            sent["reminders"] += 1
+                elif _months_between(start, p_end) % 6 == 0:  # last renewal payment in each six-month period
+                    hi, lo = REMINDER_WINDOWS["month"]
+                    if lo <= days <= hi and await _notice(u, sub["id"], "reminder_6m", str(int(p_end.timestamp())),
+                                                          f"Reminder: your AI Advocate plan renews on {when}", body()):
+                        sent["reminders"] += 1
+            if interval == "year" and p_start and start and p_start > start + timedelta(days=1) and _now() <= p_start + timedelta(days=2):
+                ends = (p_start + timedelta(days=COOLING_OFF_DAYS)).strftime("%d %B %Y")
+                if await _notice(u, sub["id"], "renewal_cooling_off", str(int(p_start.timestamp())), "Your renewal: 14-day right to cancel",
+                                 f"Your {label} has renewed and continues. You have a right to cancel within 14 days, from "
+                                 f"{p_start.strftime('%d %B %Y')} until {ends}. To cancel, email support@aiadvocate.co.uk or use Settings → "
+                                 "Manage subscription. If you cancel in this period we refund the renewal payment, less a proportionate amount "
+                                 "for the days of the new period you have already used."):
+                    sent["cooling_off"] += 1
+        return sent
+
+    async def end_notice(u: dict, sub: dict):
+        """Cancellation acknowledgement on a durable medium (all contracts), stating when the contract ends."""
+        item = sub["items"]["data"][0]
+        end = _ts(sub.get("cancel_at") or sub.get("current_period_end") or item.get("current_period_end"))
+        if end:
+            await _notice(u, sub["id"], "end_of_contract", "1", "Your AI Advocate subscription has been cancelled",
+                          f"We've received your cancellation. Your plan ends on <strong>{end.strftime('%d %B %Y')}</strong>; you keep paid "
+                          "features until then and you won't be charged again. After that your account moves to the Free plan and your "
+                          "cases, letters and files are kept.")
+
+    async def contract_confirmation(u: dict, plan: str):
+        """Durable copy of the key subscription terms after purchase (CCR reg 16 / DMCC s.257(9))."""
+        label = plan_labels.get(plan, "AI Advocate plan")
+        await _notice(u, u.get("stripe_subscription_id") or u["id"], "contract_confirmation", plan, f"Your {label.split(' (')[0]} subscription: key terms",
+                      f"Thank you for subscribing to <strong>{label}</strong>. It renews automatically until you cancel. You can cancel at any time "
+                      "in Settings → Manage subscription or by emailing support@aiadvocate.co.uk; you keep access until the end of the period "
+                      "you've paid for and no further charges are taken. <strong>14-day right to cancel:</strong> you can cancel within 14 days "
+                      "of subscribing for a refund, less a proportionate amount for the days used if you asked for your plan to start straight "
+                      "away. Our full Terms: https://aiadvocate.co.uk/terms")
+
+    if cron_ok:
+        @r.post("/cron/subscription-compliance")
+        async def cron_compliance(_ok: bool = Depends(cron_ok)):
+            import asyncio
+            asyncio.create_task(compliance_run())
+            return {"ok": True, "queued": True}
+
+    @r.get("/admin/compliance-notices")
+    async def notices(_: dict = Depends(require_admin)):
+        return {"items": await db.compliance_notices.find({}, {"body": 0}).sort("at", -1).to_list(200)}
+
     async def ensure_indexes():
         await db.statutory_cases.create_index("subscription_id", unique=True)
         await db.subscription_audit.create_index([("user_id", 1), ("at", -1)])
 
-    return r, {"on_customer_cancel": on_customer_cancel, "audit": audit, "ensure_indexes": ensure_indexes}
+    return r, {"on_customer_cancel": on_customer_cancel, "audit": audit, "ensure_indexes": ensure_indexes,
+               "compliance_run": compliance_run, "end_notice": end_notice, "contract_confirmation": contract_confirmation}

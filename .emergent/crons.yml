@@ -30,3 +30,11 @@ crons:
     endpoint: "{{BASE_URL}}/api/cron/admin-hourly"
     method: POST
     enabled: true
+  - name: subscription-compliance
+    description: "Daily 9am UK: DMCC subscription reminder and renewal cooling-off notices for contracts from 1 Jan 2027 (records every notice)"
+    cron: "0 9 * * *"
+    timezone: "Europe/London"
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    endpoint: "{{BASE_URL}}/api/cron/subscription-compliance"
+    method: POST
+    enabled: true

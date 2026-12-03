@@ -86,3 +86,22 @@ export function Growth({ api }) {
     </Card>
   );
 }
+
+const KIND = { reminder_year_early: "Yearly renewal reminder (early)", reminder_year_final: "Yearly renewal reminder (final)", reminder_6m: "Six-monthly renewal reminder",
+  renewal_cooling_off: "Renewal 14-day cancellation notice", end_of_contract: "Cancellation acknowledgement", contract_confirmation: "Contract terms confirmation" };
+
+export function ComplianceRecords({ api }) {
+  const [items, setItems] = useState(null);
+  useEffect(() => { api.get("/admin/compliance-notices").then(r => setItems(r.data.items)).catch(() => setItems([])); }, [api]);
+  return (
+    <div data-testid="cc-compliance-records" style={{ fontSize: 12.5 }}>
+      <div style={{ color: "var(--text-dim)", marginBottom: 6 }}>Every subscription notice sent automatically (sent daily at 9am UK). New-regime notices apply to subscriptions started on or after 1 January 2027.</div>
+      {items === null && <span className="spinner" />}
+      {items && items.length === 0 && <div style={{ color: "var(--text-dim)" }}>No notices sent yet.</div>}
+      {(items || []).slice(0, 100).map(n => (
+        <div key={n._id} className="cc-row"><span>{KIND[n.kind] || n.kind} · {n.email}</span>
+          <span style={{ color: n.sent ? "var(--text-dim)" : "#fca5a5", flexShrink: 0 }}>{fmtDate(n.at, true)}{n.sent ? "" : " · not delivered"}</span></div>
+      ))}
+    </div>
+  );
+}

@@ -10,7 +10,7 @@ export const STRINGS = {
     usageContinue: "Continue",
     usageCancel: "Not now",
     coolingOffTitle: "Before you subscribe",
-    coolingOffMsg: "Your plan renews automatically until you cancel. You can cancel within 14 days of subscribing for a refund, less a proportionate amount for days already used if you ask for it to start straight away. After that, cancelling stops future renewals and you keep access until the end of the paid period.",
+    coolingOffMsg: "Your plan renews automatically until you cancel. You can cancel within 14 days of subscribing for a refund, less a proportionate amount for days already used if you ask for it to start straight away. After that, cancelling stops future renewals and you keep access until the end of the paid period. Cancel any time in Settings → Manage subscription. We email a reminder 3–7 days before a monthly renewal at least every six months, and 21–28 and 3–7 days before each Pro Yearly renewal (£319.99 a year, equivalent to £26.67 a month).",
     coolingOffStart: "I want my plan to start now",
     privacyReviewTitle: "Privacy check",
     privacyReviewMsg: "To protect your privacy, Lex won't receive these personal details: {terms}. They'll be shared as general terms. You can edit your message or send it as shown.",

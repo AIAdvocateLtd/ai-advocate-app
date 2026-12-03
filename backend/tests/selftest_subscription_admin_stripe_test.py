@@ -2,7 +2,7 @@
 import asyncio
 import sys
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timezone
 
 sys.path.insert(0, "/app/backend")
 import time
@@ -44,7 +44,7 @@ def _refund(charge, amount, **k):
 stripe.Price = types.SimpleNamespace(create=lambda **k: Obj(id="price_fake_pro"))
 stripe.Customer = types.SimpleNamespace(create=lambda **k: Obj(id=f"cus_{uuid.uuid4().hex[:8]}"))
 stripe.Subscription = types.SimpleNamespace(
-    create=_sub_create, retrieve=lambda sid: S[sid],
+    create=_sub_create, retrieve=lambda sid: S[sid] if sid in S else (_ for _ in ()).throw(stripe.error.InvalidRequestError('missing', 'id')),
     modify=lambda sid, **k: S[sid].update(k) or S[sid],
     cancel=lambda sid, **k: S[sid].update(status="canceled") or S[sid],
     list=lambda customer, **k: L([x for x in S.values() if x.customer == customer]))
@@ -74,6 +74,8 @@ async def main():
     price = stripe.Price.create(unit_amount=3499, currency="gbp", recurring={"interval": "month"}, product_data={"name": "QA Pro"})
     router, hooks = sa.build(db, _admin, _admin, send, alert, {"pro": "Pro (£34.99/month)"}, {price.id: "pro"}, {"yearly": 319.99})
     await hooks["ensure_indexes"]()
+    for col in ("users", "compliance_notices", "statutory_cases", "subscription_audit", "admin_action_locks", "consumer_consents"):
+        await db[col].delete_many({})  # isolated self-test database only (aa_selftest_subadmin)
     app = FastAPI(); app.include_router(router, prefix="/api")
     c = AsyncClient(transport=ASGITransport(app=app), base_url="http://t")
 
@@ -118,6 +120,31 @@ async def main():
     res["auto_statutory"] = (case and case["status"], case and case.get("refund_gbp"))
     res["audit_entries"] = await db.subscription_audit.count_documents({})
     res["mails"] = [m[1] for m in mails]
+    # ---- DMCC compliance notices (commencement moved into the past for this simulation only) ----
+    sa.DMCC_START = datetime(2020, 1, 1, tzinfo=timezone.utc)
+    now = int(time.time()); day = 86400
+    def fake(uid, start, p_start, p_end, interval):
+        sid = f"sub_{uuid.uuid4().hex[:10]}"; cus = f"cus_{uuid.uuid4().hex[:8]}"
+        S[sid] = Obj(id=sid, customer=cus, status="active", start_date=start, created=start, current_period_start=p_start, current_period_end=p_end,
+                     cancel_at_period_end=False, items=Obj(data=[Obj(id="si", price=Obj(id="price_fake_pro", unit_amount=31999 if interval == "year" else 3499, recurring=Obj(interval=interval)))]))
+        CH[cus] = [Obj(id=f"ch_{uuid.uuid4().hex[:8]}", amount=S[sid]["items"]["data"][0]["price"]["unit_amount"], amount_refunded=0, paid=True, status="succeeded", refunded=False, disputed=False)]
+        return sid, cus
+    cases = {"yearly_early": (now - 340 * day, now - 340 * day, now + 25 * day, "year"), "monthly_6m": (now - 175 * day, now - 25 * day, now + 5 * day, "month"),
+             "monthly_no": (now - 85 * day, now - 25 * day, now + 5 * day, "month"), "yearly_renewed": (now - 366 * day, now - 1 * day, now + 364 * day, "year")}
+    ids = {}
+    for k, (st, ps, pe, iv) in cases.items():
+        uid = str(uuid.uuid4()); sid, cus = fake(uid, st, ps, pe, iv); ids[k] = (uid, sid, cus)
+        await db.users.insert_one({"id": uid, "email": f"qa-{k}@example.com", "stripe_customer_id": cus, "stripe_subscription_id": sid, "subscription_status": "active"})
+    run1 = await hooks["compliance_run"](); run2 = await hooks["compliance_run"]()
+    res["compliance_run"] = (run1, "second run (dedupe)", run2)
+    res["notices"] = sorted((n["kind"], n["email"]) for n in await db.compliance_notices.find({"email": {"$regex": "^qa-(yearly|monthly)"}}).to_list(20))
+    u = await db.users.find_one({"id": ids["yearly_renewed"][0]})
+    co = await (sa.build(db, _admin, _admin, send, alert, {}, {}, {"yearly": 319.99})[1]["on_customer_cancel"])(ids["yearly_renewed"][2], S[ids["yearly_renewed"][1]], True)
+    case = await db.statutory_cases.find_one({"subscription_id": ids["yearly_renewed"][1]})
+    res["renewal_cooling_off_refund"] = (case and case["status"], case and case.get("refund_gbp"), case and case["facts"].get("renewal_cooling_off"))
+    sid = ids["monthly_no"][1]; S[sid]["cancel_at_period_end"] = True
+    await hooks["on_customer_cancel"](ids["monthly_no"][2], S[sid], False)
+    res["end_notice"] = bool(await db.compliance_notices.find_one({"subscription_id": sid, "kind": "end_of_contract"}))
     for k, v in res.items():
         print(k, v)
 

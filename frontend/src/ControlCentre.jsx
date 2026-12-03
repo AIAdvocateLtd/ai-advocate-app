@@ -6,7 +6,7 @@ import { Customers, CustomerSearch, TestAccounts } from "./cc/Customers";
 import { Billing } from "./cc/Finance";
 import { Automation } from "./cc/Automation";
 import { AiSpending, Safeguards } from "./cc/Safeguards";
-import { Support, Growth } from "./cc/Support";
+import { Support, Growth, ComplianceRecords } from "./cc/Support";
 import { Card, Kpi, money, fmtDate, Attention, LawCompact } from "./cc/ui";
 
 const SECTIONS = [
@@ -87,6 +87,7 @@ function AdvancedSettings({ api, toast, S }) {
       <Section title="Automation configuration, reports and audit trail" testid="cc-adv-automation"><Automation api={api} toast={toast} /></Section>
       <Section title="Financial safeguards and allowances" testid="cc-adv-safeguards"><Safeguards api={api} />{S.fairUse}</Section>
       <Section title="Legal compliance and automatic law monitoring" testid="cc-adv-legal"><LegalSection api={api} research={S.research} />{S.lawMonitoring}{S.solicitorBrief}</Section>
+      <Section title="Subscription compliance records (notices and consents)" testid="cc-adv-compliance"><ComplianceRecords api={api} /></Section>
       <Section title="Stripe tools (re-sync, price audit)" testid="cc-adv-stripe">{S.stripeResync}{S.priceAudit}</Section>
       <Section title="Developer, internal and test accounts" testid="cc-adv-accounts"><TestAccounts api={api} toast={toast} /></Section>
       <Section title="Founder records, firms and commissions" testid="cc-adv-founder">{S.founderFinance}{S.signature}{S.compFirm}{S.commissions}</Section>

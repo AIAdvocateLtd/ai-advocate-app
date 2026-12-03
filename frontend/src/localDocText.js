@@ -69,7 +69,8 @@ export async function readLocally(file, lang = "en-GB", onStatus) {
       ex = { ref: "section", total: secs.length, pages: secs, unreadable: [] };
     }
   } catch (e) {
-    return { ok: false, error: e?.name === "PasswordException" ? "This PDF is password-protected." : "This file couldn't be read on your device." };
+    return { ok: false, error: e?.name === "PasswordException" ? "This PDF is password-protected." : e?.unsupported ? e.message
+      : "This file couldn't be read on your device. Nothing was sent; please try again (a stable connection helps the first time)." };
   }
   if (!ex.pages.length) return { ok: false, error: kind === "audio" ? "No speech was recognised in this recording." : "No readable text was found in this file." };
   if (screenKind(ex.pages.map(p => p.text).join("\n"), true) || screenKind(file.name, true)) return { ok: false, hold: DOC_HOLD };

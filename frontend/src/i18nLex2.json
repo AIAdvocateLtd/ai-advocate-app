@@ -134,7 +134,7 @@
    "privacyReviewSend": "Enviar",
    "privacyReviewEdit": "Editar",
    "coolingOffTitle": "Antes de suscribirte",
-   "coolingOffMsg": "Tu plan se renueva automáticamente hasta que lo canceles. Puedes cancelar en un plazo de 14 días desde la suscripción y recibir un reembolso, menos una parte proporcional por los días ya utilizados si pides que empiece de inmediato. Después, cancelar detiene las renovaciones y mantienes el acceso hasta el final del periodo pagado.",
+   "coolingOffMsg": "Tu plan se renueva automáticamente hasta que lo canceles. Puedes cancelar en un plazo de 14 días desde la suscripción y recibir un reembolso, menos una parte proporcional por los días ya utilizados si pides que empiece de inmediato. Después, cancelar detiene las renovaciones y mantienes el acceso hasta el final del periodo pagado. Cancela cuando quieras en Ajustes → Gestionar suscripción. Enviamos un recordatorio 3–7 días antes de una renovación mensual al menos cada seis meses, y 21–28 y 3–7 días antes de cada renovación de Pro Anual (319,99 £ al año, equivalente a 26,67 £ al mes).",
    "coolingOffStart": "Quiero que mi plan empiece ahora"
   },
   "fr-FR": {
@@ -271,7 +271,7 @@
    "privacyReviewSend": "Envoyer",
    "privacyReviewEdit": "Modifier",
    "coolingOffTitle": "Avant de vous abonner",
-   "coolingOffMsg": "Votre forfait se renouvelle automatiquement jusqu'à résiliation. Vous pouvez annuler dans les 14 jours suivant l'abonnement et être remboursé, moins une part proportionnelle aux jours déjà utilisés si vous demandez un démarrage immédiat. Ensuite, l'annulation arrête les renouvellements et vous gardez l'accès jusqu'à la fin de la période payée.",
+   "coolingOffMsg": "Votre forfait se renouvelle automatiquement jusqu'à résiliation. Vous pouvez annuler dans les 14 jours suivant l'abonnement et être remboursé, moins une part proportionnelle aux jours déjà utilisés si vous demandez un démarrage immédiat. Ensuite, l'annulation arrête les renouvellements et vous gardez l'accès jusqu'à la fin de la période payée. Résiliez à tout moment dans Paramètres → Gérer l'abonnement. Nous envoyons un rappel 3 à 7 jours avant un renouvellement mensuel au moins tous les six mois, et 21 à 28 puis 3 à 7 jours avant chaque renouvellement Pro Annuel (319,99 £ par an, soit 26,67 £ par mois).",
    "coolingOffStart": "Je veux que mon forfait commence maintenant"
   },
   "ar-IQ": {
@@ -408,7 +408,7 @@
    "privacyReviewSend": "إرسال",
    "privacyReviewEdit": "تعديل",
    "coolingOffTitle": "قبل الاشتراك",
-   "coolingOffMsg": "يتجدد اشتراكك تلقائيًا حتى تلغيه. يمكنك الإلغاء خلال 14 يومًا من الاشتراك واسترداد المبلغ، مع خصم جزء متناسب مع الأيام التي استخدمتها إذا طلبت البدء فورًا. بعد ذلك، يوقف الإلغاء التجديدات وتحتفظ بالوصول حتى نهاية الفترة المدفوعة.",
+   "coolingOffMsg": "يتجدد اشتراكك تلقائيًا حتى تلغيه. يمكنك الإلغاء خلال 14 يومًا من الاشتراك واسترداد المبلغ، مع خصم جزء متناسب مع الأيام التي استخدمتها إذا طلبت البدء فورًا. بعد ذلك، يوقف الإلغاء التجديدات وتحتفظ بالوصول حتى نهاية الفترة المدفوعة. يمكنك الإلغاء في أي وقت من الإعدادات ← إدارة الاشتراك. نرسل تذكيرًا قبل 3–7 أيام من التجديد الشهري مرة كل ستة أشهر على الأقل، وقبل 21–28 و3–7 أيام من كل تجديد سنوي لخطة Pro (319.99 جنيهًا سنويًا، أي ما يعادل 26.67 جنيهًا شهريًا).",
    "coolingOffStart": "أريد أن يبدأ اشتراكي الآن"
   },
   "pl-PL": {
@@ -545,7 +545,7 @@
    "privacyReviewSend": "Wyślij",
    "privacyReviewEdit": "Edytuj",
    "coolingOffTitle": "Zanim wykupisz subskrypcję",
-   "coolingOffMsg": "Plan odnawia się automatycznie do czasu anulowania. Możesz zrezygnować w ciągu 14 dni od zakupu i otrzymać zwrot pomniejszony o proporcjonalną kwotę za wykorzystane dni, jeśli poprosisz o natychmiastowe rozpoczęcie. Później anulowanie zatrzymuje odnowienia, a dostęp pozostaje do końca opłaconego okresu.",
+   "coolingOffMsg": "Plan odnawia się automatycznie do czasu anulowania. Możesz zrezygnować w ciągu 14 dni od zakupu i otrzymać zwrot pomniejszony o proporcjonalną kwotę za wykorzystane dni, jeśli poprosisz o natychmiastowe rozpoczęcie. Później anulowanie zatrzymuje odnowienia, a dostęp pozostaje do końca opłaconego okresu. Anuluj w dowolnym momencie w Ustawienia → Zarządzaj subskrypcją. Wysyłamy przypomnienie 3–7 dni przed odnowieniem miesięcznym co najmniej raz na sześć miesięcy oraz 21–28 i 3–7 dni przed każdym odnowieniem Pro Rocznego (319,99 £ rocznie, co odpowiada 26,67 £ miesięcznie).",
    "coolingOffStart": "Chcę, aby mój plan zaczął się teraz"
   },
   "de-DE": {
@@ -682,7 +682,7 @@
    "privacyReviewSend": "Senden",
    "privacyReviewEdit": "Bearbeiten",
    "coolingOffTitle": "Vor dem Abschluss",
-   "coolingOffMsg": "Ihr Tarif verlängert sich automatisch, bis Sie kündigen. Sie können innerhalb von 14 Tagen nach Abschluss widerrufen und erhalten eine Erstattung, abzüglich eines anteiligen Betrags für bereits genutzte Tage, wenn Sie einen sofortigen Beginn verlangen. Danach stoppt eine Kündigung künftige Verlängerungen und Sie behalten den Zugang bis zum Ende des bezahlten Zeitraums.",
+   "coolingOffMsg": "Ihr Tarif verlängert sich automatisch, bis Sie kündigen. Sie können innerhalb von 14 Tagen nach Abschluss widerrufen und erhalten eine Erstattung, abzüglich eines anteiligen Betrags für bereits genutzte Tage, wenn Sie einen sofortigen Beginn verlangen. Danach stoppt eine Kündigung künftige Verlängerungen und Sie behalten den Zugang bis zum Ende des bezahlten Zeitraums. Kündigen Sie jederzeit unter Einstellungen → Abo verwalten. Wir senden mindestens alle sechs Monate 3–7 Tage vor einer monatlichen Verlängerung eine Erinnerung sowie 21–28 und 3–7 Tage vor jeder Pro-Jahresverlängerung (319,99 £ pro Jahr, entspricht 26,67 £ im Monat).",
    "coolingOffStart": "Mein Tarif soll jetzt beginnen"
   },
   "hi-IN": {
@@ -819,7 +819,7 @@
    "privacyReviewSend": "भेजें",
    "privacyReviewEdit": "संपादित करें",
    "coolingOffTitle": "सदस्यता लेने से पहले",
-   "coolingOffMsg": "आपका प्लान रद्द करने तक अपने-आप नवीनीकृत होता है। आप सदस्यता के 14 दिनों के भीतर रद्द करके धनवापसी पा सकते हैं; यदि आपने तुरंत शुरू करने को कहा है तो उपयोग किए गए दिनों की आनुपातिक राशि घटाई जाएगी। उसके बाद रद्द करने से आगे के नवीनीकरण रुक जाते हैं और भुगतान अवधि के अंत तक पहुँच बनी रहती है।",
+   "coolingOffMsg": "आपका प्लान रद्द करने तक अपने-आप नवीनीकृत होता है। आप सदस्यता के 14 दिनों के भीतर रद्द करके धनवापसी पा सकते हैं; यदि आपने तुरंत शुरू करने को कहा है तो उपयोग किए गए दिनों की आनुपातिक राशि घटाई जाएगी। उसके बाद रद्द करने से आगे के नवीनीकरण रुक जाते हैं और भुगतान अवधि के अंत तक पहुँच बनी रहती है। सेटिंग्स → सदस्यता प्रबंधित करें में कभी भी रद्द करें। हम कम से कम हर छह महीने में मासिक नवीनीकरण से 3–7 दिन पहले, और हर Pro वार्षिक नवीनीकरण से 21–28 तथा 3–7 दिन पहले रिमाइंडर ईमेल भेजते हैं (£319.99 प्रति वर्ष, यानी £26.67 प्रति माह)।",
    "coolingOffStart": "मैं चाहता/चाहती हूँ कि मेरा प्लान अभी शुरू हो"
   },
   "ur-PK": {
@@ -956,7 +956,7 @@
    "privacyReviewSend": "بھیجیں",
    "privacyReviewEdit": "ترمیم کریں",
    "coolingOffTitle": "سبسکرائب کرنے سے پہلے",
-   "coolingOffMsg": "آپ کا پلان منسوخ کرنے تک خود بخود تجدید ہوتا ہے۔ آپ سبسکرپشن کے 14 دن کے اندر منسوخ کر کے رقم واپس لے سکتے ہیں؛ اگر آپ نے فوراً شروع کرنے کو کہا ہو تو استعمال شدہ دنوں کی متناسب رقم کاٹی جائے گی۔ اس کے بعد منسوخی آئندہ تجدید روک دیتی ہے اور ادا شدہ مدت کے اختتام تک رسائی برقرار رہتی ہے۔",
+   "coolingOffMsg": "آپ کا پلان منسوخ کرنے تک خود بخود تجدید ہوتا ہے۔ آپ سبسکرپشن کے 14 دن کے اندر منسوخ کر کے رقم واپس لے سکتے ہیں؛ اگر آپ نے فوراً شروع کرنے کو کہا ہو تو استعمال شدہ دنوں کی متناسب رقم کاٹی جائے گی۔ اس کے بعد منسوخی آئندہ تجدید روک دیتی ہے اور ادا شدہ مدت کے اختتام تک رسائی برقرار رہتی ہے۔ سیٹنگز ← سبسکرپشن کا انتظام میں کسی بھی وقت منسوخ کریں۔ ہم کم از کم ہر چھ ماہ میں ماہانہ تجدید سے 3–7 دن پہلے، اور ہر Pro سالانہ تجدید سے 21–28 اور 3–7 دن پہلے یاد دہانی ای میل بھیجتے ہیں (£319.99 سالانہ، یعنی £26.67 ماہانہ)۔",
    "coolingOffStart": "میں چاہتا/چاہتی ہوں کہ میرا پلان ابھی شروع ہو"
   },
   "it-IT": {
@@ -1093,7 +1093,7 @@
    "privacyReviewSend": "Invia",
    "privacyReviewEdit": "Modifica",
    "coolingOffTitle": "Prima di abbonarti",
-   "coolingOffMsg": "Il piano si rinnova automaticamente finché non lo annulli. Puoi recedere entro 14 giorni dall'abbonamento e ricevere un rimborso, meno una quota proporzionale ai giorni già utilizzati se chiedi di iniziare subito. Dopo, l'annullamento blocca i rinnovi e mantieni l'accesso fino alla fine del periodo pagato.",
+   "coolingOffMsg": "Il piano si rinnova automaticamente finché non lo annulli. Puoi recedere entro 14 giorni dall'abbonamento e ricevere un rimborso, meno una quota proporzionale ai giorni già utilizzati se chiedi di iniziare subito. Dopo, l'annullamento blocca i rinnovi e mantieni l'accesso fino alla fine del periodo pagato. Annulla in qualsiasi momento da Impostazioni → Gestisci abbonamento. Inviamo un promemoria 3–7 giorni prima di un rinnovo mensile almeno ogni sei mesi, e 21–28 e 3–7 giorni prima di ogni rinnovo Pro Annuale (319,99 £ all'anno, pari a 26,67 £ al mese).",
    "coolingOffStart": "Voglio che il mio piano inizi ora"
   },
   "pt-PT": {
@@ -1230,7 +1230,7 @@
    "privacyReviewSend": "Enviar",
    "privacyReviewEdit": "Editar",
    "coolingOffTitle": "Antes de subscrever",
-   "coolingOffMsg": "O seu plano renova-se automaticamente até cancelar. Pode cancelar no prazo de 14 dias após a subscrição e obter um reembolso, deduzido de um valor proporcional aos dias já utilizados se pedir para começar de imediato. Depois disso, cancelar impede renovações e mantém o acesso até ao fim do período pago.",
+   "coolingOffMsg": "O seu plano renova-se automaticamente até cancelar. Pode cancelar no prazo de 14 dias após a subscrição e obter um reembolso, deduzido de um valor proporcional aos dias já utilizados se pedir para começar de imediato. Depois disso, cancelar impede renovações e mantém o acesso até ao fim do período pago. Cancele a qualquer momento em Definições → Gerir subscrição. Enviamos um lembrete 3–7 dias antes de uma renovação mensal pelo menos a cada seis meses, e 21–28 e 3–7 dias antes de cada renovação Pro Anual (319,99 £ por ano, equivalente a 26,67 £ por mês).",
    "coolingOffStart": "Quero que o meu plano comece agora"
   },
   "zh-CN": {
@@ -1367,7 +1367,7 @@
    "privacyReviewSend": "发送",
    "privacyReviewEdit": "编辑",
    "coolingOffTitle": "订阅前须知",
-   "coolingOffMsg": "您的套餐会自动续订，直至您取消。您可在订阅后 14 天内取消并获得退款；如您要求立即开始，将扣除已使用天数的相应费用。此后取消将停止续订，您可使用至已付费期限结束。",
+   "coolingOffMsg": "您的套餐会自动续订，直至您取消。您可在订阅后 14 天内取消并获得退款；如您要求立即开始，将扣除已使用天数的相应费用。此后取消将停止续订，您可使用至已付费期限结束。您可随时在“设置 → 管理订阅”中取消。月度套餐至少每六个月在续订前 3–7 天发送提醒；Pro 年度套餐在每次续订前 21–28 天和 3–7 天各发送一次提醒（每年 £319.99，相当于每月 £26.67）。",
    "coolingOffStart": "我希望套餐现在开始"
   }
  },
