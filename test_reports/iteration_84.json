@@ -1,0 +1,51 @@
+{
+  "summary": "Frontend-only E2E of on-device Phase 2 media (real tesseract.js OCR + real Whisper via transformers.js in headless Chromium, no mocks), privacy hold, Lex chat attach, Control Centre compliance records/release card/customer classification, and the pre-checkout key-information dialog. All requested flows PASS. Network: zero /upload-file requests, zero request bodies containing PNG/PDF/MP3 bytes to any host; hosts seen = preview host, cdn.jsdelivr.net, huggingface.co, us.gcp.cdn.hf.co, fonts.googleapis.com, fonts.gstatic.com, static.cloudflareinsights.com, flagcdn.com (country flag images; not in briefing allow-list but carries no user data). Case-intelligence ran once (automatic) and surfaced the 1 March vs 1 April 2026 start-date contradiction with page/section refs; this result is stored in case memory but is NOT shown anywhere in the Case Files UI.",
+  "results": {
+    "case_upload_qa_scan_pdf": "PASS - documents/text POST (JSON, 456 B) after 3.5s incl. tesseract load; page 1 text 'ASSURED SHORTHOLD TENANCY AGREEMENT ... Start date: 1 March 2026 ... Rent: 900 ... Deposit: 1,200'; ref=page",
+    "case_upload_qa_photo_png": "PASS - documents/text POST after 0.5s (worker warm); text 'Tenancy started 1 April 2026 / You must leave within 7 days'; ref=section",
+    "case_upload_qa_speech_en_mp3": "PASS - documents/text POST after 12.1s cold (model download + transcription); transcript 'My landlord has not repaired the broken boiler for three weeks, and the flat is very cold. I want to know my rights.'",
+    "progress_toasts_audio": "PASS (fresh browser): 'Preparing speech recognition on your device (one-off download)…' @0.2s, 'Downloading speech recognition to your device… 100%' @0.7s, 'Transcribing on your device…' @5.3s, done @11.8s. Only the 100% step showed; the 25/50/75% steps did not show, probably because the files are small or cached.",
+    "progress_toasts_image_pdf_case_upload": "GAP - no 'Reading on your device…' toast for image or PDF in Case Files (readLocally only passes onStatus to transcribeLocal). Lex attach DOES show it (deviceForm -> extractLocally).",
+    "privacy_hold": "PASS - PNG 'I was arrested in 2024 and convicted' -> error toast 'For your privacy, this document was not read…' in 1.2s; no documents/text or upload-file request; no item created",
+    "lex_attach": "PASS (privacy) - POST /api/lex/upload multipart, X-AA-Device-Text: 1, part filename qa_photo.txt Content-Type text/plain containing DEVICE_MAGIC header + SHA-256 + OCR text, no PNG bytes. Server answered 402 'Daily document limit reached (1/day on Free)' for test@advocate.app, so the attach succeeding was not checked. No chat message sent.",
+    "case_intel_analysis": "PASS (backend) - all 3 docs status=ready, source=device_text, original.retained=false; case_memory chronology contains 2026-03-01 (qa_scan.pdf p.1), 2026-04-01 (qa_photo.png s.1), 2026-11-10 notice, boiler (qa_speech_en.mp3 s.1); contradictions: 'Tenancy start date' 1 March vs 1 April with refs; open_questions ask which date is correct. Not visible in UI: the Timeline tab lists upload events only.",
+    "control_centre": "PASS - cc-adv-compliance expands and shows 'No notices sent yet.' with no API errors; release-row-phase2_device_media is On; Phase 2 status block: docs On, scanned/photographed On, voice On, visual photo analysis Restricted, Vault On; the genuine-customer search for test_e87d33a1 returns 0, and with cc-show-test-accounts -> Test account tab it shows test_e87d33a1@advocate.app",
+    "checkout_dialog": "PASS - checkout-pro-btn -> aa-confirm 'Before you subscribe' contains 'renews automatically', '14 days', 'reminder', '£26.67'; Cancel -> dialog closes, URL unchanged, no /subscription POST"
+  },
+  "performance_headless_chromium": {
+    "ocr_scan_pdf_first_file_cold": "3.5s (pdf.js render + tesseract worker/eng traineddata load + OCR)",
+    "ocr_photo_png_warm": "0.5s",
+    "whisper_first_transcript_cold_including_model_download": "~12s total (pipeline ready ~5.3s, transcription ~6.5s for ~8s clip)",
+    "whisper_second_run_cache": "11.8s in a new browser context: the model was downloaded again (no persistent cache across fresh test browsers)"
+  },
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Case Files analysis visibility", "issue": "Case-intelligence memory (chronology, contradictions, page/section refs, possibly_missing, open_questions) is computed and stored but no Case Files UI shows it. The Timeline tab shows upload events only. Users only benefit from it indirectly via Lex chat/Case Review.", "affected_selectors": ["case-timeline-feed", "tab-timeline-btn"]}
+    ],
+    "design_issues": [
+      {"screen": "Case Files upload", "issues": ["No progress notice while a scanned PDF/photo is OCR'd on the device (3-4s silent wait with only the busy state); add onStatus('Reading on your device…') in readLocally for pdf/image", "Audio and image items are badged 'DOCUMENT' (qa_speech_en.mp3, qa_photo.png); consider 'RECORDING'/'PHOTO' labels"]},
+      {"screen": "Lex chat attach (Free user at doc limit)", "issues": ["Device OCR runs fully and the 'Reading on your device…' toast is still on screen when the 402 'Daily document limit reached' card appears. A quota pre-check before local processing would avoid the wasted work and the mixed messages."]}
+    ]
+  },
+  "critical_code_review_comments": [
+    "localDocText.readLocally: onStatus is never called for pdf/image/docx. Only transcribeLocal uses it, so the expected 'Reading on your device…' toast never shows in Case Files.",
+    "Device-OCR'd PDF pages are posted as plain page text, so the server stores ocr_pages=[] for a scanned PDF. Any 'pages read by OCR' honesty stats or Lex wording will treat scanned pages as born-digital. Consider sending an ocr_pages list in DeviceDocText.",
+    "asrPipeline progress toasts step at 25% per file event. With several model files, each file's progress resets, so 'shown' can stay at 100 after the first small file and later large files show no progress. Track an aggregate loaded/total across files.",
+    "flagcdn.com is loaded on app pages (country flags). It is not in the briefing's allowed-host list. It carries no user data, but add it to the network allow-list documentation or self-host the flags."
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "Call onStatus('Reading on your device…') in readLocally before PDF/image/docx extraction (Case Files upload)",
+    "Surface case-intelligence results (contradictions, document chronology with page refs) in Case Files UI, e.g. in the Timeline tab, if that is the product intent",
+    "Optional: pass ocr_pages from device to /documents/text; aggregate Whisper download progress across files; label audio/photo items correctly; pre-check Lex doc quota before on-device OCR"
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "100% of requested flows (7/7); 1 expected toast missing for image/pdf in Case Files"},
+  "seed_data_creation": "Created case 'TEST_Phase2 device media' (83b5168b-bf14-464a-b3cc-fe3c948649e2) for test@advocate.app with 3 device-text documents; then deleted it and purged it from the recycle bin together with its 3 items. Verified: 0 case_items, 0 live case_documents (shredded), 0 case_memory left. The Lex upload returned 402, so nothing was created. Local synthetic file /tmp/qa/TEST_hold.png (not uploaded, held on device).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login trick: fetch /api/auth/login in the page, store access_token in localStorage 'aa_token', reload /app, then dismiss 'I understand — continue' (geo heads-up) and 'Essential only' (cookies). Cases: tile-cases -> new-case-btn -> new-case-name -> create-case-confirm (auto-opens) -> case-upload-input. Lex: tile-ask_lex, then accept 'I understand — continue to Lex', then lex-attach-doc-btn opens the file chooser. Use page.route('**/api/lex/upload') to inspect the multipart body (request listeners missed it). Toasts: [data-testid^='aa-toast']. Case memory can be read with case_intel.memory(db, uid, case_id). test@advocate.app is Free and already at its 1/day Lex document limit. Subscribe modal: window event 'aa:open-subscribe'; the first checkout button is checkout-pro-btn; dialog aa-confirm / aa-confirm-cancel.",
+  "rca of the issue": "Missing image/PDF progress toast: App.js case onUpload passes (m)=>aaToast(m,'info') to readLocally. readLocally only forwards it to transcribeLocal (audio) and never emits 'Reading on your device…' itself, unlike extractLocally (used by deviceForm/Lex attach), which does."
+}

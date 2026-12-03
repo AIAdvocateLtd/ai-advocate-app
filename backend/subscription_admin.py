@@ -16,6 +16,10 @@ from pymongo.errors import DuplicateKeyError
 
 logger = logging.getLogger(__name__)
 COOLING_OFF_DAYS = 14
+# Director decision (Dec 2026): custom admin downgrade and automated refund workflows are DEFERRED. The code is kept for
+# future use but is switched off; customers manage plans in the Stripe Customer Portal and refunds use the existing controls.
+ADMIN_DOWNGRADE_ENABLED = False
+AUTO_REFUNDS_ENABLED = False
 IMMEDIATE_START_TEXT_V1 = ("I want my AI Advocate plan to start now. I understand I can cancel within 14 days of subscribing "
                            "and get a refund, less a proportionate amount for the days I have already used.")
 
@@ -115,6 +119,8 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
 
     @r.get("/admin/subscribers/{user_id}/downgrade-preview")
     async def downgrade_preview(user_id: str, _: dict = Depends(require_admin)):
+        if not ADMIN_DOWNGRADE_ENABLED:
+            raise HTTPException(403, "Admin downgrade to Free is deferred; customers change plans in Manage subscription")
         u, sub = await _load(user_id)
         if sub.get("status") in ("canceled", "incomplete_expired"):
             raise HTTPException(409, "This subscription has already ended")
@@ -137,6 +143,8 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
 
     @r.post("/admin/subscribers/{user_id}/downgrade-free")
     async def downgrade_free(user_id: str, data: DowngradeIn, admin: dict = Depends(require_admin)):
+        if not ADMIN_DOWNGRADE_ENABLED:
+            raise HTTPException(403, "Admin downgrade to Free is deferred; customers change plans in Manage subscription")
         lock = f"downgrade:{data.request_id}"
         try:
             await db.admin_action_locks.insert_one({"_id": lock, "at": _now().isoformat()})
@@ -250,7 +258,9 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
             return
         case = {"id": str(uuid.uuid4()), "subscription_id": sub["id"], "user_id": u["id"], "email": u["email"], "at": _now().isoformat(),
                 "facts": co, "status": "pending"}
-        auto = ended and not co["refer"]
+        auto = AUTO_REFUNDS_ENABLED and ended and not co["refer"]
+        if ended and not co["refer"] and not AUTO_REFUNDS_ENABLED:
+            case["reason"] = "Cancelled within 14 days: a statutory refund is due. Issue it with the existing Refund control (or Stripe Dashboard), then mark it done here."
         if not ended:
             case["reason"] = "Cancelled within 14 days but kept access to the end of the period; confirm whether they are exercising the 14-day right."
         elif co["refer"]:
@@ -302,6 +312,11 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
                                                                          "resolved_at": _now().isoformat()}})
             await audit(admin["email"], {"id": case["user_id"], "email": case["email"]}, "statutory_refund_declined", {"case_id": case_id, "note": data.note[:500]})
             return {"ok": True, "status": "declined"}
+        if not AUTO_REFUNDS_ENABLED:  # the refund itself is made with the existing, proven refund controls
+            await db.statutory_cases.update_one({"id": case_id}, {"$set": {"status": "refunded_manually", "by": admin["email"], "note": data.note[:500],
+                                                                         "resolved_at": _now().isoformat()}})
+            await audit(admin["email"], {"id": case["user_id"], "email": case["email"]}, "statutory_refund_recorded", {"case_id": case_id})
+            return {"ok": True, "status": "refunded_manually"}
         try:
             return {"ok": True, "status": "refunded", "refund_gbp": await _issue(case, admin["email"])}
         except stripe.error.StripeError as e:

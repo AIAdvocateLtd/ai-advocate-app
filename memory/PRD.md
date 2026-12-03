@@ -1556,3 +1556,27 @@ Production redeploy required. All env vars unchanged.
 - The PREVIEW backend .env uses the LIVE Stripe key, so Stripe flows were verified only with a fake Stripe (tests/selftest_subscription_admin_stripe_test.py).
 - Proposed Terms changes are in /app/memory/TERMS_PROPOSED_CHANGES.md (not applied).
 - Testing: iteration_83 (UI passed, OCR passed; Whisper not run headless). The request_id-lock and refund-failure bugs it found are fixed.
+
+## 2026-12-03 (cont.): compliance, Phase 2 completion (PREVIEW; deployment awaits director approval)
+- test_e87d33a1@advocate.app was reclassified as test in the PREVIEW DB. Evidence: email pattern from tests/backend_test.py and the placeholder Stripe id cus_LIVE123.
+- DMCC (contracts from 1 Jan 2027, regime()), in subscription_admin.compliance_run, cron /api/cron/subscription-compliance at 09:00 UK:
+  - Yearly reminders 21–28 days and 3–7 days before renewal; six-monthly reminder 3–7 days before renewal for monthly plans.
+  - Renewal cooling-off notice and a proportionate renewal refund.
+  - End-of-contract notice, and a contract confirmation email after checkout.
+  - All notices go to db.compliance_notices and are shown in Advanced → compliance records.
+- Pre-contract dialog now includes reminder timing and the monthly equivalent (11 languages).
+- Proposed Terms: /app/memory/TERMS_PROPOSED_FULL.md. Not published; the public copy is in MarketingSite.jsx.
+- Free plan /subscription/tiers wording now says 30 units/month.
+- Phase 2:
+  - Whisper verified in headless Chromium (exact transcript, about 6 s).
+  - iteration_84: all on-device flows pass; no binary uploads.
+  - New CaseIntelPanel (GET /api/cases/{id}/intelligence) shows contradictions, chronology and refs.
+- Stripe sandbox harness: tests/stripe_sandbox_e2e.py. It needs STRIPE_SANDBOX_KEY (a real sk_test from the director's Stripe sandbox), uses DB aa_stripe_sandbox, and captures emails to a file.
+- Fake-Stripe self-test: tests/selftest_subscription_admin_stripe_test.py (all scenarios pass).
+- Email capture hook: EMAIL_CAPTURE_FILE env var (sandbox only).
+
+## 2026-12-03: Director decision: preserve the existing Stripe integration
+- Admin downgrade-to-Free and automated refunds are DEFERRED via subscription_admin.ADMIN_DOWNGRADE_ENABLED=False and AUTO_REFUNDS_ENABLED=False. The code and DowngradeDialog are kept; the Free option is hidden; the endpoints return 403.
+- 14-day cancellations are detected and listed in Customer Support → Cancellation refunds with the amount due, plus an alert. The director refunds with the existing Refund control or Stripe Dashboard, then clicks "Mark refunded" (recorded only).
+- Removed Stripe Checkout custom_text and the new metadata, so the existing checkout parameters are unchanged. The in-app pre-contract dialog and consent recording remain.
+- Stripe sandbox key not required. tests/stripe_sandbox_e2e.py is kept for future use.

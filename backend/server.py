@@ -5429,12 +5429,8 @@ async def create_checkout(data: CheckoutRequest, request: Request, user: dict = 
             client_reference_id=user["id"],
             success_url=f"{origin}/?subscription=success",
             cancel_url=f"{origin}/?subscription=cancel",
-            metadata={"user_id": user["id"], "plan": plan, "immediate_start_requested": "yes" if data.immediate_start else "no"},
+            metadata={"user_id": user["id"], "plan": plan},
             allow_promotion_codes=True,
-            custom_text={"submit": {"message": "Your plan renews automatically until you cancel. You can cancel within 14 days of "
-                                               "subscribing for a refund, less a proportionate amount for days already used if you "
-                                               "asked for it to start straight away. After that, cancelling stops future renewals and "
-                                               "you keep access until the end of the paid period."}},
         )
         return {"checkout_url": session.url, "session_id": session.id}
     except Exception as e:
@@ -8239,6 +8235,15 @@ async def export_case_pdf(case_id: str, user: dict = Depends(get_user)):
     return StreamingResponse(buf, media_type="application/pdf",
                              headers={"Content-Disposition":
                                       f'attachment; filename="ai-advocate-{safe_name}-{case_id[:8]}.pdf"'})
+
+
+@api_router.get("/cases/{case_id}/intelligence")
+async def case_intelligence(case_id: str, user: dict = Depends(get_user)):
+    """Structured case analysis built from the case documents (chronology, contradictions, page references)."""
+    if not await case_intel.text_docs_enabled(db):
+        return {"available": False}
+    m, current = await case_intel.memory(db, user["id"], case_id)
+    return {"available": True, "memory": m, "current": current}
 
 
 @api_router.get("/cases/{case_id}/timeline")

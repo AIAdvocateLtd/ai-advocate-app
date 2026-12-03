@@ -54,6 +54,7 @@ export async function readLocally(file, lang = "en-GB", onStatus) {
   const buf = await file.arrayBuffer();
   let ex;
   try {
+    if (kind !== "txt" && onStatus) onStatus(kind === "audio" ? "Preparing to transcribe on your device…" : "Reading on your device…");
     if (kind === "pdf") ex = await readPdf(buf.slice(0), lang);
     else if (kind === "image" || kind === "audio") {
       const text = kind === "image" ? await ocrImage(file, lang) : await transcribeLocal(file, lang, onStatus);

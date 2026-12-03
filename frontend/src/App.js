@@ -31,6 +31,7 @@ import { AdminSubscribersCard } from "@/AdminSubscribers";
 import { AdminEmailPreferencesCard } from "@/AdminEmailPreferences";
 import { EmailPreferences } from "@/EmailPreferences";
 import { ControlCentre } from "@/ControlCentre";
+import { CaseIntelPanel } from "@/CaseIntelPanel";
 import { AdminFinanceCard } from "@/AdminFinance";
 import { AdminFairUseCard } from "@/AdminFairUse";
 import { AdminAllowancesCard } from "@/AdminAllowances";
@@ -6979,6 +6980,7 @@ function CaseFilesModal({ lang, onClose, openCaseId, isPro, onUpgrade }) {
 
             {/* 🕘 TIMELINE TAB — Chronological feed: case opening + every Lex turn + uploads + deadlines.
                 This is the "solicitor handover" view — read it top-to-bottom, you've read the whole matter. */}
+            {tab === "timeline" && <CaseIntelPanel caseId={open.id} />}
             {tab === "timeline" && (
               <div data-testid="case-timeline-feed">
                 {feedLoading && <div style={{ textAlign: "center", padding: 30, color: "var(--text-muted)" }}><span className="spinner" /> Loading timeline…</div>}

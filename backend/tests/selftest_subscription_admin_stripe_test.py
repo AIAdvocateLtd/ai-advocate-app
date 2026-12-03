@@ -52,6 +52,7 @@ stripe.Charge = types.SimpleNamespace(list=lambda customer, **k: L(CH.get(custom
 stripe.Refund = types.SimpleNamespace(create=_refund, list=lambda charge=None, **k: L([r for r in REF if r.charge == charge]))
 stripe.Invoice = types.SimpleNamespace(list=lambda **k: L([]), void_invoice=lambda i: None)
 import subscription_admin as sa
+sa.ADMIN_DOWNGRADE_ENABLED = sa.AUTO_REFUNDS_ENABLED = True  # deferred features: exercised here only
 
 db = AsyncIOMotorClient(dotenv_values("/app/backend/.env")["MONGO_URL"])["aa_selftest_subadmin"]
 ADMIN = {"id": "admin", "email": "admin@aiadvocate.co.uk"}

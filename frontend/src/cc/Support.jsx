@@ -6,9 +6,9 @@ function RefundCases({ api, toast, confirm }) {
   const load = () => api.get("/admin/statutory-cases").then(r => setItems(r.data.items)).catch(() => setItems([]));
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const decide = async (c, decision) => {
-    const msg = decision === "refund" ? `Refund ${money(c.facts.statutory_refund_gbp)} to ${c.email}? They will be emailed.` : `Decline the 14-day refund for ${c.email}?`;
-    if (!(await confirm({ title: "Cancellation refund", message: msg, confirmLabel: decision === "refund" ? "Refund" : "Decline" }))) return;
-    try { await api.post(`/admin/statutory-cases/${c.id}`, { decision }); toast(decision === "refund" ? "Refund issued" : "Declined"); load(); }
+    const msg = decision === "refund" ? `Confirm you have refunded ${money(c.facts.statutory_refund_gbp)} to ${c.email} using the existing Refund control or Stripe Dashboard?` : `Decline the 14-day refund for ${c.email}?`;
+    if (!(await confirm({ title: "Cancellation refund", message: msg, confirmLabel: decision === "refund" ? "Mark refunded" : "Decline" }))) return;
+    try { await api.post(`/admin/statutory-cases/${c.id}`, { decision }); toast(decision === "refund" ? "Recorded as refunded" : "Declined"); load(); }
     catch (e) { toast(e?.response?.data?.detail || "Could not complete", "error"); }
   };
   const pending = (items || []).filter(c => c.status === "pending");
@@ -20,15 +20,15 @@ function RefundCases({ api, toast, confirm }) {
         <div key={c.id} className="cc-row" data-testid={`cc-refund-case-${c.id}`} style={{ alignItems: "flex-start" }}>
           <div style={{ minWidth: 0 }}>
             <div>{c.email} · {money(c.facts.statutory_refund_gbp)}</div>
-            <div style={{ fontSize: 11.5, color: "var(--text-dim)" }}>{fmtDate(c.at)} · {c.status === "pending" ? c.reason : c.status === "refunded" ? `Refunded ${money(c.refund_gbp)} (${c.by === "automation" ? "automatically" : c.by})` : c.status}</div>
+            <div style={{ fontSize: 11.5, color: "var(--text-dim)" }}>{fmtDate(c.at)} · {c.status === "pending" ? c.reason : c.status === "refunded" || c.status === "refunded_manually" ? `Refunded (${c.by})` : c.status}</div>
           </div>
           {c.status === "pending" && <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-            <button className="btn-gold" data-testid={`cc-refund-approve-${c.id}`} onClick={() => decide(c, "refund")} style={{ padding: "4px 10px", fontSize: 12 }}>Refund</button>
+            <button className="btn-gold" data-testid={`cc-refund-approve-${c.id}`} onClick={() => decide(c, "refund")} style={{ padding: "4px 10px", fontSize: 12 }}>Mark refunded</button>
             <button className="btn-ghost" data-testid={`cc-refund-decline-${c.id}`} onClick={() => decide(c, "decline")} style={{ padding: "4px 10px", fontSize: 12 }}>Decline</button>
           </div>}
         </div>
       ))}
-      <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 8 }}>Clear-cut 14-day cancellations are refunded automatically. Only uncertain cases wait here for your decision.</div>
+      <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 8 }}>14-day cancellations are detected automatically and listed here with the amount due. Refunds are made with the existing Refund control or Stripe Dashboard, then marked here.</div>
     </Card>
   );
 }

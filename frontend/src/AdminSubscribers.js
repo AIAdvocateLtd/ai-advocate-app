@@ -1,7 +1,7 @@
 // Admin: paying subscribers list with billing controls.
 import React, { useEffect, useState } from "react";
 import { ExternalLink, RefreshCw } from "lucide-react";
-import { DowngradeDialog, SubscriberHistory } from "./cc/Downgrade";
+import { SubscriberHistory } from "./cc/Downgrade";  // DowngradeDialog kept in cc/Downgrade.jsx, deferred
 
 const PLAN = { plus: "Plus", pro: "Pro", yearly: "Pro Yearly" };
 const fmt = (iso) => iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -27,7 +27,6 @@ const CONFIRM = {
 
 function SubscriberRow({ s, act, busy, api, toast, reload }) {
   const [plan, setPlan] = useState("");
-  const [down, setDown] = useState(false);
   const [hist, setHist] = useState(false);
   const [label, color] = statusOf(s);
   const run = (action, extra) => {
@@ -55,10 +54,9 @@ function SubscriberRow({ s, act, busy, api, toast, reload }) {
           ? <button disabled={busy} style={btn("#86efac")} onClick={() => run("resume")} data-testid={`sub-resume-${s.id}`}>Resume billing</button>
           : <button disabled={busy} style={btn("#93c5fd")} onClick={() => run("pause")} data-testid={`sub-pause-${s.id}`}>Pause billing</button>}
         <select value={plan} disabled={busy} data-testid={`sub-plan-select-${s.id}`}
-          onChange={(e) => { const p = e.target.value; setPlan(""); if (p === "free") setDown(true); else if (p) run("change_plan", { plan: p }); }}
+          onChange={(e) => { const p = e.target.value; setPlan(""); if (p) run("change_plan", { plan: p }); }}
           style={{ ...btn(), background: "#0a0a0a" }}>
           <option value="">Change plan…</option>
-          <option value="free">Free</option>
           {Object.entries(PLAN).filter(([k]) => k !== s.plan).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
         <button disabled={busy} style={btn()} onClick={() => run("resync")} data-testid={`sub-resync-${s.id}`}><RefreshCw size={11} style={{ display: "inline", marginRight: 4 }} />Re-sync</button>
@@ -71,7 +69,6 @@ function SubscriberRow({ s, act, busy, api, toast, reload }) {
         <button style={btn()} onClick={() => setHist(!hist)} data-testid={`sub-history-${s.id}`}>{hist ? "Hide history" : "History"}</button>
       </div>
       {hist && <SubscriberHistory api={api} userId={s.id} />}
-      {down && <DowngradeDialog api={api} toast={toast} s={s} onClose={(done) => { setDown(false); if (done) reload(); }} />}
     </div>
   );
 }
