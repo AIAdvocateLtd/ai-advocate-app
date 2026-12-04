@@ -1,0 +1,25 @@
+{
+  "summary": "Option A context-aware privacy screen tested end-to-end in preview. Backend unit suite (5 files) 208/208 pass incl. Node parity. New live file test_privacy_context_live.py 10/10 pass: middleware backstop on /api/lex/classify generalises 'diabetes' disclosure (X-AA-Privacy-Note: redacted, redact_json -> '[a long-term health condition]') and leaves 'Can my employer contact my GP?' unchanged (no header); privacy guard enabled. Frontend (mobile 390x844, test@advocate.app): 4 natural questions (OH/GP, employer medical records, disabled/adjustments, police car search) sent with NO privacy dialog, POST /api/lex/chat/stream body text unchanged, normal Lex answers (OH answer explains consent + Access to Medical Reports Act 1988). Epilepsy message: 'Privacy check' dialog shown before send with '“epilepsy” → a long-term health condition', Edit/Send labels; Edit sent nothing (0 requests, 0 user bubbles) and restored the exact original text in chat-input; Send posted '[a long-term health condition]' (no 'epilepsy' in body), user bubble kept the original words, Lex answer had no square-bracket placeholders and reasoned about disability discrimination/Equality Act + H&S duty. Medical-negligence live check SKIPPED: test account is Free tier and /lex/chat/stream returns 402 for medical_negligence; verified instead that HOLD_CATEGORIES is empty and screen('What is the time limit for a clinical negligence claim?','medical_negligence') returns None, so no hold path is reachable. Safeguarding: signals('[in a mental health crisis]...') still returns self_harm.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "restricted_data.generalise", "issue": "Phrasing artefact: 'I was convicted of theft in 2015' -> 'I was [convicted of an offence] of theft in 2015' (reads awkwardly; the offence is kept, so meaning is preserved). Cosmetic only."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_privacy_context_live.py", "/app/test_reports/pytest/privacy_context_live.xml", "/app/tests/pw_setup_snippet.txt"],
+  "action_items": [
+    "Optional: tidy the criminal-conviction label so it doesn't produce '[convicted of an offence] of theft'.",
+    "Medical-negligence live answer not verified in UI (Free test account gets 402). If you want it confirmed live, use a Plus/Pro preview account."
+  ],
+  "critical_code_review_comments": [
+    "server.py lex stream: HOLD_CATEGORIES is empty, so the `_rd_hit and data.category in HOLD_CATEGORIES` branch is dead code now. That's harmless and keeps the language hold.",
+    "Middleware backstop applies generalise() silently on non-chat AI JSON paths (the customer gets no review there). That's intended as a backstop because the axios interceptor reviews first, but tools that bypass the shared axios instance would generalise without the customer seeing a review."
+  ],
+  "updated_files": ["/app/backend/tests/test_privacy_context_live.py (new)", "/app/tests/pw_setup_snippet.txt (new, selector notes)"],
+  "success_rate": {"backend": "100% (218/218)", "frontend": "100% (all requested Ask Lex flows; medical-negligence live check skipped because of tier)"},
+  "seed_data_creation": "None. Test account used about 6 usage units (5 Lex questions) and its terms/onboarding acceptance was re-recorded via the UI.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "conftest.py blocks live HTTP unless AIA_LIVE_AI=1; run test_privacy_context_live.py with AIA_LIVE_AI=1. For UI: nav-lex opens voice mode, so use tile-ask_lex for the text chat. Log in through the UI (injecting the token was unreliable). Pre-set localStorage aa_lex_upl_ack/aa_cookie_consent/aa_lang/aa_welcomed and dismiss terms-modal. The privacy dialog is aa-confirm (aa-confirm-cancel=Edit, aa-confirm-ok=Send)."
+}

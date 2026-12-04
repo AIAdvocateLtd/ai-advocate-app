@@ -1785,6 +1785,10 @@
     "a criminal charge"
    ],
    [
+    "(?:convicted|found guilty) of (?:an? )?[a-z-]+",
+    "convicted of an offence"
+   ],
+   [
     "convicted|found guilty",
     "convicted of an offence"
    ],

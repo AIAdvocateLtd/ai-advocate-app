@@ -1591,3 +1591,6 @@ Production redeploy required. All env vars unchanged.
 
 ## 2026-12-04 Clause 4.6 consultation (no code changes)
 - DPA v15-Aug-2026 cl 4.6: covenant not to submit + warranty (Art 6 + Art 9/10) + indemnity 16.1(c). Options: context-aware guard; written Emergent/Enterprise terms; BYOK direct providers + UK Atlas; self-hosted UK sensitive backend. Guard false positive: "my gp" in HEALTH regex (backend/restricted_data.py l17, frontend restrictedData.js l3).
+
+## 2026-12-04 Option A context-aware privacy screen (preview, NOT deployed)
+- restricted_data.py/_spans + restrictedData.js mirror; terms in restricted_terms.json "context". Generic refs never trigger; disclosures -> legal-category labels with pre-send review (term -> category). Medical-negligence topic hold removed. Pregnancy not generalised (director to confirm). Search queries use strict generalisation. Tests: tests/test_privacy_context.py (79) + suites; iteration_85 100%.

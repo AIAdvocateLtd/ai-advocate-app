@@ -26,7 +26,7 @@ def _apply(text: str, placeholder: bool) -> str:
 
 def scrub_query(q: str) -> str:
     import restricted_data
-    out = restricted_data.generalise(_apply(q, False))
+    out = restricted_data.generalise(_apply(q, False), strict=True)  # keyword queries have no grammar to read
     return re.sub(r"\s{2,}", " ", re.sub(r"\s+([,.;:])", r"\1", out)).strip(" ,;")
 
 

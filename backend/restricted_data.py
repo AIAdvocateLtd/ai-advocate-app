@@ -231,10 +231,11 @@ def message_for(hit: Optional[str]) -> str:
     return LANG_HOLD if hit == "language" else HOLD_MESSAGE
 
 
-def generalise(text: str) -> str:
-    """A disclosed specific detail becomes its legal category (e.g. [a long-term health condition]); the rest is kept."""
+def generalise(text: str, strict: bool = False) -> str:
+    """A disclosed specific detail becomes its legal category (e.g. [a long-term health condition]); the rest is kept.
+    strict=True (keyword search queries, which have no sentence context): every specific term is generalised."""
     t, out, last = text or "", [], 0
-    for a, b, _, label in _spans(t):
+    for a, b, _, label in _spans(t, strict):
         if _POSS_END.search(t[:a]):  # "my [mental health condition]", "a [conviction]": no doubled article
             label = re.sub(r"^an? ", "", label)
         out += [t[last:a], f"[{label}]"]
