@@ -45,7 +45,7 @@ def test_writes_are_encrypted_reads_are_transparent_and_legacy_is_migrated_witho
 
 def test_server_wraps_both_collections_and_admin_list_is_metadata_only():
     src = (pathlib.Path(__file__).resolve().parents[1] / "server.py").read_text(encoding="utf-8")
-    assert 'db.case_items = EncryptedFields(db.case_items, ("title", "preview"))' in src
+    assert 'db.case_items = EncryptedFields(db.case_items, ("title", "preview", "filename"))' in src
     assert re.search(r'db\.sanity_checks = EncryptedFields\(db\.sanity_checks, \("question", "lex_answer", "user_notes", '
                      r'"firm_response_text", "firm_additional_concerns"\)\)', src)
     block = src[src.index('@api_router.get("/admin/sanity-checks")'):src.index('@api_router.get("/admin/stripe-price-audit")')]

@@ -1,0 +1,35 @@
+{
+  "summary": "Tested the 5 privacy improvements. All 259 backend unit tests pass across the 7 suites. Live checks passed: case_items title/preview are stored as enc:v1: and read back as plaintext; no plaintext case_items or sanity_checks remain after the migration; a synthetic plaintext sanity_check was encrypted at startup after a backend restart, the owner GET returned plaintext, and admin login worked (no MFA block) with GET /api/admin/sanity-checks returning only id/status/created_at. Frontend document review passed: the Privacy check dialog lists 'epilepsy' -> a long-term health condition; Edit posts nothing and shows an info toast; Send posts text containing '[a long-term health condition]' with no 'epilepsy', privacy_generalised=true and the sha256, and the document appears in the case; a clean document uploads with no dialog. Ask Lex passed: the two general pregnancy/maternity questions send with no dialog; 'I'm pregnant...' shows the dialog with 'pregnant' -> covered by pregnancy and maternity protection, and Edit posts nothing; Czech is held with the language message; Romanian is sent and Lex answers in Romanian. Only one real AI chat call was made (Romanian). The pregnancy questions were stubbed with a 503 so no AI cost was used.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/cases/{id}/documents/text (case_items)", "issue": "case_items.filename is stored in plaintext and duplicates the now-encrypted title, so the encryption of titles is partly undone for documents. The filename is already generalised before upload, but it should still be encrypted (add 'filename' to the EncryptedFields set for case_items) for consistency."},
+      {"endpoint": "DELETE /api/cases/{id}", "issue": "Soft delete only (pre-existing, by design). Noted because encrypted items stay in the DB for 30 days."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Document Privacy check", "issues": ["Strict document mode also generalises the generic word 'Diagnosis' -> '[a diagnosis]', so the sent text reads '[a diagnosis]: [a long-term health condition]'. It is harmless but odd and adds noise to the review list.", "The cancel toast reads 'Cancelled — no units were used.' (usageCancelled) rather than 'nothing was sent'. Acceptable, but cancelledMsg() would be more accurate for an upload."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/live_iter86/test_iter86_privacy_at_rest.py", "/app/test_reports/pytest/iter86.xml"],
+  "action_items": [
+    "Optional: add 'filename' to the case_items EncryptedFields (and to the migration) so document names are not stored in plaintext alongside the encrypted title.",
+    "Optional: stop flagging the bare word 'Diagnosis' in strict document review when no specific condition follows it.",
+    "Future-proofing: EncryptedFields does not wrap aggregate/replace_one/find_one_and_replace/bulk_write/distinct. Today only aggregate on data.category is used, which is safe. Any future use of these on title/preview/question would read or write ciphertext or plaintext unencrypted."
+  ],
+  "critical_code_review_comments": [
+    "enc_fields.migrate is idempotent and guarded by compare-and-set. It ran successfully at startup, and the plaintext counts are 0.",
+    "admin_list_sanity_checks uses a strict include-projection. It was verified live, and no other admin sanity-check endpoint exists.",
+    "restricted_terms.json is byte-equal (JSON-equal) between backend and frontend.",
+    "server.py is 19.6k lines (pre-existing). It should be split eventually."
+  ],
+  "updated_files": ["/app/tests/live_iter86/test_iter86_privacy_at_rest.py (new; placed outside backend/tests because that conftest blocks preview-URL HTTP)"],
+  "success_rate": {"backend": "100% (259/259 unit + 4/4 live)", "frontend": "100% (doc review cancel/send/clean, 3 pregnancy cases, Czech hold, Romanian answer)"},
+  "seed_data_creation": "Synthetic case + note item, synthetic sanity_check TEST_iter86_*, UI case 'TEST_iter86 UI case' with 2 documents. All were hard-deleted by id (cases, case_items, case_documents, case_doc_pages, sanity_checks). One Romanian Ask Lex conversation remains on test@advocate.app.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "UI login: set localStorage aa_token (from /api/auth/login access_token), aa_terms, aa_cookie_consent, aa_welcomed, aa_uk_scope_ack, aa_lex_upl_ack, aa_lang. Ask Lex text chat = tile-ask_lex (nav-lex opens voice mode). Case upload = tile-cases -> case-{id} -> set_input_files on case-upload-input. Privacy dialog = aa-confirm / aa-confirm-ok / aa-confirm-cancel. Live tests in /app/tests/live_iter86 (run with --rootdir there). The sanity test restarts the backend."
+}

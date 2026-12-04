@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="4" time="12.763" timestamp="2026-12-04T18:51:08.389327+00:00" hostname="agent-env-99b5bebe-9f08-4692-ba1b-011288199bff"><testcase classname="test_iter86_privacy_at_rest" name="test_case_item_encrypted" time="4.952"><failure message="AssertionError: {&quot;detail&quot;:[{&quot;type&quot;:&quot;missing&quot;,&quot;loc&quot;:[&quot;body&quot;,&quot;item_id&quot;],&quot;msg&quot;:&quot;Field required&quot;,&quot;input&quot;:{&quot;item_type&quot;:&quot;note&quot;,&quot;title&quot;:&quot;Synthetic note title&quot;,&quot;preview&quot;:&quot;Synthetic preview text&quot;},&quot;url&quot;:&quot;https://errors.pydantic.dev/2.13/v/missing&quot;}]}&#10;assert 422 in (200, 201)&#10; +  where 422 = &lt;Response [422]&gt;.status_code">user = &lt;requests.sessions.Session object at 0xf85efa277390&gt;
+
+    def test_case_item_encrypted(user):
+        r = user.post(f"{BASE_URL}/api/cases", json={"title": "TEST_iter86 case", "category": "employment"})
+        assert r.status_code in (200, 201), r.text
+        cid = r.json().get("id")
+        try:
+            r = user.post(f"{BASE_URL}/api/cases/{cid}/items", json={"item_type": "note", "title": "Synthetic note title",
+                                                                     "preview": "Synthetic preview text"})
+&gt;           assert r.status_code in (200, 201), r.text
+E           AssertionError: {"detail":[{"type":"missing","loc":["body","item_id"],"msg":"Field required","input":{"item_type":"note","title":"Synthetic note title","preview":"Synthetic preview text"},"url":"https://errors.pydantic.dev/2.13/v/missing"}]}
+E           assert 422 in (200, 201)
+E            +  where 422 = &lt;Response [422]&gt;.status_code
+
+test_iter86_privacy_at_rest.py:45: AssertionError</failure></testcase><testcase classname="test_iter86_privacy_at_rest" name="test_no_legacy_plaintext_case_items" time="0.002" /><testcase classname="test_iter86_privacy_at_rest" name="test_no_legacy_plaintext_sanity_checks" time="0.001" /><testcase classname="test_iter86_privacy_at_rest" name="test_sanity_check_migration_and_admin" time="7.633" /></testsuite></testsuites>

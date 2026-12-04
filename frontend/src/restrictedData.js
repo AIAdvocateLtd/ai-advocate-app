@@ -112,6 +112,7 @@ const _spans = (text, strict = false) => {
       const mEnd = m.index + m[0].length;
       const end = mEnd + (/^[\p{L}\p{N}_]*/u.exec(sent.slice(mEnd))[0].length);  // whole word replaced
       if (skip.some(([x, y]) => x <= m.index && m.index < y) || (!strict && LEGAL_REF.test(sent.slice(end)))) continue;
+      if (strict && (label === "a diagnosis" || (m[0].toLowerCase() === "diagnos" && ["diagnosis", "diagnoses"].includes(sent.slice(m.index, m.index + 9).toLowerCase())))) continue;  // a document's "Diagnosis:" heading is not a detail; the condition after it is screened
       if (!(strict || (label ? disclosedEn(sent, m.index, mEnd) : disclosedF(sent, m.index, mEnd)))) continue;
       const w = m[0].toLowerCase();
       out.push([base + m.index, base + end, kind, label || (PREG.some(x => w.startsWith(x)) ? "a pregnancy or maternity matter"

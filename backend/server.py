@@ -160,7 +160,7 @@ client = AsyncIOMotorClient(
 db = client[os.environ['DB_NAME']]
 from enc_fields import EncryptedFields  # noqa: E402
 # At-rest encryption of customer-written text; every read through db.<collection> decrypts transparently.
-db.case_items = EncryptedFields(db.case_items, ("title", "preview"))
+db.case_items = EncryptedFields(db.case_items, ("title", "preview", "filename"))
 db.sanity_checks = EncryptedFields(db.sanity_checks, ("question", "lex_answer", "user_notes", "firm_response_text", "firm_additional_concerns"))
 
 JWT_SECRET = os.environ['JWT_SECRET']

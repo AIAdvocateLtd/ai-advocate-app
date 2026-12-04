@@ -207,6 +207,8 @@ def _spans(text: str, strict: bool = False) -> list:
         for m, kind, label in hits:
             if any(x <= m.start() < y for x, y in skip) or (not strict and _LEGAL_REF.match(sent, m.end())):
                 continue
+            if strict and (label == "a diagnosis" or m.group(0).lower() == "diagnos" and sent[m.start():m.start() + 9].lower() in ("diagnosis", "diagnoses")):
+                continue  # a document's "Diagnosis:" heading is not a detail; the condition after it is screened itself
             if strict or (_disclosed_en(sent, m.start(), m.end()) if label else _disclosed_f(sent, m.start(), m.end())):
                 if not label:
                     w = m.group(0).lower()

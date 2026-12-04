@@ -159,7 +159,7 @@ def test_pregnancy_general_questions_pass_but_disclosures_keep_the_protected_cha
 def test_documents_are_generalised_not_refused_and_the_rest_is_kept():
     page = "Patient: Mr Example. Diagnosis: epilepsy. Fit note issued by the GP for two weeks."
     out = rd.generalise(page, strict=True)
-    assert "epilepsy" not in out and "Fit note issued by the GP for two weeks." in out
+    assert "epilepsy" not in out and "Fit note issued by the GP for two weeks." in out and "Diagnosis: [a long-term health condition]" in out
     assert rd.screen(out, strict=True) is None  # the server accepts the reviewed text
 
 

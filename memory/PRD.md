@@ -1594,3 +1594,10 @@ Production redeploy required. All env vars unchanged.
 
 ## 2026-12-04 Option A context-aware privacy screen (preview, NOT deployed)
 - restricted_data.py/_spans + restrictedData.js mirror; terms in restricted_terms.json "context". Generic refs never trigger; disclosures -> legal-category labels with pre-send review (term -> category). Medical-negligence topic hold removed. Pregnancy not generalised (director to confirm). Search queries use strict generalisation. Tests: tests/test_privacy_context.py (79) + suites; iteration_85 100%.
+
+## 2026-12-04 Five approved privacy improvements (preview, NOT deployed)
+- enc_fields.EncryptedFields wraps db.case_items (title, preview, filename) and db.sanity_checks (question, lex_answer, user_notes, firm_response_text, firm_additional_concerns); startup migrate() idempotent CAS. Admin /admin/sanity-checks metadata-only.
+- Documents/photos/recordings: reviewDocument() + strict generalisation instead of refusal (language hold only). privacy_generalised stored.
+- New screened languages: ro, tr, lt, bn, pa(Gurmukhi), gu (terms machine-prepared; native review recommended). Safety terms added.
+- Pregnancy: general questions pass; disclosures reviewed as [covered by pregnancy and maternity protection].
+- Tests: test_privacy_context.py, test_privacy_encryption.py; iteration_86 100%.
