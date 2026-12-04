@@ -1588,3 +1588,6 @@ Production redeploy required. All env vars unchanged.
 
 ## 2026-12-04 Read-only production audit
 - Live run bdb98ea5 (redeploy, trigger agentic) live 2026-12-03T22:22:21Z; 5 agentic redeploys 2-3 Dec. Control Centre redesign, Phase 2 files, subscription_admin (disabled flags), subscription-compliance cron are LIVE. Proposed Terms 6c/6d NOT live. Director has NOT authorised; no further deploys. Report: /app/deployer-agent-docs/RCA_bdb98ea5-c53b-4da8-b944-62ae42b4f42c.MD
+
+## 2026-12-04 Clause 4.6 consultation (no code changes)
+- DPA v15-Aug-2026 cl 4.6: covenant not to submit + warranty (Art 6 + Art 9/10) + indemnity 16.1(c). Options: context-aware guard; written Emergent/Enterprise terms; BYOK direct providers + UK Atlas; self-hosted UK sensitive backend. Guard false positive: "my gp" in HEALTH regex (backend/restricted_data.py l17, frontend restrictedData.js l3).
