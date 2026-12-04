@@ -1,10 +1,10 @@
 // Phase 2 on-device processing: scans, photos and recordings are read ON THE CUSTOMER'S DEVICE. Only the extracted
 // text (after the device privacy screen) is sent to Lex; the original image or audio never leaves the device.
 // Automated screening reduces risk but cannot guarantee every restricted detail is found.
-import { screenKind } from "./restrictedData";
+import { screenKind, redactText, reviewDocument, cancelledMsg } from "./restrictedData";
 
 export const DEVICE_MAGIC = "[Text extracted on the customer's device]";
-export const MEDIA_HOLD = "For your privacy, this file was read on your device but not sent: it appears to include identifiable health information, criminal allegations, arrests or convictions, or text in a language Lex cannot yet check. Nothing from it was sent or used. You can describe your situation in general terms instead.";
+export const MEDIA_HOLD = "For your privacy, this file was read on your device but not sent: it appears to be in a language Lex cannot yet check for personal health or criminal-record details. Nothing from it was sent or used. You can describe your situation in your own words instead.";
 
 const OCR_LANG = { en: "eng", es: "spa", fr: "fra", ar: "ara", pl: "pol", de: "deu", hi: "hin", ur: "urd", it: "ita", pt: "por", zh: "chi_sim" };
 const ASR_LANG = { en: "english", es: "spanish", fr: "french", ar: "arabic", pl: "polish", de: "german", hi: "hindi", ur: "urdu", it: "italian", pt: "portuguese", zh: "chinese" };
@@ -118,7 +118,8 @@ export async function extractLocally(file, lang, onStatus) {
   throw Object.assign(new Error("This type of file can't be read on your device."), { unsupported: true });
 }
 
-/** Rebuilds an upload so every file becomes privacy-screened device text. Throws {hold} if restricted details are found. */
+/** Rebuilds an upload so every file becomes privacy-screened device text. Specific details are reviewed by the customer and
+ * sent as general terms; throws {hold} for unscreened languages and {privacyCancelled} if the customer cancels. */
 export async function deviceForm(fd, lang, onStatus) {
   const out = new FormData();
   for (const [k, v] of fd.entries()) {
@@ -126,9 +127,11 @@ export async function deviceForm(fd, lang, onStatus) {
     const name = v.name || (v.type.startsWith("audio/") ? "recording.webm" : "file");
     const ex = await extractLocally(v, lang, onStatus);
     if (!ex.text.trim()) throw Object.assign(new Error(ex.kind === "audio" ? "No speech was recognised in this recording." : "No readable text was found in this file."), { empty: true });
-    if (screenKind(ex.text, true) || screenKind(name, true)) throw Object.assign(new Error(MEDIA_HOLD), { hold: true });
-    const head = `${DEVICE_MAGIC} ${ex.kind} "${name}" · SHA-256 of the original: ${await sha256Hex(v)}\n`;
-    out.append(k, new File([head + ex.text], name.replace(/\.[^.]+$/, "") + ".txt", { type: "text/plain" }));
+    if ([ex.text, name].some(x => screenKind(x, true) === "language")) throw Object.assign(new Error(MEDIA_HOLD), { hold: true });
+    if (!(await reviewDocument([ex.text, name]))) throw Object.assign(new Error(cancelledMsg()), { privacyCancelled: true });
+    const safeName = redactText(name, true);
+    const head = `${DEVICE_MAGIC} ${ex.kind} "${safeName}" · SHA-256 of the original: ${await sha256Hex(v)}\n`;
+    out.append(k, new File([head + redactText(ex.text, true)], safeName.replace(/\.[^.]+$/, "") + ".txt", { type: "text/plain" }));
   }
   return out;
 }

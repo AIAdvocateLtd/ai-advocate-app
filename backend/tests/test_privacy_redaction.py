@@ -12,7 +12,7 @@ def test_redaction_keeps_conversation():
 
 
 def test_uncovered_language_still_held():
-    _, changed, lang = rd.redact_json({"message": "Angajatorul meu nu mi-a plătit salariul luna trecută. Ce pot face?"})
+    _, changed, lang = rd.redact_json({"message": "Zaměstnavatel mi minulý měsíc nezaplatil mzdu. Co mám dělat?"})  # Czech: not yet screened
     assert lang and not changed
 
 

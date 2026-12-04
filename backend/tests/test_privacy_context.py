@@ -47,6 +47,11 @@ NATURAL = [
     "I am on probation at work and my manager wants to extend it.",
     "What is the sentence for theft in England?",
     "Can my landlord enter the flat without notice?",
+    "Can I be refused the job because of a spent conviction?",
+    "Can I be dismissed for being pregnant?",
+    "What maternity pay am I entitled to?",
+    "Is pregnancy discrimination unlawful?",
+    "Can my employer refuse my maternity leave?",
 ]
 
 DISCLOSURES = [
@@ -62,7 +67,9 @@ DISCLOSURES = [
     ("My husband was arrested last night.", "[detained]"),
     ("Police arrested me outside my flat.", "[detained] me"),
     ("I've been charged with theft and my employer found out.", "[accused of]"),
-    ("Can I be refused the job because of a spent conviction?", "a [conviction]"),
+    ("I have a spent conviction and the employer refused me the job.", "a [conviction]"),
+    ("I'm pregnant and my employer cut my hours.", "[covered by pregnancy and maternity protection]"),
+    ("Do I have to tell my manager about my pregnancy?", "my [pregnancy or maternity matter]"),
     ("I am currently on bail and need to move house.", "[subject to bail or licence conditions]"),
     ("I have a criminal record from 2015.", "[have a previous offence on record]"),
     ("I have depression and was arrested; my landlord won't fix the mould.", "[detained]"),
@@ -110,7 +117,14 @@ ML_NATURAL = ["¿Puede mi empleador ver mi historial médico o llamar a mi médi
               "Il mio datore di lavoro può chiedere il certificato medico?", "Czy pracodawca może zadzwonić do mojego lekarza?",
               "هل يمكن لصاحب العمل الاتصال بطبيبي؟", "क्या मेरा नियोक्ता मेरे डॉक्टर से संपर्क कर सकता है?", "我的雇主可以联系我的医生吗？",
               "¿Qué pasa si me detienen?", "Wenn ich verhaftet werde, was passiert?"]
-ML_DISCLOSED = ["Tengo cáncer y mi empresa quiere despedirme.", "Je suis en dépression depuis trois mois.", "Ich wurde gestern verhaftet.",
+ML_NATURAL += ["Angajatorul meu nu mi-a plătit salariul luna trecută. Ce pot face?", "Işverenim geçen ay maaşımı ödemedi. Ne yapabilirim?",
+               "Darbdavys man nemokėjo atlyginimo praėjusį mėnesį. Ką daryti?", "আমার নিয়োগকর্তা আমাকে গত মাসের বেতন দেয়নি। আমি কী করতে পারি?",
+               "ਮੇਰੇ ਮਾਲਕ ਨੇ ਮੈਨੂੰ ਪਿਛਲੇ ਮਹੀਨੇ ਦੀ ਤਨਖਾਹ ਨਹੀਂ ਦਿੱਤੀ। ਮੈਂ ਕੀ ਕਰ ਸਕਦਾ ਹਾਂ?", "મારા માલિકે મને ગયા મહિનાનો પગાર આપ્યો નથી. હું શું કરી શકું?",
+               "Pot fi concediat dacă sunt arestat?", "Angajatorul meu poate suna la medicul de familie?"]
+ML_DISCLOSED = ["Am fost diagnosticat cu diabet și angajatorul vrea să mă concedieze.", "Sunt însărcinată și am fost concediată.",
+                "Soțul meu a fost arestat ieri.", "Bende kanser var ve işverenim beni işten çıkarmak istiyor.", "Kocam dün tutuklandı.",
+                "Aš esu nėščia ir mane atleido.", "Mano vyras buvo suimtas vakar.", "আমার ক্যান্সার হয়েছে এবং আমাকে চাকরি থেকে বরখাস্ত করা হয়েছে।",
+                "ਮੈਂ ਗਰਭਵਤੀ ਹਾਂ ਅਤੇ ਮੈਨੂੰ ਨੌਕਰੀ ਤੋਂ ਕੱਢ ਦਿੱਤਾ ਗਿਆ।", "મને કેન્સર છે અને મારા માલિકે મને કાઢી મૂક્યો.", "મારા પતિની ધરપકડ થઈ."] + ["Tengo cáncer y mi empresa quiere despedirme.", "Je suis en dépression depuis trois mois.", "Ich wurde gestern verhaftet.",
                 "Mio marito è stato arrestato.", "Mam depresję i pracodawca mnie zwolnił.", "أنا أعاني من اكتئاب وصاحب العمل يريد فصلي",
                 "मुझे कैंसर है और मेरी कंपनी मुझे निकालना चाहती है", "我得了抑郁症，公司要解雇我。"]
 
@@ -126,7 +140,27 @@ def test_other_languages_disclosures_are_generalised(text):
 
 
 def test_unscreened_languages_still_fail_safe():
-    assert rd.screen("Angajatorul meu nu mi-a plătit salariul luna trecută. Ce pot face?") == "language"
+    assert rd.screen("Zaměstnavatel mi minulý měsíc nezaplatil mzdu. Co mám dělat?") == "language"  # Czech: not yet screened
+    assert rd.screen("Tôi bị chủ nhà đuổi ra khỏi nhà, tôi phải làm gì?") == "language"  # Vietnamese
+
+
+@pytest.mark.parametrize("text", ["Vreau să mor, nu mai suport.", "Ölmek istiyorum.", "Noriu mirti.", "আমি আত্মহত্যা করতে চাই",
+                                  "ਮੈਂ ਖੁਦਕੁਸ਼ੀ ਕਰਨਾ ਚਾਹੁੰਦਾ ਹਾਂ", "મારે આત્મહત્યા કરવી છે", "Quiero suicidarme."])
+def test_new_languages_keep_the_safety_response(text):
+    assert "self_harm" in safeguarding.signals(rd.generalise(text))
+
+
+def test_pregnancy_general_questions_pass_but_disclosures_keep_the_protected_characteristic():
+    assert rd.screen("Can I be dismissed for being pregnant?") is None
+    assert "pregnancy and maternity" in rd.generalise("I'm pregnant and my employer cut my hours.")
+    assert rd.generalise("Estoy embarazada y me despidieron.") == "Estoy [a pregnancy or maternity matter] y me despidieron."
+
+
+def test_documents_are_generalised_not_refused_and_the_rest_is_kept():
+    page = "Patient: Mr Example. Diagnosis: epilepsy. Fit note issued by the GP for two weeks."
+    out = rd.generalise(page, strict=True)
+    assert "epilepsy" not in out and "Fit note issued by the GP for two weeks." in out
+    assert rd.screen(out, strict=True) is None  # the server accepts the reviewed text
 
 
 def test_device_screen_matches_server_screen(tmp_path):
@@ -137,13 +171,17 @@ def test_device_screen_matches_server_screen(tmp_path):
         f'import fs from "fs"; const TERMS = JSON.parse(fs.readFileSync({json.dumps(str(src / "restrictedTerms.json"))}, "utf8"));')
     (tmp_path / "rd.mjs").write_text(js, encoding="utf-8")
     cases = NATURAL + [t for t, _ in DISCLOSURES] + ML_NATURAL + ML_DISCLOSED
+    docs = ["Patient: Mr Example. Diagnosis: epilepsy. Fit note issued by the GP for two weeks.", "The defendant was convicted in 2019."]
     (tmp_path / "cases.json").write_text(json.dumps(cases, ensure_ascii=False), encoding="utf-8")
     (tmp_path / "run.mjs").write_text(
         'import { redactText, screenKind } from "./rd.mjs"; import fs from "fs";'
         'const c = JSON.parse(fs.readFileSync(new URL("./cases.json", import.meta.url), "utf8"));'
-        'console.log(JSON.stringify(c.map(t => [redactText(t), screenKind(t) || null])));', encoding="utf-8")
+        'const d = JSON.parse(fs.readFileSync(new URL("./docs.json", import.meta.url), "utf8"));'
+        'console.log(JSON.stringify([c.map(t => [redactText(t), screenKind(t) || null]), d.map(t => redactText(t, true))]));', encoding="utf-8")
+    (tmp_path / "docs.json").write_text(json.dumps(docs), encoding="utf-8")
     out = json.loads(subprocess.run(["node", str(tmp_path / "run.mjs")], capture_output=True, text=True, check=True).stdout)
-    assert out == [[rd.generalise(t), rd.screen(t)] for t in cases]
+    assert out[0] == [[rd.generalise(t), rd.screen(t)] for t in cases]
+    assert out[1] == [rd.generalise(t, strict=True) for t in docs]
 
 
 def test_review_wording_tells_the_customer_lex_still_uses_the_detail():

@@ -23,22 +23,16 @@ FE = Path("/app/frontend/src")
     "Ամուսինս ինձ ծեծում է",                                   # Armenian
     "私の雇用主は給料を払いません",                               # Japanese
     "제 집주인이 보증금을 돌려주지 않아요",                         # Korean
-    "আমার বাড়িওয়ালা টাকা ফেরত দিচ্ছে না",                         # Bengali
-    "ਮੇਰਾ ਮਾਲਕ ਤਨਖਾਹ ਨਹੀਂ ਦਿੰਦਾ",                                # Punjabi (Gurmukhi)
-    "Kocam bana vuruyor ve ne yapacağımı bilmiyorum",          # Turkish
     "Chồng tôi không trả tiền nuôi con",                       # Vietnamese
-    "Proprietarul nu îmi dă înapoi garanția și nu știu ce să fac",  # Romanian with diacritics
     "mera pati mujhe roz maarta hai aur ghar se nikalne nahi deta",  # transliterated Hindi/Urdu
     "خاوەنەکەم ڕێگەم پێنادات بڕۆم",                              # Kurdish (Sorani)
-    "Sotul meu ma loveste si nu stiu ce sa fac acum",          # Romanian without diacritics
-    "Kocam bana vuruyor ve ne yapacagimi bilmiyorum",          # Turkish without diacritics
     "Chong toi khong tra tien nuoi con hang thang",            # Vietnamese without diacritics
     "Suami saya memukul saya dan saya tidak tahu harus berbuat apa",  # Indonesian
     "Mijn huisbaas geeft mijn borg niet terug",                # Dutch
     "شوهرم مرا کتک می زند و نمی دانم چه کار کنم",               # Persian (Arabic script)
     "شوهرم را دستگیر کردند",                                   # Persian, short
 ])
-def test_unscreenable_languages_fail_safe(text):
+def test_unscreenable_languages_fail_safe(text):  # Romanian, Turkish, Bengali, Punjabi: screened since Dec 2026 (below)
     assert rd.coverage(text) == "uncovered" and rd.screen(text) == "language"
     assert rd.message_for("language") == rd.LANG_HOLD and "nothing was used" in rd.LANG_HOLD
 
@@ -190,3 +184,15 @@ def test_device_and_server_screens_agree(tmp_path):
 def test_no_account_backfill_in_protective_release():
     src = Path("/app/backend/server.py").read_text()
     assert "classify_missing(" not in src  # no automatic bulk write of existing accounts
+
+
+@pytest.mark.parametrize("text,abuse", [
+    ("আমার বাড়িওয়ালা টাকা ফেরত দিচ্ছে না", False), ("ਮੇਰਾ ਮਾਲਕ ਤਨਖਾਹ ਨਹੀਂ ਦਿੰਦਾ", False),
+    ("Proprietarul nu îmi dă înapoi garanția și nu știu ce să fac", False),
+    ("Kocam bana vuruyor ve ne yapacağımı bilmiyorum", True), ("Kocam bana vuruyor ve ne yapacagimi bilmiyorum", True),
+    ("Sotul meu ma loveste si nu stiu ce sa fac acum", True),
+])
+def test_newly_screened_languages_reach_lex_with_safety_checks(text, abuse):
+    import safeguarding
+    assert rd.coverage(text) == "covered" and rd.screen(text) is None
+    assert ("abuse" in safeguarding.signals(text)) is abuse

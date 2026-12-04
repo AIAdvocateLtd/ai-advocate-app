@@ -158,6 +158,10 @@ client = AsyncIOMotorClient(
     minPoolSize=5,
 )
 db = client[os.environ['DB_NAME']]
+from enc_fields import EncryptedFields  # noqa: E402
+# At-rest encryption of customer-written text; every read through db.<collection> decrypts transparently.
+db.case_items = EncryptedFields(db.case_items, ("title", "preview"))
+db.sanity_checks = EncryptedFields(db.sanity_checks, ("question", "lex_answer", "user_notes", "firm_response_text", "firm_additional_concerns"))
 
 JWT_SECRET = os.environ['JWT_SECRET']
 EMERGENT_LLM_KEY = os.environ['EMERGENT_LLM_KEY']
@@ -10783,7 +10787,10 @@ async def _admin_mfa_gate(user: dict):
 
 @api_router.get("/admin/sanity-checks")
 async def admin_list_sanity_checks(_: dict = Depends(_check_admin_user)):
-    cursor = db.sanity_checks.find({}, {"_id": 0}).sort("created_at", -1).limit(200)
+    # Administrators see status, dates and the assigned firm only; the content stays between customer and firm.
+    meta = {"_id": 0, "id": 1, "status": 1, "created_at": 1, "paid_at": 1, "deadline_at": 1, "assigned_at": 1,
+            "firm_response_at": 1, "completed_at": 1, "refunded_at": 1, "assigned_firm_id": 1, "assigned_firm_email": 1}
+    cursor = db.sanity_checks.find({}, meta).sort("created_at", -1).limit(200)
     items = [s async for s in cursor]
     return {
         "items": items,
@@ -17819,6 +17826,7 @@ class DeviceDocText(BaseModel):
     pages: List[DeviceDocPage] = Field(min_length=1, max_length=200)
     unreadable: List[int] = Field(default_factory=list, max_length=2000)
     title: Optional[str] = Field(default=None, max_length=200)
+    privacy_generalised: bool = False  # the customer approved sending some details as general terms; the original stays on their device
 
 
 @api_router.post("/cases/{case_id}/documents/text")
@@ -17849,7 +17857,7 @@ async def case_document_from_device_text(case_id: str, data: DeviceDocText, user
         item = {"id": str(uuid.uuid4()), "case_id": case_id, "user_id": user["id"], "item_type": "document",
                 "title": (data.title or data.filename or "document")[:200], "preview": "", "filename": data.filename,
                 "content_type": data.mime, "size_bytes": data.size_bytes, "sha256": data.sha256, "timestamp_utc": now,
-                "created_at": now, "document_id": doc_id, "source": "device_text"}
+                "created_at": now, "document_id": doc_id, "source": "device_text", "privacy_generalised": data.privacy_generalised}
         await db.case_items.insert_one(dict(item))
         await db.cases.update_one({"id": case_id}, {"$inc": {"items_count": 1}, "$set": {"updated_at": now}})
 
@@ -19341,6 +19349,13 @@ async def _translate_email(lang: str, subject: str, html: str):
 
 @app.on_event("startup")
 async def startup():
+    async def _encrypt_legacy():
+        for col in (db.case_items, db.sanity_checks):
+            try:
+                await col.migrate()
+            except Exception as e:
+                logger.warning(f"at-rest encryption migration: {e!r}")
+    asyncio.create_task(_encrypt_legacy())
     try:
         await _sa["ensure_indexes"]()
     except Exception as e:

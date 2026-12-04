@@ -21,7 +21,7 @@ EN_RULES = [(re.compile(rf"\b(?:{rx})\b", re.I), kind, label)
             for kind in ("health", "criminal") for rx, label in _CTX["en_" + kind]]
 LABELS = [label for _, _, label in EN_RULES] + ["health matter", "criminal-law matter"]
 _STOP = set(TERMS["stop"])
-_LATIN_OK = set("abcdefghijklmnopqrstuvwxyzáéíóúñüàâæçèêëîïôœùûÿäößìòãõąćęłńśźż")
+_LATIN_OK = set("abcdefghijklmnopqrstuvwxyzáéíóúñüàâæçèêëîïôœùûÿäößìòãõąćęłńśźż" + TERMS["latin_extra"])
 _KURDISH = set("ڵڕۆێټډړښږځڅڤڭ")  # Kurdish, Pashto, Sindhi-type letters: not screened
 _PERSIAN = set("یکپژ")             # Persian keyboard letters (also Urdu)
 _URDU = set("ٹڈڑںےہھۓ")
@@ -41,11 +41,14 @@ def _script(ch: str) -> str:
         return "devanagari"
     if 0x4E00 <= cp <= 0x9FFF or 0x3400 <= cp <= 0x4DBF:
         return "cjk"
+    if 0x0980 <= cp <= 0x0AFF:
+        return "indic"  # Bengali, Gurmukhi (Punjabi), Gujarati
     return "other"
 
 
 def coverage(text: str) -> str:
-    """'covered' when the text is in English or one of the 10 other interface languages the screen has terms for;
+    """'covered' when the text is in English, one of the 10 other interface languages or Romanian, Turkish, Lithuanian,
+    Bengali, Punjabi (Gurmukhi) or Gujarati (all have screening terms);
     'uncovered' for other scripts/languages, where keyword screening can't be relied on (fails safe)."""
     t = unicodedata.normalize("NFC", text or "")
     letters = [c for c in t.lower() if c.isalpha()]
@@ -148,6 +151,9 @@ _FIRST = re.compile(rf"\b(?:{_CTX['en_first']})\b", re.I)
 _ELIDED = re.compile(rf"\b(?:and|but|then|also)\s+((?:(?:{_CTX['en_gap']})\s+){{1,6}})$", re.I)  # "I have X and was arrested"
 _NEG = re.compile(r"\b(?:not|never|no)\b|n[’']t\b", re.I)
 _P_LATIN = set(_CTX["personal"]["latin"])
+_PREG = tuple(_CTX["pregnancy_terms"])
+_SELF = tuple(TERMS["sg_self_harm"])  # keeps the safety response working after generalisation
+_QUESTION = re.compile(r"^\s*(?:can|could|is|are|am|do|does|would|will|may|might|should|must|what|how|when|where|why|who|which)\b.*\?\s*$", re.I | re.S)
 _P_OTHER = _CTX["personal"]["other"]
 _C_F = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(x) for x in _CTX["conditional_f"]) + r")(?!\w)", re.I)
 
@@ -167,7 +173,7 @@ def _disclosed_en(sent: str, a: int, b: int) -> bool:
         f = _SUBJ_ANY.search(pre[:e.start()])
         if f and not re.search(_COND, pre[:f.start()], re.I):
             return True
-    if _CAUSE.search(pre):
+    if _CAUSE.search(pre) and not _QUESTION.match(sent):  # "Can I be dismissed for being pregnant?" is a general question
         f = _FIRST.search(clause)
         return bool(f) and not re.search(_COND, clause[:f.start()], re.I) and not _NEG.search(clause)
     return False
@@ -177,7 +183,7 @@ def _disclosed_f(sent: str, a: int, b: int) -> bool:
     if _C_F.search(sent[:a]):
         return False
     win = sent[max(0, a - 40):b] + " " + sent[b:b + 15]
-    return bool({w.lower() for w in re.findall(r"[^\W\d_]+", win)} & _P_LATIN) or any(x in win for x in _P_OTHER)
+    return bool({w.lower() for w in re.findall(r"[^\W\d_]+", win)} & _P_LATIN) or any(x in win.lower() for x in _P_OTHER)
 
 
 def _is_en(sent: str) -> bool:
@@ -202,8 +208,12 @@ def _spans(text: str, strict: bool = False) -> list:
             if any(x <= m.start() < y for x, y in skip) or (not strict and _LEGAL_REF.match(sent, m.end())):
                 continue
             if strict or (_disclosed_en(sent, m.start(), m.end()) if label else _disclosed_f(sent, m.start(), m.end())):
-                out.append((base + m.start(), base + _WORD_END.match(sent, m.end()).end(), kind,
-                            label or ("health matter" if kind == "health" else "criminal-law matter")))
+                if not label:
+                    w = m.group(0).lower()
+                    label = ("a pregnancy or maternity matter" if w.startswith(_PREG) else
+                             "a mental health crisis" if any(x in w or w in x for x in _SELF) else
+                             "health matter" if kind == "health" else "criminal-law matter")
+                out.append((base + m.start(), base + _WORD_END.match(sent, m.end()).end(), kind, label))
     out.sort(key=lambda x: (x[0], -x[1]))
     keep, last = [], -1
     for x in out:  # overlapping matches: the earliest, longest one wins

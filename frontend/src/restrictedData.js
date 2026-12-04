@@ -15,13 +15,14 @@ const _ALLSTOP = new Set([...STOP_BY_LANG.flatMap(x => [...x]), ...TERMS.stop]);
 const MARKERS = new Set(TERMS.foreign_markers.filter(w => !_ALLSTOP.has(w)));
 const EN_MORPH = /(?:ing|tion|tions|sion|ment|ments|ness|ly|ed|ies|ful|less|able|ible|ity|ous|ive|ship|ance|ence|ight|ght)$|th|wh|ck/;
 const PERSIAN = "یکپژ", URDU = "ٹڈڑںےہھۓ", ARABIC_ONLY = "يكةى", UNSCREENED = "ڵڕۆێټډړښږځڅڤڭ";
-const LATIN_OK = new Set("abcdefghijklmnopqrstuvwxyzáéíóúñüàâæçèêëîïôœùûÿäößìòãõąćęłńśźż");
+const LATIN_OK = new Set("abcdefghijklmnopqrstuvwxyzáéíóúñüàâæçèêëîïôœùûÿäößìòãõąćęłńśźż" + TERMS.latin_extra);
 const script = (c) => {
   const cp = c.codePointAt(0);
   if (cp < 0x250) return "latin";
   if ((cp >= 0x600 && cp <= 0x6ff) || (cp >= 0x750 && cp <= 0x77f) || (cp >= 0xfb50 && cp <= 0xfeff)) return "arabic";
   if (cp >= 0x900 && cp <= 0x97f) return "devanagari";
   if ((cp >= 0x4e00 && cp <= 0x9fff) || (cp >= 0x3400 && cp <= 0x4dbf)) return "cjk";
+  if (cp >= 0x980 && cp <= 0xaff) return "indic";  // Bengali, Gurmukhi (Punjabi), Gujarati
   return "other";
 };
 // Same rule as backend restricted_data.coverage(): languages the keyword screen can't check fail safe.
@@ -65,7 +66,8 @@ const FIRST = new RegExp(`\\b(?:${CTX.en_first})\\b`, "i");
 const ELIDED = new RegExp(`\\b(?:and|but|then|also)\\s+((?:(?:${CTX.en_gap})\\s+){1,6})$`, "i");  // "I have X and was arrested"
 const SUBJ_ANY = new RegExp(`\\b(?:${CTX.en_subject})\\b`, "i");
 const NEG = /\b(?:not|never|no)\b|n[’']t\b/i;
-const P_LATIN = new Set(CTX.personal.latin), P_OTHER = CTX.personal.other;
+const P_LATIN = new Set(CTX.personal.latin), P_OTHER = CTX.personal.other, PREG = CTX.pregnancy_terms, SELF = TERMS.sg_self_harm;
+const QUESTION = /^\s*(?:can|could|is|are|am|do|does|would|will|may|might|should|must|what|how|when|where|why|who|which)\b[\s\S]*\?\s*$/i;
 const C_F = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${CTX.conditional_f.map(_esc).join("|")})(?![\\p{L}\\p{N}_])`, "iu");
 const _g = (re) => new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
 
@@ -80,7 +82,7 @@ const disclosedEn = (sent, a, b) => {
     const f = SUBJ_ANY.exec(pre.slice(0, e.index));
     if (f && !COND.test(pre.slice(0, f.index))) return true;
   }
-  if (CAUSE.test(pre)) {
+  if (CAUSE.test(pre) && !QUESTION.test(sent)) {  // "Can I be dismissed for being pregnant?" is a general question
     const f = FIRST.exec(clause);
     return !!f && !COND.test(clause.slice(0, f.index)) && !NEG.test(clause);
   }
@@ -89,7 +91,7 @@ const disclosedEn = (sent, a, b) => {
 const disclosedF = (sent, a, b) => {
   if (C_F.test(sent.slice(0, a))) return false;
   const win = sent.slice(Math.max(0, a - 40), b) + " " + sent.slice(b, b + 15);
-  return (win.match(/\p{L}+/gu) || []).some(w => P_LATIN.has(w.toLowerCase())) || P_OTHER.some(x => win.includes(x));
+  return (win.match(/\p{L}+/gu) || []).some(w => P_LATIN.has(w.toLowerCase())) || P_OTHER.some(x => win.toLowerCase().includes(x));
 };
 const LANGS = Object.keys(TERMS.stop_by_lang);
 const isEn = (sent) => {  // other interface languages use the term lists; English uses the grammar-aware rules
@@ -110,8 +112,10 @@ const _spans = (text, strict = false) => {
       const mEnd = m.index + m[0].length;
       const end = mEnd + (/^[\p{L}\p{N}_]*/u.exec(sent.slice(mEnd))[0].length);  // whole word replaced
       if (skip.some(([x, y]) => x <= m.index && m.index < y) || (!strict && LEGAL_REF.test(sent.slice(end)))) continue;
-      if (strict || (label ? disclosedEn(sent, m.index, mEnd) : disclosedF(sent, m.index, mEnd)))
-        out.push([base + m.index, base + end, kind, label || (kind === "health" ? "health matter" : "criminal-law matter")]);
+      if (!(strict || (label ? disclosedEn(sent, m.index, mEnd) : disclosedF(sent, m.index, mEnd)))) continue;
+      const w = m[0].toLowerCase();
+      out.push([base + m.index, base + end, kind, label || (PREG.some(x => w.startsWith(x)) ? "a pregnancy or maternity matter"
+        : SELF.some(x => w.includes(x) || x.includes(w)) ? "a mental health crisis" : kind === "health" ? "health matter" : "criminal-law matter")]);
     }
   }
   out.sort((x, y) => x[0] - y[0] || y[1] - x[1]);
@@ -134,13 +138,13 @@ export const screenText = (t) => !!screenKind(t);
 
 // Same as backend restricted_data.generalise(): a disclosed detail becomes its legal category; the rest is kept as written.
 const _label = (t, a, label) => (POSS_END.test(t.slice(0, a)) ? label.replace(/^an? /, "") : label);
-export const redactText = (t) => {
+export const redactText = (t, strict = false) => {
   let out = "", last = 0;
-  for (const [a, b, , label] of _spans(t || "")) { out += t.slice(last, a) + `[${_label(t, a, label)}]`; last = b; }
+  for (const [a, b, , label] of _spans(t || "", strict)) { out += t.slice(last, a) + `[${_label(t, a, label)}]`; last = b; }
   return out + (t || "").slice(last);
 };
 // What the customer reviews before sending: “their words” → the general term Lex will receive.
-export const reviewItems = (t) => _spans(t || "").map(([a, b, , label]) => `“${t.slice(a, b)}” → ${_label(t, a, label)}`);
+export const reviewItems = (t, strict = false) => _spans(t || "", strict).map(([a, b, , label]) => `“${t.slice(a, b)}” → ${_label(t, a, label)}`);
 const redactBody = (v, key = "") => {
   if (Array.isArray(v)) return v.map(x => redactBody(x, key));
   if (v && typeof v === "object" && !(v instanceof FormData)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, redactBody(x, k)]));
@@ -163,6 +167,16 @@ export async function guardOn(apiBase) {
   return _guard.on;
 }
 
+// Uploaded documents, photos and recordings: the customer reviews the generalised details instead of the file being refused.
+// -> true when there is nothing to change or the customer agrees; false = cancelled, nothing is sent.
+export async function reviewDocument(texts) {
+  const items = [...new Set(texts.flatMap(x => reviewItems(x, true)))];
+  if (!items.length) return true;
+  const shown = items.length > 12 ? [...items.slice(0, 12), `and ${items.length - 12} more`] : items;
+  return !!(window.__aaPrivacyReview && (await window.__aaPrivacyReview(shown)));
+}
+export const cancelledMsg = () => window.__aaCancelledMsg?.() || "Cancelled — nothing was sent.";
+
 const holdError = (msg) => Object.assign(new Error(msg), { response: { status: 422, data: { detail: msg } }, restrictedHold: true });
 
 // axios request interceptor: blocks restricted text / uploads on AI pathways before anything is sent.
@@ -175,6 +189,7 @@ export const installGuard = (api, apiBase) => api.interceptors.request.use(async
     try {
       config.data = await deviceForm(config.data, localStorage.getItem("aa_lang") || "en-GB", (m) => window.__aaToast?.(m, "info"));
     } catch (e) {
+      if (e.privacyCancelled) throw Object.assign(new Error(e.message), { response: { status: 499, data: { detail: e.message } }, privacyCancelled: true });
       throw holdError(e.hold || e.empty || e.unsupported ? e.message : "This file couldn't be read on your device. Nothing was sent.");
     }
     config.headers["X-AA-Device-Text"] = "1";
