@@ -1,5 +1,5 @@
 {
- "_note": "Multilingual screening terms (no AI). Same file as frontend/src/restrictedTerms.json. Keyword-based and partial: needs native-speaker review. Dec 2026: Romanian, Turkish, Lithuanian, Bengali, Punjabi (Gurmukhi) and Gujarati added (machine-prepared; native-speaker review recommended).",
+ "_note": "Multilingual screening terms (no AI). Same file as frontend/src/restrictedTerms.json. Keyword-based and partial: needs native-speaker review. Dec 2026: Romanian, Turkish, Lithuanian, Bengali, Punjabi (Gurmukhi) and Gujarati added (machine-prepared; native-speaker review recommended). These six stay held behind the 'privacy_extra_languages' release switch (off) until native-speaker validation.",
  "health_latin": [
   "diagnos",
   "depresi",
@@ -2597,5 +2597,10 @@
    "ગર્ભવતી"
   ]
  },
- "latin_extra": "ăâîșțşţçğıöşüąčęėįšųūž"
+ "latin_extra": "ăâîșțşţçğıöşüąčęėįšųūž",
+ "pending_languages": [
+  "ro",
+  "tr",
+  "lt"
+ ]
 }

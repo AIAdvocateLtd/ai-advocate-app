@@ -28,6 +28,11 @@ _URDU = set("ٹڈڑںےہھۓ")
 _ARABIC_ONLY = set("يكةى")
 _STOP_BY_LANG = {k: set(v) for k, v in TERMS["stop_by_lang"].items()}
 _MARKERS = set(TERMS["foreign_markers"]) - set().union(*_STOP_BY_LANG.values()) - _STOP
+# Romanian, Turkish, Lithuanian (+ Bengali, Punjabi, Gujarati scripts) stay held until the director's release switch is on.
+_PENDING = set(TERMS["pending_languages"])
+_MARKERS_PENDING = ((set(TERMS["foreign_markers"]) | set().union(*(_STOP_BY_LANG[k] for k in _PENDING)))
+                    - set().union(*(v for k, v in _STOP_BY_LANG.items() if k not in _PENDING)) - _STOP)
+_EXTRA = {"at": 0.0, "on": False}
 _EN_MORPH = re.compile(r"(?:ing|tion|tions|sion|ment|ments|ness|ly|ed|ies|ful|less|able|ible|ity|ous|ive|ship|ance|ence|ight|ght)$|th|wh|ck")
 
 
@@ -56,14 +61,18 @@ def coverage(text: str) -> str:
         return "uncovered"
     if sum(1 for c in letters if _script(c) == "latin" and c not in _LATIN_OK) >= 2:
         return "uncovered"
+    extra = _EXTRA["on"]
+    if not extra and sum(1 for c in letters if _script(c) == "indic") >= 3:
+        return "uncovered"
     ar = [c for c in letters if _script(c) == "arabic"]
     if len(ar) >= 6 and any(c in _PERSIAN for c in ar) and not any(c in _URDU or c in _ARABIC_ONLY for c in ar):
         return "uncovered"  # Persian (or similar) in Arabic script: neither the Arabic nor the Urdu terms apply
     words = [w.strip("'").lower() for w in re.findall(r"[A-Za-zÀ-ɏ']+", t) if not w.isupper()]  # acronyms (FCDO) don't count
-    if len({w for w in words if w in _MARKERS}) >= 2:
+    if len({w for w in words if w in (_MARKERS if extra else _MARKERS_PENDING)}) >= 2:
         return "uncovered"  # common words of unscreened Latin-script languages (Romanian, Turkish, Vietnamese, Hinglish…)
     known = lambda w, lang, sw: w in sw or (lang == "en" and w.isascii() and bool(_EN_MORPH.search(w)))
-    if len(words) >= 6 and max(sum(1 for w in words if known(w, lg, sw)) for lg, sw in _STOP_BY_LANG.items()) / len(words) < 0.2:
+    langs = [(lg, sw) for lg, sw in _STOP_BY_LANG.items() if extra or lg not in _PENDING]
+    if len(words) >= 6 and max(sum(1 for w in words if known(w, lg, sw)) for lg, sw in langs) / len(words) < 0.2:
         return "uncovered"  # must read as ONE screened language, not a mix of shared short words
     return "covered"
 
@@ -119,7 +128,16 @@ async def device_media_enabled(db) -> bool:
     return _MEDIA["on"]
 
 
+async def extra_languages_enabled(db) -> bool:
+    """Release switch for the six newly screened languages (off until native-speaker validation)."""
+    if time.monotonic() - _EXTRA["at"] > 5:
+        doc = await db.app_flags.find_one({"_id": "privacy_extra_languages"}, {"_id": 0, "enabled": 1})
+        _EXTRA.update(at=time.monotonic(), on=bool(doc and doc.get("enabled")))
+    return _EXTRA["on"]
+
+
 async def enabled(db) -> bool:
+    await extra_languages_enabled(db)
     if time.monotonic() - _CACHE["at"] > 5:
         doc = await db.app_flags.find_one({"_id": "restricted_data_guard"}, {"_id": 0, "enabled": 1})
         _CACHE.update(at=time.monotonic(), on=bool(doc.get("enabled")) if doc else True)  # on unless explicitly switched off

@@ -4050,7 +4050,8 @@ async def support_directory_public(country: str = "", nation: str = "", topic: s
 @api_router.get("/privacy/guard")
 async def privacy_guard_state():
     """Lets the app screen restricted text on the device before sending it (preview flag)."""
-    return {"enabled": await restricted_data.enabled(db), "device_media": await restricted_data.device_media_enabled(db)}
+    return {"enabled": await restricted_data.enabled(db), "device_media": await restricted_data.device_media_enabled(db),
+            "extra_languages": await restricted_data.extra_languages_enabled(db)}
 
 
 @api_router.post("/emergency/rights")
@@ -19214,7 +19215,8 @@ async def admin_phase4_unlink(data: P4Link, admin: dict = Depends(_check_admin_u
 _RELEASE_FLAGS = {"lex_phase1": {"enabled"}, "lex_phase3": {"enabled", "critic"}, "phase4": {"enabled"},
                   "restricted_data_guard": {"enabled"}, "case_intel_phase2": {"enabled"},
                   "family_law": {"enabled"}, "safeguarding": {"enabled"}, "safety_translations": {"enabled"},
-                  "multilingual_lex": {"enabled"}, "phase2_text_docs": {"enabled"}, "phase2_device_media": {"enabled"}}
+                  "multilingual_lex": {"enabled"}, "phase2_text_docs": {"enabled"}, "phase2_device_media": {"enabled"},
+                  "privacy_extra_languages": {"enabled"}}
 
 
 class ReleaseFlag(BaseModel):

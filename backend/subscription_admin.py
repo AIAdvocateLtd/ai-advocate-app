@@ -4,16 +4,13 @@ Consumer Contracts Regulations 2013: a subscription is treated as a SERVICE, so 
 the contract is refunded in full, less (only if they expressly asked for immediate start and were told) a proportionate
 amount for the time already supplied (reg. 36(4)). Goodwill refunds are separate and always need the director's tick.
 """
-import os
 import uuid
-import secrets
 import logging
 from datetime import datetime, timezone, timedelta
 from typing import Literal, Optional
 
 import stripe
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 from pymongo.errors import DuplicateKeyError
 
@@ -272,17 +269,6 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
             await db.statutory_cases.insert_one(case)
         except DuplicateKeyError:
             return
-        if not ended:  # customer kept access to period end: offer the 14-day refund with one click (no forms, no barriers)
-            case["claim_token"] = secrets.token_urlsafe(24)
-            await db.statutory_cases.update_one({"id": case["id"]}, {"$set": {"claim_token": case["claim_token"], "status": "offered"}})
-            base = (os.environ.get("FRONTEND_URL") or "https://aiadvocate.co.uk").rstrip("/")
-            await _notice(u, sub["id"], "cooling_off_offer", "1", "Your 14-day right to cancel",
-                          f"You cancelled within 14 days of subscribing, so you have a legal right to a refund of <strong>£{co['statutory_refund_gbp']:.2f}</strong>"
-                          + (f" (your payment less £{co['deduction_gbp']:.2f} for the days used after you asked to start straight away)" if co.get("deduction_gbp") else "")
-                          + f". If you'd like it, <a href=\"{base}/api/statutory/claim/{case['claim_token']}\">confirm your refund here</a> or reply to this email; "
-                          "your plan will then end now instead of at the end of the period. If you'd rather keep your paid features until the "
-                          "period ends, you don't need to do anything.")
-            return
         if auto:
             await _issue(case, "automation")
         else:
@@ -308,29 +294,6 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
             logger.warning(f"statutory refund email failed: {e}")
         return amt
 
-    @r.get("/statutory/claim/{token}", response_class=HTMLResponse)
-    async def claim(token: str):
-        """Customer's one-click exercise of the 14-day right (from the email). Recorded; the director is alerted to refund."""
-        case = await db.statutory_cases.find_one_and_update({"claim_token": token, "status": "offered"},
-                                                            {"$set": {"status": "pending", "requested_at": _now().isoformat(),
-                                                                      "reason": "The customer asked for their 14-day refund. Issue it with the existing Refund control (or Stripe Dashboard) within 14 days, then mark it done here."}},
-                                                            projection={"_id": 0})
-        page = ("<html><body style='font-family:system-ui;background:#0b0b0b;color:#eee;padding:40px;max-width:560px;margin:auto'>"
-                "<h2 style='color:#d4af37'>AI Advocate</h2><p>{}</p></body></html>")
-        if not case:
-            done = await db.statutory_cases.find_one({"claim_token": token}, {"_id": 0, "status": 1})
-            return page.format("We've already received your request. Your refund will be made within 14 days of it." if done else
-                               "This link is no longer valid. Please email support@aiadvocate.co.uk and we'll help.")
-        amt = case["facts"]["statutory_refund_gbp"]
-        u = await db.users.find_one({"id": case["user_id"]}, {"_id": 0}) or {"email": case["email"]}
-        await audit("customer", u, "statutory_refund_requested", {"case_id": case["id"], "amount_gbp": amt})
-        await alert("billing", "warning", "14-day refund requested — please refund within 14 days",
-                    f"{case['email']} · £{amt:.2f} · Customer Support → Cancellation refunds", key=f"statutory:{case['subscription_id']}:req")
-        await _notice(u, case["subscription_id"], "cooling_off_ack", "1", "We've received your cancellation refund request",
-                      f"Thank you. We've recorded your request to cancel within 14 days. Your refund of <strong>£{amt:.2f}</strong> will be made to "
-                      "your original payment method within 14 days, and we'll email you when it has been issued.")
-        return page.format(f"Thank you — your request is recorded. Your refund of £{amt:.2f} will be made within 14 days, and we'll email you when it's issued.")
-
     @r.get("/admin/statutory-cases")
     async def list_cases(_: dict = Depends(require_admin)):
         return {"items": await db.statutory_cases.find({}, {"_id": 0}).sort("at", -1).to_list(100)}
@@ -341,7 +304,7 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
 
     @r.post("/admin/statutory-cases/{case_id}")
     async def decide(case_id: str, data: CaseDecision, admin: dict = Depends(require_admin)):
-        case = await db.statutory_cases.find_one_and_update({"id": case_id, "status": {"$in": ["pending", "offered"]}}, {"$set": {"status": "processing"}}, projection={"_id": 0})
+        case = await db.statutory_cases.find_one_and_update({"id": case_id, "status": "pending"}, {"$set": {"status": "processing"}}, projection={"_id": 0})
         if not case:
             raise HTTPException(409, "This case has already been decided")
         if data.decision == "decline":
@@ -353,10 +316,6 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
             await db.statutory_cases.update_one({"id": case_id}, {"$set": {"status": "refunded_manually", "by": admin["email"], "note": data.note[:500],
                                                                          "resolved_at": _now().isoformat()}})
             await audit(admin["email"], {"id": case["user_id"], "email": case["email"]}, "statutory_refund_recorded", {"case_id": case_id})
-            u = await db.users.find_one({"id": case["user_id"]}, {"_id": 0}) or {"id": case["user_id"], "email": case["email"]}
-            await _notice(u, case["subscription_id"], "refund_issued", "1", "Your refund has been issued",
-                          f"Your 14-day cancellation refund of <strong>£{case['facts']['statutory_refund_gbp']:.2f}</strong> has been issued. "
-                          "It usually appears within 5–10 working days.")
             return {"ok": True, "status": "refunded_manually"}
         try:
             return {"ok": True, "status": "refunded", "refund_gbp": await _issue(case, admin["email"])}

@@ -16,6 +16,7 @@ const ELIGIBLE = [
   { flag: "safety_translations", label: "Translated safety wording (AI-assisted validation; not professionally certified)" },
   { flag: "phase2_text_docs", label: "Phase 2 documents: digital PDF / Word read and privacy-checked on the customer's device" },
   { flag: "multilingual_lex", label: "Wider multilingual Lex (11 screened languages; others stay on hold)" },
+  { flag: "privacy_extra_languages", label: "Romanian, Turkish, Lithuanian, Bengali, Punjabi and Gujarati messages reach Lex (privacy and safety screening; turn on after native-speaker validation)" },
   { flag: "phase2_device_media", label: "Phase 2 scans, photographed documents, voice and recordings — read on the customer's device, only screened text sent" },
 ];
 const RESTRICTED = [

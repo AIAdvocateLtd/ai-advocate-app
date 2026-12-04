@@ -192,7 +192,9 @@ def test_no_account_backfill_in_protective_release():
     ("Kocam bana vuruyor ve ne yapacağımı bilmiyorum", True), ("Kocam bana vuruyor ve ne yapacagimi bilmiyorum", True),
     ("Sotul meu ma loveste si nu stiu ce sa fac acum", True),
 ])
-def test_newly_screened_languages_reach_lex_with_safety_checks(text, abuse):
+def test_newly_screened_languages_reach_lex_with_safety_checks(text, abuse, monkeypatch):
     import safeguarding
+    monkeypatch.setitem(rd._EXTRA, "on", True)
+    monkeypatch.setitem(rd._EXTRA, "at", float("inf"))
     assert rd.coverage(text) == "covered" and rd.screen(text) is None
     assert ("abuse" in safeguarding.signals(text)) is abuse

@@ -13,6 +13,12 @@ const LABELS = [...EN_RULES.map(r => r[2]), "health matter", "criminal-law matte
 const STOP_BY_LANG = Object.values(TERMS.stop_by_lang).map(xs => new Set(xs));
 const _ALLSTOP = new Set([...STOP_BY_LANG.flatMap(x => [...x]), ...TERMS.stop]);
 const MARKERS = new Set(TERMS.foreign_markers.filter(w => !_ALLSTOP.has(w)));
+// Romanian, Turkish, Lithuanian (+ Bengali, Punjabi, Gujarati scripts) stay held until the director's release switch is on.
+const PENDING = new Set(TERMS.pending_languages);
+const _OLDSTOP = new Set(Object.entries(TERMS.stop_by_lang).filter(([k]) => !PENDING.has(k)).flatMap(([, v]) => v));
+const MARKERS_PENDING = new Set([...TERMS.foreign_markers, ...[...PENDING].flatMap(k => TERMS.stop_by_lang[k])].filter(w => !_OLDSTOP.has(w) && !TERMS.stop.includes(w)));
+let _extra = false;
+export const setExtraLanguages = (on) => { _extra = !!on; };
 const EN_MORPH = /(?:ing|tion|tions|sion|ment|ments|ness|ly|ed|ies|ful|less|able|ible|ity|ous|ive|ship|ance|ence|ight|ght)$|th|wh|ck/;
 const PERSIAN = "یکپژ", URDU = "ٹڈڑںےہھۓ", ARABIC_ONLY = "يكةى", UNSCREENED = "ڵڕۆێټډړښږځڅڤڭ";
 const LATIN_OK = new Set("abcdefghijklmnopqrstuvwxyzáéíóúñüàâæçèêëîïôœùûÿäößìòãõąćęłńśźż" + TERMS.latin_extra);
@@ -31,14 +37,16 @@ export const coverage = (text) => {
   const letters = [...t].filter(c => /\p{L}/u.test(c));
   if (letters.filter(c => script(c) === "other").length >= 3 || letters.filter(c => UNSCREENED.includes(c)).length >= 2) return "uncovered";
   if (letters.filter(c => script(c) === "latin" && !LATIN_OK.has(c)).length >= 2) return "uncovered";
+  if (!_extra && letters.filter(c => script(c) === "indic").length >= 3) return "uncovered";
   const ar = letters.filter(c => script(c) === "arabic");
   if (ar.length >= 6 && ar.some(c => PERSIAN.includes(c)) && !ar.some(c => URDU.includes(c) || ARABIC_ONLY.includes(c))) return "uncovered";
   const words = ((text || "").normalize("NFC").match(/[A-Za-z\u00c0-\u024f']+/g) || [])
     .filter(w => w !== w.toUpperCase()).map(w => w.replace(/^'+|'+$/g, "").toLowerCase());  // acronyms don't count
-  if (new Set(words.filter(w => MARKERS.has(w))).size >= 2) return "uncovered";
+  if (new Set(words.filter(w => (_extra ? MARKERS : MARKERS_PENDING).has(w))).size >= 2) return "uncovered";
   const langs = Object.keys(TERMS.stop_by_lang);
   const known = (w, i) => STOP_BY_LANG[i].has(w) || (langs[i] === "en" && /^[a-z']+$/.test(w) && EN_MORPH.test(w));
-  if (words.length >= 6 && Math.max(...STOP_BY_LANG.map((_, i) => words.filter(w => known(w, i)).length)) / words.length < 0.2) return "uncovered";
+  const idx = langs.map((lg, i) => i).filter(i => _extra || !PENDING.has(langs[i]));
+  if (words.length >= 6 && Math.max(...idx.map(i => words.filter(w => known(w, i)).length)) / words.length < 0.2) return "uncovered";
   return "covered";
 };
 export const LANG_HOLD = "For your privacy, Lex can't yet check messages in this language for sensitive personal details, so this message has not been sent and nothing was used.\n\nWhile this privacy safeguard is in place, please write to Lex in English or one of the app's languages, without personal health or criminal details. If you're in danger, contact your local emergency services now. Help & Support lists verified helplines.";
@@ -162,7 +170,7 @@ let _guard = { at: 0, on: false };
 export const deviceMediaOn = () => !!_guard.media;
 export async function guardOn(apiBase) {
   if (Date.now() - _guard.at > 60000) {
-    try { const j = await (await fetch(`${apiBase}/privacy/guard`)).json(); _guard = { at: Date.now(), on: !!j.enabled, media: !!j.device_media }; }
+    try { const j = await (await fetch(`${apiBase}/privacy/guard`)).json(); _guard = { at: Date.now(), on: !!j.enabled, media: !!j.device_media }; setExtraLanguages(j.extra_languages); }
     catch (e) { _guard = { ..._guard, at: Date.now() }; }
   }
   return _guard.on;

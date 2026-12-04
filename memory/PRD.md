@@ -1601,3 +1601,7 @@ Production redeploy required. All env vars unchanged.
 - New screened languages: ro, tr, lt, bn, pa(Gurmukhi), gu (terms machine-prepared; native review recommended). Safety terms added.
 - Pregnancy: general questions pass; disclosures reviewed as [covered by pregnancy and maternity protection].
 - Tests: test_privacy_context.py, test_privacy_encryption.py; iteration_86 100%.
+
+## 2026-12-04 Consolidated privacy deployment QUEUED (director authorised)
+- Pre-deploy: new languages gated behind release flag privacy_extra_languages (OFF); reverted unapproved 14-day refund-offer email flow (subscription_admin.py, cc/Support.jsx to c78e1d6); removed frontend/public/director-review folder. Tests 260 passed.
+- Deploy request d6f2d7c8-15d3-4e2a-be17-fe1aa900f5a4; post-deploy read-only verification requested.

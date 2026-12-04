@@ -9,6 +9,22 @@ import pytest
 import restricted_data as rd
 import safeguarding
 
+
+@pytest.fixture(autouse=True)
+def _new_languages_switched_on(monkeypatch):
+    """Validates the six newly screened languages as they behave once the director's release switch is on."""
+    monkeypatch.setitem(rd._EXTRA, "on", True)
+    monkeypatch.setitem(rd._EXTRA, "at", float("inf"))
+
+
+def test_new_languages_stay_held_until_the_release_switch_is_on(monkeypatch):
+    monkeypatch.setitem(rd._EXTRA, "on", False)
+    for x in ["Angajatorul meu nu mi-a plătit salariul luna trecută. Ce pot face?", "Işverenim geçen ay maaşımı ödemedi. Ne yapabilirim?",
+              "Darbdavys man nemokėjo atlyginimo praėjusį mėnesį. Ką daryti?", "আমার নিয়োগকর্তা আমাকে গত মাসের বেতন দেয়নি। আমি কী করতে পারি?",
+              "ਮੇਰੇ ਮਾਲਕ ਨੇ ਮੈਨੂੰ ਪਿਛਲੇ ਮਹੀਨੇ ਦੀ ਤਨਖਾਹ ਨਹੀਂ ਦਿੱਤੀ।", "મારા માલિકે મને ગયા મહિનાનો પગાર આપ્યો નથી."]:
+        assert rd.screen(x) == "language", x
+    assert rd.screen("Can occupational health contact my GP?") is None and rd.screen("¿Puede mi empleador llamar a mi médico?") is None
+
 NATURAL = [
     "Can occupational health access my medical records or contact my GP?",
     "Can my employer contact my GP without my consent?",
@@ -174,7 +190,7 @@ def test_device_screen_matches_server_screen(tmp_path):
     docs = ["Patient: Mr Example. Diagnosis: epilepsy. Fit note issued by the GP for two weeks.", "The defendant was convicted in 2019."]
     (tmp_path / "cases.json").write_text(json.dumps(cases, ensure_ascii=False), encoding="utf-8")
     (tmp_path / "run.mjs").write_text(
-        'import { redactText, screenKind } from "./rd.mjs"; import fs from "fs";'
+        'import { redactText, screenKind, setExtraLanguages } from "./rd.mjs"; import fs from "fs"; setExtraLanguages(true);'
         'const c = JSON.parse(fs.readFileSync(new URL("./cases.json", import.meta.url), "utf8"));'
         'const d = JSON.parse(fs.readFileSync(new URL("./docs.json", import.meta.url), "utf8"));'
         'console.log(JSON.stringify([c.map(t => [redactText(t), screenKind(t) || null]), d.map(t => redactText(t, true))]));', encoding="utf-8")
