@@ -12,6 +12,7 @@ function RefundCases({ api, toast, confirm }) {
     catch (e) { toast(e?.response?.data?.detail || "Could not complete", "error"); }
   };
   const pending = (items || []).filter(c => c.status === "pending");
+  const open = (c) => c.status === "pending" || c.status === "offered";
   return (
     <Card title={`Cancellation refunds${items ? ` (${pending.length} to decide)` : ""}`} testid="cc-refund-cases">
       {items === null && <span className="spinner" />}
@@ -20,9 +21,9 @@ function RefundCases({ api, toast, confirm }) {
         <div key={c.id} className="cc-row" data-testid={`cc-refund-case-${c.id}`} style={{ alignItems: "flex-start" }}>
           <div style={{ minWidth: 0 }}>
             <div>{c.email} · {money(c.facts.statutory_refund_gbp)}</div>
-            <div style={{ fontSize: 11.5, color: "var(--text-dim)" }}>{fmtDate(c.at)} · {c.status === "pending" ? c.reason : c.status === "refunded" || c.status === "refunded_manually" ? `Refunded (${c.by})` : c.status}</div>
+            <div style={{ fontSize: 11.5, color: "var(--text-dim)" }}>{fmtDate(c.at)} · {c.status === "pending" ? c.reason : c.status === "offered" ? "Refund offered to the customer by email; waiting for their reply (if they reply by email instead, refund and mark it here)." : c.status === "refunded" || c.status === "refunded_manually" ? `Refunded (${c.by})` : c.status}</div>
           </div>
-          {c.status === "pending" && <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+          {open(c) && <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
             <button className="btn-gold" data-testid={`cc-refund-approve-${c.id}`} onClick={() => decide(c, "refund")} style={{ padding: "4px 10px", fontSize: 12 }}>Mark refunded</button>
             <button className="btn-ghost" data-testid={`cc-refund-decline-${c.id}`} onClick={() => decide(c, "decline")} style={{ padding: "4px 10px", fontSize: 12 }}>Decline</button>
           </div>}

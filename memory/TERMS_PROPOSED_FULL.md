@@ -37,7 +37,7 @@ The Free plan includes 30 usage units each month, renewed on the 1st (UK time). 
 **6c. Your 14-day right to cancel and refunds [NEW]**
 (a) You can cancel a new subscription within 14 days of the day you subscribe. If you asked for your plan to start straight away, which you confirm before payment, we refund what you paid less a proportionate amount for the days you used before cancelling. Otherwise we refund the payment in full.
 (b) For subscriptions started on or after 1 January 2027, you also have a 14-day right to cancel after each Pro Yearly renewal. If you cancel then, we refund the renewal payment less a proportionate amount for the days of the new year you have used.
-(c) To cancel within these periods, tell us clearly, for example by email to support@aiadvocate.co.uk or by cancelling in Settings → Manage subscription and telling us you want the 14-day refund. We refund within 14 days, to the payment method you used.
+(c) To cancel within these periods, tell us clearly, for example by email to support@aiadvocate.co.uk or by cancelling in Settings → Manage subscription: if you cancel within the 14 days we email you a one-click link to confirm your refund. We refund within 14 days, to the payment method you used.
 (d) If we did not give you the required cancellation information before you subscribed, your cancellation period is extended as the law requires (under the Consumer Contracts Regulations 2013, up to 12 months), and no deduction is made.
 (e) Outside these periods, ending your plan stops future payments but does not give a refund for the current period, unless the service was not provided with reasonable care and skill or as described (Consumer Rights Act 2015). We may give other refunds at our discretion.
 

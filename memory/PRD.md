@@ -1580,3 +1580,8 @@ Production redeploy required. All env vars unchanged.
 - 14-day cancellations are detected and listed in Customer Support → Cancellation refunds with the amount due, plus an alert. The director refunds with the existing Refund control or Stripe Dashboard, then clicks "Mark refunded" (recorded only).
 - Removed Stripe Checkout custom_text and the new metadata, so the existing checkout parameters are unchanged. The in-app pre-contract dialog and consent recording remain.
 - Stripe sandbox key not required. tests/stripe_sandbox_e2e.py is kept for future use.
+
+## 2026-12-03: Director review pack (preview)
+- The review folder is /app/frontend/public/director-review-bf3cfa3f130c/ (index.html with the Terms in .docx/.md, screenshots, the iPhone guide and sample files). REMOVE IT BEFORE ANY PRODUCTION RELEASE.
+- 14-day right without barriers: when a customer cancels at period end within the window, they get an email with a one-click link (/api/statutory/claim/{token}). The request is recorded, the director is alerted, and the customer gets an acknowledgement. The director refunds with the existing controls, then clicks "Mark refunded", which sends a "refund issued" email. All of this is in compliance_notices and subscription_audit.
+- DMCC: the regs were approved by the Commons (Dec 2026) but are not yet made; there is no SI number. They take effect 1 Jan 2027 for new contracts only. Reminder timing is set by the trader (stated pre-contract): 21–28 days and 3–7 days for yearly plans, 3–7 days every six months for monthly plans.

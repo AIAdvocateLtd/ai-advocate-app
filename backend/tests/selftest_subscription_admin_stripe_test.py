@@ -146,6 +146,19 @@ async def main():
     sid = ids["monthly_no"][1]; S[sid]["cancel_at_period_end"] = True
     await hooks["on_customer_cancel"](ids["monthly_no"][2], S[sid], False)
     res["end_notice"] = bool(await db.compliance_notices.find_one({"subscription_id": sid, "kind": "end_of_contract"}))
+    # ---- customer exercises the 14-day right from the email (deferred auto-refund OFF, as in production) ----
+    sa.AUTO_REFUNDS_ENABLED = False
+    uid, sid, cus = await subscriber()
+    S[sid]["cancel_at_period_end"] = True
+    await hooks["on_customer_cancel"](cus, S[sid], False)
+    case = await db.statutory_cases.find_one({"subscription_id": sid})
+    page = (await c.get(f"/api/statutory/claim/{case['claim_token']}")).text
+    again = (await c.get(f"/api/statutory/claim/{case['claim_token']}")).text
+    after = await db.statutory_cases.find_one({"subscription_id": sid})
+    d = await c.post(f"/api/admin/statutory-cases/{case['id']}", json={"decision": "refund"})
+    final = await db.statutory_cases.find_one({"subscription_id": sid})
+    kinds = sorted(n["kind"] for n in await db.compliance_notices.find({"subscription_id": sid}).to_list(20))
+    res["claim_flow"] = (case["status"], "recorded" in page, "already" in again, after["status"], d.status_code, final["status"], kinds, len(REF))
     for k, v in res.items():
         print(k, v)
 
