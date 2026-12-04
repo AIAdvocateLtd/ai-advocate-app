@@ -11,7 +11,9 @@ def test_restricted_screen_health_and_criminal():
     assert restricted_data.screen("I was dismissed after my cancer diagnosis") == "health"
     assert restricted_data.screen("I was arrested last week and charged with theft") == "criminal"
     assert restricted_data.screen("Can my landlord keep my deposit?") is None
-    assert restricted_data.screen("anything", "medical_negligence") == "health"
+    # Option A: a medical-negligence question is no longer held by topic; only a disclosed detail is generalised for review
+    assert restricted_data.screen("What is the time limit for a clinical negligence claim?", "medical_negligence") is None
+    assert restricted_data.screen("I had surgery and the surgeon made a mistake", "medical_negligence") == "health"
 
 
 def test_redact_keeps_meaning_and_case():

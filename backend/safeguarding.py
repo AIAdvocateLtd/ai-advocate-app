@@ -73,6 +73,8 @@ def signals(text: str) -> list:
     found += [k for k, xs in _ML.items() if k not in found and any(x in low for x in xs)]
     if "immediate" in found and "abuse" not in found and _REL.search(t):
         found.append("abuse")  # danger from a partner or ex: show domestic abuse services too
+    if "self_harm" not in found and re.search(r"\[(?:in )?a? ?mental health crisis\]", t):
+        found.append("self_harm")  # the privacy step generalised the customer's words; the safety response still applies
     if "self_harm" in found and "distress" in found:
         found.remove("distress")
     return found

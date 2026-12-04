@@ -9,24 +9,17 @@ from typing import Optional
 
 _CACHE = {"at": 0.0, "on": False}
 
-HEALTH = re.compile(r"\b(?:diagnos\w*|cancer|tumou?r|chemo\w*|diabet\w*|epilep\w*|depress(?:ion|ed)|anxiety|ptsd|bipolar|"
-                    r"schizophren\w*|autis\w*|adhd|dementia|stroke|hiv|multiple sclerosis|mental health|mental illness|"
-                    r"nervous breakdown|sick note|fit note|off sick|sick leave|sickness absence|medication|prescri(?:bed|ption)|"
-                    r"surgery|hospitali[sz]ed|in hospital|pregnan\w*|miscarr\w*|ivf|disabilit\w*|disabled|"
-                    r"illness|medical condition|long[- ]term condition|chronic (?:illness|pain|condition)|long covid|terminal(?:ly)? ill|"
-                    r"therap(?:y|ist)|counsell\w*|self[- ]harm|suicid\w*|addiction|alcoholi\w*|wheelchair|my gp\b|"
-                    r"injur(?:y|ies|ed)|misdiagnos\w*)\b", re.I)
-CRIMINAL = re.compile(r"\b(?:arrest\w*|charged with|convict\w*|criminal record|dbs check|prison|jail\w*|"
-                      r"probation|on bail|sentenced|police (?:caution|interview|custody)|"
-                      r"(?:accepted|given|received) a caution|pleaded (?:not )?guilty|plead (?:not )?guilty|crown court|"
-                      r"spent conviction|fixed penalty|speeding (?:ticket|fine)|points on (?:my )?licence|drink[- ]driv\w*|"
-                      r"fraud(?:ulent)? (?:charge|allegation)|harassment charge|"
-                      r"restraining order|youth caution)\b", re.I)
-HOLD_CATEGORIES = {"medical_negligence"}
+HOLD_CATEGORIES = set()  # Option A: every category uses the same review-before-sending step; nothing is held by topic
 TERMS = json.loads((Path(__file__).parent / "restricted_terms.json").read_text(encoding="utf-8"))
 _alt = lambda xs: "|".join(re.escape(x) for x in sorted(xs, key=len, reverse=True))
-F_HEALTH = re.compile(rf"(?<!\w)(?:{_alt(TERMS['health_latin'])})|{_alt(TERMS['health_other'])}", re.I)
-F_CRIMINAL = re.compile(rf"(?<!\w)(?:{_alt(TERMS['criminal_latin'])})|{_alt(TERMS['criminal_other'])}", re.I)
+_CTX = TERMS["context"]
+_GENERIC = set(_CTX["generic_terms"])  # references that never count by themselves (GP, hospital, sick leave, prison…)
+_spec = lambda xs: [x for x in xs if x not in _GENERIC]
+F_HEALTH = re.compile(rf"(?<!\w)(?:{_alt(_spec(TERMS['health_latin']))})|{_alt(_spec(TERMS['health_other']))}", re.I)
+F_CRIMINAL = re.compile(rf"(?<!\w)(?:{_alt(_spec(TERMS['criminal_latin']))})|{_alt(_spec(TERMS['criminal_other']))}", re.I)
+EN_RULES = [(re.compile(rf"\b(?:{rx})\b", re.I), kind, label)
+            for kind in ("health", "criminal") for rx, label in _CTX["en_" + kind]]
+LABELS = [label for _, _, label in EN_RULES] + ["health matter", "criminal-law matter"]
 _STOP = set(TERMS["stop"])
 _LATIN_OK = set("abcdefghijklmnopqrstuvwxyzáéíóúñüàâæçèêëîïôœùûÿäößìòãõąćęłńśźż")
 _KURDISH = set("ڵڕۆێټډړښږځڅڤڭ")  # Kurdish, Pashto, Sindhi-type letters: not screened
@@ -130,44 +123,103 @@ async def enabled(db) -> bool:
     return _CACHE["on"]
 
 
-# Only a person's own health or criminal-record details are restricted: generic legal wording, named legislation and
-# clearly hypothetical or fictional scenarios are left exactly as written (director instruction, Dec 2026).
-_PERSONAL = re.compile(r"\b(?:i|i'm|i’m|im|i've|i’ve|i'd|i’d|i'll|me|my|mine|myself|we|we're|our|ours|us|he|he's|she|she's|him|"
-                       r"his|her|hers|they|them|their|son|daughter|husband|wife|partner|child|children|kids?|baby|mum|mom|"
-                       r"mother|dad|father|brother|sister)\b", re.I)
+# Context-aware (director-approved Option A, Dec 2026): a term counts only when a specific condition, treatment or
+# criminal-justice event is disclosed about a real person. General questions, hypotheticals, negations, named legislation
+# and generic references (GP, occupational health, hospital, medical records, disability, police, courts) pass unchanged.
 _HYPO = re.compile(r"\b(?:hypothetical(?:ly)?|fictional|fictitious|imaginary|made[- ]up|invented|test scenario|example scenario|"
                    r"in theory|theoretically)\b|hipot[eé]tic|hypoth[eé]ti|ipotetic|hipotetycz|fictic|fictíci|fictif|fiktiv|"
                    r"fittizi|fikcyjn|افتراض|فرضی|काल्पनिक|मान लीजिए|假设|假如|虚构", re.I)
 _LEGAL_REF = re.compile(r"\w*(?:(?:\s+[A-Z][\w’'-]*){0,3}\s+(?:Act|Acts|Regulations?|Order|Code|Bill)\b|(?:\s+[a-z]+){0,2}\s+(?:law|laws|legislation)\b)")
 _WORD_END = re.compile(r"\w*")
 _PHRASES = re.compile(r"personal injury|(?:doctor[’']?s?|gp|dental|dentist[’']?s?|vet[’']?s?)\s+surgery", re.I)  # names of claims/places
+_PH = re.compile(r"\[(?:an? )?(?:" + "|".join(re.escape(re.sub(r"^an? ", "", x)) for x in LABELS) + r")\]")
 _SENT = re.compile(r"[^.!?\n。！？؟]+[.!?\n。！？؟]*")
-_RULES = ((HEALTH, "health", True), (F_HEALTH, "health", False), (CRIMINAL, "criminal", True), (F_CRIMINAL, "criminal", False))
+_COND = rf"\b(?:{_CTX['conditional_en']})\s+$"
+_POSS = re.compile(rf"\b(?:my|his|her|their|our|(?:son|daughter|husband|wife|partner|child|mum|mom|dad|mother|father|brother|sister)[’']s)"
+                   rf"\s+(?:(?:{_CTX['en_mod']})\s+){{0,2}}$", re.I)
+_SUBJ = re.compile(rf"\b(?:{_CTX['en_subject']})\s+((?:(?:{_CTX['en_gap']})\s+){{0,6}})$", re.I)
+_OBJ = re.compile(r"\b(?:me|him|her|them|us)\s+(?:with\s+|for\s+)?$", re.I)
+_CAUSE = re.compile(rf"\b(?:for|because of|due to|over|from|after|following|caused by)\s+(?:having\s+|being\s+|a\s+|an\s+|the\s+)?"
+                    rf"(?:(?:{_CTX['en_mod']})\s+){{0,2}}$", re.I)
+_POST = re.compile(r"\s+(?:me|him|her|them|us|my\s+\w+|our\s+\w+)\b", re.I)
+_POSS_END = re.compile(r"\b(?:my|his|her|their|our|a|an|the|\w+[’']s)\s+$", re.I)
+_SUBJ_ANY = re.compile(rf"\b(?:{_CTX['en_subject']})\b", re.I)
+_FIRST = re.compile(rf"\b(?:{_CTX['en_first']})\b", re.I)
+_ELIDED = re.compile(rf"\b(?:and|but|then|also)\s+((?:(?:{_CTX['en_gap']})\s+){{1,6}})$", re.I)  # "I have X and was arrested"
+_NEG = re.compile(r"\b(?:not|never|no)\b|n[’']t\b", re.I)
+_P_LATIN = set(_CTX["personal"]["latin"])
+_P_OTHER = _CTX["personal"]["other"]
+_C_F = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(x) for x in _CTX["conditional_f"]) + r")(?!\w)", re.I)
 
 
-def spans(text: str, strict: bool = False) -> list:
-    """[(start, end, kind)] of restricted personal details. strict=True (documents/evidence): every term counts."""
+def _disclosed_en(sent: str, a: int, b: int) -> bool:
+    pre = sent[:a]
+    if _POST.match(sent, b) and not _NEG.search(pre[-12:]):
+        return True  # "police arrested me", "they diagnosed my son"
+    clause = re.split(r"[,;:]", pre)[-1]
+    if _POSS.search(pre) or _OBJ.search(pre):
+        return True
+    m = _SUBJ.search(pre)
+    if m and not _NEG.search(m.group(1)) and not re.search(_COND, pre[:m.start()], re.I):
+        return True
+    e = _ELIDED.search(pre)
+    if e and not _NEG.search(e.group(1)):
+        f = _SUBJ_ANY.search(pre[:e.start()])
+        if f and not re.search(_COND, pre[:f.start()], re.I):
+            return True
+    if _CAUSE.search(pre):
+        f = _FIRST.search(clause)
+        return bool(f) and not re.search(_COND, clause[:f.start()], re.I) and not _NEG.search(clause)
+    return False
+
+
+def _disclosed_f(sent: str, a: int, b: int) -> bool:
+    if _C_F.search(sent[:a]):
+        return False
+    win = sent[max(0, a - 40):b] + " " + sent[b:b + 15]
+    return bool({w.lower() for w in re.findall(r"[^\W\d_]+", win)} & _P_LATIN) or any(x in win for x in _P_OTHER)
+
+
+def _is_en(sent: str) -> bool:
+    words = [w.lower() for w in re.findall(r"[^\W\d_]+", sent)]
+    n = {lg: sum(1 for w in words if w in sw) for lg, sw in _STOP_BY_LANG.items()}
+    return n.get("en", 0) > 0 and n["en"] >= max(n.values())
+
+
+def _spans(text: str, strict: bool = False) -> list:
+    """[(start, end, kind, label)]. strict=True (documents/evidence): every specific term counts, wherever it appears."""
     t = text or ""
     if not strict and _HYPO.search(t):
         return []
     out = []
     for s in _SENT.finditer(t):
         sent, base = s.group(0), s.start()
-        personal = strict or bool(_PERSONAL.search(sent))
-        legal = [] if strict else [(x.start(), x.end()) for x in _PHRASES.finditer(sent)]
-        for rx, kind, english in _RULES:
-            for m in rx.finditer(sent):
-                if not strict and ((english and not personal) or _LEGAL_REF.match(sent, m.end())
-                                   or any(a <= m.start() < b for a, b in legal)):
-                    continue
-                out.append((base + m.start(), base + _WORD_END.match(sent, m.end()).end(), kind))  # whole word replaced
-    return sorted(out)
+        skip = [(x.start(), x.end()) for x in _PHRASES.finditer(sent)] + [(x.start(), x.end()) for x in _PH.finditer(sent)]
+        hits = [(m, kind, label) for rx, kind, label in EN_RULES for m in rx.finditer(sent)]
+        if not _is_en(sent):  # other interface languages; English uses the grammar-aware rules above
+            hits += [(m, "health", None) for m in F_HEALTH.finditer(sent)] + [(m, "criminal", None) for m in F_CRIMINAL.finditer(sent)]
+        for m, kind, label in hits:
+            if any(x <= m.start() < y for x, y in skip) or (not strict and _LEGAL_REF.match(sent, m.end())):
+                continue
+            if strict or (_disclosed_en(sent, m.start(), m.end()) if label else _disclosed_f(sent, m.start(), m.end())):
+                out.append((base + m.start(), base + _WORD_END.match(sent, m.end()).end(), kind,
+                            label or ("health matter" if kind == "health" else "criminal-law matter")))
+    out.sort(key=lambda x: (x[0], -x[1]))
+    keep, last = [], -1
+    for x in out:  # overlapping matches: the earliest, longest one wins
+        if x[0] >= last:
+            keep.append(x)
+            last = x[1]
+    return keep
+
+
+def spans(text: str, strict: bool = False) -> list:
+    """[(start, end, kind)] of restricted personal details actually disclosed."""
+    return [(a, b, k) for a, b, k, _ in _spans(text, strict)]
 
 
 def screen(text: str, category: Optional[str] = None, strict: bool = False) -> Optional[str]:
     """'health' | 'criminal' | 'language' | None. Category-based hold covers flows that are special-category by nature."""
-    if category in HOLD_CATEGORIES:
-        return "health"
     t = unicodedata.normalize("NFC", text or "")
     if coverage(t) == "uncovered":
         return "language"
@@ -180,32 +232,37 @@ def message_for(hit: Optional[str]) -> str:
 
 
 def generalise(text: str) -> str:
-    """A person's specific health/criminal details become generic terms; everything else is kept word for word."""
+    """A disclosed specific detail becomes its legal category (e.g. [a long-term health condition]); the rest is kept."""
     t, out, last = text or "", [], 0
-    for a, b, kind in spans(text or ""):
-        if a < last:
-            continue
-        out += [t[last:a], "[health matter]" if kind == "health" else "[criminal-law matter]"]
+    for a, b, _, label in _spans(t):
+        if _POSS_END.search(t[:a]):  # "my [mental health condition]", "a [conviction]": no doubled article
+            label = re.sub(r"^an? ", "", label)
+        out += [t[last:a], f"[{label}]"]
         last = b
     return "".join(out) + t[last:]
 
 
+def review(text: str) -> list:
+    """[(customer's words, general term Lex will receive)] shown to the customer before sending."""
+    t = text or ""
+    return [(t[a:b], label) for a, b, _, label in _spans(t)]
 
 
-PLACEHOLDER_PROMPT = ("\n\nPRIVACY GENERALISATION: the app replaced one or more of the customer's own health or criminal-record "
-                      "details with a general term in square brackets ([health matter], [criminal-law matter]). Answer "
-                      "naturally and fully around it: do not quote the bracketed term, do not ask the customer to reveal the "
-                      "specific detail, and where it matters explain in general terms how different kinds of such matter "
-                      "could affect their position.\n")
+PLACEHOLDER_PROMPT = ("\n\nPRIVACY GENERALISATION: with the customer's agreement, one or more personal health or criminal-record "
+                      "details were replaced by their legal category in square brackets (for example [a long-term health "
+                      "condition], [a condition the Equality Act treats as a disability from diagnosis], [a conviction]). Treat "
+                      "each as a true fact of that category and reason about it fully: apply the legal tests that category "
+                      "engages and explain how the specific detail could change the answer. Do not quote the brackets and do not "
+                      "ask the customer to reveal the specific detail.\n")
 
 
 def unbracket(text: str) -> str:
     """The answer never shows the app's bracketed placeholders."""
-    return (text or "").replace("[criminal-law matter]", "criminal-law matter").replace("[health matter]", "health matter")
+    return _PH.sub(lambda m: m.group(0)[1:-1], text or "")
 
 
 def has_placeholder(text: str) -> bool:
-    return "[health matter]" in (text or "") or "[criminal-law matter]" in (text or "")
+    return bool(_PH.search(text or ""))
 
 
 def redact_json(obj, key: str = ""):

@@ -1,12 +1,15 @@
 // Restricted-data guard — device-side copy of backend/restricted_data.py (same rules, same approved wording).
 // When the preview flag is on, held text never leaves the device; the server checks again.
-const HEALTH = /\b(?:diagnos\w*|cancer|tumou?r|chemo\w*|diabet\w*|epilep\w*|depress(?:ion|ed)|anxiety|ptsd|bipolar|schizophren\w*|autis\w*|adhd|dementia|stroke|hiv|multiple sclerosis|mental health|mental illness|nervous breakdown|sick note|fit note|off sick|sick leave|sickness absence|medication|prescri(?:bed|ption)|surgery|hospitali[sz]ed|in hospital|pregnan\w*|miscarr\w*|ivf|disabilit\w*|disabled|illness|medical condition|long[- ]term condition|chronic (?:illness|pain|condition)|long covid|terminal(?:ly)? ill|therap(?:y|ist)|counsell\w*|self[- ]harm|suicid\w*|addiction|alcoholi\w*|wheelchair|my gp\b|injur(?:y|ies|ed)|misdiagnos\w*)\b/i;
-const CRIMINAL = /\b(?:arrest\w*|charged with|convict\w*|criminal record|dbs check|prison|jail\w*|probation|on bail|sentenced|police (?:caution|interview|custody)|(?:accepted|given|received) a caution|pleaded (?:not )?guilty|plead (?:not )?guilty|crown court|spent conviction|fixed penalty|speeding (?:ticket|fine)|points on (?:my )?licence|drink[- ]driv\w*|fraud(?:ulent)? (?:charge|allegation)|harassment charge|restraining order|youth caution)\b/i;
 import TERMS from "./restrictedTerms.json";
 const _esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const _alt = (xs) => [...xs].sort((a, b) => b.length - a.length).map(_esc).join("|");
-const F_HEALTH = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${_alt(TERMS.health_latin)})|${_alt(TERMS.health_other)}`, "iu");
-const F_CRIMINAL = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${_alt(TERMS.criminal_latin)})|${_alt(TERMS.criminal_other)}`, "iu");
+const CTX = TERMS.context;
+const GENERIC = new Set(CTX.generic_terms);  // never count by themselves (GP, hospital, sick leave, prison…)
+const _spec = (xs) => xs.filter(x => !GENERIC.has(x));
+const F_HEALTH = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${_alt(_spec(TERMS.health_latin))})|${_alt(_spec(TERMS.health_other))}`, "iu");
+const F_CRIMINAL = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${_alt(_spec(TERMS.criminal_latin))})|${_alt(_spec(TERMS.criminal_other))}`, "iu");
+const EN_RULES = ["health", "criminal"].flatMap(kind => CTX["en_" + kind].map(([rx, label]) => [new RegExp(`\\b(?:${rx})\\b`, "gi"), kind, label]));
+const LABELS = [...EN_RULES.map(r => r[2]), "health matter", "criminal-law matter"];
 const STOP_BY_LANG = Object.values(TERMS.stop_by_lang).map(xs => new Set(xs));
 const _ALLSTOP = new Set([...STOP_BY_LANG.flatMap(x => [...x]), ...TERMS.stop]);
 const MARKERS = new Set(TERMS.foreign_markers.filter(w => !_ALLSTOP.has(w)));
@@ -44,32 +47,79 @@ const AI_JSON = /^\/(?:lex\/(?:chat|taster|practice|outcome-ladder|do-nothing-si
 const UPLOADS = /^\/(?:voice\/transcribe|contracts?\/analyze|contract\/negotiate|record\/analyze|evidence\/analyze|video\/analyze|document\/analyze|lex\/upload|hearing\/transcribe|cases\/[^/]+\/upload-file|forms\/ocr\/detect|evidence\/[^/]+\/upload)$/;
 const SKIP = new Set(["language", "lang", "country", "category", "session_id", "case_id", "doc_ids", "tier", "template_id", "voice", "sha256", "mime", "ref"]);
 
-// Same rules as backend restricted_data.spans(): only a person's own health/criminal details count; generic legal wording,
-// named legislation and clearly hypothetical/fictional scenarios are left as written. strict (documents): every term counts.
-const PERSONAL = /\b(?:i|i'm|i’m|im|i've|i’ve|i'd|i’d|i'll|me|my|mine|myself|we|we're|our|ours|us|he|he's|she|she's|him|his|her|hers|they|them|their|son|daughter|husband|wife|partner|child|children|kids?|baby|mum|mom|mother|dad|father|brother|sister)\b/i;
+// Same rules as backend restricted_data._spans() (context-aware, director-approved Option A): a term counts only when a
+// specific condition, treatment or criminal-justice event is disclosed about a real person. strict (documents): every specific term.
 const HYPO = /\b(?:hypothetical(?:ly)?|fictional|fictitious|imaginary|made[- ]up|invented|test scenario|example scenario|in theory|theoretically)\b|hipot[eé]tic|hypoth[eé]ti|ipotetic|hipotetycz|fictic|fictíci|fictif|fiktiv|fittizi|fikcyjn|افتراض|فرضی|काल्पनिक|मान लीजिए|假设|假如|虚构/i;
 const LEGAL_REF = /^\w*(?:(?:\s+[A-Z][\w’'-]*){0,3}\s+(?:Act|Acts|Regulations?|Order|Code|Bill)\b|(?:\s+[a-z]+){0,2}\s+(?:law|laws|legislation)\b)/;
 const PHRASES = /personal injury|(?:doctor[’']?s?|gp|dental|dentist[’']?s?|vet[’']?s?)\s+surgery/gi;  // names of claims/places
+const PH = new RegExp(`\\[(?:an? )?(?:${LABELS.map(x => _esc(x.replace(/^an? /, ""))).join("|")})\\]`, "g");
 const SENT = /[^.!?\n。！？؟]+[.!?\n。！？؟]*/g;
+const COND = new RegExp(`\\b(?:${CTX.conditional_en})\\s+$`, "i");
+const POSS = new RegExp(`\\b(?:my|his|her|their|our|(?:son|daughter|husband|wife|partner|child|mum|mom|dad|mother|father|brother|sister)[’']s)\\s+(?:(?:${CTX.en_mod})\\s+){0,2}$`, "i");
+const SUBJ = new RegExp(`\\b(?:${CTX.en_subject})\\s+((?:(?:${CTX.en_gap})\\s+){0,6})$`, "i");
+const OBJ = /\b(?:me|him|her|them|us)\s+(?:with\s+|for\s+)?$/i;
+const CAUSE = new RegExp(`\\b(?:for|because of|due to|over|from|after|following|caused by)\\s+(?:having\\s+|being\\s+|a\\s+|an\\s+|the\\s+)?(?:(?:${CTX.en_mod})\\s+){0,2}$`, "i");
+const POST = /^\s+(?:me|him|her|them|us|my\s+\w+|our\s+\w+)\b/i;
+const POSS_END = /\b(?:my|his|her|their|our|a|an|the|\w+[’']s)\s+$/i;
+const FIRST = new RegExp(`\\b(?:${CTX.en_first})\\b`, "i");
+const ELIDED = new RegExp(`\\b(?:and|but|then|also)\\s+((?:(?:${CTX.en_gap})\\s+){1,6})$`, "i");  // "I have X and was arrested"
+const SUBJ_ANY = new RegExp(`\\b(?:${CTX.en_subject})\\b`, "i");
+const NEG = /\b(?:not|never|no)\b|n[’']t\b/i;
+const P_LATIN = new Set(CTX.personal.latin), P_OTHER = CTX.personal.other;
+const C_F = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${CTX.conditional_f.map(_esc).join("|")})(?![\\p{L}\\p{N}_])`, "iu");
 const _g = (re) => new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
-const RULES = [[HEALTH, "health", true], [F_HEALTH, "health", false], [CRIMINAL, "criminal", true], [F_CRIMINAL, "criminal", false]];
-export const spans = (text, strict = false) => {
+
+const disclosedEn = (sent, a, b) => {
+  const pre = sent.slice(0, a), clause = pre.split(/[,;:]/).pop();
+  if (POST.test(sent.slice(b)) && !NEG.test(pre.slice(-12))) return true;  // "police arrested me"
+  if (POSS.test(pre) || OBJ.test(pre)) return true;
+  const m = SUBJ.exec(pre);
+  if (m && !NEG.test(m[1]) && !COND.test(pre.slice(0, m.index))) return true;
+  const e = ELIDED.exec(pre);
+  if (e && !NEG.test(e[1])) {
+    const f = SUBJ_ANY.exec(pre.slice(0, e.index));
+    if (f && !COND.test(pre.slice(0, f.index))) return true;
+  }
+  if (CAUSE.test(pre)) {
+    const f = FIRST.exec(clause);
+    return !!f && !COND.test(clause.slice(0, f.index)) && !NEG.test(clause);
+  }
+  return false;
+};
+const disclosedF = (sent, a, b) => {
+  if (C_F.test(sent.slice(0, a))) return false;
+  const win = sent.slice(Math.max(0, a - 40), b) + " " + sent.slice(b, b + 15);
+  return (win.match(/\p{L}+/gu) || []).some(w => P_LATIN.has(w.toLowerCase())) || P_OTHER.some(x => win.includes(x));
+};
+const LANGS = Object.keys(TERMS.stop_by_lang);
+const isEn = (sent) => {  // other interface languages use the term lists; English uses the grammar-aware rules
+  const words = (sent.match(/[\p{L}]+/gu) || []).map(w => w.toLowerCase());
+  const n = LANGS.map((_, i) => words.filter(w => STOP_BY_LANG[i].has(w)).length), en = n[LANGS.indexOf("en")];
+  return en > 0 && en >= Math.max(...n);
+};
+const _spans = (text, strict = false) => {
   const t = text || "";
   if (!strict && HYPO.test(t)) return [];
   const out = [];
   for (const s of t.matchAll(SENT)) {
-    const sent = s[0], base = s.index, personal = strict || PERSONAL.test(sent);
-    const legal = strict ? [] : [...sent.matchAll(PHRASES)].map(x => [x.index, x.index + x[0].length]);
-    for (const [rx, kind, english] of RULES) {
-      for (const m of sent.matchAll(_g(rx))) {
-        const end = m.index + m[0].length + (/^[\p{L}\p{N}_]*/u.exec(sent.slice(m.index + m[0].length))[0].length);  // whole word replaced
-        if (!strict && ((english && !personal) || LEGAL_REF.test(sent.slice(end)) || legal.some(([a, b]) => a <= m.index && m.index < b))) continue;
-        out.push([base + m.index, base + end, kind]);
-      }
+    const sent = s[0], base = s.index;
+    const skip = [...sent.matchAll(PHRASES), ...sent.matchAll(PH)].map(x => [x.index, x.index + x[0].length]);
+    const hits = [...EN_RULES.flatMap(([rx, kind, label]) => [...sent.matchAll(rx)].map(m => [m, kind, label])),
+                  ...(isEn(sent) ? [] : [...[...sent.matchAll(_g(F_HEALTH))].map(m => [m, "health", null]), ...[...sent.matchAll(_g(F_CRIMINAL))].map(m => [m, "criminal", null])])];
+    for (const [m, kind, label] of hits) {
+      const mEnd = m.index + m[0].length;
+      const end = mEnd + (/^[\p{L}\p{N}_]*/u.exec(sent.slice(mEnd))[0].length);  // whole word replaced
+      if (skip.some(([x, y]) => x <= m.index && m.index < y) || (!strict && LEGAL_REF.test(sent.slice(end)))) continue;
+      if (strict || (label ? disclosedEn(sent, m.index, mEnd) : disclosedF(sent, m.index, mEnd)))
+        out.push([base + m.index, base + end, kind, label || (kind === "health" ? "health matter" : "criminal-law matter")]);
     }
   }
-  return out.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  out.sort((x, y) => x[0] - y[0] || y[1] - x[1]);
+  const keep = []; let last = -1;
+  for (const x of out) if (x[0] >= last) { keep.push(x); last = x[1]; }  // overlapping matches: the earliest, longest one wins
+  return keep;
 };
+export const spans = (text, strict = false) => _spans(text, strict).map(([a, b, k]) => [a, b, k]);
 
 /** 'health' | 'criminal' | 'language' | null — mirrors backend restricted_data.screen(). */
 export const screenKind = (raw, strict = false) => {
@@ -82,16 +132,15 @@ export const screenKind = (raw, strict = false) => {
 export const holdMessageFor = (kind) => (kind === "language" ? LANG_HOLD : HOLD_MESSAGE);
 export const screenText = (t) => !!screenKind(t);
 
-// Same as backend restricted_data.generalise(): a person's specific details become general terms; the rest is kept as written.
+// Same as backend restricted_data.generalise(): a disclosed detail becomes its legal category; the rest is kept as written.
+const _label = (t, a, label) => (POSS_END.test(t.slice(0, a)) ? label.replace(/^an? /, "") : label);
 export const redactText = (t) => {
   let out = "", last = 0;
-  for (const [a, b, kind] of spans(t || "")) {
-    if (a < last) continue;
-    out += t.slice(last, a) + (kind === "health" ? "[health matter]" : "[criminal-law matter]");
-    last = b;
-  }
+  for (const [a, b, , label] of _spans(t || "")) { out += t.slice(last, a) + `[${_label(t, a, label)}]`; last = b; }
   return out + (t || "").slice(last);
 };
+// What the customer reviews before sending: “their words” → the general term Lex will receive.
+export const reviewItems = (t) => _spans(t || "").map(([a, b, , label]) => `“${t.slice(a, b)}” → ${_label(t, a, label)}`);
 const redactBody = (v, key = "") => {
   if (Array.isArray(v)) return v.map(x => redactBody(x, key));
   if (v && typeof v === "object" && !(v instanceof FormData)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, redactBody(x, k)]));
@@ -138,7 +187,7 @@ export const installGuard = (api, apiBase) => api.interceptors.request.use(async
   const red = kind ? redactBody(body) : body;
   if (kind && JSON.stringify(red) !== JSON.stringify(body)) {  // the customer reviews the change before anything is sent
     const terms = [];
-    const walk = (v) => { if (typeof v === "string") spans(v).forEach(([a, b]) => terms.push(v.slice(a, b)));
+    const walk = (v) => { if (typeof v === "string") terms.push(...reviewItems(v));
                           else if (v && typeof v === "object") Object.values(v).forEach(walk); };
     walk(body);
     if (window.__aaPrivacyReview && !(await window.__aaPrivacyReview([...new Set(terms)]))) {

@@ -42,8 +42,8 @@ def test_ordinary_legal_wording_is_not_modified():
 
 def test_only_the_personal_detail_is_generalised_whole_word():
     assert rd.generalise("I was arrested years ago and my landlord wants me out") == \
-        "I was [criminal-law matter] years ago and my landlord wants me out"
-    assert rd.generalise("Estoy embarazada y me despidieron") == "Estoy [health matter] y me despidieron"
+        "I was [detained] years ago and my landlord wants me out"
+    assert rd.generalise("Tengo cáncer y me despidieron") == "Tengo [health matter] y me despidieron"
 
 
 def test_documents_stay_strict():
@@ -65,7 +65,7 @@ def test_claim_and_place_names_are_not_health_details():
     for t in ["I want to make a personal injury claim after a car crash", "My doctor's surgery refused to register me",
               "I'm sick of my landlord ignoring me", "I feel stressed about the eviction"]:
         assert rd.generalise(t) == t, t
-    assert rd.generalise("I had surgery last year") == "I had [health matter] last year"
+    assert rd.generalise("I had surgery last year") == "I had [medical treatment] last year"
 
 
 def test_no_privacy_paragraph_is_attached_to_answers():

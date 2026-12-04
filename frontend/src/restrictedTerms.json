@@ -97,7 +97,9 @@
   "aborto",
   "fehlgeburt",
   "fausse couche",
-  "poronien"
+  "poronien",
+  "depresj",
+  "depression"
  ],
  "criminal_latin": [
   "detenid",
@@ -1578,5 +1580,429 @@
   "yok",
   "yw",
   "zijn"
- ]
+ ],
+ "context": {
+  "_note": "Context-aware screen (director-approved Option A, Dec 2026). Only a specific condition, treatment or criminal-justice event disclosed about a real person counts. Generic references (GP, hospital, medical records, occupational health, disability, sick leave, police, courts, prison, criminal records) never count by themselves. Pregnancy itself is not generalised: it is the protected characteristic and cannot be made more general without losing the legal analysis.",
+  "generic_terms": [
+   "enfermedad",
+   "enfermo",
+   "enferma",
+   "maladie",
+   "malade",
+   "krank",
+   "malatti",
+   "doença",
+   "doente",
+   "chorob",
+   "chory ",
+   "chora ",
+   "discapacid",
+   "handicap",
+   "behinder",
+   "disabilit",
+   "deficiência",
+   "niepełnospraw",
+   "lekarz",
+   "krankenhaus",
+   "szpital",
+   "salud mental",
+   "santé mentale",
+   "salute mentale",
+   "saúde mental",
+   "baja médica",
+   "arrêt maladie",
+   "arrêt de travail",
+   "krankschreib",
+   "krankgeschrieben",
+   "certificato medico",
+   "baixa médica",
+   "zwolnienie lekarskie",
+   "مريض",
+   "المرض",
+   "بمرض",
+   "أمراض",
+   "امراض",
+   "إعاقة",
+   "اعاقة",
+   "معاق",
+   "مستشفى",
+   "الصحة النفسية",
+   "إجازة مرضية",
+   "اجازة مرضية",
+   "بیماری",
+   "بیمار",
+   "معذور",
+   "ہسپتال",
+   "اسپتال",
+   "ذہنی صحت",
+   "बीमारी",
+   "बीमार",
+   "विकलांग",
+   "अस्पताल",
+   "मानसिक स्वास्थ्य",
+   "डॉक्टर",
+   "生病",
+   "疾病",
+   "病假",
+   "病情",
+   "残疾",
+   "残障",
+   "医院",
+   "心理健康",
+   "医生",
+   "antecedentes penales",
+   "antecedentes criminais",
+   "casier judiciaire",
+   "vorstraf",
+   "fedina penale",
+   "casellario",
+   "registo criminal",
+   "kartotek",
+   "cárcel",
+   "carcel",
+   "prisión",
+   "prision",
+   "gefängnis",
+   "carcer",
+   "prigion",
+   "cadeia",
+   "prisão",
+   "więzien",
+   "polizeilich",
+   "سجن",
+   "سوابق",
+   "سجل جنائي",
+   "جیل",
+   "जेल",
+   "监狱",
+   "前科",
+   "案底",
+   "警察局",
+   "embaraz",
+   "enceinte",
+   "grossesse",
+   "schwanger",
+   "incinta",
+   "gravidanza",
+   "grávida",
+   "gravidez",
+   "ciąż",
+   "أنا حامل",
+   "انا حامل",
+   "حاملہ",
+   "गर्भवती",
+   "怀孕"
+  ],
+  "en_health": [
+   [
+    "cancer|tumou?rs?|leuka?emia|hiv|multiple sclerosis",
+    "a condition the Equality Act treats as a disability from diagnosis"
+   ],
+   [
+    "suicidal|self[- ]harming",
+    "in a mental health crisis"
+   ],
+   [
+    "suicide|self[- ]harm",
+    "a mental health crisis"
+   ],
+   [
+    "depressed(?!\\s+(?:about|over|by|that|because))",
+    "experiencing a mental health condition"
+   ],
+   [
+    "depression|anxiety(?!\\s+(?:about|over|regarding|that|because))|panic attacks?|ptsd|bipolar(?: disorder)?|schizophrenia|ocd|eating disorder|anorexia|bulimia|mental illness|nervous breakdown|psychosis|psychiatric (?:illness|condition|disorder)",
+    "a mental health condition"
+   ],
+   [
+    "autistic|dyslexic|dyspraxic",
+    "neurodivergent"
+   ],
+   [
+    "autism|adhd|dyslexia|dyspraxia",
+    "a neurodevelopmental condition"
+   ],
+   [
+    "miscarriage|miscarried|ivf|stillbirth",
+    "a pregnancy-related medical matter"
+   ],
+   [
+    "diabetic|epileptic",
+    "living with a long-term health condition"
+   ],
+   [
+    "diabetes|epilepsy|dementia|stroke|long covid|chronic (?:illness|pain|fatigue)|fibromyalgia|arthritis|asthma|crohn[’']?s(?: disease)?|heart (?:condition|attack)",
+    "a long-term health condition"
+   ],
+   [
+    "terminally ill",
+    "living with a serious health condition"
+   ],
+   [
+    "misdiagnosed",
+    "given a wrong diagnosis"
+   ],
+   [
+    "misdiagnosis",
+    "a misdiagnosis"
+   ],
+   [
+    "diagnosis|diagnoses",
+    "a diagnosis"
+   ],
+   [
+    "medication|antidepressants?|prescription|chemotherapy|chemo|surgery|therapy|counselling|counseling|rehab",
+    "medical treatment"
+   ],
+   [
+    "alcoholic",
+    "living with a dependency condition"
+   ],
+   [
+    "addiction|alcoholism",
+    "a dependency condition"
+   ],
+   [
+    "wheelchair",
+    "a mobility aid"
+   ]
+  ],
+  "en_criminal": [
+   [
+    "arrested",
+    "detained"
+   ],
+   [
+    "arrests?",
+    "a police matter"
+   ],
+   [
+    "charged with",
+    "accused of"
+   ],
+   [
+    "criminal charges?|facing charges",
+    "a criminal charge"
+   ],
+   [
+    "convicted|found guilty",
+    "convicted of an offence"
+   ],
+   [
+    "(?:spent |criminal |previous )?convictions?",
+    "a conviction"
+   ],
+   [
+    "cautioned",
+    "given an out-of-court disposal"
+   ],
+   [
+    "(?:police|simple|conditional|youth) caution",
+    "an out-of-court disposal"
+   ],
+   [
+    "sentenced",
+    "given a criminal sentence"
+   ],
+   [
+    "(?:prison|suspended|community|custodial) sentence",
+    "a criminal sentence"
+   ],
+   [
+    "jailed|imprisoned|remanded|served time",
+    "held in custody"
+   ],
+   [
+    "in prison|in jail|in custody",
+    "in custody"
+   ],
+   [
+    "on bail|on licence",
+    "subject to bail or licence conditions"
+   ],
+   [
+    "plead(?:ed|ing)? (?:not )?guilty",
+    "entered a plea in criminal proceedings"
+   ],
+   [
+    "drink[- ]driving|drunk driving|speeding (?:ticket|fine|offence)|points on (?:my )?licence|penalty points|driving ban|fixed penalty(?: notice)?",
+    "a motoring offence"
+   ],
+   [
+    "restraining order",
+    "a criminal court order"
+   ],
+   [
+    "(?:have|has|had|got) a criminal record",
+    "have a previous offence on record"
+   ],
+   [
+    "police interview|interviewed under caution",
+    "a police matter"
+   ]
+  ],
+  "en_subject": "i|i[’']m|im|i[’']ve|i[’']d|i[’']ll|we|we[’']re|we[’']ve|he|he[’']s|she|she[’']s|they|they[’']re|they[’']ve|(?:my|our|his|her|their)\\s+[a-z][\\w-]*|son|daughter|husband|wife|partner|child|baby|mum|mom|mother|dad|father|brother|sister|boyfriend|girlfriend",
+  "en_gap": "am|is|are|was|were|be|been|being|have|has|had|having|got|get|gets|getting|suffer|suffers|suffered|suffering|from|with|diagnosed|of|a|an|the|some|severe|mild|recently|just|currently|also|still|now|living|struggle|struggles|struggling|take|takes|taking|took|on|under|need|needs|needed|undergoing|underwent|went|go|going|into|for|treated|receiving|received|signed|off|sick|work|recovering|after|started|developed|developing|expecting|told|found|facing|faced|serving|served|released|again|previously|once|twice|ago|years|months|weeks|days|last|year|in|stage|type|1|2|3|4|clinical|chronic|postnatal|post-natal|very|really|badly|seriously|terminally|today|yesterday|due|to|that|later|been|both|bad|long-term|lifelong|feel|feels|feeling|felt|thinking|thoughts|about|caught|again|a|use|uses|using|need|rely|relies",
+  "en_mod": "[a-z]+[’']s|recent|current|ongoing|own|previous|past|old|severe|mild|chronic|long[- ]term|new|latest|first|second|postnatal|post-natal|clinical|breast|lung|prostate|bowel|skin|blood|brain|back|knee|hip|spent|criminal|drink[- ]driving|police|recent|upcoming|planned|recent",
+  "en_first": "i|i[’']m|im|i[’']ve|i[’']d|me|my|myself|we|us|our|son|daughter|husband|wife|partner|child|mum|mom|dad|mother|father",
+  "conditional_en": "if|whether|suppose|supposing|assuming|imagine|what if|in case|unless|say",
+  "personal": {
+   "latin": [
+    "yo",
+    "mi",
+    "mis",
+    "me",
+    "tengo",
+    "tuve",
+    "estoy",
+    "estuve",
+    "estaba",
+    "fui",
+    "soy",
+    "hijo",
+    "hija",
+    "marido",
+    "esposo",
+    "esposa",
+    "mujer",
+    "pareja",
+    "madre",
+    "padre",
+    "je",
+    "j",
+    "moi",
+    "mon",
+    "ma",
+    "mes",
+    "m",
+    "suis",
+    "ai",
+    "fils",
+    "fille",
+    "mari",
+    "femme",
+    "épouse",
+    "ich",
+    "mich",
+    "mir",
+    "mein",
+    "meine",
+    "meinen",
+    "meinem",
+    "meiner",
+    "bin",
+    "habe",
+    "sohn",
+    "tochter",
+    "mann",
+    "frau",
+    "io",
+    "mio",
+    "mia",
+    "miei",
+    "mie",
+    "sono",
+    "ho",
+    "figlio",
+    "figlia",
+    "marito",
+    "moglie",
+    "eu",
+    "meu",
+    "minha",
+    "meus",
+    "minhas",
+    "estou",
+    "tenho",
+    "sou",
+    "filho",
+    "filha",
+    "ja",
+    "mnie",
+    "mój",
+    "moja",
+    "moje",
+    "mojego",
+    "mojej",
+    "jestem",
+    "mam",
+    "byłem",
+    "byłam",
+    "syn",
+    "córka",
+    "mąż",
+    "żona",
+    "zostałem",
+    "zostałam",
+    "mnie",
+    "nas"
+   ],
+   "other": [
+    "أنا",
+    "انا",
+    "لدي",
+    "عندي",
+    "أعاني",
+    "اعاني",
+    "ابني",
+    "ابنتي",
+    "زوجي",
+    "زوجتي",
+    "أمي",
+    "أبي",
+    "ابي",
+    "نحن",
+    "وني",
+    "میں",
+    "میرا",
+    "میری",
+    "میرے",
+    "مجھے",
+    "ہمارا",
+    "بیٹا",
+    "بیٹی",
+    "بیوی",
+    "شوہر",
+    "मैं",
+    "मेरा",
+    "मेरी",
+    "मेरे",
+    "मुझे",
+    "हमारा",
+    "बेटा",
+    "बेटी",
+    "पति",
+    "पत्नी",
+    "我",
+    "他",
+    "她",
+    "儿子",
+    "女儿",
+    "丈夫",
+    "妻子",
+    "علي",
+    "عليّ"
+   ]
+  },
+  "conditional_f": [
+   "si",
+   "s'il",
+   "wenn",
+   "falls",
+   "qualora",
+   "caso",
+   "jeśli",
+   "jeżeli",
+   "gdyby",
+   "إذا",
+   "اذا",
+   "لو",
+   "اگر",
+   "अगर",
+   "यदि",
+   "如果",
+   "假如",
+   "要是"
+  ]
+ }
 }

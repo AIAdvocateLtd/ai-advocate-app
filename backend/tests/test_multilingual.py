@@ -63,10 +63,10 @@ def test_covered_languages_pass_when_no_restricted_data(text):
 
 
 @pytest.mark.parametrize("text,kind", [
-    ("Estoy embarazada y me despidieron", "health"), ("J'ai une dépression depuis mon licenciement", "health"),
-    ("Ich bin schwanger und wurde gekündigt", "health"), ("Sono incinta e mi hanno licenziata", "health"),
-    ("Estou grávida e fui despedida", "health"), ("Jestem w ciąży i mnie zwolniono", "health"),
-    ("أنا حامل وتم فصلي من العمل", "health"), ("مجھے کینسر ہے", "health"), ("मुझे कैंसर है", "health"), ("我怀孕了被解雇", "health"),
+    ("Tengo cáncer y me despidieron", "health"), ("J'ai une dépression depuis mon licenciement", "health"),
+    ("Ich habe Depressionen und wurde gekündigt", "health"), ("Ho un tumore e mi hanno licenziata", "health"),
+    ("Tenho depressão e fui despedida", "health"), ("Mam depresję i mnie zwolniono", "health"),
+    ("أنا أعاني من اكتئاب وتم فصلي من العمل", "health"), ("مجھے کینسر ہے", "health"), ("मुझे कैंसर है", "health"), ("我得了抑郁症被解雇", "health"),
     ("Ich wurde verhaftet", "criminal"), ("Fui detido pela polícia", "criminal"), ("Zostałem aresztowany", "criminal"),
     ("حكم علي بالسجن", "criminal"), ("مجھے گرفتار کیا گیا", "criminal"), ("मुझे गिरफ्तार किया गया", "criminal"), ("我被逮捕了", "criminal"),
 ])
@@ -79,7 +79,7 @@ def test_terms_file_identical_on_device_and_server():
 
 
 def test_generalise_hides_foreign_terms_from_search():
-    assert "embaraz" not in rd.generalise("Estoy embarazada").lower()
+    assert "cáncer" not in rd.generalise("Tengo cáncer").lower()
 
 
 def test_auto_mode_follows_the_customers_language_without_a_whitelist():
