@@ -75,7 +75,7 @@ export function AdminReleaseFlagsCard({ api, toast, confirm }) {
       <div style={{ fontWeight: 700, fontSize: 13, margin: "14px 0 4px" }}>Restricted — a contractual, safety or commercial requirement applies</div>
       {RESTRICTED.map(i => (
         <div key={i.label} data-testid={`release-restricted-${i.flag || i.tid}`} style={{ borderTop: "1px solid var(--line)", padding: "6px 0", fontSize: 12 }}>
-          <div>{i.label}: <b>{i.flag === "restricted_data_guard" ? (flags.restricted_data_guard?.enabled === false ? "Off" : "On") : (i.flag === "case_intel_phase2" ? (flags.case_intel_phase2?.ai_enabled ? "On" : "Off") : i.tid === "held-languages" ? "Held" : i.flag && on(i.flag) ? "On" : "Off")}</b></div>
+          <div>{i.label}: <b>{i.flag === "restricted_data_guard" ? (flags.restricted_data_guard?.enabled === false ? "Off" : "On") : (i.flag === "case_intel_phase2" ? (flags.case_intel_phase2?.ai_enabled ? "On" : "Off") : i.tid === "held-languages" || (i.flag === "phase2_device_voice" && !on(i.flag)) ? "Restricted" : i.flag && on(i.flag) ? "On" : "Off")}</b></div>
           <div style={muted}>{i.why}</div>
         </div>
       ))}

@@ -1619,3 +1619,10 @@ Production redeploy required. All env vars unchanged.
 - Whisper no-speech guard (hasSpeechEnergy + NO_SPEECH).
 - Support: everyday hides test/demo/internal feedback; Advanced "Development and test feedback (history)"; deleted-account label.
 - iteration_87: backend 100%, frontend 95% (hallucination fixed after).
+
+## 2026-12-05 Final pre-deploy checks (approved for production)
+- Voice split onto its own switch `phase2_device_voice` (held: no real-phone test; whisper-base q8 memory on phones unverified). Mic entry points show UPLOAD_HOLD before opening the microphone (voiceHeld()).
+- AUTO_ACTIVATE_FLAGS = ("phase2_device_media",) only — photo/scan OCR verified on WebKit iPhone 13 + Chromium Pixel 7 emulation (iteration_88).
+- All six added languages held: validated_languages = [] (director: 80% on small AI corpus is not sufficient; needs native-speaker review).
+- Open for director: "Hey Lex" wake word uses browser Web Speech (Apple/Google cloud), pre-existing, opt-in, not gated by phase2_device_voice.
+- Live-preview pytest files (iter83/87/88) must run with AIA_LIVE_AI=1 (no AI calls in them).

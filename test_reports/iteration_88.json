@@ -1,0 +1,49 @@
+{
+  "summary": "Iteration 88, final pre-production checks. (1) TRANSCRIPTION RETEST PASS: I called the bundled transcribeLocal() from ./src/localMedia.js in the page, through the webpack runtime, so no flag was changed. Silence, 1kHz beep, 440Hz beep, pulsed 1kHz beep, low noise, loud white noise, fading beep and DTMF tones all returned '' (no 'you'). The JFK public-domain speech WAV, and a copy at 8% volume, transcribed exactly: 'And so my fellow Americans ask not what your country can do for you, ask what you can do for your country.' Engines: desktop Chromium, Chromium Pixel 7 and WebKit iPhone 13. No /api POSTs were made during transcription. (2) MOBILE SCAN/OCR PASS on both WebKit iPhone 13 and Chromium Pixel 7 in Ask Lex attach. Photographed tenancy letter PNG: read on the device by tesseract and sent with X-AA-Device-Text: 1. Image-only (scanned) PDF: each page OCR'd on the device. Sensitive PNG (HIV + conviction): the 'Privacy check' review appeared, and after Send the stored text had HIV generalised. In the lex_uploads records the server stored mime text/plain, and the text starts with the device magic line plus the SHA-256 of the original. The server rejects raw PNG and WAV with 422. No horizontal overflow at 390px or 412px. (3) VOICE OFF PASS: on Chromium (fake mic) the Lex mic recorded, then on stop showed UPLOAD_HOLD with 0 /voice/transcribe POSTs. Attaching an audio file showed UPLOAD_HOLD with 0 upload POSTs. On WebKit, MediaRecorder is undefined, so the user sees 'Microphone access denied' and nothing is sent. (4) Backend: 11/11 in the new suite. GET /api/privacy/guard returns exactly {enabled:true, device_media:true, device_voice:false, extra_languages:false}. Device-text 'audio' gets 422 on /voice/transcribe and /lex/upload. Device-text 'image' passes the guard: 200 on /lex/upload; on /voice/transcribe it reached the endpoint (429 quota for test user). The iter87 regression suite passed 6/6. (5) Control Centre > Advanced > Feature status (admin, desktop): the only buttons are 'Emergency off' and 'Download review spreadsheet'; there is no Activate or 'Activate all'. phase2_device_media shows On + Emergency off. Phase 2 status shows voice as 'Restricted'. release-restricted-phase2_device_voice is Off. release-restricted-privacy_extra_languages shows 'Held' and lists all six languages. (6) Language hold in Ask Lex (WebKit iPhone): the Romanian, Lithuanian and Gujarati messages were all held with LANG_HOLD, with 0 /api/lex/chat POSTs. The API also returns 422 for all three. Auth playbook: password hash is $2b$, 429 after 5 failed logins. Login uses a Bearer token, not httpOnly cookies (existing design).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/voice/transcribe", "issue": "This is accepted behaviour per the spec, but device-text 'image' passes the upload guard here, and the endpoint then sends the .txt file to cloud Whisper (wasted call, fails or costs money). The voice endpoint should either reject non-audio device text or return the device text directly without calling STT."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Lex mic / voice capture while phase2_device_voice is OFF", "issue": "The mic button still asks for microphone permission and records. Only on stop does the user get UPLOAD_HOLD, so they talk for nothing. Check deviceVoiceOn() (with guardOn()) before calling getUserMedia and show the hold message straight away. The same applies to voice mode, the record tool, the practice mic and the translation reply mic.", "selector": "[data-testid=mic-btn]", "priority": "MEDIUM"},
+      {"component": "useRecorder start()", "issue": "When MediaRecorder is missing (WebKit on Linux, older iOS) the catch-all shows 'Microphone access denied. Please enable it in Settings.', which is misleading. It should show DEVICE_UNSUPPORTED.", "selector": "[data-testid=mic-btn]", "priority": "LOW"},
+      {"component": "Privacy check review (aa-confirm)", "issue": "For OCR text with 'conviction', the review reads “conviction” → conviction, which looks like no change. The generalised wording should be meaningful, or the term shown differently.", "selector": "[data-testid=aa-confirm]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "'Hey Lex' wake word (useHeyLex, App.js ~1429/12406)", "issue": "It uses the browser Web Speech API: Chrome streams the audio to Google and Safari to Apple servers. It is NOT gated by phase2_device_voice, so microphone audio can leave the device while voice is meant to be held. It is opt-in (aa_wake, Plus tier). Gate it on deviceVoiceOn(), or keep it disabled until approved.", "affected_selectors": ["settings wake toggle"]}
+    ],
+    "design_issues": [
+      {"screen": "Ask Lex on iPhone (WebKit)", "issues": ["The PWA 'Install AI Advocate' card (z-index 10050) sits over the bottom of the Lex chat sheet. It blocked a click on mic-btn until dismissed.", "Attached document chips show 'tenancy.txt' instead of the customer's original name 'tenancy.png'/'tenancy.pdf', which may confuse users.", "The chips appear below the input and disclaimer, far from the chat area."]},
+      {"screen": "Control Centre Feature status", "issues": ["Voice appears as 'Restricted' in Phase 2 status but 'Off' in the Restricted list. Use 'Held' or 'Restricted' consistently, as the languages row does."]}
+    ]
+  },
+  "mobile_verification_matrix": {
+    "webkit_iphone13": {"photo_ocr": "PASS", "scanned_pdf_ocr": "PASS", "privacy_review": "PASS", "on_device_transcription_logic": "PASS (silence/beep '' ; speech correct)", "live_mic_recording": "NOT VERIFIABLE: Linux WebKit has no MediaRecorder", "voice_hold": "PASS (nothing sent)", "language_hold": "PASS"},
+    "chromium_pixel7": {"photo_ocr": "PASS", "scanned_pdf_ocr": "PASS", "privacy_review": "PASS", "on_device_transcription_logic": "PASS", "live_mic_recording": "PARTIAL: only the fake media device (synthetic tone) can be recorded; real microphone not testable", "voice_hold": "PASS (0 transcribe POSTs)"},
+    "not_verifiable_here": ["Real iPhone/Android microphone capture (iOS Safari MediaRecorder audio/mp4 to decodeAudioData at 16 kHz)", "Whisper-base (q8) memory and CPU on real phones, and first-download size over a mobile connection", "Real camera photos (skew, low light, HEIC from the iOS camera roll) for OCR quality", "Hey Lex Web Speech on devices"],
+    "recommendation": "Keep phase2_device_voice and privacy_extra_languages OFF, as they are now. phase2_device_media (scans/photos) is adequately verified on both mobile engines, so keeping it ON is justified."
+  },
+  "test_report_links": ["/app/backend/tests/test_iter88_device_voice_hold.py", "/app/tests/iter88_transcribe.py", "/app/tests/iter88_mobile_upload.py", "/app/tests/iter88_voice_off.py", "/app/tests/iter88_admin_lang.py", "/app/tests/iter88_common.py", "/app/test_reports/pytest/iter88.xml"],
+  "action_items": [
+    "Gate the 'Hey Lex' wake word (browser cloud speech recognition) on deviceVoiceOn(), or disable it while voice is held",
+    "Show UPLOAD_HOLD before requesting the mic or recording when device voice is off (all mic entry points)",
+    "Show DEVICE_UNSUPPORTED instead of 'Microphone access denied' when MediaRecorder is missing",
+    "Optional: /voice/transcribe should not forward device text to cloud Whisper",
+    "Minor UI: PWA install card overlapping the Lex chat on iPhone; original filename on attached chips; meaningful wording for 'conviction' in the privacy review; consistent Restricted/Held label for voice"
+  ],
+  "critical_code_review_comments": [
+    "transcribeLocal: the hasSpeechEnergy check plus the NO_SPEECH regex now stop fake transcripts on every tone and noise tested. hasSpeechEnergy thresholds (0.01 RMS, CV 0.15) could still reject very quiet or very monotone speech recorded on a phone; the 8%-volume JFK passed.",
+    "frontend guardOn caches /privacy/guard for 60s. An emergency switch-off therefore takes effect on clients within about 60s, plus the 5s backend cache; the backend still enforces it immediately after 5s.",
+    "Playwright could not capture the multipart body bytes for blob uploads (post_data_buffer was empty in both engines). Text-only was verified from the stored lex_uploads record (mime text/plain, device magic header), and the server rejects raw image/audio with 422.",
+    "CORS returns Access-Control-Allow-Origin: * with Allow-Credentials: true. This is probably the ingress default; it is harmless with Bearer tokens but should use explicit origins in production."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter88_device_voice_hold.py (new)", "/app/tests/iter88_*.py (new test scripts)"],
+  "success_rate": {"backend": "100% (11/11 new + 6/6 iter87)", "frontend": "100% of requested flows pass; 3 UX/privacy improvements reported"},
+  "seed_data_creation": "No flags changed. The 13 lex_uploads docs created during the upload tests (on appstore.reviewer and test@advocate) were deleted by their exact ids. A pending_comp_grants row for a test email (signup was rate-limited) was created and then deleted by email. Side effect: test@advocate.app used its 1/day free document allowance for 2026-12-05.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use the in-page webpack trick to call bundled modules: self.webpackChunkfrontend.push([[Symbol()],{},r=>req=r]); req(Object.keys(req.m).find(k=>/localMedia\\.js$/.test(k))). Navigate to URL+'/app' with wait_until='load'. Audio fixtures in /tmp/aud (jfk.wav from huggingface Xenova/transformers.js-docs); image fixtures are made with PIL. Use appstore.reviewer (Pro) for uploads; test@advocate is on the Free tier with no units left. Run the live pytest with AIA_LIVE_AI=1 (conftest blocks outbound calls otherwise). Dismiss pwa-dismiss before clicking mic-btn on WebKit."
+}

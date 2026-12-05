@@ -194,6 +194,8 @@ const screenBody = (v, key = "") => {
 let _guard = { at: 0, on: false };
 export const deviceMediaOn = () => !!_guard.media;
 export const deviceVoiceOn = () => !!_guard.voice;
+// Voice is held (separate release switch): tell the customer before the microphone is opened, not after they speak.
+export const voiceHeld = async (apiBase) => (await guardOn(apiBase)) && !_guard.voice;
 export async function guardOn(apiBase) {
   if (Date.now() - _guard.at > 60000) {
     try { const j = await (await fetch(`${apiBase}/privacy/guard`)).json(); _guard = { at: Date.now(), on: !!j.enabled, media: !!j.device_media, voice: !!j.device_voice }; setExtraLanguages(j.extra_languages); }

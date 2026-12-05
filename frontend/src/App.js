@@ -37,7 +37,7 @@ import { AdminFairUseCard } from "@/AdminFairUse";
 import { AdminAllowancesCard } from "@/AdminAllowances";
 import { AdminReleaseFlagsCard } from "@/AdminReleaseFlags";
 import { FairUseNotice } from "@/FairUseNotice";
-import { installGuard, guardOn, screenKind, holdMessageFor, UPLOAD_HOLD, redactText, reviewItems } from "@/restrictedData";
+import { installGuard, guardOn, voiceHeld, screenKind, holdMessageFor, UPLOAD_HOLD, redactText, reviewItems } from "@/restrictedData";
 import { kindOf, readLocally } from "@/localDocText";
 // Same verified text as backend stage3.EMERGENCY_STATIC (kept identical by a test); shown if the server can't be reached.
 const EMERGENCY_STATIC = "**WHAT TO SAY RIGHT NOW**\n\"I want free legal advice before I answer any questions.\" \"Why am I being held?\" \"I want someone told where I am.\"\n\n**WHAT NEVER TO SAY**\n- Do not guess or explain before you get legal advice.\n- Do not sign anything you do not understand.\n- Do not lie.\n- Do not resist or argue with officers.\n\n**NEXT STEPS**\n1. Ask for free legal advice (a solicitor) — at a UK police station this is free.\n2. Ask why you are being held.\n3. Ask for someone to be told where you are.\n4. Ask for medical help if you need it.\n\n**EMERGENCY NUMBERS**\n- Emergency (danger to life): 999\n- Police non-emergency: 101\n- Civil Legal Advice (legal aid, England & Wales): 0345 345 4345\n- Citizens Advice (England): 0800 144 8848\n- Citizens Advice (Wales): 0800 702 2020\n- Citizens Advice Scotland: 0800 028 1456\n- Shelter housing emergency: 0808 800 4444\n- National Domestic Abuse Helpline: 0808 2000 247\n- Acas (work problems): 0300 123 1100\n\nOutside the UK, call the local emergency number (112 works across Europe) and ask for a lawyer and your embassy.";
@@ -1402,6 +1402,8 @@ const useRecorder = () => {
       aaToast("Microphone is disabled in your settings. Re-enable it in Settings → Microphone access.", "error");
       return;
     }
+    if (await voiceHeld(API)) { aaToast(UPLOAD_HOLD, "info"); return; }
+    if (typeof MediaRecorder === "undefined") { aaToast("Voice recording isn't supported in this browser. Please type your question instead.", "info"); return; }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const recorder = new MediaRecorder(stream);
@@ -1603,6 +1605,7 @@ function VoiceModeOverlay({ lang, country, category, initialText, onClose }) {
 
   const startListening = useCallback(async () => {
     if (cancelledRef.current) return;
+    if (await voiceHeld(API)) { setError(UPLOAD_HOLD); setPhase("ready"); return; }
     setTranscript(""); setReply(""); setError(""); setPendingAudioUrl(null);
     setPhase("listening");
     speakingDetectedRef.current = false;
@@ -4063,6 +4066,7 @@ function CourtroomModal({ lang, country, onClose }) {
   };
 
   const startLive = async () => {
+    if (await voiceHeld(API)) { aaToast(UPLOAD_HOLD, "info"); return; }
     if (!navigator.mediaDevices?.getUserMedia) {
       aaToast("Microphone not supported in this browser. Use Chrome, Safari, or Edge.", "info");
       return;
@@ -4211,6 +4215,7 @@ function CourtroomModal({ lang, country, onClose }) {
   };
 
   const startTranslation = async () => {
+    if (await voiceHeld(API)) { aaToast(UPLOAD_HOLD, "info"); return; }
     if (!navigator.mediaDevices?.getUserMedia) { aaToast("Microphone not supported.", "info"); return; }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -13673,6 +13678,7 @@ function HearingRecorderModal({ lang, country, onClose }) {
 
   const startRecording = async () => {
     if (recording) return;
+    if (await voiceHeld(API)) { aaToast(UPLOAD_HOLD, "info"); return; }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
