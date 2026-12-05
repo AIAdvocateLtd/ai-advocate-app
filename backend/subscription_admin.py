@@ -341,7 +341,7 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
 
     async def _lex_reports():
         """Every thumbs-down report, tagged by who sent it: confirmed test/developer/internal accounts are 'development'."""
-        reports = await db.feedback.find({"rating": "down"}, {"_id": 0}).sort("created_at", -1).to_list(500)
+        reports = await db.feedback.find({"rating": "down"}, {"_id": 0}).sort("created_at", -1).to_list(5000)
         users = {u["id"]: u for u in await db.users.find(
             {"id": {"$in": list({x.get("user_id") for x in reports})}},
             {"_id": 0, "id": 1, "email": 1, "account_class": 1, "is_test": 1, "deleted": 1}).to_list(1000)}

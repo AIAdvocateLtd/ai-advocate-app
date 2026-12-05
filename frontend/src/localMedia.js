@@ -67,16 +67,35 @@ async function decode16k(blob) {
 /** Speech to text on the device (Whisper running in the browser). The audio is never uploaded. */
 export const DEVICE_UNSUPPORTED = "This device or browser can't transcribe recordings on the device. Nothing was sent. Please type your question, or try a recent version of Safari, Chrome or Edge.";
 
+const NO_SPEECH = /^[\s.,!?'"-]*(?:you|thank you|thanks for watching|thank you for watching|bye|\[[^\]]*\]|\([^)]*\)|♪+)?[\s.,!?'"-]*$/i;
+// Speech varies in loudness; silence and steady tones don't. Looks for enough loud frames and enough variation between them.
+export function hasSpeechEnergy(audio, frame = 1600) {
+  const rms = [];
+  for (let i = 0; i + frame <= audio.length; i += frame) {
+    let s = 0;
+    for (let j = i; j < i + frame; j++) s += audio[j] * audio[j];
+    rms.push(Math.sqrt(s / frame));
+  }
+  if (!rms.length) return false;
+  const loud = rms.filter(x => x > 0.01);
+  if (loud.length < 3) return false;
+  const mean = loud.reduce((a, b) => a + b, 0) / loud.length;
+  const sd = Math.sqrt(loud.reduce((a, b) => a + (b - mean) ** 2, 0) / loud.length);
+  return sd / mean > 0.15;
+}
+
 export async function transcribeLocal(blob, lang, onStatus) {
   if (typeof WebAssembly === "undefined" || !(window.AudioContext || window.webkitAudioContext))
     throw Object.assign(new Error(DEVICE_UNSUPPORTED), { unsupported: true });
   const asr = await asrPipeline(onStatus);
   onStatus && onStatus("Transcribing on your device…");
   const audio = await decode16k(blob);
+  if (!hasSpeechEnergy(audio)) return "";  // silence or a steady tone: nothing to transcribe, nothing sent
   const opts = { chunk_length_s: 30, stride_length_s: 5, task: "transcribe" };
   if (ASR_LANG[base(lang)] && lang !== "auto") opts.language = ASR_LANG[base(lang)];
   const out = await asr(audio, opts);
-  return (out.text || "").trim();
+  const text = (out.text || "").trim();
+  return NO_SPEECH.test(text) ? "" : text;  // Whisper's typical output for silence is not speech
 }
 
 async function pdfText(buf, lang) {

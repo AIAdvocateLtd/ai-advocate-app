@@ -84,3 +84,29 @@ def test_fetch_retries_timeouts_and_server_errors(monkeypatch):
     real = httpx.AsyncClient
     monkeypatch.setattr(W.httpx, "AsyncClient", lambda **k: real(transport=httpx.MockTransport(handler), **k))
     assert run(W._fetch("https://www.legislation.gov.uk/x/data.xml")) == (200, "<Legislation/>")
+
+
+def test_permanent_problem_is_reported_straight_away_and_not_retried():
+    baseline()
+    enable()
+    mail = Mail()
+    out = daily(Src(pages({W.item_key(ITEMS[2]): (404, "")})), mail)  # provision no longer found: needs the owner now
+    assert out["failed"] == 1 and out["final"] is True and out["failed_keys"] == [] and len(mail.sent) == 1
+    assert run(W.retry_failed(TDB, fetch=Src(pages()), notify=mail, now=_later(2)))["skipped"] == "nothing_to_retry"
+
+
+def test_silence_and_tones_are_not_treated_as_speech(tmp_path):
+    import json
+    import math
+    import pathlib
+    import subprocess
+    src = pathlib.Path(__file__).resolve().parents[2] / "frontend/src/localMedia.js"
+    body = src.read_text(encoding="utf-8")
+    fn = body[body.index("export function hasSpeechEnergy"):body.index("export async function transcribeLocal")]
+    sr = 16000
+    tone = [0.3 * math.sin(2 * math.pi * 440 * i / sr) for i in range(2 * sr)]
+    speechy = [0.3 * math.sin(2 * math.pi * 220 * i / sr) * (0.2 + abs(math.sin(2 * math.pi * 3 * i / sr))) for i in range(2 * sr)]
+    (tmp_path / "t.mjs").write_text(fn + f"\nconsole.log(JSON.stringify([hasSpeechEnergy(new Float32Array({2 * sr})), "
+                                    f"hasSpeechEnergy(Float32Array.from({json.dumps(tone)})), hasSpeechEnergy(Float32Array.from({json.dumps(speechy)}))]));")
+    out = json.loads(subprocess.run(["node", str(tmp_path / "t.mjs")], capture_output=True, text=True, check=True).stdout)
+    assert out == [False, False, True]

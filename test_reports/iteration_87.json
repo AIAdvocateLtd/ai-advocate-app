@@ -1,0 +1,44 @@
+{
+  "summary": "Iteration 87: Checked law-monitoring retries, auto-activated features, the read-only Feature status card, the Customer Support split of test vs customer feedback, the language holds, and Phase 2 photo/voice reading on the device. The 12 named unit suites gave 351/351 passed (6.4s), as expected. New live API file tests/test_iter87_support_split_autoactivate.py: 6/6 passed. Control Centre UI (admin, no authenticator prompt): the Feature status card has no 'Activate all' or switch-on buttons. All 10 features show On with only 'Emergency off' (plus 'Download review spreadsheet'). The restricted list shows 'Turkish, Bengali and Punjabi conversations: Off' with its reason. Customer Support hides test-class feedback. Customer feedback stays visible. Feedback from a user that no longer exists shows the exact label 'Account no longer exists — test or customer unconfirmed (proposed: kept visible)'. Advanced > 'Development and test feedback (history)' shows only the test-class row. Languages (test@advocate.app): the Romanian question got a full Romanian answer with no hold. The Turkish question showed LANG_HOLD and sent nothing (0 /api/lex POSTs). Phase 2 at 390x844 with an iPhone user agent, Chromium engine (WebKit was not available): the synthetic PNG was read on the device by tesseract.js. Only JSON was posted to /cases/{id}/documents/text, with the text 'Tenancy agreement start date 1 March 2025' and a SHA-256 fingerprint; no PNG bytes were sent. The WAV voice note was transcribed on the device by Whisper (transformers.js, downloaded from huggingface). Only JSON text was sent, no RIFF/audio bytes. However, a speech-free 440Hz tone came out as 'you' and was saved as a case document (minor issue).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "control_centre.hourly() -> law_watch.retry_failed", "issue": "The retry runs before the is_live() gate, by design. In preview, if the law-watch schedule is enabled, it can call legislation.gov.uk and email admin_emails from the preview environment. Confirm this is intended, or gate the notify step on is_live()."},
+      {"endpoint": "law_watch.retry_failed", "issue": "Every non-'checked' result is retried, including not_found/rejected/held_unverified, which are permanent outcomes rather than temporary ones. This wastes up to 2 polite re-checks per day; it is harmless but not strictly 'temporary failures only' at provision level. _fetch itself retries correctly: 3 attempts, only timeouts/transport errors/429/5xx."},
+      {"endpoint": "GET /api/admin/control/support", "issue": "_lex_reports loads only the latest 500 thumbs-down rows before splitting into everyday and development. If there is a lot of test feedback, older customer reports could drop out of the everyday view. Filter in the query, or raise or paginate the limit."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AdminReleaseFlags RESTRICTED list", "issue": "Two rows ('New paid unit limits' and 'Turkish, Bengali and Punjabi') had the same data-testid 'release-restricted-paid'. FIXED by the tester: the rows now use tid 'paid' and 'held-languages' (data-testid release-restricted-held-languages).", "selector": "[data-testid=release-restricted-held-languages]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Phase 2 voice/recording on device (localMedia.transcribeLocal / localDocText.readLocally)", "issue": "Whisper hallucinates on audio with no speech. A 2-second pure tone was transcribed as 'you', saved to the case as a document, and sent for Lex analysis. Only empty text is treated as 'No speech was recognised'. Suggested fix: reject very short or known hallucination outputs ('you', 'thank you.', '[music]' and similar), and/or run a simple energy/VAD check before treating the result as speech.", "affected_selectors": ["[data-testid=case-upload-input]"]}
+    ],
+    "design_issues": [
+      {"screen": "Control Centre > Advanced", "issues": ["The section is still titled 'Release switches and feature status', but it no longer has any switches apart from emergency off. Consider renaming it to 'Feature status'.", "AdminReleaseFlags.js header comment (lines 1-2) still describes release switches."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter87_support_split_autoactivate.py", "/app/test_reports/pytest/iter87.xml"],
+  "action_items": [
+    "Add a guard against no-speech hallucinations in on-device transcription: treat output like 'you' or 'Thank you.' from silence or a tone as 'No speech was recognised' and send nothing.",
+    "Optional: gate the law-retry notify/emails on is_live(), or confirm preview emailing is intended.",
+    "Optional: retry only temporary results (unavailable/error) in retry_failed, not not_found/rejected.",
+    "Optional: do the everyday/development feedback split in the Mongo query instead of after limiting to 500 rows.",
+    "Optional: rename the Advanced section 'Release switches and feature status' to 'Feature status'."
+  ],
+  "critical_code_review_comments": [
+    "law_watch.retry_failed claim-by-retries update_one gives a correct single-runner guarantee; RETRY_GAP of 90 minutes and MAX_RETRIES=2 match the spec; the final email goes out only when final and still failing; retry_recovered is a quiet audit row; overview last_failures=0 while final=False.",
+    "notes_for adds the 'latest official check could not be completed' note when last_check_failed_at > last_checked, which is correct (ISO string comparison works because both are UTC ISO strings).",
+    "AUTO_ACTIVATE_FLAGS uses $setOnInsert, so an emergency-off survives restarts. Note: the UI has no way to switch a feature back on after an emergency off, which is by design (needs a deployment or the API).",
+    "Tesseract and transformers.js/Whisper model files load from third-party CDNs (cdn.jsdelivr.net, huggingface.co, us.gcp.cdn.hf.co). No customer data is sent, but these are a runtime dependency and expose IP addresses to those CDNs; consider self-hosting for the privacy statement and CSP."
+  ],
+  "updated_files": ["/app/frontend/src/AdminReleaseFlags.js (unique data-testid for restricted rows)", "/app/backend/tests/test_iter87_support_split_autoactivate.py (new)"],
+  "success_rate": {"backend": "100% (351/351 unit tests + 6/6 live API tests)", "frontend": "95% (all requested flows pass; 1 minor transcription hallucination issue)"},
+  "test_credentials": "admin@aiadvocate.co.uk / AdminLex2026! (no 2FA prompt in preview); test@advocate.app / Test12345! (account_class=test; the units banner showed 0 of 30 left after the Romanian question)",
+  "seed_data_creation": "Synthetic feedback rows (zz-test-fb-*) and users (zz-test-u-*) were created and deleted by id; the thumbs-down feedback count is back to its baseline of 2. A synthetic case TEST_device_media_iter87 (d7445fad-...) was created, soft-deleted through the API, then hard-deleted by id from cases, case_items, case_documents and case_doc_pages. No real data was changed.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Live API tests need AIA_LIVE_AI=1 because conftest blocks the preview host by default. The test file makes no AI calls. Run with: AIA_LIVE_AI=1 python -m pytest -p no:xdist tests/test_iter87_support_split_autoactivate.py. For UI login, set localStorage aa_token (from /api/auth/login), aa_terms=1, aa_lang, aa_cookie_consent, aa_welcomed, aa_uk_scope_ack, aa_lex_upl_ack and sessionStorage aa_splash_seen, then reload. Control Centre: settings-btn > open-control-centre-btn > cc-nav-support / cc-nav-advanced; Advanced sections are <details> (click the summary). A mobile user agent can be set through page.context.browser.new_context(user_agent=..., is_mobile=True). Only Chromium was available; WebKit/real iOS Safari was not tested. A case's file input has data-testid case-upload-input; images and audio go through readLocally to /cases/{id}/documents/text as JSON.",
+  "rca of the issue": "Whisper hallucination: localDocText.readLocally fails only when ex.pages is empty, and transcribeLocal returns out.text.trim() without any no-speech check. whisper-base reliably outputs 'you' for silence or a tone, so non-speech audio becomes a 1-word document. Mitigation: post-filter known hallucination strings or a minimum word count, and/or check RMS energy before running ASR."
+}

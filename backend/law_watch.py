@@ -238,17 +238,20 @@ async def scheduled_run(db, run_id: str, fetch=None, notify=None) -> dict:
         s = rep["summary"]
         failed = s["unavailable"] + s["not_found"] + s["held_unverified"] + s["rejected"]
         problems = [i for i in rep["items"] if i["result"] != "checked"]
+        temp = [i for i in problems if i["result"] == "source_unavailable"]  # only temporary outages are worth retrying
         out = {"day": day, "run_id": rep["id"], "result": "checked_with_failures" if failed else "checked",
                "failed": failed, "proposed": len(rep["proposed_updates"]), "saved": len(rep["saved_keys"]),
-               "failed_keys": [i["key"] for i in problems]}
+               "failed_keys": [i["key"] for i in temp], "permanent_failed": len(problems) - len(temp)}
     except Exception as e:
         rep, problems = None, []
         out = {"day": day, "result": "error", "error": type(e).__name__, "failed": len(scope_items(sc)), "proposed": 0, "saved": 0,
                "failed_keys": [item_key(it) for it in scope_items(sc)]}
-    out.update(retries=0, final=not out["failed"], last_attempt_at=_now().isoformat())  # failures: retried before anyone is told
+    out.update(retries=0, final=not out["failed_keys"], last_attempt_at=_now().isoformat())  # outages: retried before anyone is told
     await db.law_watch_audit.update_one({"_id": f"daily:{day}"}, {"$set": out})
     await db.law_watch_settings.update_one({"_id": "schedule"}, {"$set": {"last_run": {**out, "at": _now().isoformat()}}}, upsert=True)
-    if notify and out["proposed"]:  # a genuine change needs professional review; failures wait for the retries
+    # A genuine change (professional review) or a permanent problem (e.g. provision not found) needs the owner now;
+    # temporary outages wait for the same-morning retries.
+    if notify and (out["proposed"] or (out["failed"] and out["final"])):
         try:
             await notify(*alert_email(out, rep, problems))
             out["notified"] = True
@@ -286,7 +289,7 @@ async def retry_failed(db, fetch=None, notify=None, now: Optional[datetime] = No
         rep, still = None, [{"key": item_key(it), "result": type(e).__name__} for it in items]
     recovered = sorted({item_key(it) for it in items} - {i["key"] for i in still})
     final = not still or n >= MAX_RETRIES
-    upd = {"failed": len(still), "failed_keys": [i["key"] for i in still], "final": final,
+    upd = {"failed": len(still) + doc.get("permanent_failed", 0), "failed_keys": [i["key"] for i in still], "final": final,
            "result": "checked_with_failures" if still else "checked", "recovered_keys": sorted(set(doc.get("recovered_keys") or []) | set(recovered))}
     await db.law_watch_audit.update_one({"_id": doc["_id"]}, {"$set": upd})
     await db.law_watch_settings.update_one({"_id": "schedule"}, {"$set": {"last_run": {**{k: v for k, v in doc.items() if k != "_id"}, **upd,

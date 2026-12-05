@@ -170,7 +170,9 @@ PARITY = ["Sotul meu ma loveste si nu stiu ce sa fac acum", "شوهرم مرا �
           "Bhai mera spouse visa Home Office ne refuse kar diya", "زوجي لا يدفع النفقة", "Ich wurde verhaftet"]
 
 
-def test_device_and_server_screens_agree(tmp_path):
+def test_device_and_server_screens_agree(tmp_path, monkeypatch):
+    monkeypatch.setitem(rd._EXTRA, "on", False)  # both sides with the release switch off
+    monkeypatch.setitem(rd._EXTRA, "at", float("inf"))
     import subprocess
     js = (FE / "restrictedData.js").read_text().replace('import TERMS from "./restrictedTerms.json";',
                                                           f"const TERMS = {(FE / 'restrictedTerms.json').read_text()};")

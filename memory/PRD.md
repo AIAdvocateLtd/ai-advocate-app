@@ -1611,3 +1611,11 @@ Production redeploy required. All env vars unchanged.
 ## 2026-12-04 Consolidated privacy deployment QUEUED (director authorised)
 - Pre-deploy: new languages gated behind release flag privacy_extra_languages (OFF); reverted unapproved 14-day refund-offer email flow (subscription_admin.py, cc/Support.jsx to c78e1d6); removed frontend/public/director-review folder. Tests 260 passed.
 - Deploy request d6f2d7c8-15d3-4e2a-be17-fe1aa900f5a4; post-deploy read-only verification requested.
+
+## 2026-12-05 Law retries, auto-activation, support split (preview, NOT deployed)
+- law_watch: _fetch 3 attempts (timeouts/5xx/429); scheduled_run defers temporary outages (final=False, no email); retry_failed via admin-hourly >=90min, max 2; quiet retry_recovered audit; permanent problems notified at once; notes_for flags unconfirmed latest check.
+- Feature status read-only (AdminReleaseFlags), Emergency off kept; AUTO_ACTIVATE_FLAGS phase2_device_media + privacy_extra_languages.
+- Languages: AI-assisted hold-out validation (tests/fixtures/extra_language_holdout.json): ro, lt, gu validated & active; tr, bn, pa held (failed safety/disclosure thresholds).
+- Whisper no-speech guard (hasSpeechEnergy + NO_SPEECH).
+- Support: everyday hides test/demo/internal feedback; Advanced "Development and test feedback (history)"; deleted-account label.
+- iteration_87: backend 100%, frontend 95% (hallucination fixed after).

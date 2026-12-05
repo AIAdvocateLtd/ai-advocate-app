@@ -82,7 +82,7 @@ function AdvancedSettings({ api, toast, S }) {
   return (
     <div data-testid="cc-advanced">
       <div style={{ fontSize: 12.5, color: "var(--text-muted)", marginBottom: 12 }}>Configuration, history and audit records for everything that runs automatically. Nothing here needs routine attention.</div>
-      <Section title="Release switches and feature status" testid="cc-adv-releases">{S.releases}</Section>
+      <Section title="Feature status" testid="cc-adv-releases">{S.releases}</Section>
       <Section title="System health, backups and recovery" testid="cc-adv-health"><SecuritySection api={api} /></Section>
       <Section title="Automation configuration, reports and audit trail" testid="cc-adv-automation"><Automation api={api} toast={toast} /></Section>
       <Section title="Financial safeguards and allowances" testid="cc-adv-safeguards"><Safeguards api={api} />{S.fairUse}</Section>

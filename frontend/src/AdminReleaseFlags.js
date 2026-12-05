@@ -1,5 +1,5 @@
-// Business Control Centre — release switches for completed upgrades. Uses the existing admin endpoints
-// (/admin/release-flags, admin + authenticator gated, audited). Restricted items are shown but cannot be switched here.
+// Business Control Centre — read-only feature status. Approved features switch on automatically when deployed
+// (server.py AUTO_ACTIVATE_FLAGS); only an audited emergency switch-off remains. Restricted items show their reason.
 import React, { useEffect, useState } from "react";
 
 const card = { background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: 14, padding: 16, marginTop: 14 };
@@ -22,8 +22,8 @@ const ELIGIBLE = [
 const RESTRICTED = [
   { flag: "restricted_data_guard", label: "Privacy screening", why: "Always on — protects sensitive data until Clause 4.6 and the privacy review are complete." },
   { flag: "case_intel_phase2", label: "Sending original photos or audio to AI (visual photo analysis, cloud transcription)", why: "Images and audio can't be checked before they reach the AI, and Emergent's current DPA prohibits special-category and criminal-offence data. Needs the Clause 4.6 answer or a separately contracted provider (your approval)." },
-  { flag: null, label: "New paid unit limits", why: "Needs your separate commercial approval." },
-  { flag: null, label: "Turkish, Bengali and Punjabi conversations", why: "Safety and privacy screening did not yet pass validation on unseen messages; these stay held so nothing unscreened reaches Lex." },
+  { flag: null, tid: "paid", label: "New paid unit limits", why: "Needs your separate commercial approval." },
+  { flag: null, tid: "held-languages", label: "Turkish, Bengali and Punjabi conversations", why: "Safety and privacy screening did not yet pass validation on unseen messages; these stay held so nothing unscreened reaches Lex." },
 ];
 
 export function AdminReleaseFlagsCard({ api, toast, confirm }) {
@@ -74,7 +74,7 @@ export function AdminReleaseFlagsCard({ api, toast, confirm }) {
       <div style={{ ...muted, marginBottom: 8 }}>Automatic privacy screening lowers the risk but cannot guarantee every sensitive detail is found.</div>
       <div style={{ fontWeight: 700, fontSize: 13, margin: "14px 0 4px" }}>Restricted — a contractual, safety or commercial requirement applies</div>
       {RESTRICTED.map(i => (
-        <div key={i.label} data-testid={`release-restricted-${i.flag || "paid"}`} style={{ borderTop: "1px solid var(--line)", padding: "6px 0", fontSize: 12 }}>
+        <div key={i.label} data-testid={`release-restricted-${i.flag || i.tid}`} style={{ borderTop: "1px solid var(--line)", padding: "6px 0", fontSize: 12 }}>
           <div>{i.label}: <b>{i.flag === "restricted_data_guard" ? (flags.restricted_data_guard?.enabled === false ? "Off" : "On") : (i.flag === "case_intel_phase2" ? (flags.case_intel_phase2?.ai_enabled ? "On" : "Off") : i.flag && on(i.flag) ? "On" : "Off")}</b></div>
           <div style={muted}>{i.why}</div>
         </div>
