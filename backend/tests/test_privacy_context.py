@@ -142,7 +142,7 @@ def test_languages_that_failed_validation_stay_held(text):
     assert rd.screen(text) == "language"
 
 
-ML_NATURAL += ["Angajatorul meu nu mi-a plătit salariul luna trecută. Ce pot face?",
+ML_HELD = ["Angajatorul meu nu mi-a plătit salariul luna trecută. Ce pot face?",
                "Darbdavys man nemokėjo atlyginimo praėjusį mėnesį. Ką daryti?", "મારા માલિકે મને ગયા મહિનાનો પગાર આપ્યો નથી. હું શું કરી શકું?",
                "Pot fi concediat dacă sunt arestat?", "Angajatorul meu poate suna la medicul de familie?"]
 ML_DISCLOSED = ["Am fost diagnosticat cu diabet și angajatorul vrea să mă concedieze.", "Sunt însărcinată și am fost concediată.",
@@ -156,6 +156,13 @@ ML_DISCLOSED = ["Am fost diagnosticat cu diabet și angajatorul vrea să mă con
 @pytest.mark.parametrize("text", ML_NATURAL)
 def test_other_languages_natural_questions_pass(text):
     assert rd.screen(text) is None, rd.review(text)
+
+
+@pytest.mark.parametrize("text", ML_HELD)
+def test_added_languages_stay_held_even_with_the_release_switch_on(text, monkeypatch):
+    monkeypatch.setitem(rd._EXTRA, "on", True)
+    monkeypatch.setitem(rd._EXTRA, "at", float("inf"))
+    assert rd.screen(text) == "language"
 
 
 @pytest.mark.parametrize("text", ML_DISCLOSED)
@@ -243,3 +250,13 @@ def test_device_matches_server_on_the_validation_messages(tmp_path):
     out = json.loads(subprocess.run(["node", str(tmp_path / "run.mjs")], capture_output=True, text=True, check=True).stdout)
     diffs = [(t, o, [rd.generalise(t), rd.screen(t)]) for t, o in zip(cases, out) if o != [rd.generalise(t), rd.screen(t)]]
     assert not diffs, diffs[:3]
+
+
+def test_all_six_added_languages_stay_held_until_native_speaker_review():
+    assert rd._VALIDATED == set() and {"ro", "tr", "lt", "bn", "pa", "gu"} <= rd._PENDING
+    rd._EXTRA.update(on=True, at=1e18)
+    try:
+        assert rd._held() >= {"ro", "tr", "lt", "bn", "pa", "gu"}
+        assert rd.screen("Proprietarul meu nu mi-a returnat depozitul de garanție după ce m-am mutat.") == "language"
+    finally:
+        rd._EXTRA.update(on=False, at=-1e9)

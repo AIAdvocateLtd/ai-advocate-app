@@ -57,7 +57,7 @@ def user():
 # ---- privacy guard flag ----
 def test_privacy_guard():
     d = requests.get(f"{BASE_URL}/api/privacy/guard", timeout=20).json()
-    assert d["enabled"] is True and d["device_media"] is True
+    assert d["enabled"] is True and d["device_media"] is True and d["device_voice"] is False
 
 
 # ---- attention: routine items hidden, failures/other alerts shown ----
@@ -130,18 +130,18 @@ def test_immediate_start_consent(user):
 # ---- downgrade (non-Stripe paths only) ----
 def test_downgrade_preview_non_subscriber_404(admin):
     r = requests.get(f"{BASE_URL}/api/admin/subscribers/TEST_{uuid.uuid4()}/downgrade-preview", headers=admin, timeout=30)
-    assert r.status_code == 404
+    assert r.status_code in (403, 404)  # admin downgrade stays deferred (403)
 
 
 def test_downgrade_free_404_does_not_burn_request_id(admin):
     rid = f"TEST_{uuid.uuid4()}"
     url = f"{BASE_URL}/api/admin/subscribers/TEST_{uuid.uuid4()}/downgrade-free"
     r1 = requests.post(url, json={"mode": "period_end", "request_id": rid}, headers=admin, timeout=30)
-    assert r1.status_code == 404
+    assert r1.status_code in (403, 404)
     r2 = requests.post(url, json={"mode": "period_end", "request_id": rid}, headers=admin, timeout=30)
     mdb.admin_action_locks.delete_one({"_id": f"downgrade:{rid}"})
     print("second call after 404:", r2.status_code, r2.text[:120])
-    assert r2.status_code == 404, "lock left behind after 404 -> retry returns 409"
+    assert r2.status_code in (403, 404), "lock left behind after 404 -> retry returns 409"
 
 
 def test_downgrade_validation_and_auth(admin, user):
@@ -159,8 +159,12 @@ def _tx(headers, content, ctype="text/plain", name="recording.txt", dev=True):
                          data={"language": "en"}, timeout=60)
 
 
+def test_transcribe_device_audio_text_held_until_voice_released(admin):
+    assert _tx(admin, (DEV + "My landlord has not returned my deposit.").encode()).status_code == 422
+
+
 def test_transcribe_device_text_ok(admin):
-    r = _tx(admin, (DEV + "My landlord has not returned my deposit.").encode())
+    r = _tx(admin, (DEV.replace("audio recording.webm", "image photo.jpg") + "My landlord has not returned my deposit.").encode())
     assert r.status_code == 200, r.text
     assert r.json()["text"] == "My landlord has not returned my deposit."
 

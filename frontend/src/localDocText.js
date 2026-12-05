@@ -1,6 +1,6 @@
 // Phase 2 text-only path: read a PDF / Word / text file, scan, photo or recording ON THE DEVICE. Only the extracted
 // text can leave the device, and only after the device privacy screen passes. Images and audio are never sent.
-import { screenKind, deviceMediaOn, redactText, reviewDocument } from "./restrictedData";
+import { screenKind, deviceMediaOn, deviceVoiceOn, redactText, reviewDocument } from "./restrictedData";
 import { mediaKind, ocrImage, renderPage, transcribeLocal } from "./localMedia";
 
 export const DOC_HOLD = "For your privacy, this document was read on your device but not sent: it appears to be in a language Lex cannot yet check for personal health or criminal-record details. Nothing from it was sent or used. You can describe your situation in your own words instead.";
@@ -13,7 +13,7 @@ export const kindOf = (f) => {
   if (n.endsWith(".docx") || f.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") return "docx";
   if (f.type === "text/plain" || n.endsWith(".txt")) return "txt";
   const m = mediaKind(f);
-  return (m === "image" || m === "audio") && deviceMediaOn() ? m : null;
+  return (m === "image" && deviceMediaOn()) || (m === "audio" && deviceVoiceOn()) ? m : null;
 };
 
 const sections = (text) => {

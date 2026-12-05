@@ -1655,8 +1655,9 @@ async def _restricted_data_gate(request: Request, call_next):
         path, ctype = request.url.path, request.headers.get("content-type", "")
         if restricted_data.UPLOAD_PATHS.match(path):
             # Phase 2: only text the customer's device extracted and screened may pass; original images/audio never do.
-            if not (request.headers.get("x-aa-device-text") == "1" and await restricted_data.device_media_enabled(db)
-                    and await restricted_data.device_text_ok(request)):
+            _m, _v = await restricted_data.device_media_enabled(db), await restricted_data.device_voice_enabled(db)
+            if not (request.headers.get("x-aa-device-text") == "1" and (_m or _v)
+                    and await restricted_data.device_text_ok(request, _m, _v)):
                 await _log_restricted_hold("upload")
                 return JSONResponse({"detail": restricted_data.UPLOAD_HOLD}, status_code=422)
         if restricted_data.AI_JSON_PATHS.match(path) and "json" in ctype:
@@ -4051,6 +4052,7 @@ async def support_directory_public(country: str = "", nation: str = "", topic: s
 async def privacy_guard_state():
     """Lets the app screen restricted text on the device before sending it (preview flag)."""
     return {"enabled": await restricted_data.enabled(db), "device_media": await restricted_data.device_media_enabled(db),
+            "device_voice": await restricted_data.device_voice_enabled(db),
             "extra_languages": await restricted_data.extra_languages_enabled(db)}
 
 
@@ -19215,7 +19217,7 @@ async def admin_phase4_unlink(data: P4Link, admin: dict = Depends(_check_admin_u
 _RELEASE_FLAGS = {"lex_phase1": {"enabled"}, "lex_phase3": {"enabled", "critic"}, "phase4": {"enabled"},
                   "restricted_data_guard": {"enabled"}, "case_intel_phase2": {"enabled"},
                   "family_law": {"enabled"}, "safeguarding": {"enabled"}, "safety_translations": {"enabled"},
-                  "multilingual_lex": {"enabled"}, "phase2_text_docs": {"enabled"}, "phase2_device_media": {"enabled"},
+                  "multilingual_lex": {"enabled"}, "phase2_text_docs": {"enabled"}, "phase2_device_media": {"enabled"}, "phase2_device_voice": {"enabled"},
                   "privacy_extra_languages": {"enabled"}}
 
 
@@ -19235,7 +19237,7 @@ async def admin_release_flags(admin: dict = Depends(_check_admin_user)):
     return out
 
 
-AUTO_ACTIVATE_FLAGS = ("phase2_device_media", "privacy_extra_languages")  # validated: see tests/test_privacy_context.py
+AUTO_ACTIVATE_FLAGS = ("phase2_device_media",)  # verified on Safari/Android engines; voice and extra languages stay held
 
 
 @api_router.post("/admin/release-flags")

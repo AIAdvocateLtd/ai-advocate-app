@@ -193,9 +193,10 @@ const screenBody = (v, key = "") => {
 
 let _guard = { at: 0, on: false };
 export const deviceMediaOn = () => !!_guard.media;
+export const deviceVoiceOn = () => !!_guard.voice;
 export async function guardOn(apiBase) {
   if (Date.now() - _guard.at > 60000) {
-    try { const j = await (await fetch(`${apiBase}/privacy/guard`)).json(); _guard = { at: Date.now(), on: !!j.enabled, media: !!j.device_media }; setExtraLanguages(j.extra_languages); }
+    try { const j = await (await fetch(`${apiBase}/privacy/guard`)).json(); _guard = { at: Date.now(), on: !!j.enabled, media: !!j.device_media, voice: !!j.device_voice }; setExtraLanguages(j.extra_languages); }
     catch (e) { _guard = { ..._guard, at: Date.now() }; }
   }
   return _guard.on;
@@ -218,7 +219,7 @@ export const installGuard = (api, apiBase) => api.interceptors.request.use(async
   if ((config.method || "").toLowerCase() !== "post" || !(await guardOn(apiBase))) return config;
   const path = (config.url || "").replace(apiBase, "").split("?")[0];
   if (UPLOADS.test(path)) {  // Phase 2: scans, photos and recordings are read on the device; only screened text is sent
-    if (!_guard.media || !(config.data instanceof FormData)) throw holdError(UPLOAD_HOLD);
+    if (!(_guard.media || _guard.voice) || !(config.data instanceof FormData)) throw holdError(UPLOAD_HOLD);
     const { deviceForm } = await import("./localMedia");
     try {
       config.data = await deviceForm(config.data, localStorage.getItem("aa_lang") || "en-GB", (m) => window.__aaToast?.(m, "info"));

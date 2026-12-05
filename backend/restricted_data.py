@@ -131,6 +131,7 @@ def screen_json(obj, key: str = "") -> Optional[str]:
 
 
 _MEDIA = {"at": -1e9, "on": False}
+_VOICE = {"at": -1e9, "on": False}
 
 
 async def device_media_enabled(db) -> bool:
@@ -139,6 +140,14 @@ async def device_media_enabled(db) -> bool:
         doc = await db.app_flags.find_one({"_id": "phase2_device_media"}, {"_id": 0, "enabled": 1})
         _MEDIA.update(at=time.monotonic(), on=bool(doc and doc.get("enabled")))
     return _MEDIA["on"]
+
+
+async def device_voice_enabled(db) -> bool:
+    """Phase 2 on-device voice input, recordings and transcription (separate switch: held until real-phone testing)."""
+    if time.monotonic() - _VOICE["at"] > 5:
+        doc = await db.app_flags.find_one({"_id": "phase2_device_voice"}, {"_id": 0, "enabled": 1})
+        _VOICE.update(at=time.monotonic(), on=bool(doc and doc.get("enabled")))
+    return _VOICE["on"]
 
 
 async def extra_languages_enabled(db) -> bool:
@@ -363,8 +372,8 @@ def device_text(raw: bytes) -> Optional[str]:
     return raw.decode("utf-8", "replace").split("\n", 1)[-1]
 
 
-async def device_text_ok(request) -> bool:
-    """Every file in the upload must be device-extracted text that passes the strict screen."""
+async def device_text_ok(request, media: bool = True, voice: bool = True) -> bool:
+    """Every file in the upload must be device-extracted text that passes the strict screen, from a switched-on source."""
     from starlette.datastructures import UploadFile as _UF
     try:
         await request.body()  # cached, so the endpoint still receives the same upload
@@ -378,6 +387,9 @@ async def device_text_ok(request) -> bool:
         raw = await f.read()
         await f.seek(0)
         t = device_text(raw)
+        audio = raw[len(DEVICE_MAGIC):].split(None, 1)[:1] == [b"audio"]
+        if not (voice if audio else media):
+            return False
         if t is None or not (f.content_type or "").startswith("text/plain") or screen(t, strict=True) or screen(f.filename or "", strict=True):
             return False
     return True

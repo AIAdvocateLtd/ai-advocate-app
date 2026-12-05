@@ -16,14 +16,14 @@ const ELIGIBLE = [
   { flag: "safety_translations", label: "Translated safety wording (AI-assisted validation; not professionally certified)" },
   { flag: "phase2_text_docs", label: "Phase 2 documents: digital PDF / Word read and privacy-checked on the customer's device" },
   { flag: "multilingual_lex", label: "Wider multilingual Lex (11 screened languages; others stay on hold)" },
-  { flag: "privacy_extra_languages", label: "Romanian, Lithuanian and Gujarati conversations (privacy and safety screening validated; Turkish, Bengali and Punjabi stay held until they pass)" },
-  { flag: "phase2_device_media", label: "Phase 2 scans, photographed documents, voice and recordings — read on the customer's device, only screened text sent" },
+  { flag: "phase2_device_media", label: "Phase 2 scans and photographed documents — read on the customer's device, only screened text sent" },
 ];
 const RESTRICTED = [
   { flag: "restricted_data_guard", label: "Privacy screening", why: "Always on — protects sensitive data until Clause 4.6 and the privacy review are complete." },
   { flag: "case_intel_phase2", label: "Sending original photos or audio to AI (visual photo analysis, cloud transcription)", why: "Images and audio can't be checked before they reach the AI, and Emergent's current DPA prohibits special-category and criminal-offence data. Needs the Clause 4.6 answer or a separately contracted provider (your approval)." },
   { flag: null, tid: "paid", label: "New paid unit limits", why: "Needs your separate commercial approval." },
-  { flag: null, tid: "held-languages", label: "Turkish, Bengali and Punjabi conversations", why: "Safety and privacy screening did not yet pass validation on unseen messages; these stay held so nothing unscreened reaches Lex." },
+  { flag: "phase2_device_voice", label: "Voice input, recordings and audio transcription on the device", why: "Verified only in browser engines on a computer; held until tested on real iPhone and Android phones (microphone and the on-device speech model's memory use)." },
+  { flag: "privacy_extra_languages", tid: "held-languages", label: "Romanian, Turkish, Lithuanian, Bengali, Punjabi and Gujarati conversations", why: "AI-assisted validation on a small test set is not enough privacy validation; held until native-speaker review of the screening." },
 ];
 
 export function AdminReleaseFlagsCard({ api, toast, confirm }) {
@@ -66,7 +66,7 @@ export function AdminReleaseFlagsCard({ api, toast, confirm }) {
       <div style={{ fontWeight: 700, fontSize: 13, margin: "14px 0 4px" }}>Phase 2 status</div>
       {[["Digital document intelligence (PDF, Word, multiple documents, timelines, contradictions, page references)", on("phase2_text_docs") ? "On" : "Off"],
         ["Scanned documents and photographed documents (text read on the device)", on("phase2_device_media") ? "On" : "Off"],
-        ["Voice input, recordings and audio transcription (on the device)", on("phase2_device_media") ? "On" : "Off"],
+        ["Voice input, recordings and audio transcription (on the device)", on("phase2_device_voice") ? "On" : "Restricted"],
         ["Visual photo analysis (what a photo shows, e.g. damp or a scene)", "Restricted"],
         ["Local encrypted Legal Vault", "On"]].map(([k, v]) => (
         <div key={k} data-testid={`phase2-status-${k.split(" ")[0].toLowerCase()}`} style={{ display: "flex", justifyContent: "space-between", gap: 10, borderTop: "1px solid var(--line)", padding: "6px 0", fontSize: 12.5 }}>
@@ -75,7 +75,7 @@ export function AdminReleaseFlagsCard({ api, toast, confirm }) {
       <div style={{ fontWeight: 700, fontSize: 13, margin: "14px 0 4px" }}>Restricted — a contractual, safety or commercial requirement applies</div>
       {RESTRICTED.map(i => (
         <div key={i.label} data-testid={`release-restricted-${i.flag || i.tid}`} style={{ borderTop: "1px solid var(--line)", padding: "6px 0", fontSize: 12 }}>
-          <div>{i.label}: <b>{i.flag === "restricted_data_guard" ? (flags.restricted_data_guard?.enabled === false ? "Off" : "On") : (i.flag === "case_intel_phase2" ? (flags.case_intel_phase2?.ai_enabled ? "On" : "Off") : i.flag && on(i.flag) ? "On" : "Off")}</b></div>
+          <div>{i.label}: <b>{i.flag === "restricted_data_guard" ? (flags.restricted_data_guard?.enabled === false ? "Off" : "On") : (i.flag === "case_intel_phase2" ? (flags.case_intel_phase2?.ai_enabled ? "On" : "Off") : i.tid === "held-languages" ? "Held" : i.flag && on(i.flag) ? "On" : "Off")}</b></div>
           <div style={muted}>{i.why}</div>
         </div>
       ))}

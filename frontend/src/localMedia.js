@@ -1,7 +1,7 @@
 // Phase 2 on-device processing: scans, photos and recordings are read ON THE CUSTOMER'S DEVICE. Only the extracted
 // text (after the device privacy screen) is sent to Lex; the original image or audio never leaves the device.
 // Automated screening reduces risk but cannot guarantee every restricted detail is found.
-import { screenKind, redactText, reviewDocument, cancelledMsg } from "./restrictedData";
+import { screenKind, redactText, reviewDocument, cancelledMsg, deviceMediaOn, deviceVoiceOn, UPLOAD_HOLD } from "./restrictedData";
 
 export const DEVICE_MAGIC = "[Text extracted on the customer's device]";
 export const MEDIA_HOLD = "For your privacy, this file was read on your device but not sent: it appears to be in a language Lex cannot yet check for personal health or criminal-record details. Nothing from it was sent or used. You can describe your situation in your own words instead.";
@@ -144,6 +144,9 @@ export async function deviceForm(fd, lang, onStatus) {
   for (const [k, v] of fd.entries()) {
     if (!(v instanceof Blob)) { out.append(k, v); continue; }
     const name = v.name || (v.type.startsWith("audio/") ? "recording.webm" : "file");
+    const audio = mediaKind(v) === "audio" || (v.type || "").startsWith("audio/");
+    if (!(audio ? deviceVoiceOn() : deviceMediaOn()))
+      throw Object.assign(new Error(UPLOAD_HOLD), { hold: true });  // each source has its own release switch
     const ex = await extractLocally(v, lang, onStatus);
     if (!ex.text.trim()) throw Object.assign(new Error(ex.kind === "audio" ? "No speech was recognised in this recording." : "No readable text was found in this file."), { empty: true });
     if ([ex.text, name].some(x => screenKind(x, true) === "language")) throw Object.assign(new Error(MEDIA_HOLD), { hold: true });

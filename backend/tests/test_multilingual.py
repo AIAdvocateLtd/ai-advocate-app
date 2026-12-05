@@ -192,9 +192,9 @@ def test_no_account_backfill_in_protective_release():
     ("Proprietarul nu îmi dă înapoi garanția și nu știu ce să fac", False), ("Sotul meu ma loveste si nu stiu ce sa fac acum", True),
     ("Mano vyras mane muša ir aš nežinau ką daryti", True), ("મારો પતિ મને મારે છે, હું શું કરું?", True),
 ])
-def test_newly_screened_languages_reach_lex_with_safety_checks(text, abuse, monkeypatch):
+def test_newly_screened_languages_held_until_native_review_but_safety_still_detected(text, abuse, monkeypatch):
     import safeguarding
     monkeypatch.setitem(rd._EXTRA, "on", True)
     monkeypatch.setitem(rd._EXTRA, "at", float("inf"))
-    assert rd.coverage(text) == "covered" and rd.screen(text) is None
+    assert rd.screen(text) == "language"
     assert ("abuse" in safeguarding.signals(text)) is abuse

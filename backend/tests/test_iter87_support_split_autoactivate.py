@@ -101,4 +101,4 @@ def test_support_requires_admin():
 
 def test_privacy_guard_flags_on():
     d = requests.get(f"{BASE_URL}/api/privacy/guard", timeout=30).json()
-    assert d["extra_languages"] is True and d["device_media"] is True
+    assert d["extra_languages"] is False and d["device_media"] is True and d["device_voice"] is False
