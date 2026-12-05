@@ -1626,3 +1626,6 @@ Production redeploy required. All env vars unchanged.
 - All six added languages held: validated_languages = [] (director: 80% on small AI corpus is not sufficient; needs native-speaker review).
 - Open for director: "Hey Lex" wake word uses browser Web Speech (Apple/Google cloud), pre-existing, opt-in, not gated by phase2_device_voice.
 - Live-preview pytest files (iter83/87/88) must run with AIA_LIVE_AI=1 (no AI calls in them).
+
+## 2026-12-06 Investigation only: Google translation for multilingual screening
+- Report given: Cloud Translation unsuitable for pre-screen customer text (external transfer); ML Kit mobile-only, no Punjabi; Chrome Translator desktop-only. Recommended on-device hybrid (script normalisation + small multilingual classifier + English-pivot on-device translation where available), Lex stays native-language. Awaiting director approval; nothing built.
