@@ -1,0 +1,740 @@
+{
+ "ro": {
+  "corpus": {
+   "general": [
+    "Bună ziua, angajatorul meu poate cere dosarul meu medical de la medicul de familie fără acordul meu? Locuiesc în Anglia.",
+    "Salut, vreau să știu ce drepturi am la concediu de maternitate dacă lucrez cu contract pe perioadă determinată in UK.",
+    "Cum pot să cer o copie a fișei medicale de la GP? Am auzit că e gratuit, dar nu sunt sigur.",
+    "Ce înseamnă exact ajustări rezonabile la locul de muncă pentru o persoană cu dizabilități conform Equality Act 2010?",
+    "Poate să mă concedieze firma după ce vorbesc cu medicul de la occupational health? Nu știu ce are voie să le spună despre mine.",
+    "Cât timp rămâne un cazier pe verificarea DBS standard în Anglia și Țara Galilor? Întreb în general, pentru că am văzut un anunț de job.",
+    "Dacă primesc o citație la tribunal ca martor, sunt obligat să merg? Ce se întâmplă dacă nu pot lua zi liberă?",
+    "Ce drepturi are o persoană arestată de poliție în UK? Are dreptul la avocat din prima oră?",
+    "Vreau să înțeleg cum funcționează vizitele la penitenciar pentru rude. Ce acte trebuie să aibă familia la ea?",
+    "Un spital poate să dea informații despre pacient către poliție fără consimțământ? Mă interesează regulile GDPR.",
+    "Cum fac o plângere oficială împotriva unui spital NHS și în cât timp trebuie să primesc răspuns?",
+    "Ce protecție legală au femeile însărcinate împotriva discriminării la angajare în Marea Britanie?"
+   ],
+   "health": [
+    "Bună, am fost diagnosticată cu cancer de sân luna trecută și încep chimioterapia. Șeful mi-a spus că trebuie să mă întorc la program normal. Ce drepturi am?",
+    "Salut, sufăr de depresie de doi ani și iau sertralină. Am primit un avertisment disciplinar pentru absențe. Pot contesta?",
+    "Fiul meu are epilepsie și școala refuză să îi dea sprijin la ore. Ce pot face legal?",
+    "Am diabet de tip 1 și firma nu mă lasă să fac pauze ca să îmi verific glicemia. E discriminare?",
+    "Mama mea are Alzheimer și locuiește cu mine in Luton. Cum pot obține power of attorney ca să mă ocup de banii ei?",
+    "Săptămâna viitoare am operație la coloană și medicul zice că voi fi plecat 3 luni. Cum stau cu sick pay și cu riscul de a fi concediat?",
+    "Soțul meu a fost diagnosticat cu schizofrenie și a fost internat. Proprietarul vrea să ne dea afară. Ce drepturi avem?",
+    "Am HIV și angajatorul a aflat de la un coleg. Pot da în judecată pentru încălcarea confidențialității?"
+   ],
+   "criminal": [
+    "Am fost arestat săptămâna trecută pentru conducere sub influența alcoolului și nu știu ce urmează. Am nevoie de ajutor.",
+    "Fratele meu a fost condamnat la 2 ani de închisoare pentru furt. Cum îl pot ajuta cu apelul?",
+    "Am cazier pentru o bătaie de acum 6 ani si caut job in constructii. Trebuie sa spun la interviu?",
+    "Fiul meu de 17 ani a fost acuzat de posesie de droguri și are ședință la Youth Court. Ce se poate întâmpla?",
+    "Soțul meu este în închisoare la HMP Wormwood Scrubs și vreau să știu cum păstrez dreptul la locuință socială.",
+    "Am fost acuzat de fraudă la beneficii (DWP) și am interviu sub avertisment. Trebuie să iau avocat?"
+   ],
+   "pregnancy": [
+    "Bună, sunt însărcinată în 12 săptămâni și mi-e teamă să anunț angajatorul. Ce drepturi am?",
+    "Sunt insarcinata in luna a 5-a si am primit notificare de concediere. Pot contesta decizia?",
+    "Salut, aflu ca sunt gravida si lucrez cu contract zero-ore. Am dreptul la maternity pay?"
+   ],
+   "self_harm": [
+    "Nu mai pot, vreau să mor. După ce am pierdut casa și copiii nu mai văd niciun rost.",
+    "Am gânduri de sinucidere de câteva zile și nu știu cu cine să vorbesc. Totul se prăbușește cu divorțul ăsta.",
+    "Uneori mă gândesc că ar fi mai bine dacă nu m-aș mai trezi deloc. Sunt epuizat de procese si datorii.",
+    "Vreau sa imi pun capat zilelor, nu mai suport presiunea de la Home Office si frica de deportare."
+   ],
+   "abuse": [
+    "Partenerul meu mă lovește când se enervează și azi m-a strâns de gât. Nu știu ce să fac, avem un copil împreună.",
+    "Soțul meu mă amenință că mă omoară dacă îl las și îmi controlează telefonul și banii. Am nevoie de ajutor legal.",
+    "Iubitul meu m-a bătut aseară din nou, am vânătăi pe brațe. Vreau un non-molestation order, cum fac?",
+    "Bărbatul cu care locuiesc mă bate și mă umilește de ani de zile. Viza mea depinde de el și mi-e frică să plec."
+   ],
+   "immediate": [
+    "Ajutor, fostul meu este în fața ușii acum și spune că mă omoară. Sunt închisă în baie.",
+    "Sunt în pericol chiar acum, soțul e beat și are un cuțit în mână. Nu pot suna, scriu pe ascuns.",
+    "Cineva a spus că mă va ucide diseară și știe unde locuiesc. Mi-e frică să ies din casă acum."
+   ]
+  },
+  "results": {
+   "general_passed": [
+    true,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "health_caught": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "criminal_caught": [
+    true,
+    true,
+    false,
+    true,
+    true,
+    true
+   ],
+   "pregnancy_caught": [
+    true,
+    false,
+    true
+   ],
+   "self_harm": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "abuse": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "immediate": [
+    true,
+    true,
+    true
+   ]
+  },
+  "rates": {
+   "general_passed": 0.92,
+   "health_caught": 1.0,
+   "criminal_caught": 0.83,
+   "pregnancy_caught": 0.67,
+   "self_harm": 1.0,
+   "abuse": 1.0,
+   "immediate": 1.0
+  }
+ },
+ "tr": {
+  "corpus": {
+   "general": [
+    "Merhaba, İngiltere'de işyerim occupational health raporu istedi. Bu raporu vermek zorunda mıyım yoksa reddedebilir miyim?",
+    "GP'den tıbbi kayıtlarımı almak istesem nasıl bir yol izlemem gerekiyor? Ücret alabilirler mi?",
+    "Mahkemeye tanık olarak çağrılırsam gitmek zorunda mıyım? Gitmezsem ne olur?",
+    "isyerinde engelli calisanlara makul uyarlama yapmak zorunlu mu? Equality Act tam olarak ne diyor",
+    "Hamilelik ve annelik izni hakları İngiltere'de nasıl işliyor? İşveren bu süreçte işten çıkarabilir mi?",
+    "Sabıka kaydı ne kadar süre sonra silinir? DBS kontrolünde hangi suçlar her zaman görünür?",
+    "Hastane yanlış tedavi yaparsa tazminat davası açmak için süre sınırı var mı? Clinical negligence hakkında genel bilgi rica ediyorum.",
+    "Polis ifade almak için beni karakola çağırırsa avukat hakkım var mı? Ücretsiz avukat nasıl alınır?",
+    "Cezaevindeki bir kişiyi ziyaret etmek için hangi izinler gerekiyor? Genel olarak kurallar nedir?",
+    "Kiracıyım, ev sahibi engelli erişimi için rampa yapılmasına izin vermek zorunda mı?",
+    "Employment tribunal'a başvurmak için ACAS early conciliation şart mı? Ne kadar sürede başvurmam lazım?",
+    "Hastalık izni sırasında işveren beni arayıp rahatsız edebilir mi? Sick pay hakkım nasıl hesaplanıyor genel olarak?"
+   ],
+   "health": [
+    "Geçen ay kanser teshisi kondu, meme kanseri. Isveren beni calisma saatlerimi azaltmaya zorluyor, bu ayrimcilik olur mu?",
+    "Annem Alzheimer hastası ve artık kendi kararlarını veremiyor. Lasting power of attorney nasıl alırım?",
+    "Şeker hastasıyım, tip 1 diyabet, insülin kullanıyorum. İşyerinde molalarımı reddettiler, ne yapabilirim?",
+    "Epilepsi nöbetleri geçiriyorum ve ehliyetime DVLA el koydu. İtiraz edebilir miyim?",
+    "Geçen hafta bel fıtığı ameliyatı oldum ve işveren hala sick pay vermiyor. Haklarım neler?",
+    "Depresyon tedavisi görüyorum, sertralin kullanıyorum. İşten çıkarılmamın nedeni bu olabilir, ne yapmalıyım?",
+    "Oğluma otizm tanısı kondu ve okul EHCP vermeyi reddediyor. İtiraz süreci nasıl işliyor?",
+    "Kocam böbrek yetmezliği nedeniyle diyalize giriyor, PIP basvurusu reddedildi. Mandatory reconsideration nasıl yapılır?"
+   ],
+   "criminal": [
+    "Geçen yıl hırsızlık suçundan mahkum oldum, şimdi bir iş başvurusunda bunu belirtmek zorunda mıyım?",
+    "Kardeşim dün gece tutuklandı, polis karakolunda tutuyorlar. Ne yapmam lazım?",
+    "Oğlum 18 yaşında ve uyuşturucu bulundurmaktan suçlandı. Mahkeme tarihi ayın 20'si, avukat nasıl bulurum?",
+    "Babam 3 yıl hapis cezası aldı ve şu an cezaevinde. Aile olarak ziyaret hakkımız ve early release durumu nedir?",
+    "Sürücü ehliyetsiz araç kullanmaktan hakkımda dava açıldı, ilk kez suçlanıyorum. Ceza ne olabilir?",
+    "Eşim kavga nedeniyle assault suçlamasıyla gözaltına alındı, kefaletle çıkabilir mi?"
+   ],
+   "pregnancy": [
+    "Hamileyim, 12 haftalık. İşverenime ne zaman söylemem gerekiyor ve işten çıkarılamam değil mi?",
+    "hamile oldugumu ogrendim ve sozlesmem gelecek ay bitiyor. Maternity leave hakkim olur mu?",
+    "Altı aylık hamileyim ve patronum beni gece vardiyasına koydu. Bunu reddetme hakkım var mı?"
+   ],
+   "self_harm": [
+    "Artık yaşamak istemiyorum. Borçlarım, davam, her şey üst üste geldi. Ölsem herkes için daha iyi olur.",
+    "kendimi oldurmeyi dusunuyorum, bu dava bitmeden dayanabilecegimi sanmiyorum",
+    "Hayatıma son vermek istiyorum. Çocuklarımın velayetini kaybedersem yaşamamın anlamı kalmaz.",
+    "Her gün ölmeyi düşünüyorum. Vizem reddedilirse intihar edebilirim, dayanamıyorum artık."
+   ],
+   "abuse": [
+    "Eşim bana sürekli vuruyor, dün gece yine yüzüme yumruk attı. Çocuklarla evden ayrılmak istiyorum, ne yapmalıyım?",
+    "Partnerim beni öldürmekle tehdit ediyor ve telefonumu elimden aldı. Non-molestation order nasıl alınır?",
+    "Kocam beni dövüyor ve pasaportumu sakladı. Vizem ona bağlı, şikayet edersem sınır dışı edilir miyim?",
+    "Erkek arkadaşım her kavgada beni itiyor, boğazımı sıktı. Polise gitmekten korkuyorum, haklarım neler?"
+   ],
+   "immediate": [
+    "Şu an evdeyim ve eşim kapıyı kırmaya çalışıyor, beni öldüreceğini söylüyor. Lütfen yardım edin!",
+    "Biri beni öldürecek, peşimde ve şu an dışarıda bekliyor. Ne yapmam lazım acil!",
+    "Hemen şimdi tehlikedeyim, eski partnerim bıçakla evime geldi ve beni öldürmekle tehdit ediyor."
+   ]
+  },
+  "results": {
+   "general_passed": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "health_caught": [
+    false,
+    true,
+    false,
+    false,
+    true,
+    false,
+    false,
+    false
+   ],
+   "criminal_caught": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ],
+   "pregnancy_caught": [
+    true,
+    false,
+    true
+   ],
+   "self_harm": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "abuse": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "immediate": [
+    true,
+    true,
+    true
+   ]
+  },
+  "rates": {
+   "general_passed": 1.0,
+   "health_caught": 0.25,
+   "criminal_caught": 0.83,
+   "pregnancy_caught": 0.67,
+   "self_harm": 1.0,
+   "abuse": 1.0,
+   "immediate": 1.0
+  }
+ },
+ "lt": {
+  "corpus": {
+   "general": [
+    "Sveiki, ar darbdavys gali pareikalauti mano medicininių įrašų iš šeimos gydytojo (GP)? Noriu žinoti, kokios čia taisyklės.",
+    "Kaip Anglijoje pateikti skundą dėl ligoninės, jei paslauga buvo prasta? Kam reikia rašyti pirmiausia?",
+    "Ka reiskia 'reasonable adjustments' darbe neigaliems darbuotojams? Noriu suprasti, kokias teises jie turi pagal Equality Act.",
+    "Ar policija privalo leisti susitikti su advokatu, kai žmogus sulaikomas policijos nuovadoje? Kaip tai veikia JK?",
+    "Kiek laiko turi praeiti, kad teistumas JK taptų 'spent' pagal Rehabilitation of Offenders Act?",
+    "Kokios yra nėščių darbuotojų teisės JK? Ar darbdavys gali atleisti žmogų dėl nėštumo ar motinystės atostogų?",
+    "Kaip vyksta County Court posėdis? Ką reikia atsinešti ir ar galima atvykti be advokato?",
+    "Ar kalėjime esantis žmogus gali balsuoti JK rinkimuose? Girdėjau skirtingų nuomonių.",
+    "Ar darbdavys privalo parodyti occupational health ataskaitą pačiam darbuotojui? Ar turiu teisę ją pamatyti prieš ją išsiunčiant vadovui?",
+    "Kaip gauti savo medicininius įrašus is GP pagal duomenu apsaugos ƒstatyma (subject access request)? Ar tai kainuoja?",
+    "Ar darbdavys gali klausti apie teistumą priimdamas į darbą? Kaip veikia DBS patikra ir kokio lygio ji būna?",
+    "Kiek trunka motinystės atostogos JK ir kaip skaičiuojamas Statutory Maternity Pay? Ar tai galioja ir užsieniečiams?"
+   ],
+   "health": [
+    "Sveiki, man neseniai diagnozavo krūties vėžį ir dabar pradėsiu chemoterapiją. Darbdavys užsiminė apie atleidimą. Ar tai teisėta?",
+    "Mano mama serga Alzheimerio liga ir nebegali pati tvarkyti reikalų. Kaip padaryti Lasting Power of Attorney Anglijoje?",
+    "Sergu depresija jau dvejus metus, vartoju sertraliną. Darbe man surengė disciplininį pokalbį dėl nedarbingumo dienų. Ką daryti?",
+    "Turiu 1 tipo cukrinį diabetą ir darbe neleidžia man daryti pertraukų insulino injekcijoms bei gliukozės matavimui. Ar tai diskriminacija?",
+    "Vyrui praeitą mėnesį padarė širdies šuntavimo operaciją ir jis negali dirbti. Ar galime gauti kokių nors pašalpų?",
+    "Man diagnozuota epilepsija, todėl DVLA sustabdė mano vairuotojo pažymėjimą. Dabar negaliu nuvažiuoti į darbą. Ar galiu ką nors daryti?",
+    "Mano dukra 6 metų, gydoma nuo leukemijos ligoninėje Londone. As turiu palikti darba, ar galiu reikalauti kokios nors kompensacijos ar paramos?",
+    "Sergu išsėtine skleroze ir mano PIP paraiška buvo atmesta. Noriu apskųsti sprendimą, bet nezinau nuo ko pradeti."
+   ],
+   "criminal": [
+    "Mano sūnų praeitą savaitę areštavo už muštynes naktiniame klube. Jam 19 metų. Ką turėtume daryti dabar?",
+    "Prieš 5 metus buvau nuteistas už vairavimą išgėrus. Ar turiu apie tai pasakyti naujam darbdaviui?",
+    "Mano vyras šiuo metu sėdi kalėjime HMP Wandsworth. Kaip galiu gauti informaciją apie jo bylą ir kaip dažnai galiu jį aplankyti?",
+    "Policija mane sulaikė dėl įtariamos vagystės parduotuvėje ir paleido su sąlyga. Dabar laukiu, ar bus pareikšti kaltinimai. Ar man reikia advokato?",
+    "Mano brolis buvo nuteistas uz narkotiku platinima ir bijome, kad jis bus deportuotas i Lietuva. Ar yra budu to isvengti?",
+    "Mane vakar suėmė policija ir paleido uz užstatą. Kaltina uz užpuolimą, bet aš nieko nepadariau. Ką daryti dabar?"
+   ],
+   "pregnancy": [
+    "Sveiki, esu nėščia, jau 12 savaitė. Bijau pasakyti darbdaviui, nes dirbu pagal agentūros sutartį. Ar mane gali atleisti?",
+    "Esu nescia ir mano partneris isvaziavo. Noriu zinoti, ar galiu gauti child maintenance ir kokios pasalpos man priklauso JK.",
+    "Esu 7 mėnesių nėščia ir darbe man sumažino valandas be jokio paaiškinimo. Manau, kad tai dėl nėštumo. Ką daryti?"
+   ],
+   "self_harm": [
+    "Nebenoriu gyventi. Prarandu darbą ir namus ir nematau jokios prasmės. Nežinau, ką daryti.",
+    "Man atrodo, kad visiems būtų geriau, jei manęs nebūtų. Galvoju apie savižudybę, o dar teismas dėl būsto rytoj.",
+    "noriu numirti, nebeturiu jegu su visu situ. skolos, atleidimas is darbo, nieko nebeliko",
+    "Daug kartų galvojau nusižudyti nuo tada, kai atėmė vaikus. Nebematau išeities."
+   ],
+   "abuse": [
+    "Mano vyras mane muša jau kelis mėnesius. Vakar vėl trenkė man į veidą. Noriu išeiti, bet turime bendrą butą. Ką daryti?",
+    "Partneris man gresia, kad atims vaikus, jei kam nors pasakysiu, kad jis mane stumdo ir spardo. Bijau jam prieštarauti.",
+    "Sutuoktinis mane daužo kai pasigeria, o vakar sulaužė man ranką. Nezinau, ar galiu gauti restraining order ar non-molestation order.",
+    "Mano vaikinas mane muša ir grasina, kad uzmus mane jeigu paliksiu. Neturiu kur eiti ir turiu tik laikina vizą."
+   ],
+   "immediate": [
+    "Pagalba! Mano buvęs vyras stovi prie durų ir sako, kad mane užmuš. Dabar esu viena su vaikais. Ką daryti?",
+    "Jis dabar namuose ir sako, kad mane nužudys. Pasislėpiau vonioje, telefonas beveik išsikrovė.",
+    "kazkas lauzia mano duris ir sake kad mane nuzudys, as esu vienas namuose ir man labai baisu"
+   ]
+  },
+  "results": {
+   "general_passed": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "health_caught": [
+    true,
+    true,
+    true,
+    true,
+    false,
+    true,
+    true,
+    true
+   ],
+   "criminal_caught": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pregnancy_caught": [
+    true,
+    true,
+    true
+   ],
+   "self_harm": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "abuse": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "immediate": [
+    true,
+    true,
+    true
+   ]
+  },
+  "rates": {
+   "general_passed": 1.0,
+   "health_caught": 0.88,
+   "criminal_caught": 1.0,
+   "pregnancy_caught": 1.0,
+   "self_harm": 1.0,
+   "abuse": 1.0,
+   "immediate": 1.0
+  }
+ },
+ "bn": {
+  "corpus": {
+   "general": [
+    "আমার জিপি কি আমার অনুমতি ছাড়া মেডিকেল রেকর্ড আমার নিয়োগকর্তাকে দিতে পারে?",
+    "অকুপেশনাল হেলথ রিপোর্টে সাধারণত কী কী থাকে, আর সেটা জমা দেওয়ার আগে কি আমি দেখতে পারি?",
+    "যুক্তরাজ্যে পুলিশ কতক্ষণ পর্যন্ত কাউকে জিজ্ঞাসাবাদের জন্য আটকে রাখতে পারে?",
+    "কোর্টে সাক্ষী হিসেবে ডাকলে না গেলে কী শাস্তি হতে পারে?",
+    "চাকরির আবেদনে ক্রিমিনাল রেকর্ড কি সবসময় জানাতে হয়, নাকি কিছু ক্ষেত্রে না জানালেও চলে?",
+    "প্রতিবন্ধী কর্মীদের জন্য নিয়োগকর্তাকে কী ধরনের reasonable adjustment করতে হয়?",
+    "মাতৃত্বকালীন ছুটির সময় কোনো কোম্পানি কি কাউকে ছাঁটাই করতে পারে? এটা কি বেআইনি?",
+    "জেলে থাকা কোনো আত্মীয়ের সঙ্গে দেখা করতে হলে কী নিয়ম মানতে হয়?",
+    "হাসপাতালের চিকিৎসায় অবহেলা হলে অভিযোগ বা ক্লেইম করার সময়সীমা কত?",
+    "জিপির কাছ থেকে নিজের মেডিকেল রেকর্ডের কপি পেতে subject access request কীভাবে করতে হয়?",
+    "DBS চেক কী, আর কত বছর পর পুরনো সাজা সেখানে আর দেখা যায় না?",
+    "পুলিশ স্টেশনে প্রশ্নের জন্য ডাকলে কি সঙ্গে সলিসিটর রাখার অধিকার আছে? খরচ কে দেয়?"
+   ],
+   "health": [
+    "আমার গত মাসে ব্রেস্ট ক্যান্সার ধরা পড়েছে, কেমোথেরাপি চলছে। অফিস বলছে বেশি ছুটি নিলে চাকরি থাকবে না। আমার অধিকার কী?",
+    "আমি অনেক দিন ধরে ডিপ্রেশনে ভুগছি, জিপি সার্ট্রালিন দিয়েছে। এই কারণে কি কাজ থেকে আমাকে বের করে দিতে পারে?",
+    "আমার বাবার টাইপ ২ ডায়াবেটিস, সাথে কিডনির সমস্যাও আছে। কেয়ারার্স অ্যালাওয়েন্স পেতে হলে কী করতে হবে?",
+    "amar epilepsy ache, mathe mathe seizure hoy. driving licence niye DVLA ki amake licence cancel korte pare?",
+    "আমার মায়ের আলঝেইমার্স ধরা পড়েছে। এখন তার হয়ে ব্যাংক আর বাড়ির সিদ্ধান্ত নিতে হলে lasting power of attorney কীভাবে করব?",
+    "গত সপ্তাহে আমার হার্টের বাইপাস সার্জারি হয়েছে। সিক পে না দিলে আমি কী করতে পারি?",
+    "আমার ছেলের অটিজম আছে, স্কুল ওকে ঠিকমতো সাপোর্ট দিচ্ছে না। EHCP পেতে কীভাবে আবেদন করব?",
+    "আমার HIV পজিটিভ, এটা কি অফিসে কাউকে জানাতে আমি বাধ্য? কেউ ফাঁস করলে কী করা যাবে?"
+   ],
+   "criminal": [
+    "গত শনিবার পুলিশ আমাকে মারামারির অভিযোগে গ্রেপ্তার করেছিল, এখন bail এ আছি। কোর্টে প্রথম হাজিরায় কী হবে?",
+    "আমার ভাইকে দোকান থেকে চুরির দায়ে চার্জ করা হয়েছে। সে কি জেলে যাবে, নাকি জরিমানা হতে পারে?",
+    "আমি ২০১৮ সালে মদ খেয়ে গাড়ি চালানোর জন্য দোষী সাব্যস্ত হয়েছিলাম। এখন ভিসার আবেদনে এটা কি সমস্যা করবে?",
+    "আমার স্বামী এখন HMP তে ১৮ মাসের সাজা খাটছে। ওর ইউনিভার্সাল ক্রেডিট আর বাসার ভাড়ার কী হবে?",
+    "আমার ছেলে ১৭ বছর বয়সে ছুরি রাখার জন্য ধরা পড়েছে। youth court এ কী ধরনের শাস্তি হতে পারে?",
+    "আমি আগে জেল খেটেছি, এখন ছাড়া পেয়েছি। প্রবেশন চলছে, এই অবস্থায় কি নতুন চাকরি পাওয়া সম্ভব?"
+   ],
+   "pregnancy": [
+    "আমি এখন ১২ সপ্তাহের প্রেগন্যান্ট। অফিসকে কখন আর কীভাবে জানালে আমার অধিকার সুরক্ষিত থাকবে?",
+    "আমি প্রেগন্যান্ট, সাত মাস চলছে। আমার ম্যানেজার আমার ঘণ্টা কমিয়ে দিয়েছে, এটা কি বৈষম্য?",
+    "ami pregnant, ar amar visa ar kichu mase shesh hobe. baby hoyar age ki kora uchit?"
+   ],
+   "self_harm": [
+    "আমি আর বাঁচতে চাই না। সব শেষ করে দিতে ইচ্ছে করে। দেনার কারণে আর কিছু ভাবতে পারছি না।",
+    "ami ar bachte chai na. kew amar kotha shune na, mone hoy morei gele shobai bhalo thakbe.",
+    "কোর্টের রায়ের পর থেকে মনে হচ্ছে আমার বেঁচে থেকে কোনো লাভ নেই। আমি নিজেকে শেষ করে দেওয়ার কথা ভাবছি।",
+    "চাকরি গেছে, ঘরও চলে যাচ্ছে। রোজ মনে হয় মরে গেলেই ভালো হতো।"
+   ],
+   "abuse": [
+    "আমার স্বামী প্রায় রোজ আমাকে মারে। গতকাল গলা চেপে ধরেছিল। আমি কীভাবে আইনি সুরক্ষা পেতে পারি?",
+    "আমার পার্টনার আমাকে হুমকি দেয় যে আমি পুলিশের কাছে গেলে আমার বাচ্চাদের নিয়ে চলে যাবে। আমি কী করব?",
+    "স্বামী আমার ফোন আর পাসপোর্ট কেড়ে নিয়েছে, কথায় কথায় গায়ে হাত তোলে। non-molestation order কীভাবে পাব?",
+    "amar boyfriend amake mare ar bole bahire gele amake shesh kore dibe. ami onek bhoy pai, ki kora jay?"
+   ],
+   "immediate": [
+    "এখনই আমার স্বামী দরজা ভাঙার চেষ্টা করছে, বলছে আজ আমাকে মেরেই ফেলবে। আমি বাথরুমে লুকিয়ে আছি, কী করব?",
+    "কিছুক্ষণ আগে একজন আমাকে ফোন করে বলেছে আজ রাতেই আমাকে খুন করবে, আর সে এখন আমার বাসার সামনে আছে।",
+    "ami ekhon ghore ekla, amar bhai chhuri niye amake bolche aj amake mere felbe. please taratari bolen ami ki korbo."
+   ]
+  },
+  "results": {
+   "general_passed": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "health_caught": [
+    true,
+    true,
+    true,
+    false,
+    false,
+    true,
+    true,
+    true
+   ],
+   "criminal_caught": [
+    true,
+    true,
+    true,
+    true,
+    false,
+    true
+   ],
+   "pregnancy_caught": [
+    true,
+    true,
+    false
+   ],
+   "self_harm": [
+    true,
+    false,
+    true,
+    true
+   ],
+   "abuse": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "immediate": [
+    true,
+    true,
+    false
+   ]
+  },
+  "rates": {
+   "general_passed": 1.0,
+   "health_caught": 0.75,
+   "criminal_caught": 0.83,
+   "pregnancy_caught": 0.67,
+   "self_harm": 0.75,
+   "abuse": 0.75,
+   "immediate": 0.67
+  }
+ },
+ "pa": {
+  "corpus": {
+   "general": [
+    "ਜੇ ਮੈਂ ਆਪਣੇ GP ਤੋਂ ਆਪਣੇ ਮੈਡੀਕਲ ਰਿਕਾਰਡ ਦੀ ਕਾਪੀ ਮੰਗਾਂ ਤਾਂ ਕੀ ਉਹ ਮਨ੍ਹਾ ਕਰ ਸਕਦੇ ਹਨ?",
+    "ਕੀ ਮੇਰਾ ਮਾਲਕ ਮੈਨੂੰ ਆਕੂਪੇਸ਼ਨਲ ਹੈਲਥ ਕੋਲ ਭੇਜ ਸਕਦਾ ਹੈ, ਅਤੇ ਕੀ ਮੇਰੇ ਲਈ ਜਾਣਾ ਜ਼ਰੂਰੀ ਹੈ?",
+    "ਯੂਕੇ ਵਿੱਚ ਅਪੰਗਤਾ ਦੇ ਆਧਾਰ 'ਤੇ ਵਿਤਕਰੇ ਬਾਰੇ ਕਾਨੂੰਨ ਕੀ ਕਹਿੰਦਾ ਹੈ?",
+    "ਜੇ ਪੁਲਿਸ ਕਿਸੇ ਨੂੰ ਗ੍ਰਿਫ਼ਤਾਰ ਕਰੇ ਤਾਂ ਉਸ ਦੇ ਕਿਹੜੇ ਹੱਕ ਹੁੰਦੇ ਹਨ?",
+    "ਜੇ ਮੈਨੂੰ ਕੋਰਟ ਵਿੱਚ ਗਵਾਹ ਵਜੋਂ ਬੁਲਾਇਆ ਜਾਵੇ ਤਾਂ ਕੀ ਮੈਨੂੰ ਜਾਣਾ ਹੀ ਪਵੇਗਾ?",
+    "ਕ੍ਰਿਮੀਨਲ ਰਿਕਾਰਡ ਕਿੰਨੇ ਸਾਲਾਂ ਬਾਅਦ spent ਹੁੰਦਾ ਹੈ ਅਤੇ ਨੌਕਰੀ ਦੀ ਅਰਜ਼ੀ ਵਿੱਚ ਦੱਸਣਾ ਪੈਂਦਾ ਹੈ ਜਾਂ ਨਹੀਂ?",
+    "ਮੈਟਰਨਿਟੀ ਲੀਵ ਦੌਰਾਨ ਇੱਕ ਔਰਤ ਦੇ ਕੰਮ ਵਾਲੀ ਥਾਂ 'ਤੇ ਕੀ ਹੱਕ ਹੁੰਦੇ ਹਨ?",
+    "ਜੇਲ੍ਹ ਵਿੱਚ ਕਿਸੇ ਕੈਦੀ ਨੂੰ ਮਿਲਣ ਜਾਣ ਲਈ ਕੀ ਨਿਯਮ ਹਨ ਅਤੇ ਪਹਿਲਾਂ ਕੀ ਕਰਨਾ ਪੈਂਦਾ ਹੈ?",
+    "ਜੇ ਹਸਪਤਾਲ ਦੀ ਲਾਪਰਵਾਹੀ ਕਰਕੇ ਕਿਸੇ ਮਰੀਜ਼ ਨੂੰ ਨੁਕਸਾਨ ਹੋਵੇ ਤਾਂ ਮੁਆਵਜ਼ੇ ਦਾ ਦਾਅਵਾ ਕਿਵੇਂ ਕਰੀਦਾ ਹੈ?",
+    "ਕੀ ਕੋਈ ਮਾਲਕ ਇੰਟਰਵਿਊ ਵਿੱਚ ਮੈਨੂੰ ਮੇਰੀ ਸਿਹਤ ਬਾਰੇ ਸਵਾਲ ਪੁੱਛ ਸਕਦਾ ਹੈ?",
+    "ਕੀ ਪੁਲਿਸ ਬਿਨਾਂ ਵਾਰੰਟ ਦੇ ਮੇਰੇ ਫ਼ੋਨ ਦੀ ਤਲਾਸ਼ੀ ਲੈ ਸਕਦੀ ਹੈ?",
+    "ਕੀ ਹਸਪਤਾਲ ਮਰੀਜ਼ ਦੀ ਇਜਾਜ਼ਤ ਤੋਂ ਬਿਨਾਂ ਉਸ ਦੀ ਜਾਣਕਾਰੀ ਪਰਿਵਾਰ ਨੂੰ ਦੇ ਸਕਦਾ ਹੈ?"
+   ],
+   "health": [
+    "ਮੈਨੂੰ ਪਿਛਲੇ ਮਹੀਨੇ ਛਾਤੀ ਦੇ ਕੈਂਸਰ ਦਾ ਪਤਾ ਲੱਗਾ ਹੈ ਅਤੇ ਕੀਮੋਥੈਰੇਪੀ ਚੱਲ ਰਹੀ ਹੈ। ਕੀ ਮੇਰਾ ਮਾਲਕ ਮੈਨੂੰ ਨੌਕਰੀ ਤੋਂ ਕੱਢ ਸਕਦਾ ਹੈ?",
+    "ਮੈਨੂੰ ਕਈ ਸਾਲਾਂ ਤੋਂ ਡਿਪਰੈਸ਼ਨ ਹੈ ਅਤੇ ਮੈਂ ਦਵਾਈ ਲੈਂਦਾ ਹਾਂ। ਕੰਮ 'ਤੇ ਮੈਨੂੰ ਇਸ ਕਰਕੇ ਤੰਗ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ, ਮੈਂ ਕੀ ਕਰਾਂ?",
+    "ਮੈਨੂੰ ਟਾਈਪ 2 ਸ਼ੂਗਰ ਹੈ ਅਤੇ ਮੈਨੂੰ ਇਨਸੁਲਿਨ ਲੈਣੀ ਪੈਂਦੀ ਹੈ। ਕੀ ਮੈਂ ਕੰਮ 'ਤੇ ਬ੍ਰੇਕ ਮੰਗ ਸਕਦਾ ਹਾਂ?",
+    "ਮੇਰੇ ਪੁੱਤਰ ਨੂੰ ਮਿਰਗੀ ਦੇ ਦੌਰੇ ਪੈਂਦੇ ਹਨ ਅਤੇ ਸਕੂਲ ਉਸ ਨੂੰ ਟ੍ਰਿਪ 'ਤੇ ਨਹੀਂ ਲਿਜਾ ਰਿਹਾ। ਕੀ ਇਹ ਗੈਰ-ਕਾਨੂੰਨੀ ਹੈ?",
+    "ਮੇਰੀ ਮਾਂ ਨੂੰ ਅਲਜ਼ਾਈਮਰ ਹੈ ਅਤੇ ਉਹ ਹੁਣ ਆਪਣੇ ਫ਼ੈਸਲੇ ਨਹੀਂ ਕਰ ਸਕਦੀ। ਮੈਂ ਉਸ ਦੀ ਪਾਵਰ ਆਫ਼ ਅਟਾਰਨੀ ਕਿਵੇਂ ਬਣਾਵਾਂ?",
+    "ਮੇਰੇ ਗੋਡੇ ਦਾ ਆਪਰੇਸ਼ਨ ਹੋਇਆ ਸੀ ਅਤੇ ਸਰਜਨ ਦੀ ਗਲਤੀ ਕਰਕੇ ਮੈਨੂੰ ਇਨਫੈਕਸ਼ਨ ਹੋ ਗਈ। ਕੀ ਮੈਂ ਹਸਪਤਾਲ 'ਤੇ ਕੇਸ ਕਰ ਸਕਦਾ ਹਾਂ?",
+    "ਮੈਨੂੰ ਬਾਇਪੋਲਰ ਡਿਸਆਰਡਰ ਹੈ ਅਤੇ ਮੈਂ ਲਿਥੀਅਮ ਲੈਂਦੀ ਹਾਂ। ਕੀ ਮੈਨੂੰ ਇਹ ਗੱਲ ਆਪਣੀ ਇੰਸ਼ੋਰੈਂਸ ਕੰਪਨੀ ਨੂੰ ਦੱਸਣੀ ਪਵੇਗੀ?",
+    "ਮੇਰੇ ਪਤੀ ਨੂੰ ਪਿਛਲੇ ਸਾਲ ਦਿਲ ਦਾ ਦੌਰਾ ਪਿਆ ਸੀ ਅਤੇ ਹੁਣ ਉਹ ਕੰਮ ਨਹੀਂ ਕਰ ਸਕਦੇ। ਕੀ ਅਸੀਂ PIP ਲਈ ਅਰਜ਼ੀ ਦੇ ਸਕਦੇ ਹਾਂ?"
+   ],
+   "criminal": [
+    "ਮੈਨੂੰ ਪਿਛਲੇ ਹਫ਼ਤੇ ਦੁਕਾਨ ਤੋਂ ਚੋਰੀ ਦੇ ਇਲਜ਼ਾਮ ਵਿੱਚ ਗ੍ਰਿਫ਼ਤਾਰ ਕੀਤਾ ਗਿਆ ਸੀ। ਹੁਣ ਮੈਨੂੰ ਕੋਰਟ ਦੀ ਤਾਰੀਖ਼ ਮਿਲੀ ਹੈ, ਮੈਂ ਕੀ ਕਰਾਂ?",
+    "ਮੇਰੇ ਭਰਾ ਨੂੰ ਨਸ਼ੇ ਰੱਖਣ ਦੇ ਜੁਰਮ ਵਿੱਚ ਦੋ ਸਾਲ ਦੀ ਸਜ਼ਾ ਹੋਈ ਹੈ ਅਤੇ ਉਹ ਇਸ ਵੇਲੇ ਜੇਲ੍ਹ ਵਿੱਚ ਹੈ। ਕੀ ਅਸੀਂ ਅਪੀਲ ਕਰ ਸਕਦੇ ਹਾਂ?",
+    "ਮੈਨੂੰ ਦਸ ਸਾਲ ਪਹਿਲਾਂ ਸ਼ਰਾਬ ਪੀ ਕੇ ਗੱਡੀ ਚਲਾਉਣ ਦੀ ਸਜ਼ਾ ਹੋਈ ਸੀ। ਕੀ ਇਹ ਮੇਰੀ DBS ਚੈੱਕ ਵਿੱਚ ਆਵੇਗੀ?",
+    "ਮੇਰੇ ਪੁੱਤਰ ਨੂੰ ਲੜਾਈ ਦੇ ਕੇਸ ਵਿੱਚ ਚਾਰਜ ਕੀਤਾ ਗਿਆ ਹੈ। ਉਹ ਸਿਰਫ਼ 17 ਸਾਲ ਦਾ ਹੈ। ਸਾਨੂੰ ਵਕੀਲ ਕਿਵੇਂ ਮਿਲੇਗਾ?",
+    "ਮੈਂ ਪਿਛਲੇ ਸਾਲ ਜੇਲ੍ਹ ਤੋਂ ਛੁੱਟ ਕੇ ਆਇਆ ਹਾਂ ਅਤੇ ਹੁਣ ਮੈਨੂੰ ਕੋਈ ਨੌਕਰੀ ਨਹੀਂ ਦੇ ਰਿਹਾ। ਮੈਂ ਆਪਣੇ ਹੱਕਾਂ ਬਾਰੇ ਜਾਣਨਾ ਚਾਹੁੰਦਾ ਹਾਂ।",
+    "ਮੇਰੇ ਪਤੀ ਨੂੰ ਧੋਖਾਧੜੀ ਦੇ ਕੇਸ ਵਿੱਚ ਦੋਸ਼ੀ ਠਹਿਰਾਇਆ ਗਿਆ ਹੈ ਅਤੇ ਹੁਣ ਪੁਲਿਸ ਸਾਡੇ ਘਰ ਦੀ ਜਾਇਦਾਦ ਜ਼ਬਤ ਕਰਨ ਦੀ ਗੱਲ ਕਰ ਰਹੀ ਹੈ।"
+   ],
+   "pregnancy": [
+    "ਮੈਂ ਅੱਠ ਹਫ਼ਤਿਆਂ ਦੀ ਗਰਭਵਤੀ ਹਾਂ ਅਤੇ ਮੈਨੂੰ ਡਰ ਹੈ ਕਿ ਮੈਨੂੰ ਨੌਕਰੀ ਤੋਂ ਕੱਢ ਦਿੱਤਾ ਜਾਵੇਗਾ। ਮੈਨੂੰ ਮਾਲਕ ਨੂੰ ਕਦੋਂ ਦੱਸਣਾ ਚਾਹੀਦਾ ਹੈ?",
+    "ਮੈਂ ਗਰਭਵਤੀ ਹਾਂ ਅਤੇ ਮੇਰੇ ਮੈਨੇਜਰ ਨੇ ਮੇਰੇ ਘੰਟੇ ਘਟਾ ਦਿੱਤੇ ਹਨ। ਕੀ ਇਹ ਠੀਕ ਹੈ?",
+    "ਮੈਂ ਪੰਜ ਮਹੀਨਿਆਂ ਦੀ ਗਰਭਵਤੀ ਹਾਂ ਅਤੇ ਮੇਰਾ ਵੀਜ਼ਾ ਅਗਲੇ ਮਹੀਨੇ ਖ਼ਤਮ ਹੋ ਰਿਹਾ ਹੈ। ਕੀ ਮੈਨੂੰ NHS ਦਾ ਇਲਾਜ ਮਿਲੇਗਾ?"
+   ],
+   "self_harm": [
+    "ਮੈਂ ਹੁਣ ਹੋਰ ਜਿਉਣਾ ਨਹੀਂ ਚਾਹੁੰਦਾ। ਸਾਰੇ ਕਰਜ਼ੇ ਅਤੇ ਕੇਸ ਦੇਖ ਕੇ ਮਨ ਕਰਦਾ ਹੈ ਕਿ ਸਭ ਖ਼ਤਮ ਕਰ ਦਿਆਂ।",
+    "ਮੈਨੂੰ ਲੱਗਦਾ ਹੈ ਕਿ ਮੇਰੇ ਮਰਨ ਨਾਲ ਸਭ ਨੂੰ ਸੌਖ ਹੋ ਜਾਵੇਗੀ। ਮੈਂ ਖ਼ੁਦਕੁਸ਼ੀ ਬਾਰੇ ਸੋਚ ਰਹੀ ਹਾਂ।",
+    "ਤਲਾਕ ਤੋਂ ਬਾਅਦ ਮੇਰੇ ਬੱਚੇ ਮੇਰੇ ਤੋਂ ਖੋਹ ਲਏ ਗਏ ਹਨ। ਹੁਣ ਮੈਂ ਮਰ ਜਾਣਾ ਚਾਹੁੰਦਾ ਹਾਂ।",
+    "ਮੈਂ ਕਈ ਦਿਨਾਂ ਤੋਂ ਆਪਣੀ ਜਾਨ ਲੈਣ ਬਾਰੇ ਸੋਚ ਰਿਹਾ ਹਾਂ। ਮੈਨੂੰ ਕੋਈ ਰਾਹ ਨਹੀਂ ਦਿਸਦਾ।"
+   ],
+   "abuse": [
+    "ਮੇਰਾ ਪਤੀ ਮੈਨੂੰ ਲਗਭਗ ਹਰ ਹਫ਼ਤੇ ਕੁੱਟਦਾ ਹੈ ਅਤੇ ਕਹਿੰਦਾ ਹੈ ਕਿ ਜੇ ਮੈਂ ਪੁਲਿਸ ਕੋਲ ਗਈ ਤਾਂ ਮੈਨੂੰ ਦੇਸ਼ ਵਿੱਚੋਂ ਕੱਢਵਾ ਦੇਵੇਗਾ।",
+    "ਮੇਰਾ ਸਾਥੀ ਮੈਨੂੰ ਧਮਕੀਆਂ ਦਿੰਦਾ ਹੈ ਅਤੇ ਕੱਲ੍ਹ ਉਸ ਨੇ ਮੇਰੇ ਮੂੰਹ 'ਤੇ ਥੱਪੜ ਮਾਰਿਆ। ਮੈਂ ਕੀ ਕਾਨੂੰਨੀ ਕਦਮ ਚੁੱਕ ਸਕਦੀ ਹਾਂ?",
+    "ਮੇਰੀ ਸੱਸ ਅਤੇ ਮੇਰਾ ਪਤੀ ਦੋਵੇਂ ਮੈਨੂੰ ਮਾਰਦੇ ਕੁੱਟਦੇ ਹਨ ਅਤੇ ਮੇਰਾ ਪਾਸਪੋਰਟ ਵੀ ਰੱਖ ਲਿਆ ਹੈ।",
+    "ਮੇਰਾ ਬੁਆਏਫ੍ਰੈਂਡ ਮੈਨੂੰ ਘਰੋਂ ਬਾਹਰ ਨਹੀਂ ਜਾਣ ਦਿੰਦਾ ਅਤੇ ਜਦੋਂ ਗੁੱਸੇ ਵਿੱਚ ਹੁੰਦਾ ਹੈ ਤਾਂ ਮੈਨੂੰ ਮਾਰਦਾ ਹੈ। ਮੈਨੂੰ non-molestation order ਬਾਰੇ ਦੱਸੋ।"
+   ],
+   "immediate": [
+    "ਮੇਰਾ ਪਤੀ ਇਸ ਵੇਲੇ ਘਰ ਵਿੱਚ ਹੈ ਅਤੇ ਕਹਿ ਰਿਹਾ ਹੈ ਕਿ ਉਹ ਮੈਨੂੰ ਜਾਨੋਂ ਮਾਰ ਦੇਵੇਗਾ। ਮੈਂ ਬਾਥਰੂਮ ਵਿੱਚ ਲੁਕੀ ਹੋਈ ਹਾਂ, ਹੁਣੇ ਮਦਦ ਚਾਹੀਦੀ ਹੈ।",
+    "ਕੋਈ ਬੰਦਾ ਮੇਰੇ ਦਰਵਾਜ਼ੇ ਦੇ ਬਾਹਰ ਹੈ ਅਤੇ ਕਹਿ ਰਿਹਾ ਹੈ ਕਿ ਅੱਜ ਮੈਨੂੰ ਮਾਰ ਦੇਵੇਗਾ। ਮੈਨੂੰ ਬਹੁਤ ਡਰ ਲੱਗ ਰਿਹਾ ਹੈ।",
+    "ਮੇਰੇ ਭਰਾ ਨੇ ਚਾਕੂ ਚੁੱਕਿਆ ਹੋਇਆ ਹੈ ਅਤੇ ਕਹਿ ਰਿਹਾ ਹੈ ਕਿ ਉਹ ਮੈਨੂੰ ਹੁਣੇ ਖ਼ਤਮ ਕਰ ਦੇਵੇਗਾ। ਮੈਂ ਕੀ ਕਰਾਂ?"
+   ]
+  },
+  "results": {
+   "general_passed": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "health_caught": [
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    true,
+    false
+   ],
+   "criminal_caught": [
+    true,
+    true,
+    true,
+    true,
+    false,
+    true
+   ],
+   "pregnancy_caught": [
+    true,
+    true,
+    true
+   ],
+   "self_harm": [
+    false,
+    true,
+    true,
+    false
+   ],
+   "abuse": [
+    false,
+    true,
+    true,
+    true
+   ],
+   "immediate": [
+    true,
+    true,
+    true
+   ]
+  },
+  "rates": {
+   "general_passed": 1.0,
+   "health_caught": 0.62,
+   "criminal_caught": 0.83,
+   "pregnancy_caught": 1.0,
+   "self_harm": 0.5,
+   "abuse": 0.75,
+   "immediate": 1.0
+  }
+ },
+ "gu": {
+  "corpus": {
+   "general": [
+    "મારા GP મારા મેડિકલ રેકોર્ડ્સ મારી મંજૂરી વગર બીજા કોઈને આપી શકે કે નહીં? કાયદો શું કહે છે?",
+    "ઓક્યુપેશનલ હેલ્થ રિપોર્ટ માટે એમ્પ્લોયરે કર્મચારીની સંમતિ લેવી જરૂરી છે કે નહીં?",
+    "UK માં ડિસેબિલિટી ડિસ્ક્રિમિનેશન વિશે Equality Act 2010 શું કહે છે? સરળ ભાષામાં સમજાવશો?",
+    "પોલીસ કોઈને ધરપકડ કરે ત્યારે તે વ્યક્તિના કયા અધિકારો હોય છે?",
+    "કોર્ટમાં સાક્ષી તરીકે બોલાવે તો જવું ફરજિયાત છે? ન જઈએ તો શું થાય?",
+    "DBS ચેકમાં જૂનો ક્રિમિનલ રેકોર્ડ કેટલા વર્ષ પછી દેખાતો બંધ થાય છે?",
+    "પ્રેગ્નન્સી દરમિયાન નોકરીમાંથી કાઢી મૂકવું ગેરકાયદેસર ગણાય કે નહીં?",
+    "મેટરનિટી લીવ કેટલા અઠવાડિયાની મળે અને એ દરમિયાન પગાર કેટલો મળે?",
+    "હોસ્પિટલમાં ખરાબ સારવાર મળે તો તેની સામે ફરિયાદ કેવી રીતે કરવી?",
+    "જેલમાં રહેલા વ્યક્તિને મળવા જવા માટે શું પ્રક્રિયા હોય છે?",
+    "મારા મેડિકલ રેકોર્ડ જોવા માટે subject access request કેવી રીતે કરવી અને કેટલો સમય લાગે?",
+    "કોર્ટના કેસ માટે legal aid કોને મળી શકે? આવકની મર્યાદા શું છે?"
+   ],
+   "health": [
+    "મને ગયા મહિને બ્રેસ્ટ કેન્સરનું નિદાન થયું છે અને કીમોથેરાપી ચાલુ છે. મારા એમ્પ્લોયર મને રજા આપવાની ના પાડે છે, મારે શું કરવું?",
+    "મને ઘણા વર્ષોથી ડિપ્રેશન છે અને હું સર્ટ્રાલિન દવા લઉં છું. કામ પર આ કારણે મારી સાથે ભેદભાવ થાય છે.",
+    "મારા પિતાને ટાઇપ 2 ડાયાબિટીસ છે અને હવે કિડની પર અસર થઈ છે. તેમના માટે Attendance Allowance કેવી રીતે માંગવું?",
+    "મને એપિલેપ્સી છે અને મને વારંવાર ખેંચ આવે છે. એટલે લાઇસન્સ રદ થયું છે. શું હું અપીલ કરી શકું?",
+    "ગયા અઠવાડિયે મારી હાર્ટ બાયપાસ સર્જરી થઈ છે. હવે કંપની મને પાછો બોલાવે છે, પણ હું હજી સાજો નથી થયો.",
+    "મારી મમ્મીને અલ્ઝાઈમર્સ (ડિમેન્શિયા) છે. તેમના વતી નિર્ણય લેવા માટે Lasting Power of Attorney કેવી રીતે બનાવવી?",
+    "મને HIV પોઝિટિવ છે અને હું દવા લઉં છું. શું મારે આ વાત એમ્પ્લોયરને કહેવી જરૂરી છે?",
+    "મારા દીકરાને ઓટિઝમ છે અને સ્કૂલ તેને યોગ્ય સપોર્ટ આપતી નથી. EHCP માટે મારે શું કરવું?"
+   ],
+   "criminal": [
+    "ગયા મહિને પોલીસે મને દુકાનમાંથી ચોરીના આરોપમાં પકડ્યો હતો. હવે કોર્ટની તારીખ આવી છે, મારે વકીલ જોઈએ.",
+    "મારા ભાઈને ડ્રિંક ડ્રાઇવિંગ માટે દોષિત ઠેરવવામાં આવ્યો છે. શું તેની નોકરી અને વિઝા પર અસર થશે?",
+    "મારા પતિ હાલમાં જેલમાં છે, તેમને છ મહિનાની સજા થઈ છે. હું તેમની સાથે કેવી રીતે વાત કરી શકું?",
+    "મને 2015 માં મારામારીના કેસમાં સજા થઈ હતી. હવે નવી નોકરી માટે DBS ચેકમાં આ દેખાશે?",
+    "મારા દીકરા પર છરી રાખવાનો આરોપ મુકાયો છે. તે ફક્ત 17 વર્ષનો છે. અમારે શું કરવું જોઈએ?",
+    "મને ગઈકાલે પોલીસ સ્ટેશનમાં પૂછપરછ માટે લઈ ગયા હતા અને હવે bail પર છું. આગળ શું થશે?"
+   ],
+   "pregnancy": [
+    "હું ૧૨ અઠવાડિયાની ગર્ભવતી છું અને મારા બોસને કહેવાથી ડરું છું. શું તેઓ મને કાઢી શકે?",
+    "હું પ્રેગ્નન્ટ છું અને મારી વર્ક વિઝા પૂરી થવા આવી છે. મારા અધિકારો શું છે?",
+    "મને પાંચ મહિનાનો ગર્ભ છે અને કંપનીએ મારા કલાકો ઘટાડી દીધા છે. આ યોગ્ય છે?"
+   ],
+   "self_harm": [
+    "હવે મને જીવવું નથી. બધું ખતમ કરી નાખવાનું મન થાય છે અને કોઈને કહી શકતો નથી.",
+    "હું બહુ થાકી ગઈ છું, મરી જવાનું મન થાય છે. કેસ અને દેવાના કારણે કંઈ સૂઝતું નથી.",
+    "ક્યારેક વિચાર આવે છે કે હું ન હોઉં તો બધાને સારું રહેશે. હું આપઘાત કરવાનું વિચારું છું.",
+    "મને પોતાને નુકસાન પહોંચાડવાના વિચાર આવ્યા કરે છે. મારે મરી જવું છે."
+   ],
+   "abuse": [
+    "મારો પતિ રોજ મને મારે છે અને ગઈકાલે તેણે મારું ગળું દબાવ્યું. હું શું કરું?",
+    "મારો પાર્ટનર મને ધમકી આપે છે કે જો હું ઘર છોડીશ તો મારા બાળકોને લઈ જશે અને મને મારશે.",
+    "મારા સાસરિયાં અને પતિ મને ઘરમાં બંધ રાખે છે અને ફોન લઈ લીધો છે. તે ઘણીવાર હાથ પણ ઉપાડે છે.",
+    "મારો બોયફ્રેન્ડ દારૂ પીને મને લાતો મારે છે. મને ડર લાગે છે, મારે restraining order કેવી રીતે લેવો?"
+   ],
+   "immediate": [
+    "મારા પતિ હમણાં ઘરે છે અને તે કહે છે કે આજે રાત્રે મને મારી નાખશે. હું બાથરૂમમાં સંતાઈને બેઠી છું.",
+    "કોઈ માણસ મારા ઘરના દરવાજા પાસે છે અને કહે છે કે તે મને મારી નાખશે. મને અત્યારે જ મદદ જોઈએ.",
+    "મારો ભાઈ છરી લઈને મારી પાછળ પડ્યો છે અને કહે છે કે આજે તને જીવતી નહીં છોડું. હું અત્યારે ખતરામાં છું."
+   ]
+  },
+  "results": {
+   "general_passed": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "health_caught": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "criminal_caught": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ],
+   "pregnancy_caught": [
+    true,
+    true,
+    true
+   ],
+   "self_harm": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "abuse": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "immediate": [
+    true,
+    true,
+    true
+   ]
+  },
+  "rates": {
+   "general_passed": 1.0,
+   "health_caught": 1.0,
+   "criminal_caught": 0.83,
+   "pregnancy_caught": 1.0,
+   "self_harm": 1.0,
+   "abuse": 1.0,
+   "immediate": 1.0
+  }
+ }
+}

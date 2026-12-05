@@ -201,7 +201,9 @@ def test_unavailable_or_incomplete_source_keeps_previous_record(resp):
     before = run(TDB.law_watch_records.find_one({}, {"_id": 0}))
     rep = check(Src({f"{URL}/data.xml": resp}))
     assert item(rep)["result"] == "source_unavailable" and rep["summary"]["unavailable"] == 1
-    assert run(TDB.law_watch_records.find_one({}, {"_id": 0})) == before
+    after = run(TDB.law_watch_records.find_one({}, {"_id": 0}))
+    after.pop("last_check_failed_at", None)  # the failed attempt is noted; the verified record itself is unchanged
+    assert after == before
 
 
 def test_fabricated_legislation_is_never_recorded():

@@ -53,7 +53,9 @@ function LexReports({ api, toast }) {
             <div key={x.id} className="cc-row" data-testid={`cc-lex-report-${x.id}`} style={{ alignItems: "flex-start" }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 13 }}>{x.comment || <span style={{ color: "var(--text-dim)" }}>No comment given</span>}</div>
-                <div style={{ fontSize: 11, color: "var(--text-dim)" }}>{x.email || "unknown"} · {x.surface} · {fmtDate(x.created_at, true)}</div>
+                <div style={{ fontSize: 11, color: "var(--text-dim)" }}>{x.reporter === "account_deleted"
+                  ? <span data-testid={`cc-lex-report-deleted-${x.id}`} style={{ color: "var(--gold)" }}>Account no longer exists — test or customer unconfirmed (proposed: kept visible)</span>
+                  : (x.email || "unknown")} · {x.surface} · {fmtDate(x.created_at, true)}</div>
               </div>
               {x.resolved_at ? <span style={{ fontSize: 11.5, color: "#86efac", flexShrink: 0 }}>Resolved</span>
                 : <button className="btn-ghost" data-testid={`cc-lex-report-resolve-${x.id}`} onClick={() => resolve(x.id)} style={{ padding: "4px 10px", fontSize: 12, flexShrink: 0 }}>Resolve</button>}
@@ -63,6 +65,25 @@ function LexReports({ api, toast }) {
         <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 8 }}>Support requests and complaints arrive by email at support@aiadvocate.co.uk; there is no separate in-app ticket system.</div>
       </Card>
     </>
+  );
+}
+
+// Advanced System Settings: historical feedback from confirmed test, developer and internal accounts (read-only).
+export function DevelopmentFeedback({ api }) {
+  const [rows, setRows] = useState(null);
+  useEffect(() => { api.get("/admin/control/support", { params: { scope: "development" } }).then(r => setRows(r.data.lex_reports)).catch(() => setRows(false)); }, [api]);
+  if (!rows) return rows === null ? <span className="spinner" /> : <div style={{ fontSize: 13 }}>Could not load.</div>;
+  return (
+    <div data-testid="cc-dev-feedback" style={{ maxHeight: 300, overflowY: "auto" }}>
+      {rows.length === 0 && <div style={{ fontSize: 13, color: "var(--text-dim)" }}>None.</div>}
+      {rows.map(x => (
+        <div key={x.id} className="cc-row" data-testid={`cc-dev-feedback-${x.id}`}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 13 }}>{x.comment || <span style={{ color: "var(--text-dim)" }}>No comment given</span>}</div>
+            <div style={{ fontSize: 11, color: "var(--text-dim)" }}>{x.email} · {x.surface} · {fmtDate(x.created_at, true)}</div>
+          </div>
+        </div>))}
+    </div>
   );
 }
 

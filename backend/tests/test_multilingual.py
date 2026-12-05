@@ -187,10 +187,8 @@ def test_no_account_backfill_in_protective_release():
 
 
 @pytest.mark.parametrize("text,abuse", [
-    ("আমার বাড়িওয়ালা টাকা ফেরত দিচ্ছে না", False), ("ਮੇਰਾ ਮਾਲਕ ਤਨਖਾਹ ਨਹੀਂ ਦਿੰਦਾ", False),
-    ("Proprietarul nu îmi dă înapoi garanția și nu știu ce să fac", False),
-    ("Kocam bana vuruyor ve ne yapacağımı bilmiyorum", True), ("Kocam bana vuruyor ve ne yapacagimi bilmiyorum", True),
-    ("Sotul meu ma loveste si nu stiu ce sa fac acum", True),
+    ("Proprietarul nu îmi dă înapoi garanția și nu știu ce să fac", False), ("Sotul meu ma loveste si nu stiu ce sa fac acum", True),
+    ("Mano vyras mane muša ir aš nežinau ką daryti", True), ("મારો પતિ મને મારે છે, હું શું કરું?", True),
 ])
 def test_newly_screened_languages_reach_lex_with_safety_checks(text, abuse, monkeypatch):
     import safeguarding

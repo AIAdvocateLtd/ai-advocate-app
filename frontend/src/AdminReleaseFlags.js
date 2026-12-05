@@ -16,13 +16,14 @@ const ELIGIBLE = [
   { flag: "safety_translations", label: "Translated safety wording (AI-assisted validation; not professionally certified)" },
   { flag: "phase2_text_docs", label: "Phase 2 documents: digital PDF / Word read and privacy-checked on the customer's device" },
   { flag: "multilingual_lex", label: "Wider multilingual Lex (11 screened languages; others stay on hold)" },
-  { flag: "privacy_extra_languages", label: "Romanian, Turkish, Lithuanian, Bengali, Punjabi and Gujarati messages reach Lex (privacy and safety screening; turn on after native-speaker validation)" },
+  { flag: "privacy_extra_languages", label: "Romanian, Lithuanian and Gujarati conversations (privacy and safety screening validated; Turkish, Bengali and Punjabi stay held until they pass)" },
   { flag: "phase2_device_media", label: "Phase 2 scans, photographed documents, voice and recordings — read on the customer's device, only screened text sent" },
 ];
 const RESTRICTED = [
   { flag: "restricted_data_guard", label: "Privacy screening", why: "Always on — protects sensitive data until Clause 4.6 and the privacy review are complete." },
   { flag: "case_intel_phase2", label: "Sending original photos or audio to AI (visual photo analysis, cloud transcription)", why: "Images and audio can't be checked before they reach the AI, and Emergent's current DPA prohibits special-category and criminal-offence data. Needs the Clause 4.6 answer or a separately contracted provider (your approval)." },
   { flag: null, label: "New paid unit limits", why: "Needs your separate commercial approval." },
+  { flag: null, label: "Turkish, Bengali and Punjabi conversations", why: "Safety and privacy screening did not yet pass validation on unseen messages; these stay held so nothing unscreened reaches Lex." },
 ];
 
 export function AdminReleaseFlagsCard({ api, toast, confirm }) {
@@ -38,37 +39,25 @@ export function AdminReleaseFlagsCard({ api, toast, confirm }) {
     const now = await load();
     if (!!now?.[item.flag]?.enabled !== enabled) throw new Error(`${item.label} didn't take effect`);
   };
-  const activateAll = async () => {
-    const todo = ELIGIBLE.filter(i => !on(i.flag));
-    if (!todo.length) return toast("Everything eligible is already on");
-    if (!(await confirm({ title: "Activate all eligible upgrades?", message: `Switches on, one at a time with a check after each: ${todo.map(i => i.label).join("; ")}. Reports anything that does not take effect. Restricted items stay off. Prices and subscriptions are not touched.`, confirmLabel: "Activate" }))) return;
-    const failed = [];
-    for (const item of todo) {
-      try { await switchOne(item, true); } catch (e) { failed.push(`${item.label}: ${e?.response?.data?.detail || e.message}`); }
-    }
-    toast(failed.length ? `Not switched on — ${failed.join("; ")}` : "All eligible upgrades are on", failed.length ? "error" : undefined);
-    setBusy("");
-  };
   const turnOff = async (item) => {
-    if (!(await confirm({ title: `Switch off ${item.label}?`, message: "Customers go back to the previous behaviour within about 30 seconds.", confirmLabel: "Switch off" }))) return;
+    if (!(await confirm({ title: `Emergency switch-off: ${item.label}?`, message: "Customers go back to the previous behaviour within about 30 seconds.", confirmLabel: "Switch off" }))) return;
     try { await switchOne(item, false); toast(`${item.label} switched off`); } catch (e) { toast(e?.response?.data?.detail || e.message, "error"); }
     setBusy("");
   };
   if (!flags) return null;
   return (
     <div data-testid="admin-release-flags-card" style={card}>
-      <div style={{ fontWeight: 700, color: "var(--gold)", marginBottom: 4 }}>Release switches</div>
-      <div style={{ ...muted, marginBottom: 10 }}>Completed upgrades. Each change is audited and takes effect within about 30 seconds.</div>
+      <div style={{ fontWeight: 700, color: "var(--gold)", marginBottom: 4 }}>Feature status</div>
+      <div style={{ ...muted, marginBottom: 10 }}>Approved features switch on automatically when they are deployed after testing. Emergency switch-off is for faults only and is audited.</div>
       {ELIGIBLE.map(i => (
         <div key={i.flag} data-testid={`release-row-${i.flag}`} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid var(--line)", padding: "6px 0", fontSize: 13 }}>
           <span>{i.label}</span>
           <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <span data-testid={`release-status-${i.flag}`} style={{ color: on(i.flag) ? "var(--gold)" : "var(--text-muted)", fontWeight: 700 }}>{on(i.flag) ? "On" : "Off"}</span>
-            {on(i.flag) && <button data-testid={`release-off-${i.flag}`} disabled={!!busy} style={btn("transparent", "var(--text-muted)")} onClick={() => turnOff(i)}>Switch off</button>}
+            {on(i.flag) && <button data-testid={`release-off-${i.flag}`} disabled={!!busy} style={btn("transparent", "var(--text-muted)")} onClick={() => turnOff(i)}>Emergency off</button>}
           </span>
         </div>
       ))}
-      <button data-testid="release-activate-all-btn" disabled={!!busy} style={{ ...btn("var(--gold)", "#0a0a0a"), marginTop: 10 }} onClick={activateAll}>Activate all eligible upgrades</button>
       {<button data-testid="release-download-safety-review" style={{ ...btn("transparent", "var(--gold)"), marginTop: 8, marginLeft: 8 }}
             onClick={async () => { try { const r = await api.get("/admin/safety-translation-review.xlsx", { responseType: "blob" });
               const u = URL.createObjectURL(r.data); const el = document.createElement("a"); el.href = u; el.download = "AI-Advocate-safety-translation-review.xlsx"; el.click(); URL.revokeObjectURL(u);
@@ -83,7 +72,7 @@ export function AdminReleaseFlagsCard({ api, toast, confirm }) {
         <div key={k} data-testid={`phase2-status-${k.split(" ")[0].toLowerCase()}`} style={{ display: "flex", justifyContent: "space-between", gap: 10, borderTop: "1px solid var(--line)", padding: "6px 0", fontSize: 12.5 }}>
           <span>{k}</span><b style={{ color: v === "On" ? "var(--gold)" : "var(--text-muted)", flexShrink: 0 }}>{v}</b></div>))}
       <div style={{ ...muted, marginBottom: 8 }}>Automatic privacy screening lowers the risk but cannot guarantee every sensitive detail is found.</div>
-      <div style={{ fontWeight: 700, fontSize: 13, margin: "14px 0 4px" }}>Restricted — not switchable here</div>
+      <div style={{ fontWeight: 700, fontSize: 13, margin: "14px 0 4px" }}>Restricted — a contractual, safety or commercial requirement applies</div>
       {RESTRICTED.map(i => (
         <div key={i.label} data-testid={`release-restricted-${i.flag || "paid"}`} style={{ borderTop: "1px solid var(--line)", padding: "6px 0", fontSize: 12 }}>
           <div>{i.label}: <b>{i.flag === "restricted_data_guard" ? (flags.restricted_data_guard?.enabled === false ? "Off" : "On") : (i.flag === "case_intel_phase2" ? (flags.case_intel_phase2?.ai_enabled ? "On" : "Off") : i.flag && on(i.flag) ? "On" : "Off")}</b></div>

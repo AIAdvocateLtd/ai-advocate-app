@@ -1,5 +1,11 @@
 # AI Advocate — Product Requirements Document
 
+## PERMANENT REQUIREMENT — Development and activation strategy (director, 5 Dec 2026)
+- When the director approves development of a feature, it is built, thoroughly tested and AUTOMATICALLY ACTIVATED as part of its authorised production deployment. Never ask the director to approve or switch it on again.
+- No manual feature-activation buttons in the Control Centre; feature status is read-only. Only emergency switch-off (faults/security/maintenance) is retained, audited.
+- A feature stays restricted only where a genuine technical, contractual (e.g. Clause 4.6) or safety requirement prevents activation; state the reason in the read-only status.
+- Mechanism: add the flag to AUTO_ACTIVATE_FLAGS in backend/server.py (startup $setOnInsert enabled=True, updated_by "release:auto"; an emergency-off doc is respected).
+
 ## Original Problem Statement
 "AI Advocate" — a multilingual "lawyer in your pocket" application. Free, Plus (£19.99), and Pro (£34.99) tiers with tiered LLM access. Stripe live subscriptions for consumers + law firms. Vault encryption, evidence analysis, Lex chat, hearing recorder, contract hub, firm portal with case threads, courtroom practice, emergency rights. Native iOS/Android wrap via Capacitor.
 

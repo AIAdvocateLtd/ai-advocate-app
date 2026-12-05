@@ -178,7 +178,7 @@ def test_unavailable_source_keeps_previous_record_and_emails_failure():
     out = daily(Src(pages({"ukpga/2010/15/section/13": (503, ""), "asp/2016/19/section/51": TimeoutError()})), mail)
     assert out["result"] == "checked_with_failures" and out["failed"] == 2 and out["proposed"] == 0
     assert run(TDB.law_watch_records.find_one({"key": "ukpga/2010/15/section/13"}))["version_id"]
-    assert len(mail.sent) == 1 and "2 check(s) failed" in mail.sent[0][0] and "source unavailable" in mail.sent[0][1]
+    assert mail.sent == [] and out["final"] is False  # Dec 2026: retried later the same morning before the owner is told
 
 
 def test_whole_run_error_is_recorded_and_emailed(monkeypatch):
@@ -190,7 +190,7 @@ def test_whole_run_error_is_recorded_and_emailed(monkeypatch):
         raise RuntimeError("x")
     monkeypatch.setattr(W, "run_check", boom)
     out = daily(Src(pages()), mail)
-    assert out["result"] == "error" and "failed" in mail.sent[0][0]
+    assert out["result"] == "error" and mail.sent == [] and out["final"] is False  # retried before anyone is told
     assert run(W.schedule_state(TDB))["last_run"]["result"] == "error"
 
 

@@ -495,6 +495,18 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
     async def hourly():
         """Hourly: reports when due (catches up after a missed hour), health sweep alerts."""
         uk = _uk(_now())
+        try:  # law monitoring: temporary failures from the 06:00 run are re-checked later the same morning
+            async def _notify(subject, html):
+                for ae in admin_emails:
+                    await send_email(to=ae, kind="firm", subject=subject, body_html=html)
+            lw = await law_watch.retry_failed(db, notify=_notify)
+            if lw.get("final") and lw.get("still_failed"):
+                await raise_alert("legal_compliance", "warning", "Law monitoring checks still failing after automatic retries",
+                                  f"{lw['still_failed']} provision(s)", key=f"lawretry:{lw['day']}")
+            if lw.get("attempt"):
+                await audit("law-watch-retry", f"attempt {lw['attempt']}: {lw['recovered']} recovered, {lw['still_failed']} still failing")
+        except Exception as e:
+            await audit("law-watch-retry", "same-morning law monitoring retry", "failed", type(e).__name__)
         s = await report_settings()
         if not is_live():
             return

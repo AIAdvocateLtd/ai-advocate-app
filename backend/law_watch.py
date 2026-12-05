@@ -197,7 +197,9 @@ async def overview(db) -> dict:
             "server_kill_switch": kill_switch(), "baseline_complete": not await baseline_missing(db),
             "records": await db.law_watch_records.count_documents({}),
             "last_run": last or ({"day": ok[0]["_id"][6:], "result": ok[0]["result"], "failed": ok[0].get("failed", 0), "at": ok[0].get("at")} if ok else None),
-            "last_successful_check": (ok[0]["at"] if ok else None), "last_failures": last.get("failed", 0),
+            "last_successful_check": (ok[0]["at"] if ok else None),
+            "last_failures": last.get("failed", 0) if last.get("final", True) else 0,  # retries pending: not yet a problem
+            "retry_pending": bool(last.get("failed")) and not last.get("final", True),
             "awaiting_review": await db.law_update_proposals.count_documents({"status": "awaiting_review"}),
             "pending_amendments": await db.law_watch_records.count_documents({"pending_effects.0": {"$exists": True}}),
             "changed_by": sched.get("changed_by"), "changed_at": sched.get("changed_at")}
@@ -235,21 +237,84 @@ async def scheduled_run(db, run_id: str, fetch=None, notify=None) -> dict:
                               facts=sc["facts"], actor="scheduler", scope=SCHEDULE_SCOPE)
         s = rep["summary"]
         failed = s["unavailable"] + s["not_found"] + s["held_unverified"] + s["rejected"]
-        out = {"day": day, "run_id": rep["id"], "result": "checked_with_failures" if failed else "checked",
-               "failed": failed, "proposed": len(rep["proposed_updates"]), "saved": len(rep["saved_keys"])}
         problems = [i for i in rep["items"] if i["result"] != "checked"]
+        out = {"day": day, "run_id": rep["id"], "result": "checked_with_failures" if failed else "checked",
+               "failed": failed, "proposed": len(rep["proposed_updates"]), "saved": len(rep["saved_keys"]),
+               "failed_keys": [i["key"] for i in problems]}
     except Exception as e:
         rep, problems = None, []
-        out = {"day": day, "result": "error", "error": type(e).__name__, "failed": len(scope_items(sc)), "proposed": 0, "saved": 0}
+        out = {"day": day, "result": "error", "error": type(e).__name__, "failed": len(scope_items(sc)), "proposed": 0, "saved": 0,
+               "failed_keys": [item_key(it) for it in scope_items(sc)]}
+    out.update(retries=0, final=not out["failed"], last_attempt_at=_now().isoformat())  # failures: retried before anyone is told
     await db.law_watch_audit.update_one({"_id": f"daily:{day}"}, {"$set": out})
     await db.law_watch_settings.update_one({"_id": "schedule"}, {"$set": {"last_run": {**out, "at": _now().isoformat()}}}, upsert=True)
-    if notify and (out["failed"] or out["proposed"]):
+    if notify and out["proposed"]:  # a genuine change needs professional review; failures wait for the retries
         try:
             await notify(*alert_email(out, rep, problems))
             out["notified"] = True
         except Exception:
             out["notified"] = False
     return out
+
+
+RETRY_GAP = timedelta(minutes=90)
+MAX_RETRIES = 2  # e.g. 06:00 run, then about 08:00 and 10:00 UK
+
+
+async def retry_failed(db, fetch=None, notify=None, now: Optional[datetime] = None) -> dict:
+    """Re-checks only today's failed provisions, later the same morning (called hourly). Recovered failures are recorded
+    quietly; the owner is told only if provisions still can't be checked after the last retry."""
+    now = now or _now()
+    day = _london_day()
+    doc = await db.law_watch_audit.find_one({"_id": f"daily:{day}"})
+    if not doc or doc.get("final", True) or not doc.get("failed"):
+        return {"skipped": "nothing_to_retry"}
+    if now - datetime.fromisoformat(doc.get("last_attempt_at") or doc["at"]) < RETRY_GAP:
+        return {"skipped": "too_soon"}
+    n = doc.get("retries", 0) + 1
+    claim = await db.law_watch_audit.update_one({"_id": doc["_id"], "retries": doc.get("retries", 0)},
+                                                {"$set": {"retries": n, "last_attempt_at": now.isoformat()}})
+    if not claim.modified_count:
+        return {"skipped": "already_retrying"}
+    keys = set(doc.get("failed_keys") or [])
+    items = [it for it in scope_items(SCOPES[SCHEDULE_SCOPE]) if not keys or item_key(it) in keys]
+    try:
+        rep = await run_check(db, fetch, dry_run=False, scheduled=True, items=items, feeds=False, facts=False,
+                              actor="scheduler-retry", scope=SCHEDULE_SCOPE)
+        still = [i for i in rep["items"] if i["result"] != "checked"]
+    except Exception as e:
+        rep, still = None, [{"key": item_key(it), "result": type(e).__name__} for it in items]
+    recovered = sorted({item_key(it) for it in items} - {i["key"] for i in still})
+    final = not still or n >= MAX_RETRIES
+    upd = {"failed": len(still), "failed_keys": [i["key"] for i in still], "final": final,
+           "result": "checked_with_failures" if still else "checked", "recovered_keys": sorted(set(doc.get("recovered_keys") or []) | set(recovered))}
+    await db.law_watch_audit.update_one({"_id": doc["_id"]}, {"$set": upd})
+    await db.law_watch_settings.update_one({"_id": "schedule"}, {"$set": {"last_run": {**{k: v for k, v in doc.items() if k != "_id"}, **upd,
+                                                                                       "retries": n, "at": now.isoformat()}}}, upsert=True)
+    if recovered:  # quiet record, shown only in Advanced System Settings
+        await db.law_watch_audit.insert_one({"_id": str(uuid.uuid4()), "at": now.isoformat(), "actor": "scheduler-retry",
+                                             "action": "retry_recovered", "day": day, "attempt": n, "keys": recovered})
+    out = {"day": day, "attempt": n, "recovered": len(recovered), "still_failed": len(still), "final": final,
+           "proposed": len(rep["proposed_updates"]) if rep else 0}
+    if notify:
+        try:
+            if final and still:
+                bad = "".join(f"<li>{escape_html(i['key'])} — {escape_html(str(i['result']).replace('_', ' '))}</li>" for i in still)
+                await notify(f"AI Advocate law tracker: {len(still)} check(s) still failing after {n + 1} attempts",
+                             f"<p>Daily check {day}: these watched provisions could not be checked on legislation.gov.uk after the "
+                             f"06:00 run and {n} automatic retr{'y' if n == 1 else 'ies'} (each with repeat attempts):</p><ul>{bad}</ul>"
+                             "<p>Lex keeps the last verified record and tells customers the latest check is unconfirmed. "
+                             "The next automatic check is tomorrow at 6:00am.</p>")
+            if out["proposed"]:
+                await notify(*alert_email({"day": day, "result": "checked", "failed": 0, "proposed": out["proposed"]}, rep, []))
+        except Exception:
+            pass
+    return out
+
+
+def escape_html(s: str) -> str:
+    from html import escape
+    return escape(s)
 
 
 def alert_email(out: dict, rep: Optional[dict], problems: List[dict]) -> Tuple[str, str]:
@@ -333,10 +398,22 @@ def jurisdiction_for(country: Optional[str], nation: Optional[str]) -> Optional[
     return NATION_TO_JURIS.get(nation or "", "uk")
 
 
+FETCH_BACKOFF = (3, 10)  # seconds before the 2nd and 3rd attempt
+
+
 async def _fetch(url: str) -> Tuple[int, str]:
-    async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=5.0), headers=L.UA, follow_redirects=True) as c:
-        r = await c.get(url)
-        return r.status_code, (r.text if r.status_code == 200 else "")
+    """Up to 3 polite attempts; only timeouts, connection errors, 429 and 5xx (temporary) are retried."""
+    async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=5.0), headers=L.UA, follow_redirects=True) as c:
+        for attempt, wait in enumerate((*FETCH_BACKOFF, None)):
+            try:
+                r = await c.get(url)
+            except (httpx.TimeoutException, httpx.TransportError):
+                if wait is None:
+                    raise
+            else:
+                if not (r.status_code == 429 or r.status_code >= 500) or wait is None:
+                    return r.status_code, (r.text if r.status_code == 200 else "")
+            await asyncio.sleep(wait)
 
 
 def item_key(it: dict) -> str:
@@ -678,6 +755,9 @@ async def _write(db, results: List[dict], prevs: List[Optional[dict]], new_leg: 
     await ensure_indexes(db)
     for res, prev in zip(results, prevs):
         key, rec = res["key"], res["record"]
+        if res["result"] == "source_unavailable" and prev:
+            await db.law_watch_records.update_one({"key": key}, {"$set": {"last_check_failed_at": now}})
+            continue
         if res["result"] == "not_found" and prev:
             await db.law_watch_records.update_one({"key": key}, {"$set": {"last_checked": now},
                                                                   "$addToSet": {"anomalies": "provision no longer found"}})
@@ -721,7 +801,7 @@ async def run_check(db, fetch=None, dry_run: bool = True, confirm: Optional[str]
     its = items if items is not None else WATCHLIST
     keys = [None if validate_item(it) else item_key(it) for it in its]
     prevs = [await db.law_watch_records.find_one({"key": k}, {"_id": 0}) if k else None for k in keys]
-    sem = asyncio.Semaphore(3)  # polite: at most 3 requests at once, one attempt each, no retries
+    sem = asyncio.Semaphore(3)  # polite: at most 3 requests at once; _fetch retries temporary failures itself
 
     async def one(it, prev):
         async with sem:
@@ -803,6 +883,9 @@ def event_dates(text: str) -> List[date]:
 def notes_for(rec: dict, dates: List[date], today: date) -> List[str]:
     lab = f"“{rec.get('title') or rec['identifier']}, {rec['provision']}”"
     out = []
+    if (rec.get("last_check_failed_at") or "") > (rec.get("last_checked") or ""):
+        out.append(f"The latest official check of {lab} could not be completed, so its current status is unconfirmed; this "
+                   f"reflects the official record as last verified on {(rec.get('last_checked') or '')[:10] or 'an earlier date'}.")
     if rec.get("conflicts") or rec.get("anomalies"):
         out.append(f"Official records for {lab} are incomplete or inconsistent — treat its status and dates as unconfirmed.")
     start = _d(rec.get("version_start_date") or "")

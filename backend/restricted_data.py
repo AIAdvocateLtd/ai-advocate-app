@@ -1,6 +1,7 @@
 """Local (no external call) screen for special-category health data and criminal-offence data (Emergent DPA cl. 4.6).
 Runs BEFORE any AI or search provider sees the text. Flag app_flags `restricted_data_guard` (ON unless explicitly switched off)."""
 import json
+import functools
 import re
 import time
 import unicodedata
@@ -29,9 +30,19 @@ _ARABIC_ONLY = set("يكةى")
 _STOP_BY_LANG = {k: set(v) for k, v in TERMS["stop_by_lang"].items()}
 _MARKERS = set(TERMS["foreign_markers"]) - set().union(*_STOP_BY_LANG.values()) - _STOP
 # Romanian, Turkish, Lithuanian (+ Bengali, Punjabi, Gujarati scripts) stay held until the director's release switch is on.
-_PENDING = set(TERMS["pending_languages"])
-_MARKERS_PENDING = ((set(TERMS["foreign_markers"]) | set().union(*(_STOP_BY_LANG[k] for k in _PENDING)))
-                    - set().union(*(v for k, v in _STOP_BY_LANG.items() if k not in _PENDING)) - _STOP)
+_PENDING = set(TERMS["pending_languages"])  # screened since Dec 2026
+_VALIDATED = set(TERMS["validated_languages"])  # passed the hold-out validation; the rest stay held
+_INDIC = {"bn": (0x0980, 0x09FF), "pa": (0x0A00, 0x0A7F), "gu": (0x0A80, 0x0AFF)}
+
+
+def _held() -> set:
+    return _PENDING - (_VALIDATED if _EXTRA["on"] else set())
+
+
+@functools.lru_cache(maxsize=4)
+def _markers_for(held: frozenset) -> set:
+    return ((set(TERMS["foreign_markers"]) | set().union(*(_STOP_BY_LANG[k] for k in held if k in _STOP_BY_LANG)))
+            - set().union(*(v for k, v in _STOP_BY_LANG.items() if k not in held)) - _STOP)
 _EXTRA = {"at": 0.0, "on": False}
 _EN_MORPH = re.compile(r"(?:ing|tion|tions|sion|ment|ments|ness|ly|ed|ies|ful|less|able|ible|ity|ous|ive|ship|ance|ence|ight|ght)$|th|wh|ck")
 
@@ -61,17 +72,19 @@ def coverage(text: str) -> str:
         return "uncovered"
     if sum(1 for c in letters if _script(c) == "latin" and c not in _LATIN_OK) >= 2:
         return "uncovered"
-    extra = _EXTRA["on"]
-    if not extra and sum(1 for c in letters if _script(c) == "indic") >= 3:
-        return "uncovered"
+    held = frozenset(_held())
+    for lg in held & _INDIC.keys():
+        lo, hi = _INDIC[lg]
+        if sum(1 for c in letters if lo <= ord(c) <= hi) >= 3:
+            return "uncovered"
     ar = [c for c in letters if _script(c) == "arabic"]
     if len(ar) >= 6 and any(c in _PERSIAN for c in ar) and not any(c in _URDU or c in _ARABIC_ONLY for c in ar):
         return "uncovered"  # Persian (or similar) in Arabic script: neither the Arabic nor the Urdu terms apply
     words = [w.strip("'").lower() for w in re.findall(r"[A-Za-zÀ-ɏ']+", t) if not w.isupper()]  # acronyms (FCDO) don't count
-    if len({w for w in words if w in (_MARKERS if extra else _MARKERS_PENDING)}) >= 2:
+    if len({w for w in words if w in _markers_for(held)}) >= 2:
         return "uncovered"  # common words of unscreened Latin-script languages (Romanian, Turkish, Vietnamese, Hinglish…)
     known = lambda w, lang, sw: w in sw or (lang == "en" and w.isascii() and bool(_EN_MORPH.search(w)))
-    langs = [(lg, sw) for lg, sw in _STOP_BY_LANG.items() if extra or lg not in _PENDING]
+    langs = [(lg, sw) for lg, sw in _STOP_BY_LANG.items() if lg not in held]
     if len(words) >= 6 and max(sum(1 for w in words if known(w, lg, sw)) for lg, sw in langs) / len(words) < 0.2:
         return "uncovered"  # must read as ONE screened language, not a mix of shared short words
     return "covered"
@@ -197,11 +210,35 @@ def _disclosed_en(sent: str, a: int, b: int) -> bool:
     return False
 
 
-def _disclosed_f(sent: str, a: int, b: int) -> bool:
+_SCRIPT_LANG = {"bn": (0x0980, 0x09FF), "pa": (0x0A00, 0x0A7F), "gu": (0x0A80, 0x0AFF)}
+_SUFFIX = _CTX.get("suffixes", {})
+_P_BY_LANG = _CTX.get("personal_by_lang", {})  # e.g. Romanian "am" (I have): only counts in a Romanian sentence
+_TAIL = re.compile(r"[^\s.,;:!?،。！？؟()\"'“”«»-]*")
+
+
+def _first_person_word(sent: str, a: int, b: int, words: set) -> bool:
+    """Agglutinative languages mark "my"/"I" with an ending on the word itself (Turkish "kanserim" = my cancer)."""
+    tail = _TAIL.match(sent, b)
+    nxt = re.match(r"\s+([^\s.,;:!?،。！？؟]+)", sent[tail.end():])  # Turkish: "kemoterapi görüyorum"
+    cands = [(sent[a:b] + tail.group(0)).lower()] + ([nxt.group(1).lower()] if nxt else [])
+    for lg, sfx in _SUFFIX.items():
+        rng = _SCRIPT_LANG.get(lg)
+        active = any(rng[0] <= ord(ch) <= rng[1] for ch in cands[0]) if rng else bool(words & _STOP_BY_LANG.get(lg, set()))
+        if active and any(w.endswith(x) and len(w) > len(x) + 2 for w in cands for x in sfx):
+            return True
+    return False
+
+
+def _disclosed_f(sent: str, a: int, b: int, words: set) -> bool:
     if _C_F.search(sent[:a]):
         return False
-    win = sent[max(0, a - 40):b] + " " + sent[b:b + 15]
-    return bool({w.lower() for w in re.findall(r"[^\W\d_]+", win)} & _P_LATIN) or any(x in win.lower() for x in _P_OTHER)
+    if _first_person_word(sent, a, b, words):
+        return True
+    span = 40 if sent[a:b].isascii() or all(ord(ch) < 0x0250 for ch in sent[a:b]) else 70  # Indic/Arabic words are longer
+    win = sent[max(0, a - span):b] + " " + sent[b:b + 20]
+    toks = {w.lower() for w in re.findall(r"[^\W\d_]+", win)}
+    by_lang = set().union(*(set(v) for lg, v in _P_BY_LANG.items() if len(words & _STOP_BY_LANG.get(lg, set())) >= 2))
+    return bool(toks & (_P_LATIN | by_lang)) or any(x in win.lower() for x in _P_OTHER)
 
 
 def _is_en(sent: str) -> bool:
@@ -216,6 +253,7 @@ def _spans(text: str, strict: bool = False) -> list:
     if not strict and _HYPO.search(t):
         return []
     out = []
+    words = {w.lower() for w in re.findall(r"[^\W\d_]+", t)}  # which languages the whole message is written in
     for s in _SENT.finditer(t):
         sent, base = s.group(0), s.start()
         skip = [(x.start(), x.end()) for x in _PHRASES.finditer(sent)] + [(x.start(), x.end()) for x in _PH.finditer(sent)]
@@ -227,7 +265,7 @@ def _spans(text: str, strict: bool = False) -> list:
                 continue
             if strict and (label == "a diagnosis" or m.group(0).lower() == "diagnos" and sent[m.start():m.start() + 9].lower() in ("diagnosis", "diagnoses")):
                 continue  # a document's "Diagnosis:" heading is not a detail; the condition after it is screened itself
-            if strict or (_disclosed_en(sent, m.start(), m.end()) if label else _disclosed_f(sent, m.start(), m.end())):
+            if strict or (_disclosed_en(sent, m.start(), m.end()) if label else _disclosed_f(sent, m.start(), m.end(), words)):
                 if not label:
                     w = m.group(0).lower()
                     label = ("a pregnancy or maternity matter" if w.startswith(_PREG) else

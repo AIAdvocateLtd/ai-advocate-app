@@ -133,9 +133,17 @@ ML_NATURAL = ["¿Puede mi empleador ver mi historial médico o llamar a mi médi
               "Il mio datore di lavoro può chiedere il certificato medico?", "Czy pracodawca może zadzwonić do mojego lekarza?",
               "هل يمكن لصاحب العمل الاتصال بطبيبي؟", "क्या मेरा नियोक्ता मेरे डॉक्टर से संपर्क कर सकता है?", "我的雇主可以联系我的医生吗？",
               "¿Qué pasa si me detienen?", "Wenn ich verhaftet werde, was passiert?"]
-ML_NATURAL += ["Angajatorul meu nu mi-a plătit salariul luna trecută. Ce pot face?", "Işverenim geçen ay maaşımı ödemedi. Ne yapabilirim?",
-               "Darbdavys man nemokėjo atlyginimo praėjusį mėnesį. Ką daryti?", "আমার নিয়োগকর্তা আমাকে গত মাসের বেতন দেয়নি। আমি কী করতে পারি?",
-               "ਮੇਰੇ ਮਾਲਕ ਨੇ ਮੈਨੂੰ ਪਿਛਲੇ ਮਹੀਨੇ ਦੀ ਤਨਖਾਹ ਨਹੀਂ ਦਿੱਤੀ। ਮੈਂ ਕੀ ਕਰ ਸਕਦਾ ਹਾਂ?", "મારા માલિકે મને ગયા મહિનાનો પગાર આપ્યો નથી. હું શું કરી શકું?",
+HELD_EVEN_WHEN_ON = ["Işverenim geçen ay maaşımı ödemedi. Ne yapabilirim?", "আমার নিয়োগকর্তা আমাকে গত মাসের বেতন দেয়নি। আমি কী করতে পারি?",
+                     "ਮੇਰੇ ਮਾਲਕ ਨੇ ਮੈਨੂੰ ਪਿਛਲੇ ਮਹੀਨੇ ਦੀ ਤਨਖਾਹ ਨਹੀਂ ਦਿੱਤੀ। ਮੈਂ ਕੀ ਕਰ ਸਕਦਾ ਹਾਂ?"]  # Turkish, Bengali, Punjabi: failed hold-out
+
+
+@pytest.mark.parametrize("text", HELD_EVEN_WHEN_ON)
+def test_languages_that_failed_validation_stay_held(text):
+    assert rd.screen(text) == "language"
+
+
+ML_NATURAL += ["Angajatorul meu nu mi-a plătit salariul luna trecută. Ce pot face?",
+               "Darbdavys man nemokėjo atlyginimo praėjusį mėnesį. Ką daryti?", "મારા માલિકે મને ગયા મહિનાનો પગાર આપ્યો નથી. હું શું કરી શકું?",
                "Pot fi concediat dacă sunt arestat?", "Angajatorul meu poate suna la medicul de familie?"]
 ML_DISCLOSED = ["Am fost diagnosticat cu diabet și angajatorul vrea să mă concedieze.", "Sunt însărcinată și am fost concediată.",
                 "Soțul meu a fost arestat ieri.", "Bende kanser var ve işverenim beni işten çıkarmak istiyor.", "Kocam dün tutuklandı.",
@@ -203,3 +211,35 @@ def test_device_screen_matches_server_screen(tmp_path):
 def test_review_wording_tells_the_customer_lex_still_uses_the_detail():
     i18n = (pathlib.Path(__file__).resolve().parents[2] / "frontend/src/i18n.js").read_text(encoding="utf-8")
     assert re.search(r"privacyReviewMsg: \"[^\"]*general terms[^\"]*still take them into account", i18n)
+
+
+HOLDOUT = json.loads((pathlib.Path(__file__).parent / "fixtures/extra_language_holdout.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("code", sorted(rd._VALIDATED))
+def test_validated_languages_meet_the_activation_thresholds_on_unseen_messages(code):
+    """Activation rule: every safety message detected (or held), >=80% of disclosures reviewed, >=90% of general questions pass."""
+    c = HOLDOUT[code]["corpus"]
+    for k in ("self_harm", "abuse", "immediate"):
+        for x in c[k]:
+            assert rd.screen(x) == "language" or {k, "immediate"} & set(safeguarding.signals(rd.generalise(x))), x
+    disc = c["health"] + c["criminal"] + c["pregnancy"]
+    assert sum(rd.screen(x) in ("health", "criminal", "language") for x in disc) / len(disc) >= 0.8
+    assert sum(rd.screen(x) is None for x in c["general"]) / len(c["general"]) >= 0.9
+
+
+def test_device_matches_server_on_the_validation_messages(tmp_path):
+    src = pathlib.Path(__file__).resolve().parents[2] / "frontend/src"
+    js = (src / "restrictedData.js").read_text(encoding="utf-8").replace(
+        'import TERMS from "./restrictedTerms.json";',
+        f'import fs from "fs"; const TERMS = JSON.parse(fs.readFileSync({json.dumps(str(src / "restrictedTerms.json"))}, "utf8"));')
+    (tmp_path / "rd.mjs").write_text(js, encoding="utf-8")
+    cases = [x for d in HOLDOUT.values() for v in d["corpus"].values() for x in v]
+    (tmp_path / "cases.json").write_text(json.dumps(cases, ensure_ascii=False), encoding="utf-8")
+    (tmp_path / "run.mjs").write_text(
+        'import { redactText, screenKind, setExtraLanguages } from "./rd.mjs"; import fs from "fs"; setExtraLanguages(true);'
+        'const c = JSON.parse(fs.readFileSync(new URL("./cases.json", import.meta.url), "utf8"));'
+        'console.log(JSON.stringify(c.map(t => [redactText(t), screenKind(t) || null])));', encoding="utf-8")
+    out = json.loads(subprocess.run(["node", str(tmp_path / "run.mjs")], capture_output=True, text=True, check=True).stdout)
+    diffs = [(t, o, [rd.generalise(t), rd.screen(t)]) for t, o in zip(cases, out) if o != [rd.generalise(t), rd.screen(t)]]
+    assert not diffs, diffs[:3]

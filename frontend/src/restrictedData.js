@@ -14,10 +14,19 @@ const STOP_BY_LANG = Object.values(TERMS.stop_by_lang).map(xs => new Set(xs));
 const _ALLSTOP = new Set([...STOP_BY_LANG.flatMap(x => [...x]), ...TERMS.stop]);
 const MARKERS = new Set(TERMS.foreign_markers.filter(w => !_ALLSTOP.has(w)));
 // Romanian, Turkish, Lithuanian (+ Bengali, Punjabi, Gujarati scripts) stay held until the director's release switch is on.
-const PENDING = new Set(TERMS.pending_languages);
-const _OLDSTOP = new Set(Object.entries(TERMS.stop_by_lang).filter(([k]) => !PENDING.has(k)).flatMap(([, v]) => v));
-const MARKERS_PENDING = new Set([...TERMS.foreign_markers, ...[...PENDING].flatMap(k => TERMS.stop_by_lang[k])].filter(w => !_OLDSTOP.has(w) && !TERMS.stop.includes(w)));
+const PENDING = new Set(TERMS.pending_languages), VALIDATED = new Set(TERMS.validated_languages);  // the rest stay held
+const INDIC = { bn: [0x980, 0x9ff], pa: [0xa00, 0xa7f], gu: [0xa80, 0xaff] };
 let _extra = false;
+const held = () => new Set([...PENDING].filter(k => !(_extra && VALIDATED.has(k))));
+const _mk = {};
+const markersFor = (h) => {
+  const key = [...h].sort().join(",");
+  if (!_mk[key]) {
+    const keep = new Set(Object.entries(TERMS.stop_by_lang).filter(([k]) => !h.has(k)).flatMap(([, v]) => v));
+    _mk[key] = new Set([...TERMS.foreign_markers, ...[...h].flatMap(k => TERMS.stop_by_lang[k] || [])].filter(w => !keep.has(w) && !TERMS.stop.includes(w)));
+  }
+  return _mk[key];
+};
 export const setExtraLanguages = (on) => { _extra = !!on; };
 const EN_MORPH = /(?:ing|tion|tions|sion|ment|ments|ness|ly|ed|ies|ful|less|able|ible|ity|ous|ive|ship|ance|ence|ight|ght)$|th|wh|ck/;
 const PERSIAN = "یکپژ", URDU = "ٹڈڑںےہھۓ", ARABIC_ONLY = "يكةى", UNSCREENED = "ڵڕۆێټډړښږځڅڤڭ";
@@ -37,15 +46,16 @@ export const coverage = (text) => {
   const letters = [...t].filter(c => /\p{L}/u.test(c));
   if (letters.filter(c => script(c) === "other").length >= 3 || letters.filter(c => UNSCREENED.includes(c)).length >= 2) return "uncovered";
   if (letters.filter(c => script(c) === "latin" && !LATIN_OK.has(c)).length >= 2) return "uncovered";
-  if (!_extra && letters.filter(c => script(c) === "indic").length >= 3) return "uncovered";
+  const h = held();
+  for (const lg of Object.keys(INDIC)) if (h.has(lg) && letters.filter(c => c.codePointAt(0) >= INDIC[lg][0] && c.codePointAt(0) <= INDIC[lg][1]).length >= 3) return "uncovered";
   const ar = letters.filter(c => script(c) === "arabic");
   if (ar.length >= 6 && ar.some(c => PERSIAN.includes(c)) && !ar.some(c => URDU.includes(c) || ARABIC_ONLY.includes(c))) return "uncovered";
   const words = ((text || "").normalize("NFC").match(/[A-Za-z\u00c0-\u024f']+/g) || [])
     .filter(w => w !== w.toUpperCase()).map(w => w.replace(/^'+|'+$/g, "").toLowerCase());  // acronyms don't count
-  if (new Set(words.filter(w => (_extra ? MARKERS : MARKERS_PENDING).has(w))).size >= 2) return "uncovered";
+  if (new Set(words.filter(w => markersFor(h).has(w))).size >= 2) return "uncovered";
   const langs = Object.keys(TERMS.stop_by_lang);
   const known = (w, i) => STOP_BY_LANG[i].has(w) || (langs[i] === "en" && /^[a-z']+$/.test(w) && EN_MORPH.test(w));
-  const idx = langs.map((lg, i) => i).filter(i => _extra || !PENDING.has(langs[i]));
+  const idx = langs.map((lg, i) => i).filter(i => !h.has(langs[i]));
   if (words.length >= 6 && Math.max(...idx.map(i => words.filter(w => known(w, i)).length)) / words.length < 0.2) return "uncovered";
   return "covered";
 };
@@ -96,10 +106,24 @@ const disclosedEn = (sent, a, b) => {
   }
   return false;
 };
-const disclosedF = (sent, a, b) => {
+const SUFFIX = CTX.suffixes || {}, P_BY_LANG = CTX.personal_by_lang || {};
+const TAIL = /^[^\s.,;:!?،。！？؟()"'“”«»-]*/;
+const firstPersonWord = (sent, a, b, words) => {  // Turkish "kanserim" = my cancer; "kemoterapi görüyorum"
+  const tail = TAIL.exec(sent.slice(b))[0], nxt = /^\s+([^\s.,;:!?،。！？؟]+)/.exec(sent.slice(b + tail.length));
+  const cands = [(sent.slice(a, b) + tail).toLowerCase(), ...(nxt ? [nxt[1].toLowerCase()] : [])];
+  return Object.entries(SUFFIX).some(([lg, sfx]) => {
+    const active = INDIC[lg] ? [...cands[0]].some(ch => ch.codePointAt(0) >= INDIC[lg][0] && ch.codePointAt(0) <= INDIC[lg][1])
+      : [...words].some(w => STOP_BY_LANG[LANGS.indexOf(lg)]?.has(w));
+    return active && cands.some(w => sfx.some(x => w.endsWith(x) && w.length > x.length + 2));
+  });
+};
+const disclosedF = (sent, a, b, words) => {
   if (C_F.test(sent.slice(0, a))) return false;
-  const win = sent.slice(Math.max(0, a - 40), b) + " " + sent.slice(b, b + 15);
-  return (win.match(/\p{L}+/gu) || []).some(w => P_LATIN.has(w.toLowerCase())) || P_OTHER.some(x => win.toLowerCase().includes(x));
+  if (firstPersonWord(sent, a, b, words)) return true;
+  const span = [...sent.slice(a, b)].every(ch => ch.codePointAt(0) < 0x250) ? 40 : 70;  // Indic/Arabic words are longer
+  const win = sent.slice(Math.max(0, a - span), b) + " " + sent.slice(b, b + 20);
+  const byLang = new Set(Object.entries(P_BY_LANG).filter(([lg]) => [...words].filter(w => STOP_BY_LANG[LANGS.indexOf(lg)]?.has(w)).length >= 2).flatMap(([, v]) => v));
+  return (win.match(/\p{L}+/gu) || []).some(w => P_LATIN.has(w.toLowerCase()) || byLang.has(w.toLowerCase())) || P_OTHER.some(x => win.toLowerCase().includes(x));
 };
 const LANGS = Object.keys(TERMS.stop_by_lang);
 const isEn = (sent) => {  // other interface languages use the term lists; English uses the grammar-aware rules
@@ -111,6 +135,7 @@ const _spans = (text, strict = false) => {
   const t = text || "";
   if (!strict && HYPO.test(t)) return [];
   const out = [];
+  const words = new Set((t.match(/\p{L}+/gu) || []).map(w => w.toLowerCase()));  // which languages the whole message uses
   for (const s of t.matchAll(SENT)) {
     const sent = s[0], base = s.index;
     const skip = [...sent.matchAll(PHRASES), ...sent.matchAll(PH)].map(x => [x.index, x.index + x[0].length]);
@@ -121,7 +146,7 @@ const _spans = (text, strict = false) => {
       const end = mEnd + (/^[\p{L}\p{N}_]*/u.exec(sent.slice(mEnd))[0].length);  // whole word replaced
       if (skip.some(([x, y]) => x <= m.index && m.index < y) || (!strict && LEGAL_REF.test(sent.slice(end)))) continue;
       if (strict && (label === "a diagnosis" || (m[0].toLowerCase() === "diagnos" && ["diagnosis", "diagnoses"].includes(sent.slice(m.index, m.index + 9).toLowerCase())))) continue;  // a document's "Diagnosis:" heading is not a detail; the condition after it is screened
-      if (!(strict || (label ? disclosedEn(sent, m.index, mEnd) : disclosedF(sent, m.index, mEnd)))) continue;
+      if (!(strict || (label ? disclosedEn(sent, m.index, mEnd) : disclosedF(sent, m.index, mEnd, words)))) continue;
       const w = m[0].toLowerCase();
       out.push([base + m.index, base + end, kind, label || (PREG.some(x => w.startsWith(x)) ? "a pregnancy or maternity matter"
         : SELF.some(x => w.includes(x) || x.includes(w)) ? "a mental health crisis" : kind === "health" ? "health matter" : "criminal-law matter")]);

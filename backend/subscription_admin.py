@@ -339,15 +339,26 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
                                                "text": IMMEDIATE_START_TEXT_V1, "version": data.text_version, "at": _now().isoformat()})
         return {"ok": True}
 
-    @r.get("/admin/control/support")
-    async def support_overview(_: dict = Depends(require_admin)):
-        """Reported Lex problems (thumbs-down with optional comment), open suggestions and refund decisions."""
-        reports = await db.feedback.find({"rating": "down"}, {"_id": 0}).sort("created_at", -1).to_list(50)
-        emails = {u["id"]: u["email"] for u in await db.users.find({"id": {"$in": list({x["user_id"] for x in reports})}},
-                                                                   {"_id": 0, "id": 1, "email": 1}).to_list(100)}
+    async def _lex_reports():
+        """Every thumbs-down report, tagged by who sent it: confirmed test/developer/internal accounts are 'development'."""
+        reports = await db.feedback.find({"rating": "down"}, {"_id": 0}).sort("created_at", -1).to_list(500)
+        users = {u["id"]: u for u in await db.users.find(
+            {"id": {"$in": list({x.get("user_id") for x in reports})}},
+            {"_id": 0, "id": 1, "email": 1, "account_class": 1, "is_test": 1, "deleted": 1}).to_list(1000)}
         for x in reports:
-            x["email"] = emails.get(x["user_id"], "")
-        return {"lex_reports": reports, "open_lex_reports": await db.feedback.count_documents({"rating": "down", "resolved_at": None}),
+            u = users.get(x.get("user_id"))
+            x["email"] = (u or {}).get("email", "")
+            x["reporter"] = ("development" if u and (u.get("account_class") in ("test", "demo", "internal") or u.get("is_test"))
+                             else "account_deleted" if not u or u.get("deleted") else "customer")
+        return reports
+
+    @r.get("/admin/control/support")
+    async def support_overview(scope: Literal["everyday", "development"] = "everyday", _: dict = Depends(require_admin)):
+        """Reported Lex problems (thumbs-down with optional comment), open suggestions and refund decisions. The everyday
+        view hides confirmed test, developer and internal feedback; it stays in Advanced System Settings (scope=development)."""
+        allr = await _lex_reports()
+        reports = [x for x in allr if (x["reporter"] == "development") == (scope == "development")]
+        return {"lex_reports": reports[:100], "open_lex_reports": sum(1 for x in reports if not x.get("resolved_at")),
                 "open_suggestions": await db.feature_requests.count_documents({"resolved_at": {"$in": [None, "", False]}}),
                 "pending_refund_decisions": await db.statutory_cases.count_documents({"status": "pending"})}
 

@@ -15642,7 +15642,7 @@ async def _job_law_watch(run_id: str):
         rep = await law_watch.scheduled_run(db, run_id, notify=_law_watch_notify)
         logger.info(f"law-watch scheduled run: {rep}")
         rep = rep if isinstance(rep, dict) else {}
-        if rep.get("failed") or rep.get("result") == "error":
+        if rep.get("failed") and rep.get("final", True):  # temporary failures are retried later the same morning first
             await _cc_alert("legal_compliance", "warning", "Law monitoring run had failed checks", f"{rep.get('failed')} failed", key=f"lawfail:{run_id}")
         if rep.get("proposed"):
             await _cc_alert("legal_compliance", "warning", "Legal change detected — professional review needed",
@@ -19235,6 +19235,9 @@ async def admin_release_flags(admin: dict = Depends(_check_admin_user)):
     return out
 
 
+AUTO_ACTIVATE_FLAGS = ("phase2_device_media", "privacy_extra_languages")  # validated: see tests/test_privacy_context.py
+
+
 @api_router.post("/admin/release-flags")
 async def admin_set_release_flag(data: ReleaseFlag, admin: dict = Depends(_check_admin_user)):
     """Switch one release flag on/off (audited). Never touches apply_paid or Phase 2 ai_enabled."""
@@ -19358,6 +19361,16 @@ async def startup():
             except Exception as e:
                 logger.warning(f"at-rest encryption migration: {e!r}")
     asyncio.create_task(_encrypt_legacy())
+    # Approved, tested features switch on as part of their authorised deployment (director's standing rule, Dec 2026).
+    # $setOnInsert only: a feature an administrator switched off for an emergency stays off.
+    for _flag in AUTO_ACTIVATE_FLAGS:
+        try:
+            r = await db.app_flags.update_one({"_id": _flag}, {"$setOnInsert": {
+                "enabled": True, "updated_at": datetime.now(timezone.utc).isoformat(), "updated_by": "release:auto"}}, upsert=True)
+            if r.upserted_id:
+                await phase4.log_event("release_flag", {"id": "release:auto", "email": "release:auto"}, {"flag": _flag, "enabled": True, "auto": True})
+        except Exception as e:
+            logger.warning(f"auto-activation {_flag}: {e!r}")
     try:
         await _sa["ensure_indexes"]()
     except Exception as e:
