@@ -400,23 +400,38 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
             return {"connected": True, "status": "error", "note": f"Atlas API error: {type(e).__name__}"}
 
     ROUTINE_ALERT_KEYS = re.compile(r"^(?:payfail:|lawchange:)")  # automated; kept in history only
+    LAW_FAIL_KEYS = r"^(?:lawfail:|lawretry:|lawcrash:|sweep:[^:]+:Last law monitoring run had failures)"
+    LAW_LATE_KEYS = r"^sweep:[^:]+:Today's law monitoring run has not completed"
+
+    async def resolve_alerts(pattern: str, why: str) -> None:
+        """Open alerts for an incident that has recovered are closed automatically; they stay in the alert history."""
+        at = _now().isoformat()
+        res = await db.admin_alerts.update_many({"acknowledged": False, "key": {"$regex": pattern}},
+                                                {"$set": {"acknowledged": True, "ack_by": "auto: " + why, "ack_at": at, "resolved_at": at}})
+        if res.modified_count:
+            await audit("alerts", f"auto-resolved {res.modified_count} alert(s): {why}")
 
     async def attention() -> list:
         items = []
 
-        def add(sev, area, title, detail=""):
-            items.append({"severity": sev, "area": area, "title": title, "detail": detail})
+        def add(sev, area, title, detail="", **extra):
+            items.append({"severity": sev, "area": area, "title": title, "detail": detail, **extra})
         ai = await ai_summary()
         if ai["brake_paused"]:
             add("urgent", "AI spending", "Site spending brake is active", f"Today £{ai['today_gbp']:.2f}")
         elif ai["daily_alert_gbp"] and ai["today_gbp"] > ai["daily_alert_gbp"]:
             add("warning", "AI spending", "AI spending above the daily alert level", f"£{ai['today_gbp']:.2f} today")
         law = await law_summary()  # routine detected changes are handled automatically; only failures are shown
-        if law["last_failures"] or law["system_error"]:
-            add("urgent", "Legal compliance", "Last law monitoring run had failures", f"{law['last_failures']} failed check(s)")
+        law_bad = bool(law["last_failures"] or law["system_error"])
+        if law_bad:  # the law tracker has already emailed the owner about this run: shown once, not re-sent by the sweep
+            add("urgent", "Legal compliance", "Last law monitoring run had failures", f"{law['last_failures']} failed check(s)", no_sweep=True)
+        else:
+            await resolve_alerts(LAW_FAIL_KEYS, "law monitoring recovered")
         uk = _uk(_now())
         if law["enabled"] and (uk.hour >= 7) and (not law["last_successful_check"] or law["last_successful_check"][:10] < uk.date().isoformat()):
             add("urgent", "Legal compliance", "Today's law monitoring run has not completed")
+        elif law["last_successful_check"]:
+            await resolve_alerts(LAW_LATE_KEYS, "today's law monitoring run completed")
         # Payment retries, blocked requests and account classification run automatically: not shown here.
         failed = await db.automation_audit.count_documents({"status": "failed", "at": {"$gte": (_now() - timedelta(hours=48)).isoformat()}})
         if failed:
@@ -425,6 +440,8 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
         if bk["status"] in ("overdue", "error"):
             add("urgent", "Backups", "Database backup overdue or unreadable", bk.get("note", ""))
         for a in await db.admin_alerts.find({"acknowledged": False, "key": {"$not": ROUTINE_ALERT_KEYS}}, {"_id": 0}).sort("at", -1).to_list(50):
+            if law_bad and re.match(LAW_FAIL_KEYS, a.get("key") or ""):
+                continue  # same incident as the law item above: one entry, not three
             items.append({"severity": a["severity"], "area": a["kind"], "title": a["title"], "detail": a.get("detail", ""),
                           "alert_id": a["id"], "at": a["at"]})
         order = {"urgent": 0, "warning": 1, "info": 2}
@@ -516,7 +533,7 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
             if s["weekly_enabled"] and uk.weekday() == s["weekly_day"] and uk.hour >= s["weekly_hour"]:
                 await send_report("weekly", f"weekly:{uk.isocalendar()[0]}-W{uk.isocalendar()[1]:02d}")
             for a in await attention():
-                if a["severity"] == "urgent" and "alert_id" not in a:
+                if a["severity"] == "urgent" and "alert_id" not in a and not a.get("no_sweep"):
                     await raise_alert(a["area"].lower().replace(" ", "_"), "urgent", a["title"], a["detail"],
                                       key=f"sweep:{uk.date().isoformat()}:{a['title']}")
             await audit("hourly-sweep", "reports and health sweep")

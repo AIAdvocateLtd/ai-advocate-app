@@ -1629,3 +1629,7 @@ Production redeploy required. All env vars unchanged.
 
 ## 2026-12-06 Investigation only: Google translation for multilingual screening
 - Report given: Cloud Translation unsuitable for pre-screen customer text (external transfer); ML Kit mobile-only, no Punjabi; Chrome Translator desktop-only. Recommended on-device hybrid (script normalisation + small multilingual classifier + English-pivot on-device translation where available), Lex stays native-language. Awaiting director approval; nothing built.
+
+## 2026-12-06 Law alert incident fix (preview, awaiting deploy approval)
+- Prod RCA: single 5 Dec incident (pre-retry image, 06:04) -> lawfail alert + hourly sweep re-minted urgent alert/email per UK day (sweep:{date}:title) on 5 Dec 07:04 and 6 Dec 00:04; 6 Dec 06:04 run clean. Alerts never auto-closed.
+- Fix (control_centre.py): law failure item no_sweep (law tracker already emails once); dashboard hides lawfail/lawretry/lawcrash/sweep mirrors while incident open; resolve_alerts() auto-acknowledges them (ack_by auto:, resolved_at, audit entry) when monitoring recovers; late-run sweep alerts close when the day run completes. Tests: tests/test_law_alert_incidents.py.
