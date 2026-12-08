@@ -4,6 +4,7 @@ Consumer Contracts Regulations 2013: a subscription is treated as a SERVICE, so 
 the contract is refunded in full, less (only if they expressly asked for immediate start and were told) a proportionate
 amount for the time already supplied (reg. 36(4)). Goodwill refunds are separate and always need the director's tick.
 """
+import os
 import uuid
 import logging
 from datetime import datetime, timezone, timedelta
@@ -33,6 +34,23 @@ def _ts(v):
 
 
 DMCC_START = datetime(2027, 1, 1, tzinfo=timezone.utc)  # Consumer Subscription Contracts Regulations 2026 (draft), contracts from this date
+
+
+CANCEL_REASONS = {  # id -> (label shown to the customer, Stripe cancellation_details.feedback)
+    "too_expensive": ("Subscription is too expensive", "too_expensive"),
+    "answers": ("Lex's answers did not meet my expectations", "low_quality"),
+    "difficult": ("Application is difficult to use", "too_complex"),
+    "technical": ("Technical or performance problems", "low_quality"),
+    "privacy": ("Privacy restrictions or interruptions", "other"),
+    "features": ("Features did not meet my requirements", "missing_features"),
+    "not_needed": ("No longer require legal assistance", "unused"),
+    "other": ("Other", "other"),
+}
+STRIPE_FEEDBACK_TO_REASON = {"too_expensive": "too_expensive", "low_quality": "answers", "too_complex": "difficult",
+                             "missing_features": "features", "unused": "not_needed"}
+OVERDUE_STATUSES = ("past_due", "unpaid", "incomplete")
+WEBHOOK_EVENTS_NEEDED = ("checkout.session.completed", "customer.subscription.updated", "customer.subscription.deleted",
+                         "invoice.payment_failed", "invoice.paid")
 
 
 def regime(start) -> str:
@@ -243,7 +261,12 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
         """Called from the Stripe webhook when a customer (not the director) cancels. Straightforward 14-day cases are
         refunded automatically; anything uncertain is referred to the director. Never runs twice for one subscription."""
         u = await db.users.find_one({"stripe_customer_id": customer_id}, {"_id": 0})
+        if u and (sub.get("cancellation_details") or {}).get("reason") != "payment_failed":  # involuntary endings are not feedback
+            await record_feedback(u, sub, *_portal_feedback(sub), source="stripe_portal")
         if not u or (u.get("account_class") in ("test", "demo", "internal")):
+            return
+        if not ended and sub.get("status") in OVERDUE_STATUSES:
+            await _end_overdue_now(u, sub["id"])  # nothing paid for this period: end it so the declined payment is not retried
             return
         if not ended:
             await end_notice(u, sub)
@@ -413,7 +436,7 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
                 return (f"<strong>Your {label} renews automatically on {when}</strong> and £{amount:.2f}{monthly} will be taken then, unless "
                         f"you stop it before that date. The previous payment was £{amount:.2f}. After that, £{amount:.2f} is charged every {per} "
                         f"until you cancel; the minimum you will owe if it renews is £{amount:.2f}. To stop the renewal, open AI Advocate → "
-                        f"Settings → Manage subscription → Cancel, or email support@aiadvocate.co.uk, before {when}.{extra}")
+                        f"Settings → Cancel subscription, or email support@aiadvocate.co.uk, before {when}.{extra}")
             if not sub.get("cancel_at_period_end") and p_end:
                 if interval == "year":
                     for kind in ("year_early", "year_final"):
@@ -432,30 +455,199 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
                 if await _notice(u, sub["id"], "renewal_cooling_off", str(int(p_start.timestamp())), "Your renewal: 14-day right to cancel",
                                  f"Your {label} has renewed and continues. You have a right to cancel within 14 days, from "
                                  f"{p_start.strftime('%d %B %Y')} until {ends}. To cancel, email support@aiadvocate.co.uk or use Settings → "
-                                 "Manage subscription. If you cancel in this period we refund the renewal payment, less a proportionate amount "
+                                 "Cancel subscription. If you cancel in this period we refund the renewal payment, less a proportionate amount "
                                  "for the days of the new period you have already used."):
                     sent["cooling_off"] += 1
         return sent
 
-    async def end_notice(u: dict, sub: dict):
-        """Cancellation acknowledgement on a durable medium (all contracts), stating when the contract ends."""
+    STATUTORY_LINE = ("If you subscribed within the last 14 days, your 14-day right to cancel still applies and we'll confirm any refund "
+                      "you're entitled to by email.")
+
+    async def end_notice(u: dict, sub: dict, overdue_gbp: float = 0.0):
+        """Cancellation acknowledgement on a durable medium (all contracts): request date, final access date, payments outstanding."""
         item = sub["items"]["data"][0]
-        end = _ts(sub.get("cancel_at") or sub.get("current_period_end") or item.get("current_period_end"))
-        if end:
-            await _notice(u, sub["id"], "end_of_contract", "1", "Your AI Advocate subscription has been cancelled",
-                          f"We've received your cancellation. Your plan ends on <strong>{end.strftime('%d %B %Y')}</strong>; you keep paid "
-                          "features until then and you won't be charged again. After that your account moves to the Free plan and your "
-                          "cases, letters and files are kept.")
+        today = _now().strftime("%d %B %Y")
+        if sub.get("status") == "canceled" or overdue_gbp:
+            body = (f"We've received your cancellation on <strong>{today}</strong> and your subscription has ended today. "
+                    f"Your account is now on the Free plan and your cases, letters and files are kept. ")
+            body += (f"Your declined payment of £{overdue_gbp:.2f} will not be retried and we won't attempt to charge your card again. "
+                     if overdue_gbp else "There are no outstanding payments and no further payment attempts will be made. ")
+        else:
+            end = _ts(sub.get("cancel_at") or sub.get("current_period_end") or item.get("current_period_end"))
+            if not end:
+                return
+            body = (f"We've received your cancellation on <strong>{today}</strong>. Your plan ends on <strong>{end.strftime('%d %B %Y')}</strong>; "
+                    "you keep paid features until then. There are no outstanding payments and you won't be charged again. After that your "
+                    "account moves to the Free plan and your cases, letters and files are kept. ")
+        await _notice(u, sub["id"], "end_of_contract", "1", "Your AI Advocate subscription has been cancelled", body + STATUTORY_LINE)
+
+    def _portal_feedback(sub: dict):
+        cd = sub.get("cancellation_details") or {}
+        fb, comment = cd.get("feedback"), (cd.get("comment") or "").strip()
+        return (STRIPE_FEEDBACK_TO_REASON.get(fb, "other") if fb else None), comment
+
+    async def record_feedback(u: dict, sub: dict, reason: Optional[str], comment: str, source: str):
+        """One record per cancelled subscription (reason optional) for Marketing & Growth; no case or conversation data."""
+        try:
+            await db.cancellation_feedback.insert_one({
+                "id": str(uuid.uuid4()), "subscription_id": sub["id"], "user_id": u.get("id"), "at": _now().isoformat(),
+                "plan": u.get("subscription_plan") or u.get("tier"), "reason": reason if reason in CANCEL_REASONS else None,
+                "comment": (comment or "")[:1000], "source": source, "account_class": u.get("account_class") or "unclassified"})
+        except DuplicateKeyError:
+            pass
+
+    async def _open_due(sid: str) -> float:
+        inv = stripe.Invoice.list(subscription=sid, status="open", limit=10).to_dict().get("data", [])
+        return round(sum((i.get("amount_remaining") or i.get("amount_due") or 0) for i in inv) / 100, 2)
+
+    async def _end_overdue_now(u: dict, sid: str, details: Optional[dict] = None) -> dict:
+        """Overdue subscriptions end immediately: Stripe stops retrying its open invoices once the subscription is cancelled."""
+        due = await _open_due(sid)
+        await db.users.update_one({"id": u["id"]}, {"$set": {"cancel_confirmed_sid": sid}})  # the end-of-subscription email is not repeated
+        sub = stripe.Subscription.cancel(sid, **({"cancellation_details": details} if details else {})).to_dict()
+        await db.users.update_one({"id": u["id"]}, {"$set": {"subscription_status": "canceled", "tier": "free", "cancel_at_period_end": False,
+                                                             "subscription_ended_at": _now().isoformat()}})
+        await end_notice(u, sub, overdue_gbp=due or 0.0)
+        return sub
 
     async def contract_confirmation(u: dict, plan: str):
         """Durable copy of the key subscription terms after purchase (CCR reg 16 / DMCC s.257(9))."""
         label = plan_labels.get(plan, "AI Advocate plan")
         await _notice(u, u.get("stripe_subscription_id") or u["id"], "contract_confirmation", plan, f"Your {label.split(' (')[0]} subscription: key terms",
                       f"Thank you for subscribing to <strong>{label}</strong>. It renews automatically until you cancel. You can cancel at any time "
-                      "in Settings → Manage subscription or by emailing support@aiadvocate.co.uk; you keep access until the end of the period "
+                      "in Settings → Cancel subscription or by emailing support@aiadvocate.co.uk; you keep access until the end of the period "
                       "you've paid for and no further charges are taken. <strong>14-day right to cancel:</strong> you can cancel within 14 days "
                       "of subscribing for a refund, less a proportionate amount for the days used if you asked for your plan to start straight "
                       "away. Our full Terms: https://aiadvocate.co.uk/terms")
+
+    # ---- customer self-service cancellation (Settings / plan window) ----
+    async def _own_sub(user: dict) -> dict:
+        sid = user.get("stripe_subscription_id")
+        if not sid:
+            raise HTTPException(404, "No subscription to cancel.")
+        try:
+            return stripe.Subscription.retrieve(sid).to_dict()
+        except stripe.error.StripeError as e:
+            raise HTTPException(400, f"We couldn't reach our payment provider: {e.user_message or 'please try again'}")
+
+    @r.get("/subscription/cancel-info")
+    async def cancel_info(user: dict = Depends(get_user)):
+        sub = await _own_sub(user)
+        item = sub["items"]["data"][0]
+        overdue = sub.get("status") in OVERDUE_STATUSES
+        end = _ts(sub.get("cancel_at") or sub.get("current_period_end") or item.get("current_period_end"))
+        return {"status": sub.get("status"), "overdue": overdue, "overdue_gbp": await _open_due(sub["id"]) if overdue else 0,
+                "already_cancelling": bool(sub.get("cancel_at_period_end")) or sub.get("status") == "canceled",
+                "final_access": (_now() if overdue else end).isoformat() if (overdue or end) else None,
+                "reasons": [{"id": k, "label": v[0]} for k, v in CANCEL_REASONS.items()]}
+
+    class CancelIn(BaseModel):
+        reason: Optional[Literal[tuple(CANCEL_REASONS)]] = None  # optional: cancellation never depends on it
+        comment: Optional[str] = None
+
+    @r.post("/subscription/cancel")
+    async def cancel_own(data: CancelIn, user: dict = Depends(get_user)):
+        sub = await _own_sub(user)
+        if sub.get("status") == "canceled" or sub.get("cancel_at_period_end"):
+            return {"ok": True, "already": True}
+        comment = (data.comment or "").strip()[:1000]
+        details = {}
+        if data.reason:
+            details["feedback"] = CANCEL_REASONS[data.reason][1]
+        if data.reason or comment:
+            details["comment"] = " — ".join(x for x in (CANCEL_REASONS[data.reason][0] if data.reason else "", comment) if x)[:5000]
+        await record_feedback(user, sub, data.reason, comment, source="in_app")
+        try:
+            if sub.get("status") in OVERDUE_STATUSES:
+                sub = await _end_overdue_now(user, sub["id"], details or None)
+                mode = "ended_now"
+            else:
+                sub = stripe.Subscription.modify(sub["id"], cancel_at_period_end=True,
+                                                 **({"cancellation_details": details} if details else {})).to_dict()
+                await db.users.update_one({"id": user["id"]}, {"$set": {"cancel_at_period_end": True, "cancel_requested_at": _now().isoformat()}})
+                await end_notice(user, sub)
+                await on_customer_cancel(sub["customer"], sub, False)  # 14-day rights check (the webhook will not repeat it)
+                mode = "period_end"
+        except stripe.error.StripeError as e:
+            raise HTTPException(400, f"Cancellation didn't go through: {e.user_message or 'please try again'}")
+        await audit("customer", user, "cancel_requested", {"mode": mode, "reason": data.reason})
+        item = sub["items"]["data"][0]
+        end = _now() if mode == "ended_now" else _ts(sub.get("cancel_at") or sub.get("current_period_end") or item.get("current_period_end"))
+        return {"ok": True, "mode": mode, "final_access": end.isoformat() if end else None}
+
+    # ---- failed payments: the customer is told once per invoice; the owner only when they could not be told ----
+    async def on_payment_failed(inv: dict):
+        u = await db.users.find_one({"stripe_customer_id": inv.get("customer")}, {"_id": 0})
+        if not u or not inv.get("id"):
+            return
+        amount = (inv.get("amount_due") or 0) / 100
+        nxt = _ts(inv.get("next_payment_attempt"))
+        await audit("stripe", u, "payment_failed", {"invoice": inv["id"], "amount_gbp": amount, "attempt": inv.get("attempt_count"),
+                                                    "next_attempt": nxt.isoformat() if nxt else None})
+        if u.get("account_class") in ("test", "demo", "internal") or u.get("subscription_status") == "canceled":
+            return
+        app_url = (os.environ.get("FRONTEND_URL") or "https://aiadvocate.co.uk").rstrip("/")
+        pay = inv.get("hosted_invoice_url") or f"{app_url}/?open=billing"
+        retry = (f"We'll try again automatically on <strong>{nxt.strftime('%d %B %Y')}</strong>." if nxt
+                 else "No further automatic attempts will be made.")
+        body = (f"We couldn't take your payment of <strong>£{amount:.2f}</strong> for your AI Advocate subscription. {retry} "
+                "While a payment is outstanding your account uses Free plan features.<br><br>"
+                f"<a href=\"{pay}\" style=\"color:#b8860b;font-weight:600;\">Update payment details and pay</a><br><br>"
+                f"If you'd rather stop, you can <a href=\"{app_url}/?open=cancel-subscription\" style=\"color:#b8860b;\">cancel your subscription</a> "
+                "at any time (Settings → Cancel subscription). Once cancelled, no further payment attempts are made.")
+        if not await _notice(u, inv["id"], "payment_failed", "1", "Your AI Advocate payment didn't go through", body):
+            return
+        sent = await db.compliance_notices.find_one({"_id": f"{inv['id']}:payment_failed:1"}, {"sent": 1})
+        if not (sent or {}).get("sent"):
+            await alert("billing", "warning", "A customer could not be told about their failed payment",
+                        f"{u['email']} · £{amount:.2f} · please contact them", key=f"payfail-notify:{inv['id']}")
+
+    async def on_payment_recovered(inv: dict):
+        if not inv.get("id") or not await db.subscription_audit.find_one({"action": "payment_failed", "detail.invoice": inv["id"]}):
+            return
+        if await db.subscription_audit.find_one({"action": "payment_recovered", "detail.invoice": inv["id"]}):
+            return
+        u = await db.users.find_one({"stripe_customer_id": inv.get("customer")}, {"_id": 0}) or {}
+        await audit("stripe", u, "payment_recovered", {"invoice": inv["id"], "amount_gbp": (inv.get("amount_paid") or 0) / 100})
+        await db.admin_alerts.update_many({"key": f"payfail-notify:{inv['id']}", "acknowledged": False},
+                                          {"$set": {"acknowledged": True, "ack_by": "auto: payment recovered", "ack_at": _now().isoformat()}})
+
+    @r.get("/admin/billing/webhook-check")
+    async def webhook_check(_: dict = Depends(require_admin)):
+        """Read-only: which events the Stripe webhook endpoint(s) for this app are subscribed to."""
+        try:
+            eps = stripe.WebhookEndpoint.list(limit=20).to_dict().get("data", [])
+        except stripe.error.StripeError as e:
+            raise HTTPException(400, f"Stripe: {e.user_message or str(e)}")
+        out = []
+        for ep in eps:
+            ev = set(ep.get("enabled_events") or [])
+            out.append({"url": ep.get("url"), "status": ep.get("status"), "livemode": ep.get("livemode"),
+                        "events": {e: ("*" in ev or e in ev) for e in WEBHOOK_EVENTS_NEEDED}})
+        mine = [o for o in out if "/api/" in (o["url"] or "") and "webhook" in (o["url"] or "")]
+        missing = sorted({e for o in mine for e, ok in o["events"].items() if not ok}) if mine else list(WEBHOOK_EVENTS_NEEDED)
+        return {"endpoints": out, "missing": missing}
+
+    @r.get("/admin/control/cancellation-feedback")
+    async def cancellation_feedback(_: dict = Depends(require_admin)):
+        rows = await db.cancellation_feedback.find({"account_class": {"$nin": ["test", "demo", "internal"]}}, {"_id": 0, "user_id": 0}) \
+            .sort("at", -1).to_list(2000)
+        since = (_now() - timedelta(days=90)).isoformat()
+        recent = [x for x in rows if x["at"] >= since]
+        labels = {k: v[0] for k, v in CANCEL_REASONS.items()}
+        by = {}
+        for x in recent:
+            by[x.get("reason") or "none"] = by.get(x.get("reason") or "none", 0) + 1
+        months = {}
+        for x in rows:
+            m = months.setdefault(x["at"][:7], {"month": x["at"][:7], "total": 0})
+            m["total"] += 1
+        return {"total_90d": len(recent), "total_all": len(rows),
+                "by_reason": sorted([{"id": k, "label": labels.get(k, "No reason given"), "count": c,
+                                      "pct": round(100 * c / len(recent))} for k, c in by.items()], key=lambda r: -r["count"]),
+                "months": sorted(months.values(), key=lambda m: m["month"])[-6:],
+                "comments": [{"at": x["at"], "plan": x.get("plan"), "reason": labels.get(x.get("reason"), "No reason given"),
+                              "comment": x["comment"]} for x in rows if x.get("comment")][:20]}
 
     if cron_ok:
         @r.post("/cron/subscription-compliance")
@@ -471,6 +663,8 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
     async def ensure_indexes():
         await db.statutory_cases.create_index("subscription_id", unique=True)
         await db.subscription_audit.create_index([("user_id", 1), ("at", -1)])
+        await db.cancellation_feedback.create_index("subscription_id", unique=True)
 
     return r, {"on_customer_cancel": on_customer_cancel, "audit": audit, "ensure_indexes": ensure_indexes,
-               "compliance_run": compliance_run, "end_notice": end_notice, "contract_confirmation": contract_confirmation}
+               "compliance_run": compliance_run, "end_notice": end_notice, "contract_confirmation": contract_confirmation,
+               "on_payment_failed": on_payment_failed, "on_payment_recovered": on_payment_recovered}

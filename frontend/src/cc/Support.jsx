@@ -109,7 +109,52 @@ export function Growth({ api }) {
 }
 
 const KIND = { reminder_year_early: "Yearly renewal reminder (early)", reminder_year_final: "Yearly renewal reminder (final)", reminder_6m: "Six-monthly renewal reminder",
-  renewal_cooling_off: "Renewal 14-day cancellation notice", end_of_contract: "Cancellation acknowledgement", contract_confirmation: "Contract terms confirmation" };
+  renewal_cooling_off: "Renewal 14-day cancellation notice", end_of_contract: "Cancellation acknowledgement", contract_confirmation: "Contract terms confirmation", payment_failed: "Failed payment notice" };
+
+export function CancellationInsights({ api }) {
+  const [d, setD] = useState(null);
+  useEffect(() => { api.get("/admin/control/cancellation-feedback").then(r => setD(r.data)).catch(() => setD(false)); }, [api]);
+  return (
+    <Card title="Why customers cancel (last 90 days)" testid="cc-cancel-insights">
+      {d === null && <span className="spinner" />}
+      {d === false && <div style={{ color: "var(--text-dim)", fontSize: 12.5 }}>Cancellation feedback is unavailable right now.</div>}
+      {d && d.total_90d === 0 && <div data-testid="cc-cancel-empty" style={{ color: "var(--text-dim)", fontSize: 12.5 }}>No customer cancellations in the last 90 days.</div>}
+      {d && d.total_90d > 0 && <div data-testid="cc-cancel-reasons" style={{ fontSize: 12.5 }}>
+        {d.by_reason.map(r => (
+          <div key={r.id} className="cc-row" data-testid={`cc-cancel-reason-${r.id}`}>
+            <span>{r.label}</span><span style={{ flexShrink: 0 }}>{r.count} · {r.pct}%</span></div>))}
+      </div>}
+      {d && d.months.length > 0 && <div data-testid="cc-cancel-trend" style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 10 }}>
+        Cancellations by month: {d.months.map(m => `${m.month} (${m.total})`).join(" · ")}</div>}
+      {d && d.comments.length > 0 && <div data-testid="cc-cancel-comments" style={{ marginTop: 10, fontSize: 12.5 }}>
+        <div style={{ fontWeight: 600, marginBottom: 4 }}>Recent comments</div>
+        {d.comments.map((c, i) => <div key={i} className="cc-row" style={{ alignItems: "flex-start" }}>
+          <span>“{c.comment}” <span style={{ color: "var(--text-dim)" }}>· {c.reason}</span></span>
+          <span style={{ color: "var(--text-dim)", flexShrink: 0 }}>{fmtDate(c.at)}{c.plan ? ` · ${c.plan}` : ""}</span></div>)}
+      </div>}
+      <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 8 }}>Reasons are optional for customers. Test, demo and internal accounts are excluded. No offers are made automatically.</div>
+    </Card>
+  );
+}
+
+export function WebhookCheck({ api }) {
+  const [d, setD] = useState(null);
+  const run = () => { setD(null); api.get("/admin/billing/webhook-check").then(r => setD(r.data)).catch(e => setD({ error: e?.response?.data?.detail || "Check failed" })); };
+  useEffect(run, [api]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Card title="Stripe payment notifications" testid="cc-webhook-check">
+      {d === null && <span className="spinner" />}
+      {d?.error && <div data-testid="cc-webhook-error" style={{ fontSize: 12.5, color: "#fca5a5" }}>{d.error}</div>}
+      {d && !d.error && <div style={{ fontSize: 12.5 }}>
+        <div data-testid="cc-webhook-status" style={{ marginBottom: 6 }}>{d.missing.length === 0
+          ? "All required payment events reach AI Advocate."
+          : `Not received from Stripe: ${d.missing.join(", ")}. Add them to the AI Advocate webhook in Stripe → Developers → Webhooks.`}</div>
+        {d.endpoints.map((e, i) => <div key={i} className="cc-row"><span style={{ wordBreak: "break-all" }}>{e.url}</span>
+          <span style={{ color: "var(--text-dim)", flexShrink: 0 }}>{e.status}{e.livemode ? " · live" : " · test"}</span></div>)}
+      </div>}
+    </Card>
+  );
+}
 
 export function ComplianceRecords({ api }) {
   const [items, setItems] = useState(null);

@@ -39,6 +39,7 @@ import { AdminReleaseFlagsCard } from "@/AdminReleaseFlags";
 import { FairUseNotice } from "@/FairUseNotice";
 import { installGuard, guardOn, voiceHeld, screenKind, holdMessageFor, UPLOAD_HOLD, redactText, reviewItems } from "@/restrictedData";
 import { kindOf, readLocally } from "@/localDocText";
+import { CancelSubscriptionModal, CancelSubscriptionButton, useCancelSubscription } from "@/CancelSubscription";
 // Same verified text as backend stage3.EMERGENCY_STATIC (kept identical by a test); shown if the server can't be reached.
 const EMERGENCY_STATIC = "**WHAT TO SAY RIGHT NOW**\n\"I want free legal advice before I answer any questions.\" \"Why am I being held?\" \"I want someone told where I am.\"\n\n**WHAT NEVER TO SAY**\n- Do not guess or explain before you get legal advice.\n- Do not sign anything you do not understand.\n- Do not lie.\n- Do not resist or argue with officers.\n\n**NEXT STEPS**\n1. Ask for free legal advice (a solicitor) — at a UK police station this is free.\n2. Ask why you are being held.\n3. Ask for someone to be told where you are.\n4. Ask for medical help if you need it.\n\n**EMERGENCY NUMBERS**\n- Emergency (danger to life): 999\n- Police non-emergency: 101\n- Civil Legal Advice (legal aid, England & Wales): 0345 345 4345\n- Citizens Advice (England): 0800 144 8848\n- Citizens Advice (Wales): 0800 702 2020\n- Citizens Advice Scotland: 0800 028 1456\n- Shelter housing emergency: 0808 800 4444\n- National Domestic Abuse Helpline: 0808 2000 247\n- Acas (work problems): 0300 123 1100\n\nOutside the UK, call the local emergency number (112 works across Europe) and ask for a lawyer and your embassy.";
 import { ExtraCreditsCard } from "./components/ExtraCreditsCard";
@@ -8003,6 +8004,7 @@ function SettingsModal({ lang, country, user, onClose, onUpdate, setLang, setCou
               </button>
             )}
           </div>
+          <CancelSubscriptionButton user={user} testid="settings-cancel-sub-btn" style={{ width: "100%", marginTop: 8, padding: "8px 12px", fontSize: 13 }} />
         </div>
 
         {/* Location */}
@@ -8505,9 +8507,10 @@ function SubscribeModal({ lang, user, onClose, onActivated, presetPlan }) {
         </div>
         <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 12, flexShrink: 0 }}>
           You're on <strong style={{ color: "var(--gold)" }}>{onTier === "trial_pro" ? "Free Trial (Pro features)" : onTier.toUpperCase()}</strong>.
-          {onTier !== "free" && onTier !== "trial_pro" && (
+          {((onTier !== "free" && onTier !== "trial_pro") || user.stripe_subscription_id) && user.stripe_customer_id && (
             <button onClick={openPortal} data-testid="manage-sub-btn" style={{ marginLeft: 8, background: "transparent", border: "1px solid var(--gold-deep)", color: "var(--gold)", borderRadius: 14, padding: "3px 10px", fontSize: 11, cursor: "pointer" }}>{t(lang, "manageSubscription")}</button>
           )}
+          <CancelSubscriptionButton user={user} testid="plan-cancel-sub-btn" style={{ marginLeft: 8, borderRadius: 14, padding: "3px 10px", fontSize: 11 }} />
         </div>
 
         {/* Tab switcher — only show top-ups option on web (Apple Reader-App compliance) */}
@@ -12250,6 +12253,7 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
   const [showSub, setShowSub] = useState(false);
   const [subPreset, setSubPreset] = useState("plus");
   const [showSettings, setShowSettings] = useState(false);
+  const [showCancelSub, setShowCancelSub] = useCancelSubscription(user);
   const [showSuggest, setShowSuggest] = useState(false);
   const [showTimeline, setShowTimeline] = useState(false);
   const [showAdvertise, setShowAdvertise] = useState(false);
@@ -12749,6 +12753,8 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
         api.post("/winback/dismiss-upgrade").catch(() => {});
         setShowSub(false);
       }} onActivated={(u) => { refreshUser(u); setShowSub(false); }} />}
+      {showCancelSub && <CancelSubscriptionModal api={api} user={user} toast={aaToast} onClose={() => setShowCancelSub(false)}
+        onDone={() => api.get("/auth/me").then(r => refreshUser(r.data)).catch(() => {})} />}
       {showSettings && <SettingsModal lang={lang} country={country} user={user} onClose={() => setShowSettings(false)} onUpdate={(u) => refreshUser(u)} setLang={setLang} setCountry={setCountry} />}
       {showAdvertise && <AdvertiseModal lang={lang} onClose={() => setShowAdvertise(false)} />}
       {reviewPrompt && <ReviewPrompt lang={lang} daysLeft={reviewPrompt.daysLeft} onClose={() => setReviewPrompt(null)} />}
@@ -16120,7 +16126,7 @@ const TOS_TEXT = `# Terms of Service
 
 **5. Vault.** The Lex Vault uses end-to-end encryption with a PIN that only you know. If you lose your PIN, your vault items are PERMANENTLY UNRECOVERABLE. We do not hold a copy.
 
-**6. Subscriptions & auto-renewal.** Paid plans renew automatically at £19.99/mo (Plus), £34.99/mo (Pro), or £319.99/yr (Yearly Pro). All payments are processed by Stripe. Cancel any time 24h before renewal via Settings → Manage Subscription.
+**6. Subscriptions & auto-renewal.** Paid plans renew automatically at £19.99/mo (Plus), £34.99/mo (Pro), or £319.99/yr (Yearly Pro). All payments are processed by Stripe. Cancel any time 24h before renewal via Settings → Cancel subscription.
 
 **6a. Fair use.** Each plan includes the monthly allowances shown on our pricing page (Free: 30 usage units a month, shared across chat, letters and other Lex tools). Allowances reset on the 1st of each month (UK time) and do not roll over. Answers that fail, come back blank or are cut off are not counted. To protect the service from automated or abnormal use, we may apply a temporary one-hour pause if an account's AI usage in a single day is far above normal use (and pause until midnight if it continues). We will never switch a paid plan to a lower-quality AI model. If a pause affects you in error, contact support@aiadvocate.co.uk and we will lift it.
 

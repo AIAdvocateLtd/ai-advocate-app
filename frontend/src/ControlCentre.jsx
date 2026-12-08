@@ -6,7 +6,7 @@ import { Customers, CustomerSearch, TestAccounts } from "./cc/Customers";
 import { Billing } from "./cc/Finance";
 import { Automation } from "./cc/Automation";
 import { AiSpending, Safeguards } from "./cc/Safeguards";
-import { Support, Growth, ComplianceRecords, DevelopmentFeedback } from "./cc/Support";
+import { Support, Growth, ComplianceRecords, DevelopmentFeedback, CancellationInsights, WebhookCheck } from "./cc/Support";
 import { Card, Kpi, money, fmtDate, Attention, LawCompact } from "./cc/ui";
 
 const SECTIONS = [
@@ -102,8 +102,8 @@ export function ControlCentre({ api, toast, prompt, confirm, slots, onClose }) {
   const body = {
     overview: <Overview api={api} toast={toast} />,
     customers: <><CustomerSearch api={api} toast={toast} />{S.subscribers}{S.compPro}{S.allowances}<Customers api={api} toast={toast} /></>,
-    finance: <>{S.finance}<Billing api={api} toast={toast} confirm={confirm} /><AiSpending api={api} /></>,
-    marketing: <><Growth api={api} />{S.emailPrefs}{S.testimonials}</>,
+    finance: <>{S.finance}<Billing api={api} toast={toast} confirm={confirm} /><WebhookCheck api={api} /><AiSpending api={api} /></>,
+    marketing: <><Growth api={api} /><CancellationInsights api={api} />{S.emailPrefs}{S.testimonials}</>,
     support: <Support api={api} toast={toast} confirm={confirm} suggestions={S.suggestions} />,
     advanced: <AdvancedSettings api={api} toast={toast} S={S} />,
   }[sec];

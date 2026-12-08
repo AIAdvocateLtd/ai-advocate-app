@@ -6518,7 +6518,8 @@ async def stripe_webhook(request: Request):
                 from email_helper import send_cancellation_email
                 from datetime import datetime as _dt
                 ended_on = _dt.now(timezone.utc).strftime("%d %B %Y")
-                if consumer_res.modified_count > 0 and not suppress:
+                confirmed = await db.users.find_one({"stripe_customer_id": customer_id, "cancel_confirmed_sid": obj.get("id")}, {"_id": 0, "id": 1})
+                if consumer_res.modified_count > 0 and not suppress and not confirmed:  # in-app cancellation already confirmed by email
                     u = await db.users.find_one({"stripe_customer_id": customer_id}, {"_id": 0, "email": 1, "full_name": 1})
                     if u:
                         await send_cancellation_email(u["email"], u.get("full_name") or "", "user", ended_on, "Subscription cancelled via Stripe")
@@ -6622,6 +6623,15 @@ async def stripe_webhook(request: Request):
             logger.warning(f"Payment failed for customer {customer_id}")
             await _cc_alert("billing", "warning", "A subscription payment failed", "Stripe will retry automatically; the account is marked past due.",
                             key=f"payfail:{obj.get('id')}")
+            try:
+                await _sa["on_payment_failed"](obj)  # one customer email per invoice, recorded in billing history
+            except Exception:
+                logger.exception("failed-payment notice failed")
+    elif etype in ("invoice.paid", "invoice.payment_succeeded"):
+        try:
+            await _sa["on_payment_recovered"](obj)
+        except Exception:
+            logger.exception("payment recovery record failed")
     return {"received": True}
 
 @api_router.get("/subscription/status")
