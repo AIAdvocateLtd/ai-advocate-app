@@ -1,0 +1,42 @@
+{
+  "summary": "Tested self-service cancellation and failed-payment handling. BLOCKER: the preview backend uses a LIVE Stripe key (STRIPE_API_KEY=sk_live_..., not sk_test as the briefing said). So I did NOT create any Stripe customers or subscriptions and did not cancel anything for real. Because of that, the end-to-end flow with real Stripe was not run: cancel_at_period_end, cancellation_details, the compliance_notices end_of_contract record and the email. Here is what I did test: (1) Backend unit tests (Stripe mocked): tests/test_cancel_and_payfail.py, tests/test_control_centre.py and tests/test_law_alert_incidents.py, 22/22 pass. (2) Live API checks, 8/8 pass: cancel-info returns 404 for a non-subscriber, cancel returns 404 for a non-subscriber, reason 'discount_please' returns 422, auth is required, cancellation-feedback works for admin only and its comments have no email or user_id, webhook-check works for admin only. (3) UI on desktop 1920x800 and mobile 390x844. I gave test@advocate.app fake Stripe ids in Mongo and restored them afterwards. /subscription/cancel-info and /subscription/cancel were mocked in the browser. Checked: settings-cancel-sub-btn sits under Manage billing; manage-sub-btn and plan-cancel-sub-btn appear in the plan window; the summary shows the final access date; all 8 reasons and the comment box render; you can confirm with no reason (sends {reason:null, comment:null}); a reason plus comment is sent correctly; 'Keep my subscription' closes with no POST; cancel-sub-done shows; when past due the button is still shown with plan FREE · PAST DUE and the overdue/ended-today wording; the scheduled text 'Cancelled: your plan ends on 15 January 2027' shows in both Settings and the plan window; the deep link /?open=cancel-subscription opens the modal and strips the parameter. (4) Admin Control Centre: Marketing & Growth shows cc-cancel-insights (empty, because there is no feedback data yet) and Finance shows cc-webhook-check. (5) The Terms text in MarketingSite.jsx and in the in-app Terms (App.js) says 'Settings → Cancel subscription'. I FOUND AND FIXED a CRITICAL bug: the cancel modal had an inline zIndex of 1200, but .modal-bg is z-index 9999. So when opened from Settings or the plan window, the modal rendered behind those modals and could not be used (the click on 'Keep my subscription' was intercepted by settings-modal). Changed to zIndex 10050; the flows above passed after the fix.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "Stripe webhook config (production, GET /api/admin/billing/webhook-check)", "issue": "The only webhook endpoint is https://aiadvocate.co.uk/api/stripe/webhook (live, enabled). It is NOT subscribed to invoice.payment_failed or invoice.paid. Until the director adds these events in Stripe → Developers → Webhooks, the automatic failed-payment email, the billing-history failure/recovery records and the 'owner alerted if the customer could not be told' alert will never fire in production.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "server.py invoice.payment_failed webhook (~line 6624)", "issue": "The existing _cc_alert('A subscription payment failed') still alerts the owner on every failed invoice. This contradicts the requirement that the owner is alerted only if the customer could not be told. Remove it or make it conditional."},
+      {"endpoint": "POST /api/subscription/cancel", "issue": "record_feedback() runs BEFORE the Stripe modify/cancel call. If Stripe fails (400), a feedback row is still stored, which inflates the insights. Because of the unique subscription_id index, the reason given on a retry is then lost. Record it after Stripe succeeds."},
+      {"endpoint": "GET /api/subscription/cancel-info", "issue": "When Stripe says the subscription does not exist, the response is 400 'We couldn't reach our payment provider: No such subscription ...'. The wording is misleading because the provider was reached; consider a 404 or 409 with a clearer message."},
+      {"endpoint": "subscription_admin.on_payment_failed", "issue": "The check `subscription_status == 'canceled'` can never be true. The webhook sets subscription_status='past_due' just before calling on_payment_failed. Harmless, but it is dead logic."},
+      {"endpoint": "payment-failed email fallback link", "issue": "When hosted_invoice_url is missing, the link is {app}/?open=billing. No frontend handler for open=billing exists, and useCancelSubscription strips every ?open= parameter, so the link just lands on home."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CancelSubscriptionModal", "issue": "FIXED by testing agent: inline zIndex 1200 was lower than .modal-bg z-index 9999, so the modal was hidden behind the Settings and Subscribe modals and could not be used from either button.", "selector": "[data-testid='cancel-sub-modal']", "priority": "CRITICAL (fixed)"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/tests/live/test_cancel_sub_api_iter89.py", "/app/backend/tests/test_cancel_and_payfail.py", "/app/test_reports/pytest/iter89_cancel.xml"],
+  "action_items": [
+    "Tell the director to add invoice.payment_failed and invoice.paid to the live Stripe webhook (aiadvocate.co.uk/api/stripe/webhook). Otherwise feature (3) is inert in production.",
+    "Remove or condition the unconditional owner alert in the invoice.payment_failed webhook branch.",
+    "Move record_feedback after a successful Stripe call in cancel_own.",
+    "Keep the zIndex fix in CancelSubscription.jsx (10050, higher than .modal-bg 9999).",
+    "To finish end-to-end verification, give preview a Stripe TEST key (sk_test). The preview .env currently holds the LIVE key, so the real cancel, Stripe cancellation_details, the compliance_notices end_of_contract record and the email were not verified e2e."
+  ],
+  "critical_code_review_comments": [
+    "The preview environment runs with the LIVE Stripe secret key. Any testing agent following the briefing ('create Stripe TEST customer') would have created real live objects. The briefing and the env do not match.",
+    "cancel_own and the customer.subscription.updated webhook can race: if the webhook arrives before the DB update, on_customer_cancel runs twice. Unique indexes (statutory_cases, compliance_notices _id) prevent duplicates, so this is acceptable.",
+    "For period-end cancellations, cancel_confirmed_sid is not set. When the subscription is deleted at period end, the webhook sends a second 'Subscription cancelled via Stripe' email. Decide if that is intended.",
+    "useCancelSubscription deletes every ?open= parameter, which will conflict with future deep links."
+  ],
+  "updated_files": ["/app/frontend/src/CancelSubscription.jsx", "/app/tests/live/test_cancel_sub_api_iter89.py"],
+  "success_rate": {"backend": "100% (30/30 tests run: 22 unit with Stripe mocked + 8 live API); real Stripe e2e not run", "frontend": "100% after zIndex fix (0% of the Settings and plan-window cancel flows usable before the fix)"},
+  "seed_data_creation": "No documents created. test@advocate.app temporarily had stripe_customer_id/stripe_subscription_id set to fake values (cus_TESTFAKE_iter89/sub_TESTFAKE_iter89), status active/past_due/scheduled and account_class customer. All fields were restored to the originals (ids None, account_class 'test', other fields unset) and the restore was verified. No Stripe objects were created or modified; the only Stripe calls were read-only (Subscription.retrieve on a fake id, WebhookEndpoint.list).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "backend/tests/conftest.py blocks HTTP to the preview URL (AIA_NO_PAID), so live API tests live in /app/tests/live/ (run from that dir). Signup is rate-limited per network (429), so use test@advocate.app / Test12345!. UI login: put aa_token in localStorage and dismiss non-uk-warning-continue. Cancel flow UI was verified with page.route mocks. Real Stripe e2e requires an sk_test key in the preview env."
+}

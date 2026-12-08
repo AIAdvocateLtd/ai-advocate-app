@@ -38,7 +38,7 @@ export function CancelSubscriptionModal({ api, user, toast, onClose, onDone }) {
   };
   const ended = done?.mode === "ended_now" || info?.overdue;
   return (
-    <div className="modal-bg" data-testid="cancel-sub-modal" style={{ zIndex: 1200 }}>
+    <div className="modal-bg" data-testid="cancel-sub-modal" style={{ zIndex: 10050 }}>
       <div className="modal-card" style={{ padding: 20, maxHeight: "92vh", overflowY: "auto" }}>
         <div className="flex items-center justify-between" style={{ marginBottom: 12 }}>
           <h2 className="brand-font gold" style={{ fontSize: 20 }}>Cancel subscription</h2>

@@ -189,3 +189,18 @@ def test_growth_feedback_aggregates_genuine_customers_only(env):
 def test_webhook_check_reports_missing_payment_events(env):
     d = env.c.get("/api/admin/billing/webhook-check").json()
     assert d["missing"] == ["invoice.paid", "invoice.payment_failed"]
+
+
+def test_stripe_failure_records_no_feedback_and_missing_sub_is_404(env, monkeypatch):
+    env.user("sub_e1")
+
+    def boom(sid, **k):
+        raise stripe.error.APIConnectionError("down")
+    monkeypatch.setattr(stripe.Subscription, "modify", boom)
+    assert env.c.post("/api/subscription/cancel", json={"reason": "other"}).status_code == 400
+    assert env.run(env.db.cancellation_feedback.count_documents({})) == 0
+
+    def missing(sid):
+        raise stripe.error.InvalidRequestError("No such subscription", "id")
+    monkeypatch.setattr(stripe.Subscription, "retrieve", missing)
+    assert env.c.get("/api/subscription/cancel-info").status_code == 404

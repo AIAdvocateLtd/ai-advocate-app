@@ -1636,3 +1636,7 @@ Production redeploy required. All env vars unchanged.
 
 ## 2026-12-08 Read-only: cancellation process review (no changes)
 - Cancel = Settings > Manage billing (Stripe portal, web only; native shows Manage on web). Subscribe-modal Manage subscription hidden when past_due (tier computes free). Terms text says "Manage subscription" but button reads "Manage billing". App emails only on subscription.deleted (not when cancel scheduled). No payfail alert ever recorded for northzone1000 -> check Stripe webhook includes invoice.payment_failed. Customer already: paused 7 Dec, cancel+refund 8 Dec 09:04, 30-day comp to 2027-01-07.
+
+## 2026-12-08 Subscription management (preview, awaiting deploy approval)
+- CancelSubscription.jsx (Settings + plan window, past_due included, deep link ?open=cancel-subscription). Backend subscription_admin: /subscription/cancel-info, /subscription/cancel (active=period end; overdue=end now so Stripe stops retries), end_notice w/ dates + retries line, on_payment_failed (one email/invoice via compliance_notices, owner alert only if email failed), on_payment_recovered, /admin/billing/webhook-check, /admin/control/cancellation-feedback (Growth). Terms text -> "Settings -> Cancel subscription". Stripe webhook appears NOT subscribed to invoice.payment_failed / invoice.paid -> owner must add in Stripe Dashboard.
+- Tests: tests/test_cancel_and_payfail.py (fake Stripe). iteration_89.

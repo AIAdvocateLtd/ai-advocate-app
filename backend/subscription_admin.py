@@ -527,6 +527,8 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
             raise HTTPException(404, "No subscription to cancel.")
         try:
             return stripe.Subscription.retrieve(sid).to_dict()
+        except stripe.error.InvalidRequestError:
+            raise HTTPException(404, "We couldn't find an active subscription on your account. Please contact support@aiadvocate.co.uk.")
         except stripe.error.StripeError as e:
             raise HTTPException(400, f"We couldn't reach our payment provider: {e.user_message or 'please try again'}")
 
@@ -556,14 +558,15 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
             details["feedback"] = CANCEL_REASONS[data.reason][1]
         if data.reason or comment:
             details["comment"] = " — ".join(x for x in (CANCEL_REASONS[data.reason][0] if data.reason else "", comment) if x)[:5000]
-        await record_feedback(user, sub, data.reason, comment, source="in_app")
         try:
             if sub.get("status") in OVERDUE_STATUSES:
                 sub = await _end_overdue_now(user, sub["id"], details or None)
+                await record_feedback(user, sub, data.reason, comment, source="in_app")  # stored only once Stripe accepts it
                 mode = "ended_now"
             else:
                 sub = stripe.Subscription.modify(sub["id"], cancel_at_period_end=True,
                                                  **({"cancellation_details": details} if details else {})).to_dict()
+                await record_feedback(user, sub, data.reason, comment, source="in_app")
                 await db.users.update_one({"id": user["id"]}, {"$set": {"cancel_at_period_end": True, "cancel_requested_at": _now().isoformat()}})
                 await end_notice(user, sub)
                 await on_customer_cancel(sub["customer"], sub, False)  # 14-day rights check (the webhook will not repeat it)
@@ -587,7 +590,7 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
         if u.get("account_class") in ("test", "demo", "internal") or u.get("subscription_status") == "canceled":
             return
         app_url = (os.environ.get("FRONTEND_URL") or "https://aiadvocate.co.uk").rstrip("/")
-        pay = inv.get("hosted_invoice_url") or f"{app_url}/?open=billing"
+        pay = inv.get("hosted_invoice_url") or f"{app_url}/"  # fallback: Settings → Manage billing
         retry = (f"We'll try again automatically on <strong>{nxt.strftime('%d %B %Y')}</strong>." if nxt
                  else "No further automatic attempts will be made.")
         body = (f"We couldn't take your payment of <strong>£{amount:.2f}</strong> for your AI Advocate subscription. {retry} "
