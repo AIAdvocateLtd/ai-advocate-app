@@ -1640,3 +1640,5 @@ Production redeploy required. All env vars unchanged.
 ## 2026-12-08 Subscription management (preview, awaiting deploy approval)
 - CancelSubscription.jsx (Settings + plan window, past_due included, deep link ?open=cancel-subscription). Backend subscription_admin: /subscription/cancel-info, /subscription/cancel (active=period end; overdue=end now so Stripe stops retries), end_notice w/ dates + retries line, on_payment_failed (one email/invoice via compliance_notices, owner alert only if email failed), on_payment_recovered, /admin/billing/webhook-check, /admin/control/cancellation-feedback (Growth). Terms text -> "Settings -> Cancel subscription". Stripe webhook appears NOT subscribed to invoice.payment_failed / invoice.paid -> owner must add in Stripe Dashboard.
 - Tests: tests/test_cancel_and_payfail.py (fake Stripe). iteration_89.
+
+## 2026-12-08 Prod verified: release b312f365 (11:04 UTC) subscription mgmt live; webhook events invoice.payment_failed/invoice.paid still to be added by owner; Stripe own failed-payment emails left ON until ours verified.
