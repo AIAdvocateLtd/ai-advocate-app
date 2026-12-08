@@ -1633,3 +1633,6 @@ Production redeploy required. All env vars unchanged.
 ## 2026-12-06 Law alert incident fix (preview, awaiting deploy approval)
 - Prod RCA: single 5 Dec incident (pre-retry image, 06:04) -> lawfail alert + hourly sweep re-minted urgent alert/email per UK day (sweep:{date}:title) on 5 Dec 07:04 and 6 Dec 00:04; 6 Dec 06:04 run clean. Alerts never auto-closed.
 - Fix (control_centre.py): law failure item no_sweep (law tracker already emails once); dashboard hides lawfail/lawretry/lawcrash/sweep mirrors while incident open; resolve_alerts() auto-acknowledges them (ack_by auto:, resolved_at, audit entry) when monitoring recovers; late-run sweep alerts close when the day run completes. Tests: tests/test_law_alert_incidents.py.
+
+## 2026-12-08 Read-only: cancellation process review (no changes)
+- Cancel = Settings > Manage billing (Stripe portal, web only; native shows Manage on web). Subscribe-modal Manage subscription hidden when past_due (tier computes free). Terms text says "Manage subscription" but button reads "Manage billing". App emails only on subscription.deleted (not when cancel scheduled). No payfail alert ever recorded for northzone1000 -> check Stripe webhook includes invoice.payment_failed. Customer already: paused 7 Dec, cancel+refund 8 Dec 09:04, 30-day comp to 2027-01-07.
