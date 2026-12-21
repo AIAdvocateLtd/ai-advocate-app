@@ -1642,3 +1642,6 @@ Production redeploy required. All env vars unchanged.
 - Tests: tests/test_cancel_and_payfail.py (fake Stripe). iteration_89.
 
 ## 2026-12-08 Prod verified: release b312f365 (11:04 UTC) subscription mgmt live; webhook events invoice.payment_failed/invoice.paid still to be added by owner; Stripe own failed-payment emails left ON until ours verified.
+
+## 2026-12-21 Read-only spend investigation (info@harrisbyrneinteriors.co.uk, Pro, signed up 21 Dec)
+- Soft s3 flag (Pro daily flag £3.00 code default); paid cooldown/pause/cost caps NOT enforced (paid_limits_effective_at unset; phase4 apply_paid=false). 14 msgs/16 requests, £3.13 est at list prices (no cache discount), 75% opus lex_stream (deep think 11/14), tokens_in 13k->39k (chat_memory ALWAYS_KEEP=4 bypasses CHAR_BUDGET), lex-revise ran on every answer, 2 duplicate Tavily calls. Only s3 flag ever; 2 paying Pro customers. Recommendations pending approval.
