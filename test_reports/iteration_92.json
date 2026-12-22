@@ -1,0 +1,33 @@
+{
+  "summary": "Retested the iteration_91 fixes in PREVIEW using Playwright with simulated viewports (1440x900, 820x1180, 390x844), the admin Pro account, and 3 Lex calls. IMPORTANT: when testing started, frontend/src/hybrid/config.js had INTERFACE = \"original\". It was changed at 12:48, just before this test, so /app showed the classic dashboard. I switched it to \"hybrid\" only for this test run and then set it back to \"original\" (file unchanged afterwards). ALL REQUESTED FIXES PASS: (1) UPL gate: with aa_lex_upl_ack removed, the composer opened LexChat with [lex-upl-modal]. After 5s there were 0 /lex/chat/stream requests, no user bubble and no aa-confirm. After [lex-upl-accept], the ack was stored and the question was sent once (1 stream request, 1 user bubble). (2) Case link: I resumed the chat from Timeline and sent a follow-up, then the case card appeared. [hybrid-create-case-btn] -> POST /cases/from-session 200 -> [hybrid-case-panel] shown. The next follow-up's stream body contained case_id. GET /api/cases/{id} returned linked_sessions=[{session_id, turn_count:3}]. In the DB, all 3 conversation rows (2 from before the case was created, 1 after) have linked_case_id = case id. (3) /app?topup=success: the dashboard did not go blank and there were no page errors. The hybrid home and greeting stayed, and the top-up toast showed. (4) Settings modal in hybrid: settings-nav-slot1 is absent. settings-mic-access, settings-emergency-contacts and settings-subscription are present (admin is an owner/comp account, so only 'Change plan' shows; portal/cancel can't be checked without a real Stripe sub). (5) Greeting reads 'Good afternoon, Admin.' (capitalised). (6) At 820px the assist text is on 1 line (19.68px font). At 390px [hybrid-help-link] is underlined, rgb(217,208,187), 13px and readable. (7) Regression: 25 tools in the menu on desktop and mobile, the Emergency pill opens [emergency-modal], and there were no page JS errors.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Dashboard top-up toast (App.js ~12860)", "issue": "When the URL has ?topup=success but no &pack= param, the toast reads 'Top-up activated! Your  is now live.' (missing word). Fall back to generic text such as 'Your top-up is now live.'", "selector": "topup toast", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Hybrid case panel (1440px)", "issues": ["The panel shows only case item counts ('chat 1'). It does not show the linked session or turn count, so the count does not change after follow-ups. The data is linked correctly; this is cosmetic only."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "CONFIRM INTENT: frontend/src/hybrid/config.js is INTERFACE = \"original\" (changed 12:48, just before testing). If preview is meant to show hybrid, set it to \"hybrid\". The testing agent left it as it found it.",
+    "Low: top-up toast fallback text when the pack param is missing."
+  ],
+  "critical_code_review_comments": [
+    "Seed effect now gates on !showUplAck, and the deps include showUplAck. Correct.",
+    "send/estimate/reminders use caseId || hxCaseId. Correct.",
+    "case_from_session update_many backfills only rows with null/empty linked_case_id, so chats already linked to other cases are not overwritten. Good.",
+    "Dashboard refreshUser prop falls back to /auth/me when no arg is passed. Correct."
+  ],
+  "updated_files": ["frontend/src/hybrid/config.js (temporarily set to hybrid for testing, then reverted to original; no net change)"],
+  "success_rate": {"backend": "100%", "frontend": "100% of requested fixes"},
+  "seed_data_creation": "Created a TEST_ case f1327e9c-95cc-438c-9652-47551ae17018 and chat session feed17a8-c90f-4ad5-af89-6f1bcf92332b on the admin account; both soft-deleted after the test (case now 404). 3 Lex calls used.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Hybrid only renders when hybrid/config.js INTERFACE === 'hybrid'. Login response key is access_token. Bypass via localStorage: aa_token, aa_terms, aa_cookie_consent, aa_uk_scope_ack, aa_usage_asked, aa_welcome_seen, aa_lex_upl_ack; sessionStorage aa_splash_seen. LexChat input is [chat-input] / [send-btn]. The hybrid case card needs 2 Lex replies (or 1 reply plus an attachment). You can resume a chat via [hybrid-tools-pill] -> [hybrid-account-timeline] -> [timeline-item-N]."
+}

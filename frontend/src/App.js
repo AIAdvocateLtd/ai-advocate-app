@@ -12857,7 +12857,7 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
           }}>
           {topupToast === "cancel"
             ? "Top-up cancelled — no charge was made."
-            : `✓ Top-up activated! Your ${(topupToast.pack || "").replace(/_/g, " ")} is now live.`}
+            : (topupToast.pack ? `✓ Top-up activated! Your ${topupToast.pack.replace(/_/g, " ")} is now live.` : "✓ Top-up activated! Your top-up is now live.")}
         </div>
       )}
     </div>

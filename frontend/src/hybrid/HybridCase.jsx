@@ -30,6 +30,9 @@ export const HybridCasePanel = ({ api, lang, caseId, refreshKey, onOpenCase, onC
         <button className="hx-cbtn" aria-label={hx(lang, "close")} onClick={onClose} data-testid="hybrid-case-panel-close"><X size={16} /></button>
       </div>
       <div className="hx-serif" style={{ color: "#f7c948", fontSize: 22, margin: "2px 0 12px" }} data-testid="hybrid-case-panel-name">{c.name}</div>
+      {(c.linked_sessions || []).length > 0 && (
+        <div className="hx-panel-row" data-testid="hybrid-case-panel-turns"><span>💬</span>Lex<em>{(c.linked_sessions || []).reduce((a, s) => a + (s.turn_count || 0), 0)}</em></div>
+      )}
       {Object.entries(counts).map(([k, n]) => (
         <div className="hx-panel-row" key={k}><span>{KIND[k] || "•"}</span>{k}<em>{n}</em></div>
       ))}
