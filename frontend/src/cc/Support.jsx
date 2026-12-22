@@ -171,3 +171,37 @@ export function ComplianceRecords({ api }) {
     </div>
   );
 }
+
+
+const gbp = (v) => (v === null || v === undefined ? "—" : `£${Number(v).toFixed(2)}`);
+
+export function CustomerSpend({ api }) {
+  const [d, setD] = useState(null);
+  const [open, setOpen] = useState(null);
+  useEffect(() => { api.get("/admin/control/customer-spend").then(r => setD(r.data)).catch(() => setD(false)); }, [api]);
+  return (
+    <Card title="Customer AI spending (estimated, last 30 days)" testid="cc-customer-spend">
+      {d === null && <span className="spinner" />}
+      {d === false && <div style={{ fontSize: 12.5, color: "var(--text-dim)" }}>Spending data is unavailable right now.</div>}
+      {d && <>
+        <div data-testid="cc-spend-totals" style={{ fontSize: 12.5, marginBottom: 8 }}>
+          Genuine customers {gbp(d.customer_total_30d_gbp)} · testing &amp; internal {gbp(d.testing_internal_30d_gbp)} · background tasks {gbp(d.background_30d_gbp)}</div>
+        {d.customers.length === 0 && <div style={{ fontSize: 12.5, color: "var(--text-dim)" }}>No customer AI spending in the last 30 days.</div>}
+        {d.customers.map(m => (
+          <div key={m.user_id} data-testid={`cc-spend-row-${m.user_id}`} style={{ borderTop: "1px solid var(--line)", padding: "6px 0", fontSize: 12.5 }}>
+            <div className="cc-row" style={{ cursor: "pointer" }} onClick={() => setOpen(open === m.user_id ? null : m.user_id)}>
+              <span>{m.email} <span style={{ color: "var(--text-dim)" }}>({m.tier}{m.first_week ? " · first week" : ""})</span></span>
+              <span style={{ flexShrink: 0 }}>today {gbp(m.today_gbp)} · 7d {gbp(m.d7_gbp)} · 30d {gbp(m.d30_gbp)}</span>
+            </div>
+            {open === m.user_id && <div data-testid={`cc-spend-detail-${m.user_id}`} style={{ color: "var(--text-dim)", marginTop: 4, lineHeight: 1.6 }}>
+              <div>This billing month {gbp(m.period_gbp)} · requests {m.successful_30d}/{m.requests_30d} answered · average {gbp(m.avg_per_request_gbp)} per answered request</div>
+              <div>Monthly revenue after VAT and card fees {gbp(m.monthly_revenue_net_gbp)} · estimated 30-day contribution {gbp(m.est_contribution_30d_gbp)}</div>
+              <div>By model: {m.by_model.map(x => `${x.model} ${gbp(x.cost_gbp)}`).join(" · ")}</div>
+              <div>By feature: {m.by_feature.map(x => `${x.feature || "other"} ${gbp(x.cost_gbp)}`).join(" · ")}</div>
+            </div>}
+          </div>))}
+        <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 8 }}>{d.note} Monitoring only — no customer is restricted by these figures.</div>
+      </>}
+    </Card>
+  );
+}

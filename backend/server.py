@@ -2627,7 +2627,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
         # RAG
         citations: List[dict] = []
         research = {"status": "unavailable", "sources": []}
-        history_ex, history_omitted = await chat_memory.load_recent_history(db, user["id"], session_id, decrypt_text)
+        history_ex, history_omitted = await chat_memory.load_recent_history(db, user["id"], session_id, decrypt_text, data.message)
         if _guard:  # restricted-data guard (preview): other personal details never reach AI/search providers
             history_ex = [{**ex, "user": privacy_scrub.redact_text(ex.get("user") or "")} for ex in history_ex]
         _ctx = lex_phase1.customer_context(history_ex) if _p1 else "\n".join(ex["user"] for ex in history_ex[-3:])
@@ -2823,7 +2823,10 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
                             output_chars=len("".join(full_text_parts)), tokens_in=_stream_usage.get("tin"),
                             tokens_out=_stream_usage.get("tout"), call_site="lex_stream",
                             latency_ms=(time.monotonic() - _t_stream) * 1000,
-                            finish_reason=_stream_usage.get("finish"), reasoning_tokens=_stream_usage.get("reasoning"))
+                            finish_reason=_stream_usage.get("finish"), reasoning_tokens=_stream_usage.get("reasoning"),
+                            units={"system_chars": len(str(messages[0]["content"])) if messages else 0,  # sizes only, no text
+                                   "history_chars": sum(len(str(m["content"])) for m in messages[1:-1]),
+                                   "history_exchanges": len(history_ex)})
             if lex_output.is_blank("".join(full_text_parts)):
                 logger.warning(f"Blank streamed reply from {model_id} (finish={_stream_usage.get('finish')}) — using fallback")
                 _need_fallback = True

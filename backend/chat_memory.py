@@ -1,12 +1,72 @@
 """Recent conversation memory for Lex chat (shared by regular and live-typed chat)."""
+import re
+import time
 from typing import Callable, List, Tuple
 
 MAX_EXCHANGES = 12          # most recent question+answer exchanges loaded
 CHAR_BUDGET = 24000         # soft cap on history size sent to the AI
 ALWAYS_KEEP = 4             # newest exchanges are never dropped for size
+KEEP_FULL = 2               # the newest Lex answers are always sent word for word
+CONDENSE_OVER = 1500        # older Lex answers longer than this are sent as their key points
+CONDENSED_MAX = 3000
+CONDENSED_NOTE = ("[Earlier Lex answer shortened for memory: its opening and the lines with figures, dates, deadlines, law "
+                  "references and next steps were kept, most important first. The customer's own messages are always complete.]")
+_FACT = re.compile(r"£|\$|€|%|\b\d{1,2}(?:st|nd|rd|th)?\s(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*|"
+                   r"\b(?:19|20)\d\d\b|\b\d+\s?(?:working\s)?(?:days?|weeks?|months?|years?|hours?)\b|"
+                   r"\b(?:s|section|reg|regulation|rule|article|para|paragraph|schedule|part|CPR|PD)\.?\s?\d|"
+                   r"\b(?:Act|Regulations|Order|deadline|limitation|time limit|tribunal|court|ACAS|claim form|ET1|notice|"
+                   r"evidence|appeal|hearing)\b", re.I)
+_STEP = re.compile(r"\b(?:must|should|need to|do not|don't|never|always|next step|first|then|contact|keep|send|apply)\b", re.I)
+_BACKREF = re.compile(r"\b(?:earlier|before|previous(?:ly)?|you (?:said|mentioned|told|gave|wrote|suggested)|that (?:deadline|date|"
+                      r"letter|figure|amount|section|step)|remind me|go back|first answer|last answer)\b", re.I)
+_flag = {"at": -1e9, "on": True}
 
 
-async def load_recent_history(db, user_id: str, session_id: str, decrypt: Callable[[str], str]) -> Tuple[List[dict], int]:
+async def optimise_on(db) -> bool:
+    """Memory optimisation switch (app_flags lex_efficiency.memory); on unless explicitly switched off."""
+    if time.monotonic() - _flag["at"] > 30:
+        doc = await db.app_flags.find_one({"_id": "lex_efficiency"}, {"_id": 0, "memory": 1})
+        _flag.update(at=time.monotonic(), on=(doc or {}).get("memory", True) is not False)
+    return _flag["on"]
+
+
+def condense(text: str) -> str:
+    """Deterministic shortening (no AI, nothing added): opening paragraph + lines carrying facts, then steps."""
+    if len(text) <= CONDENSE_OVER:
+        return text
+    paras = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
+    head = paras[0][:700]
+    lines = [x.strip() for x in re.split(r"(?<=[.!?])\s+|\n", "\n".join(paras[1:])) if x.strip()]
+    score = [(len(_FACT.findall(x)) * 2 + (1 if _STEP.search(x) else 0), i) for i, x in enumerate(lines)]
+    keep, used = set(), len(head)
+    for sc, i in sorted(score, key=lambda t: (-t[0], t[1])):
+        if sc and used + len(lines[i]) < CONDENSED_MAX:
+            keep.add(i)
+            used += len(lines[i]) + 1
+    if used > 0.8 * len(text):
+        return text
+    return "\n".join([head] + [lines[i] for i in sorted(keep)] + [CONDENSED_NOTE])
+
+
+def _words(t: str) -> set:
+    return {w for w in re.findall(r"[a-z0-9£]{5,}", t.lower())}
+
+
+def _referred(message: str, newest_first: List[dict]) -> int:
+    """Index of the earlier answer the customer is pointing back to (kept word for word), or -1."""
+    if not message or not _BACKREF.search(message):
+        return -1
+    mw = _words(message)
+    best, idx = 1, -1
+    for i, ex in enumerate(newest_first):
+        n = len(mw & _words(ex["assistant"]))
+        if n > best:
+            best, idx = n, i
+    return idx
+
+
+async def load_recent_history(db, user_id: str, session_id: str, decrypt: Callable[[str], str],
+                              message: str = "") -> Tuple[List[dict], int]:
     """Returns (chronological list of {user, assistant} exchanges, number of earlier exchanges omitted).
     Filtered by BOTH user_id and session_id so history can never cross users or conversations."""
     q = {"user_id": user_id, "session_id": session_id}
@@ -22,6 +82,10 @@ async def load_recent_history(db, user_id: str, session_id: str, decrypt: Callab
             continue
         if um or ar:
             newest_first.append({"user": um, "assistant": ar})
+    if await optimise_on(db):
+        ref = _referred(message, newest_first)
+        newest_first = [ex if i < KEEP_FULL or i == ref else {**ex, "assistant": condense(ex["assistant"])}
+                        for i, ex in enumerate(newest_first)]
     kept, used = [], 0
     for i, ex in enumerate(newest_first):
         size = len(ex["user"]) + len(ex["assistant"])

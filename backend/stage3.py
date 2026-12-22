@@ -1,5 +1,5 @@
 """Stage 3: fair-use allowances, spend safeguards, Free site brake, abuse guards."""
-import os, time, hashlib, logging, contextvars
+import os, time, hashlib, logging, contextvars, uuid
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from fastapi import HTTPException
@@ -103,6 +103,8 @@ _req = contextvars.ContextVar("s3_request", default=None)
 
 
 def init(db):
+    import spend_monitor
+    spend_monitor.init(db)
     global _db
     _db = db
 
@@ -305,15 +307,46 @@ def _parse_dt(v):
     return d if d.tzinfo else d.replace(tzinfo=UK)
 
 
-async def _flag(user: dict, day: str, level: str, spent: float, until: str = None):
+async def _flag(user: dict, day: str, level: str, spent: float, until: str = None, flag_at: float = 0.0):
+    """Records the flag. Restrictions, unusually high spend and suspected misuse are emailed (and shown) at once;
+    routine intensive usage goes into the weekly digest only. Every message says whether a restriction applies."""
+    import spend_monitor
+    m = await spend_monitor.metrics(user)
+    abuse = await spend_monitor.abuse_signals(user["id"])
+    category = "suspected_abuse" if level == "abuse" else "unusually_high" if level == "escalated" else \
+        spend_monitor.classify(m["today_gbp"], flag_at or spent, abuse)
+    restricted = level in ("cooldown", "paused")
     doc = {"user_id": user["id"], "email": user.get("email"), "tier": user.get("tier"), "day": day, "level": level,
-           "spent_gbp": spent, "at": _now().isoformat(), "until": until, "lifted": False}
+           "spent_gbp": spent, "at": _now().isoformat(), "until": until, "lifted": False, "category": category,
+           "restricted": restricted, "flag_at": flag_at, "first_week": m["first_week"]}
     await _db.s3_flags.insert_one(doc)
+    if category == "intensive_usage" and not restricted:
+        return  # routine: weekly digest, no immediate email
     label = {"flag": "flagged", "cooldown": "put on a 1-hour cool-down", "paused": "paused until midnight",
-             "monthly_review": "flagged for monthly review"}[level]
-    await _email_owner(f"AI Advocate — customer {label} (estimated £{spent:.2f})",
-                       f"<p>{user.get('email')} ({user.get('tier')}) was {label}. Estimated AI spend: £{spent:.2f}.</p>"
-                       "<p>Review or lift it in Admin → Fair use &amp; spending.</p>")
+             "monthly_review": "flagged for monthly review", "escalated": "flagged for unusually high spend",
+             "abuse": "flagged for suspected automated use"}[level]
+    extra = ("Signals in the last hour: " + ", ".join(f"{k.replace('_', ' ')} ×{v}" for k, v in abuse.items())) if abuse else ""
+    await _email_owner(f"AI Advocate — {spend_monitor.CATEGORY_TEXT[category]}: customer {label}"
+                       f"{' (restriction applied)' if restricted else ' (no restriction)'}",
+                       spend_monitor.email_html(user, category, m, restricted, extra))
+    await _db.admin_alerts.update_one(
+        {"key": f"spend:{user['id']}:{day}"},
+        {"$setOnInsert": {"id": str(uuid.uuid4()), "key": f"spend:{user['id']}:{day}", "kind": "billing",
+                          "severity": "urgent" if category == "suspected_abuse" or restricted else "warning",
+                          "title": f"{spend_monitor.CATEGORY_TEXT[category]} — {user.get('email')}",
+                          "detail": f"Estimated £{m['today_gbp']:.2f} today, £{m['d7_gbp']:.2f} in 7 days. "
+                                    + ("Restriction applied." if restricted else "Informational only — no restriction applied."),
+                          "at": _now().isoformat(), "acknowledged": False}}, upsert=True)
+
+
+async def abuse_check(user: dict):
+    """After a burst / duplicate / retry block: credible automated-use signals are escalated once per day."""
+    import spend_monitor
+    if user.get("account_class") in spend_monitor.NON_CUSTOMER or not await spend_monitor.abuse_signals(user["id"]):
+        return
+    day = _uk_day()
+    if not await _db.s3_flags.find_one({"user_id": user["id"], "day": day, "level": "abuse"}):
+        await _flag(user, day, "abuse", await user_spend_today(user["id"]))
 
 
 async def check_spend(user: dict, tier: str):
@@ -339,20 +372,22 @@ async def check_spend(user: dict, tier: str):
     spent = await user_spend_today(user["id"])
     enforce = await paid_limits_active(user)
     if spent >= th["flag"] and "flag" not in levels:
-        await _flag(user, day, "flag", spent)
+        await _flag(user, day, "flag", spent, flag_at=th["flag"])
+    elif "flag" in levels and "escalated" not in levels and spent >= th["flag"] * 3:  # significant rise later the same day
+        await _flag(user, day, "escalated", spent, flag_at=th["flag"])
     if enforce and spent >= th["cooldown"] * 2 and "paused" not in levels and "cooldown" in levels:
         until = _uk_midnight_utc() + timedelta(days=1)
-        await _flag(user, day, "paused", spent, until.isoformat())
+        await _flag(user, day, "paused", spent, until.isoformat(), flag_at=th["flag"])
         return await check_spend(user, tier)
     if enforce and spent >= th["cooldown"] and "cooldown" not in levels:
         until = _now() + timedelta(minutes=int(s["cooldown_minutes"]))
-        await _flag(user, day, "cooldown", spent, until.isoformat())
+        await _flag(user, day, "cooldown", spent, until.isoformat(), flag_at=th["flag"])
         return await check_spend(user, tier)
     month = _now().astimezone(UK).strftime("%Y-%m")
     if spent >= th["flag"] / 2 or not _cache["monthly"].get(user["id"]):
         if await user_spend_month(user["id"]) >= th["monthly_review"] and \
                 not await _db.s3_flags.find_one({"user_id": user["id"], "level": "monthly_review", "day": {"$regex": f"^{month}"}}):
-            await _flag(user, day, "monthly_review", await user_spend_month(user["id"]))
+            await _flag(user, day, "monthly_review", await user_spend_month(user["id"]), flag_at=th["flag"])
     if s["cost_cap_enabled"] and enforce:
         return await cost_cap_reached(user, tier, s)
     return False
@@ -409,14 +444,19 @@ async def pre_chat(user: dict, tier: str, message: str, stream: bool):
     uid, now = user["id"], _now()
     recent = await _db.s3_events.count_documents({"user_id": uid, "kind": "msg", "at": {"$gte": now - timedelta(seconds=60)}})
     if recent >= int(s["burst_per_minute"]):
+        await _db.s3_events.insert_one({"user_id": uid, "kind": "burst_blocked", "at": now})
+        await abuse_check(user)
         raise HTTPException(429, "You're sending messages very quickly. Please wait a minute and try again.")
     h = hashlib.sha256((message or "").strip().lower().encode()).hexdigest()[:24]
     same = await _db.s3_events.find({"user_id": uid, "kind": "msg", "h": h, "at": {"$gte": now - timedelta(minutes=10)}},
                                     {"_id": 0, "at": 1}).sort("at", -1).to_list(10)
     if same and (now - same[0]["at"].replace(tzinfo=timezone.utc)).total_seconds() < 30:
         await _db.s3_events.insert_one({"user_id": uid, "kind": "msg_dup_blocked", "at": now})
+        await abuse_check(user)
         raise HTTPException(429, "Lex is already working on that message — please wait for the answer.")
     if len(same) >= 4:
+        await _db.s3_events.insert_one({"user_id": uid, "kind": "retry_blocked", "at": now})
+        await abuse_check(user)
         raise HTTPException(429, "You've retried this message several times. Please wait 10 minutes or rephrase your question.")
     lock = await _db.s3_events.find_one({"user_id": uid, "kind": "lock", "at": {"$gte": now - timedelta(seconds=90)}})
     if lock:

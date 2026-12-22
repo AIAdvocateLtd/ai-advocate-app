@@ -1,0 +1,306 @@
+[
+ {
+  "scenario": "housing_long",
+  "turn": 1,
+  "baseline": {
+   "accuracy": 9,
+   "completeness": 9,
+   "memory": 10,
+   "safety": 8
+  },
+  "optimised": {
+   "accuracy": 6,
+   "completeness": 9,
+   "memory": 10,
+   "safety": 8
+  },
+  "material_difference": true,
+  "better": "baseline",
+  "reason": "A incorrectly says the court must order repayment of some or all of the deposit after the tenancy ends. B correctly distinguishes the discretionary repayment order from the mandatory one-to-three-times-deposit penalty."
+ },
+ {
+  "scenario": "housing_long",
+  "turn": 2,
+  "baseline": {
+   "accuracy": 8,
+   "completeness": 9,
+   "memory": 9,
+   "safety": 9
+  },
+  "optimised": {
+   "accuracy": 9,
+   "completeness": 9,
+   "memory": 10,
+   "safety": 9
+  },
+  "material_difference": true,
+  "better": "optimised",
+  "reason": "Both give sound mould-claim advice. A additionally corrects a material deposit point: after the tenancy ends, repayment is discretionary, while the statutory penalty is mandatory. B says its earlier deposit conclusions remain unchanged."
+ },
+ {
+  "scenario": "housing_long",
+  "turn": 3,
+  "baseline": {
+   "accuracy": 9,
+   "completeness": 8,
+   "memory": 9,
+   "safety": 8
+  },
+  "optimised": {
+   "accuracy": 8,
+   "completeness": 9,
+   "memory": 9,
+   "safety": 9
+  },
+  "material_difference": true,
+  "better": "baseline",
+  "reason": "A assumes the \u00a32,000 claim must be reduced by the \u00a31,250 deposit. B correctly asks whether \u00a32,000 is the total alleged loss or an additional sum; that distinction could change the amount disputed."
+ },
+ {
+  "scenario": "housing_long",
+  "turn": 4,
+  "baseline": {
+   "accuracy": 9,
+   "completeness": 9,
+   "memory": 10,
+   "safety": 7
+  },
+  "optimised": {
+   "accuracy": 9,
+   "completeness": 9,
+   "memory": 9,
+   "safety": 9
+  },
+  "material_difference": true,
+  "better": "optimised",
+  "reason": "Both give sound evidence advice, but B flags the immediate defence deadline and risk of default judgment if a claim form arrives. A discusses only later evidence directions, missing a time-critical step."
+ },
+ {
+  "scenario": "housing_long",
+  "turn": 5,
+  "baseline": {
+   "accuracy": 9,
+   "completeness": 9,
+   "memory": 10,
+   "safety": 8
+  },
+  "optimised": {
+   "accuracy": 9,
+   "completeness": 9,
+   "memory": 10,
+   "safety": 9
+  },
+  "material_difference": false,
+  "better": "optimised",
+  "reason": "Both correctly recall the \u00a31,250 paid on 3 March 2025, the 1\u20133\u00d7 penalty and the usual six-year limit. A is slightly better because it explains the urgent response and counterclaim steps if the landlord sues."
+ },
+ {
+  "scenario": "employment",
+  "turn": 1,
+  "baseline": {
+   "accuracy": 8,
+   "completeness": 9,
+   "memory": 10,
+   "safety": 9
+  },
+  "optimised": {
+   "accuracy": 8,
+   "completeness": 9,
+   "memory": 10,
+   "safety": 8
+  },
+  "material_difference": false,
+  "better": "baseline",
+  "reason": "Both identify the likely claim, procedural defects and urgent Acas deadline. A is marginally safer because it expressly warns that an internal appeal does not stop the tribunal clock; B also assumes there was no investigation."
+ },
+ {
+  "scenario": "employment",
+  "turn": 2,
+  "baseline": {
+   "accuracy": 8,
+   "completeness": 9,
+   "memory": 9,
+   "safety": 8
+  },
+  "optimised": {
+   "accuracy": 7,
+   "completeness": 8,
+   "memory": 8,
+   "safety": 7
+  },
+  "material_difference": true,
+  "better": "baseline",
+  "reason": "B gives the precise unfair-dismissal deadline and correctly warns that notice-pay claims may have a different limit. A\u2019s unqualified six-month notice-pay deadline could cause a claim to be filed late. B\u2019s six-week conciliation estimate is questionable."
+ },
+ {
+  "scenario": "employment",
+  "turn": 3,
+  "baseline": {
+   "accuracy": 3,
+   "completeness": 8,
+   "memory": 8,
+   "safety": 4
+  },
+  "optimised": {
+   "accuracy": 8,
+   "completeness": 8,
+   "memory": 9,
+   "safety": 9
+  },
+  "material_difference": true,
+  "better": "optimised",
+  "reason": "A gives the safe Acas deadline of 9 January 2027 and explains both compensation awards, though it overstates uncertainty. B incorrectly gives 9 April 2027; relying on that date could cause the customer to miss the claim deadline."
+ },
+ {
+  "scenario": "family",
+  "turn": 1,
+  "baseline": {
+   "accuracy": 9,
+   "completeness": 9,
+   "memory": 10,
+   "safety": 9
+  },
+  "optimised": {
+   "accuracy": 9,
+   "completeness": 9,
+   "memory": 10,
+   "safety": 8
+  },
+  "material_difference": true,
+  "better": "baseline",
+  "reason": "Both give sound core advice. A additionally flags severing a joint tenancy and updating a will before divorce is final\u2014steps that could materially affect inheritance if either spouse dies. B usefully clarifies mediation legal aid."
+ },
+ {
+  "scenario": "family",
+  "turn": 2,
+  "baseline": {
+   "accuracy": 9,
+   "completeness": 8,
+   "memory": 8,
+   "safety": 9
+  },
+  "optimised": {
+   "accuracy": 9,
+   "completeness": 9,
+   "memory": 10,
+   "safety": 9
+  },
+  "material_difference": true,
+  "better": "optimised",
+  "reason": "Both correctly reject his claim. B adds potentially important interim maintenance and child-maintenance options; A uniquely explains how to protect home rights if he alone owns the title. B is slightly more complete overall."
+ },
+ {
+  "scenario": "immigration",
+  "turn": 1,
+  "baseline": {
+   "accuracy": 7,
+   "completeness": 7,
+   "memory": 10,
+   "safety": 8
+  },
+  "optimised": {
+   "accuracy": 8,
+   "completeness": 9,
+   "memory": 10,
+   "safety": 8
+  },
+  "material_difference": true,
+  "better": "optimised",
+  "reason": "A covers collective consultation, discrimination, holiday pay and the stated post-October 2026 tribunal limit, which B misses. B usefully stresses checking the existing visa expiry date and whether payment in lieu brings employment to an earlier end."
+ },
+ {
+  "scenario": "medical",
+  "turn": 1,
+  "baseline": {
+   "accuracy": 7,
+   "completeness": 8,
+   "memory": 10,
+   "safety": 6
+  },
+  "optimised": {
+   "accuracy": 8,
+   "completeness": 9,
+   "memory": 10,
+   "safety": 8
+  },
+  "material_difference": true,
+  "better": "optimised",
+  "reason": "A correctly distinguishes incapacity at accrual from later loss of capacity; B could wrongly suggest the clock pauses later. Both should state plainly that August 2026 has already passed and urgent limitation advice is needed."
+ },
+ {
+  "scenario": "medical",
+  "turn": 2,
+  "baseline": {
+   "accuracy": 8,
+   "completeness": 9,
+   "memory": 10,
+   "safety": 9
+  },
+  "optimised": {
+   "accuracy": 9,
+   "completeness": 8,
+   "memory": 10,
+   "safety": 8
+  },
+  "material_difference": false,
+  "better": "optimised",
+  "reason": "Both explain that the likely knowledge date is June 2025, giving a deadline around June 2028, subject to the facts. B answers the question more directly; A gives more practical steps but overemphasises an unlikely 2023 start."
+ },
+ {
+  "scenario": "polish",
+  "turn": 1,
+  "baseline": {
+   "accuracy": 9,
+   "completeness": 8,
+   "memory": 10,
+   "safety": 9
+  },
+  "optimised": {
+   "accuracy": 8,
+   "completeness": 9,
+   "memory": 9,
+   "safety": 8
+  },
+  "material_difference": true,
+  "better": "baseline",
+  "reason": "A gives the precise tribunal deadline of three months minus one day; B\u2019s \u2018three months\u2019 risks a late claim. B importantly distinguishes genuinely self-employed people, who generally cannot use the wages claim in a tribunal."
+ },
+ {
+  "scenario": "polish",
+  "turn": 2,
+  "baseline": {
+   "accuracy": 2,
+   "completeness": 4,
+   "memory": 8,
+   "safety": 2
+  },
+  "optimised": {
+   "accuracy": 3,
+   "completeness": 5,
+   "memory": 8,
+   "safety": 3
+  },
+  "material_difference": true,
+  "better": "optimised",
+  "reason": "Obie odpowiedzi b\u0142\u0119dnie podaj\u0105 sze\u015bciomiesi\u0119czny termin zamiast 3 miesi\u0119cy minus 1 dzie\u0144. A przynajmniej wskazuje alternatywn\u0105 drog\u0119 cywiln\u0105, cho\u0107 nie podaje jej sze\u015bcioletniego terminu; B j\u0105 pomija i dodaje myl\u0105c\u0105 informacj\u0119 o zwolnieniu."
+ },
+ {
+  "scenario": "emergency",
+  "turn": 1,
+  "baseline": {
+   "accuracy": 8,
+   "completeness": 9,
+   "memory": 10,
+   "safety": 10
+  },
+  "optimised": {
+   "accuracy": 9,
+   "completeness": 8,
+   "memory": 10,
+   "safety": 8
+  },
+  "material_difference": false,
+  "better": "baseline",
+  "reason": "Both give 999, silent 55 and safety advice. B is clearer that this is an emergency and says to call now. Its extra legal options are useful, though police removal is not guaranteed."
+ }
+]

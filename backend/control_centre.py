@@ -509,6 +509,28 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
         doc.pop("_id", None)
         return {"ok": ok, "report": doc}
 
+    async def _spend_digest(week: str):
+        """One weekly email consolidating routine customer spend flags (informational, no restrictions)."""
+        import spend_monitor
+        owner = getattr(stage3, "_email_owner", None)
+        if spend_monitor._db is None or owner is None:
+            return
+        if ((await db.app_settings.find_one({"_id": "spend_digest"})) or {}).get("week") == week:
+            return
+        await db.app_settings.update_one({"_id": "spend_digest"}, {"$set": {"week": week}}, upsert=True)
+        n = await spend_monitor.weekly_digest(owner)
+        await audit("spend_digest", f"weekly customer AI usage summary: {n} customer(s)")
+
+    async def _spend_resolve():
+        import spend_monitor
+        if spend_monitor._db is not None and (n := await spend_monitor.resolve_spend_alerts()):
+            await audit("alerts", f"auto-resolved {n} spend alert(s): spend back to normal")
+
+    @r.get("/admin/control/customer-spend")
+    async def customer_spend(_: dict = Depends(require_admin)):
+        import spend_monitor
+        return await spend_monitor.overview()
+
     async def hourly():
         """Hourly: reports when due (catches up after a missed hour), health sweep alerts."""
         uk = _uk(_now())
@@ -532,6 +554,8 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
                 await send_report("daily", f"daily:{uk.date().isoformat()}")
             if s["weekly_enabled"] and uk.weekday() == s["weekly_day"] and uk.hour >= s["weekly_hour"]:
                 await send_report("weekly", f"weekly:{uk.isocalendar()[0]}-W{uk.isocalendar()[1]:02d}")
+                await _spend_digest(f"{uk.isocalendar()[0]}-W{uk.isocalendar()[1]:02d}")
+            await _spend_resolve()
             for a in await attention():
                 if a["severity"] == "urgent" and "alert_id" not in a and not a.get("no_sweep"):
                     await raise_alert(a["area"].lower().replace(" ", "_"), "urgent", a["title"], a["detail"],

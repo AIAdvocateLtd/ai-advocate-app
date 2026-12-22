@@ -109,6 +109,10 @@ async def _increment_usage(db, n: int = 1) -> None:
         logger.warning("Failed to increment Tavily usage counter: %s", e)
 
 
+SEARCH_REUSE_SECONDS = 600  # identical public-law search within 10 minutes reuses the result (legal sources do not change that fast)
+_SEARCH_CACHE: dict = {}
+
+
 async def _tavily_search_ex(
     query: str,
     *,
@@ -122,6 +126,10 @@ async def _tavily_search_ex(
     key = _get_key()
     if not key:
         return [], "not_configured"
+    ck = (query[:380], tuple(include_domains or ()), max_results, search_depth)
+    hit = _SEARCH_CACHE.get(ck)
+    if hit and time.time() - hit[0] < SEARCH_REUSE_SECONDS:
+        return [dict(x) for x in hit[1]], "ok"  # same search moments ago (resend / retry): reuse, no new paid call
 
     payload = {
         "api_key": key,
@@ -144,7 +152,8 @@ async def _tavily_search_ex(
             ai_usage.record(provider="tavily", model_requested=f"search-{search_depth}", call_site="legal_research",
                             status="ok" if _ok else "error", latency_ms=(time.monotonic() - _t0) * 1000,
                             cost_gbp=round(_credits * ai_usage.TAVILY_GBP_PER_CREDIT, 6),
-                            cost_source="estimated_tavily_credit_rate", units={"credits": _credits})
+                            cost_source="estimated_tavily_credit_rate",
+                            units={"credits": _credits, "scope": "official_sites" if include_domains else "general_web"})
             if r.status_code != 200:
                 logger.warning("Tavily %s: %s", r.status_code, r.text[:200])
                 return [], ("quota_exhausted" if r.status_code in QUOTA_STATUS_CODES else "unavailable")
@@ -157,6 +166,9 @@ async def _tavily_search_ex(
                     "url": (item.get("url") or "").strip(),
                     "content": (item.get("content") or "").strip(),
                 })
+            if len(_SEARCH_CACHE) > 500:
+                _SEARCH_CACHE.clear()
+            _SEARCH_CACHE[ck] = (time.time(), [dict(x) for x in out])  # in memory only (public results), never stored
             return out, "ok"
     except Exception as e:
         logger.warning("Tavily call failed: %s", e)
