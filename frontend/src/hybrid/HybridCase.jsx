@@ -24,14 +24,14 @@ export const HybridCaseNameCard = ({ lang, value, suggesting, onChange, onSave }
   </div>
 );
 
-const KIND = { chat: "💬", document: "📄", doc: "📄", evidence: "🖼", reminder: "⏰", letter: "✉", note: "📝" };
+const KIND = { document: ["📄", "k_document"], doc: ["📄", "k_document"], evidence: ["🖼", "k_evidence"], photo: ["🖼", "k_media"], video: ["🎞", "k_media"], recording: ["🎙", "k_media"], reminder: ["⏰", "k_reminder"], letter: ["✉", "k_letter"], note: ["📝", "k_note"] };
 
 export const HybridCasePanel = ({ api, lang, caseId, refreshKey, onOpenCase, onClose }) => {
   const [c, setC] = useState(null);
   useEffect(() => { api.get(`/cases/${caseId}`).then(r => setC(r.data)).catch(() => setC(null)); }, [api, caseId, refreshKey]);
   if (!c) return null;
   const counts = {};
-  (c.items || []).forEach(it => { counts[it.item_type] = (counts[it.item_type] || 0) + 1; });
+  (c.items || []).forEach(it => { const kk = (KIND[it.item_type] || [])[1]; if (kk) counts[kk] = (counts[kk] || 0) + 1; });
   return (
     <aside className="hx-panel hx-root" data-testid="hybrid-case-panel" aria-label={hx(lang, "caseLabel")}>
       <div style={{ display: "flex", alignItems: "center" }}>
@@ -41,10 +41,10 @@ export const HybridCasePanel = ({ api, lang, caseId, refreshKey, onOpenCase, onC
       </div>
       <div className="hx-serif" style={{ color: "#f7c948", fontSize: 22, margin: "2px 0 12px" }} data-testid="hybrid-case-panel-name">{c.name}</div>
       {(c.linked_sessions || []).length > 0 && (
-        <div className="hx-panel-row" data-testid="hybrid-case-panel-turns"><span>💬</span>Lex<em>{(c.linked_sessions || []).reduce((a, s) => a + (s.turn_count || 0), 0)}</em></div>
+        <div className="hx-panel-row" data-testid="hybrid-case-panel-turns"><span>💬</span>{hx(lang, "k_turns")}<em>{(c.linked_sessions || []).reduce((a, s) => a + (s.turn_count || 0), 0)}</em></div>
       )}
       {Object.entries(counts).map(([k, n]) => (
-        <div className="hx-panel-row" key={k}><span>{KIND[k] || "•"}</span>{k}<em>{n}</em></div>
+        <div className="hx-panel-row" key={k}><span>{(Object.values(KIND).find(v => v[1] === k) || ["•"])[0]}</span>{hx(lang, k)}<em>{n}</em></div>
       ))}
       <button className="hx-gbtn" style={{ marginTop: 16, minHeight: 42, fontSize: 14 }} onClick={() => onOpenCase(caseId)} data-testid="hybrid-open-case-btn">{hx(lang, "openCase")}</button>
       <p className="hx-note">{hx(lang, "panelNote")}</p>

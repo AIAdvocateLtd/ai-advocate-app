@@ -1,0 +1,30 @@
+{
+  "summary": "Iteration 95, PREVIEW only, frontend testing. I first confirmed that config.js has INTERFACE=\"hybrid\" and did not edit it. All 5 requested hybrid checks PASSED. Lex calls used: 3 (EN chat, auto-name, AR chat). (1) SECURITY BANNER: I inserted the fictional alert TEST_iter95_alert_1 (FR->GB) for admin. At 390x844 and 1440x900 the banner is position:fixed at top=68px, below the 56px hybrid header, with no overlap. elementFromPoint HIT security-ack-btn and security-change-pwd-btn. It also HIT hybrid-menu-btn, hybrid-lang-btn and hybrid-emergency-btn at 390, and hybrid-tools-pill, hybrid-help-pill, hybrid-lang-btn and hybrid-emergency-pill at 1440. The composer is fully on-screen: 720-788 of 844 and 824-886 of 900, and its input, attach, mic and send buttons all HIT. Ack sent a real POST only for the TEST id. I used page.route to mock the ack calls for admin's 2 existing real alerts, so they are still acknowledged:false in the DB. The banner disappeared after Ack, and I then deleted the TEST alert. (2) CASE PANEL REFRESH (1440): before saving, the panel showed the default name. After hybrid-case-name-save (PATCH 200), hybrid-case-panel-name showed 'TEST_Iter95 Deposit Case' within 1.5s and the name card closed. (3) DOCUMENTS FILED: I sent from the hybrid composer with TEST_deposit_note.txt attached, then clicked hybrid-create-case-btn. The app called from-session, then POST /cases/{id}/items, and GET /cases/{id} returned a 'document' item for TEST_deposit_note.txt. I then uploaded TEST_landlord_email.txt through lex-doc-file-input. A second POST /items was sent automatically, with no prompt and no new hybrid-case-card. The panel showed document 2, and GET returned 2 document items and 1 chat item. (4) RTL ar-IQ: html dir=rtl and the greeting is in Arabic. The 3 citation title spans have dir=auto, unicode-bidi:isolate and a computed direction of ltr, and the text starts 'Housing Act 2004 s.213 ...' with the ellipsis at the end. (5) REGRESSION: the greeting reads 'Good afternoon, Admin.'. hybrid-lang-btn opens lang-modal. hybrid-recent-tools is absent at first and shows 'Reminders' after using that tool. hybrid-emergency-btn opens emergency-modal, and hybrid-help-link opens help-support-modal. Cleanup: I hard-deleted, by id, the TEST case, its 3 case_items, 2 conversations and 2 lex_uploads. Admin language is back to en-GB.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Hybrid case panel (1440)", "issues": ["The panel shows both 'Lex 1' (linked_sessions turns) and 'chat 1' (case item) rows with the same 💬 icon, which is confusing and repetitive.", "The item kinds are shown as raw English item_type keys ('document', 'chat') and are not localised through hx()."]},
+      {"screen": "Hybrid home 390x844 with security banner", "issues": ["The banner bottom (231px) touches the top of the Lex avatar halo. This is cosmetic only: no controls are covered, and the banner goes away after Ack."]},
+      {"screen": "LexChat in ar-IQ", "issues": ["The switch nudge reads 'يبدو أنها property...' because the category name is inserted untranslated.", "The Lex reply has inline English '[unverified]' and '(⚠' markers. These may be intended, but they look out of place in Arabic."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional polish: merge or relabel the 'Lex' and 'chat' rows in HybridCasePanel, and localise the item_type labels.",
+    "Optional: localise the category name in the 'Looks like X. Switch?' nudge for non-English languages."
+  ],
+  "critical_code_review_comments": [
+    "The security-ack-btn handler acknowledges ALL unread alerts in a loop, which is the intended UX. Note that admin has 2 real unread alerts, so later testers must mock or avoid Ack on admin.",
+    "handleFileAttach still files docs only when `hybrid && hxCaseId`. In a chat opened with a caseId prop, uploads are not auto-filed. Consider using (caseId || hxCaseId).",
+    "Document filing calls use .catch(() => null/{}), so failures are silent and the user gets no feedback if filing fails."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (not requested)", "frontend": "100% (5/5 requested checks)"},
+  "test_credentials": "admin@aiadvocate.co.uk / AdminLex2026! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Fictional security_events doc TEST_iter95_alert_1 for admin: acknowledged, then deleted. TEST case 08fae4b0-f8a5-4c06-a284-1e8917a78a22 with its 3 items, conversations d64a1e31… and 8a8d8c50…, and lex_uploads 268f0d69… and c6162b87…: all deleted by id. Admin's 2 existing alerts (5be4243e…, b8d58c4e…) are unchanged (acknowledged:false). Admin language is reset to en-GB.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Fast login: set localStorage aa_token, aa_terms=1, aa_cookie_consent=rejected, aa_welcomed=1, aa_lex_upl_ack, and aa_usage_asked=1 (this suppresses the usage sheet). Also set sessionStorage aa_splash_seen=1, then dismiss non-uk-warning-continue. If you test Ack on admin, mock the ack calls for the non-TEST ids with page.route. Lang change needs lang-<code> then lang-ok-btn. The tools menu fades in over 0.2s, so wait before taking screenshots. Tool testids are hybrid-tool-<id>."
+}

@@ -1687,3 +1687,14 @@ Production redeploy required. All env vars unchanged.
 - Backend: PATCH /auth/preferences accepts usage_preference ∈ personal|business|both|skip (no entitlement effect); POST /cases/from-session now sets linked_case_id on that session's conversations.
 - Tests: iteration_91 (all flows, simulated viewports) + iteration_92 (fixes) 100%. Rollback verified (INTERFACE="original" renders original home, 25 tiles). Recovery doc: /app/memory/HYBRID_RECOVERY.md; local tag original-interface-2026-12-22 → 40e7f79.
 - Outstanding: existing timeline auto-promote (≥3-turn chats auto-filed into cases on /timeline) conflicts with "explicit approval" — needs director decision; case names cut at 60 chars (existing); real iPhone/Android device testing by director; Lady Justice PNG 1.9MB (optimised WebP recommended); Business features NOT built.
+
+### 2026-12-22 — Hybrid final refinements (PREVIEW; not deployed)
+- Backend: removed /timeline auto-promote (cases only with explicit approval); auto-name capped at 60 chars.
+- Case flow: Create My Case → files chat + attached docs (item_type document) → editable Lex-suggested name card (maxLength 60, PATCH /cases/{id}); later docs uploaded in an approved-case chat auto-file silently; resumed chats read linked_case_id (no repeat prompt); panel refreshes and localised labels.
+- Lady Justice: master kept (Emergent asset URL as fallback); /assets/lady-justice-768.webp (94KB) + -1024.webp (140KB) vs 1.86MB PNG; srcset + preload during splash.
+- Recently Used (max 3, localStorage aa_recent_tools) in tools menu below Emergency; hidden until used and during search; categories unchanged.
+- Language: gold globe in hybrid header [hybrid-lang-btn] + LexChat header [lex-lang-btn] → existing LanguagePicker (close button, English gloss, z-index above chat in hybrid); switching keeps conversation/docs/case (tested ar-IQ → zh-CN → en-GB).
+- Security alert banner fixed below header in hybrid; RTL citation titles dir=auto; greeting name bidi-isolated.
+- Tests: iteration_93 (7/7 features), iteration_95 (fixes 5/5). Rollback re-verified (original: 25 tiles + bottom nav).
+- Credit warning (support): hosting renewal from the single main Emergent credit balance; app can be shut down after grace period if not topped up; Universal Key Add Balance does not fix it. Director action only.
+- Known/left: jurisdiction flag pill next to globe in LexChat header; LanguagePicker flag boxes empty when flag CDN blocked (existing); Arabic category nudge shows English category key (existing).
