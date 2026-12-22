@@ -127,7 +127,7 @@
 .hx-welcome-logo { height: clamp(62px, 9.5vh, 76px); margin: 0 auto; image-rendering: auto; }
 @media (min-width: 900px) { .hx-welcome-logo { height: 84px; } }
 /* Static golden swish (decorative, behind all controls) */
-.hx-swish { position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: 30vh; max-height: 300px; z-index: 1; pointer-events: none; object-fit: fill; opacity: .95; }
+.hx-swish { position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: 34vh; max-height: 340px; z-index: 1; pointer-events: none; object-fit: fill; opacity: .95; }
 .hx-welcome .hx-swish { position: absolute; height: 26%; }
 /* Rich metallic gold (Get Started, Create My Case, active send) */
 .hx-gbtn, .hx-send:not(:disabled) {

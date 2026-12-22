@@ -1698,3 +1698,10 @@ Production redeploy required. All env vars unchanged.
 - Tests: iteration_93 (7/7 features), iteration_95 (fixes 5/5). Rollback re-verified (original: 25 tiles + bottom nav).
 - Credit warning (support): hosting renewal from the single main Emergent credit balance; app can be shut down after grace period if not topped up; Universal Key Add Balance does not fix it. Director action only.
 - Known/left: jurisdiction flag pill next to globe in LexChat header; LanguagePicker flag boxes empty when flag CDN blocked (existing); Arabic category nudge shows English category key (existing).
+
+### 2026-12-22 — Hybrid visual/accessibility refinements (PREVIEW; not deployed)
+- Language button = flag of selected language (LANGS.cc) on welcome, home header [hybrid-lang-btn], chat header [lex-lang-btn]. Jurisdiction pill in hybrid chat = gold scales + compact label (UK), translated tooltip/menu header; language and jurisdiction independent.
+- Flags bundled locally: public/flags/{cc}-w40/-w80.png (306 codes, flagcdn public-domain set, 2.5MB on-demand); Flag component has text fallback on error; no flagcdn requests.
+- Welcome logo .hx-welcome-logo 70–84px (was 54px). Static gold swish /assets/gold-swish.svg (2KB) on welcome + home only. Metallic gold gradient on .hx-gbtn and active .hx-send; distinct disabled send.
+- Translations: smartCatBanner category via t(); doc-routing banner + button via hx() in 11 langs; jurisdiction strings.
+- Tests: iteration_96 100%. Rollback re-verified (original: 25 tiles + 7 nav).

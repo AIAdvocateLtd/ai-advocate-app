@@ -2687,7 +2687,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
             <div data-testid="jurisdiction-pill-wrap" style={{ position: "relative", display: "flex", alignItems: "center" }}>
               <button data-testid="jurisdiction-pill"
                       onClick={() => setJurisdictionPickerOpen(o => !o)}
-                      title={`${(COUNTRIES.find(c => c.code === threadCountry)?.name) || threadCountry} law — tap to change for this chat only`}
+                      title={hybrid ? hx(lang, "lawTip", { country: (COUNTRIES.find(c => c.code === threadCountry)?.name) || threadCountry }) : `${(COUNTRIES.find(c => c.code === threadCountry)?.name) || threadCountry} law — tap to change for this chat only`}
                       key={`pill-${threadCountry}`}
                       style={{
                         display: "inline-flex", alignItems: "center", gap: 4,
@@ -2722,7 +2722,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                                 letterSpacing: "0.04em", fontWeight: 700,
                                 borderBottom: "1px solid var(--line)", marginBottom: 4,
                                 textTransform: "uppercase" }}>
-                    Change law for this chat only
+                    {hybrid ? hx(lang, "lawThisChat") : "Change law for this chat only"}
                   </div>
                   {COUNTRIES.map(c => (
                     <button key={c.code}
