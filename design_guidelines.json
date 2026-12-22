@@ -1,0 +1,153 @@
+{
+  "project_name": "AI Advocate UK - Premium Hybrid Interface Concepts",
+  "app_type": "mobile_web_app / hybrid_fullstack (PWA + Capacitor iOS/Android)",
+  "brand_tokens": {
+    "background": "#050505",
+    "surface_card": "#131313",
+    "surface_elevated": "#0d0d0d",
+    "gold_primary": "#f7c948",
+    "gold_soft": "#d4a937",
+    "gold_line": "#2a2218",
+    "text_primary": "#fefdf8",
+    "text_dim": "#c9bfa6",
+    "text_muted": "#8a8270",
+    "emergency_red": "#ef4444",
+    "emergency_red_bg": "rgba(239, 68, 68, 0.12)",
+    "font_brand": "Cinzel, serif",
+    "font_body": "Outfit, system-ui, sans-serif",
+    "font_mono": "JetBrains Mono, monospace"
+  },
+  "brand_assets": {
+    "startup_video": "/assets/splash-clean.mp4",
+    "logo_official": "/assets/logo.jpg",
+    "logo_transparent": "/assets/logo-transparent.png",
+    "lex_avatar": "/assets/lex.jpg",
+    "emergency_icon": "/icons/emergency.png",
+    "support_icon": "/icons/support.png"
+  },
+  "customer_journey": {
+    "step_1_startup": "Exact spinning AI Advocate startup logo animation (/assets/splash-clean.mp4) preserved with no modifications.",
+    "step_2_routing": "First-time visitor sees elegant Black & Gold welcome card with value proposition; returning authenticated customer transitions straight into Lex conversation.",
+    "step_3_lex_greeting": "Approved Lex avatar (/assets/lex.jpg) with gentle gold pulse ring and context-aware greeting ('Good afternoon, James. How can Lex assist with UK law today?').",
+    "step_4_unified_composer": "Docked single pill input containing text textarea, file/document paperclip, microphone voice recorder, and gold send arrow button.",
+    "step_5_inline_intelligence": "No permanent bottom tabs. When user asks a question, Lex suggests inline chips/cards (e.g. 'Generate Formal Demand Letter', 'Check Renters Rights Act timeline').",
+    "step_6_case_formation": "When multi-document or multi-event topics arise, Lex offers: 'Organise this matter into a Case?' requiring 1-tap customer approval.",
+    "step_7_discreet_tools": "Direct access to 14+ specialist tools via discreet slide-over drawer or command sheet (Cmd/Ctrl+K).",
+    "step_8_safety_anchors": "Emergency Rights (red shield + 999 banner) and Help & Support pinned with zero-friction 1-tap access at all times."
+  },
+  "concepts": {
+    "concept_a": {
+      "name": "Concept A: Conversation-First (Director's Preferred)",
+      "archetype": "Pure conversational intelligence with zero interface clutter",
+      "mobile_390px": {
+        "header": "Fixed top bar (48px, bg #050505/90, backdrop-blur-md, border-b #2a2218). Left: Lex avatar (32px gold-bordered circle) + online dot. Center: 'AI Advocate' in Cinzel (14px, #f7c948). Right: Emergency pill button (bg-red-950/40 text-red-400 border-red-800/60) + Help & Support icon button.",
+        "body": "Full-bleed Lex chat stream (scrollable, pt-14 pb-28). Messages display with generous vertical breathing room (p-4). Inline tool chips ('Draft ET1', 'Review Tenancy Agreement') render directly beneath Lex replies.",
+        "composer": "Floating unified dock (16px from bottom, mx-4, bg #131313, border 1px solid #2a2218, rounded-2xl, shadow-2xl). Left: '+' Tools Drawer trigger + paperclip file upload. Center: auto-expanding textarea. Right: mic button + gold send icon (#f7c948).",
+        "emergency_and_help": "Emergency button is permanently locked at header top-right (red text, shield icon). Help & Support is adjacent. Both accessible in exactly 1 tap.",
+        "tools_access": "Tapping '+' beside input or Lex header menu opens a bottom sheet drawer with search filter and categories (Cases, Contracts, Vault, Letters, Court Recorder, Legal Aid, Lawyers Directory)."
+      },
+      "desktop_1440px": {
+        "layout": "Centered conversational workspace (max-w-4xl, mx-auto, h-screen flex flex-col).",
+        "header": "Discreet top bar (56px, bg #050505/90). Left: Official shield logo (/assets/logo-transparent.png) + 'AI ADVOCATE'. Right: Emergency Rights button (red badge), Help & Support, Tools Command menu ('⌘K / Tools').",
+        "body": "Lex conversation centered with generous padding (px-8 py-6). Wide inline tool recommendation cards with hover glow and direct execution previews.",
+        "composer": "Floating elevated pill (max-w-3xl w-full mx-auto mb-8 bg #131313 border #2a2218 p-3 rounded-2xl). Tool trigger '+' opens command palette modal.",
+        "emergency_and_help": "Pinned top-right header with prominent red border glow for Emergency Rights and gold hover for Help & Support.",
+        "tools_access": "Command bar (⌘K) or discreet header 'Tools' trigger opens full modal grid of specialist tools."
+      },
+      "typography": "Cinzel (600/700) for Brand & Legal Headers + Outfit (300/400/500/600) for UI & Chat + JetBrains Mono (400) for statute citations & case reference numbers.",
+      "spacing_micro_interactions": "Composer elevates on focus with 1px gold border glow (box-shadow 0 0 20px rgba(247,201,72,0.18)). Inline tool chips have subtle scale-up (translate-y -1px) on hover. Lex avatar pulses softly while streaming."
+    },
+    "concept_b": {
+      "name": "Concept B: Conversation + Compact Tool Rail / Dock",
+      "archetype": "Fast workflow hybrid with persistent edge navigation",
+      "mobile_390px": {
+        "header": "Compact top header (44px) with Lex status and 1-tap Emergency Rights (red shield) + Help icon. Immediately below: horizontal scrollable tool chip bar (Cases, Vault, Letters, Contracts, Aid).",
+        "body": "Active Lex thread below the top chips (pt-24 pb-24 px-3.5). Inline suggestions auto-highlight matching category chip in the top rail.",
+        "composer": "Bottom-pinned compact composer (bg #0d0d0d/95, border-t #2a2218, p-2.5) with inline attachment, mic, text, and send buttons.",
+        "emergency_and_help": "Pinned in top-right header. Emergency Rights displays in high-contrast red badge.",
+        "tools_access": "Horizontal swipeable chips at top of mobile screen + 'All Tools' sheet button at end of rail."
+      },
+      "desktop_1440px": {
+        "layout": "Two-column split view (h-screen): Left compact icon rail (72px wide, bg #0a0a0a, border-r #2a2218) + Right conversational main canvas (flex-1).",
+        "header": "Top right utility cluster: Emergency Rights (bold red CTA with 999 shortcut), Help & Support, Account profile.",
+        "body": "Conversational feed occupies main workspace (max-w-3xl mx-auto). Tool side-rail displays vertical icons for Cases, Vault, Contracts, Letters, Reminders, Legal Aid, Hearing Recorder with tooltip labels.",
+        "composer": "Docked at bottom of main canvas (max-w-3xl w-full mx-auto mb-6 bg #131313 rounded-2xl p-3 border #2a2218).",
+        "emergency_and_help": "Emergency Rights has dedicated red glowing tile at bottom of desktop left rail AND header link.",
+        "tools_access": "Instant 1-click access from the vertical side rail on desktop, keeping Lex visible side-by-side."
+      },
+      "typography": "Cinzel for brand marks; Outfit (400/500) for conversation and tool labels; JetBrains Mono for metadata tags.",
+      "spacing_micro_interactions": "Side rail icons illuminate with gold outline and tooltip on hover. Active tool icon has gold left border accent."
+    },
+    "concept_c": {
+      "name": "Concept C: Concierge Home (Dashboard Greeting + Chat Reveal)",
+      "archetype": "Guided legal concierge for first-moment clarity",
+      "mobile_390px": {
+        "header": "Header with official logo (/assets/logo-transparent.png), Emergency Rights red button (one tap), and Help icon.",
+        "body": "At rest: Gold greeting card ('Lex Concierge') with approved avatar, followed by 4 curated quick-start tiles (Employment, Housing & Renters, Contracts, Small Claims). Upon typing or tapping any tile, greeting collapses into full-screen Lex conversation.",
+        "composer": "Prominent unified composer anchored at bottom with gold outline and placeholder 'Ask Lex anything or attach legal document...'.",
+        "emergency_and_help": "Header top-right fixed position. Immediate red shield modal trigger for emergency guidance.",
+        "tools_access": "A discreet 'Browse all 14 legal services' text link below quick-start tiles opens the complete tools drawer."
+      },
+      "desktop_1440px": {
+        "layout": "Executive desk concierge view (max-w-5xl mx-auto pt-16 px-8).",
+        "header": "Top bar with AI Advocate logo, Lex availability status, Emergency Rights button, Help & Support.",
+        "body": "Welcome state features Lex avatar in 80px gold medallion, personalized greeting, and 4 horizontal Bento cards (Contracts & Redlines, Case Organizer, Employment Claims, Vault). Sending a prompt smoothly transitions view into Lex chat thread.",
+        "composer": "Wide prominent command box (max-w-2xl mx-auto mt-8 bg #131313 p-4 rounded-2xl border #2a2218).",
+        "emergency_and_help": "Prominent top right header with Emergency 999 hotline banner and Help modal.",
+        "tools_access": "Discreet 'Specialist Tools' navigation button in top header + footer link cluster."
+      },
+      "typography": "Cinzel (700) for Concierge Greeting + Outfit (300/400/600) for Bento cards and chat bubbles + JetBrains Mono for timestamps.",
+      "spacing_micro_interactions": "Bento cards have subtle gold shimmer border on hover (transition: transform 180ms ease). Smooth height transition when collapsing concierge into chat."
+    }
+  },
+  "component_path": {
+    "app_root": "/app/frontend/src/App.js",
+    "index_css": "/app/frontend/src/index.css",
+    "app_css": "/app/frontend/src/App.css",
+    "help_support": "/app/frontend/src/HelpSupport.js",
+    "control_centre": "/app/frontend/src/ControlCentre.jsx",
+    "lex_markdown": "/app/frontend/src/LexMarkdown.js",
+    "vault_crypto": "/app/frontend/src/vaultCrypto.js",
+    "case_intel": "/app/frontend/src/CaseIntelPanel.js",
+    "ui_primitives": "/app/frontend/src/components/ui/"
+  },
+  "instructions_to_main_agent": [
+    "Read-only concept review: do not rewrite existing app business logic or delete backend features.",
+    "Preserve original startup video animation at /assets/splash-clean.mp4 without altering timing or filters.",
+    "Never replace or modify official logo (/assets/logo.jpg or /assets/logo-transparent.png) and Lex avatar (/assets/lex.jpg).",
+    "All interactive and navigation elements must include role-based data-testid attributes.",
+    "Do not use complete transparent backgrounds for headers, dialogs, drawers, or dropdown overlays — use solid or backdrop-blur surfaces (bg #050505/90 or bg #131313).",
+    "Ensure Emergency Rights and Help & Support remain 1-tap accessible across all views and viewports.",
+    "Do not introduce permanent customer-facing layout toggles; keep the director's preferred Concept A as primary candidate."
+  ],
+  "UNIVERSAL GUIDELINES FOR MAIN AGENT": [
+    "You tend to converge toward generic, 'on distribution' outputs creating 'AI slop'. Avoid this: craft distinctive, luxury Black & Gold British legal tech aesthetics.",
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients.",
+    "Create depth through layered design elements with z-index hierarchy and subtle gold border strokes (1px solid #2a2218 or rgba(247,201,72,0.2)).",
+    "Use glass-morphism effects with backdrop filters (12-24px blur) and semi-opaque dark fills (bg-black/80, bg-[#0d0d0d]/90).",
+    "You MUST NOT apply universal transitions like 'transition: all'. Explicitly transition transform, opacity, border-color, box-shadow.",
+    "You MUST NOT center align the app container (.App { text-align: center; } is strictly forbidden).",
+    "Never use AI assistant emoji characters (🤖, 🧠, 💡, 🔮, etc.) for legal UI icons. Use lucide-react or SVG line icons.",
+    "Every interaction needs micro-animations: hover states, active press feedback, and smooth enter/exit animations.",
+    "Ensure generous internal container padding (p-4 to p-8) to prevent text collision with borders.",
+    "All interactive elements MUST have data-testid in kebab-case (e.g. data-testid='lex-composer-input', data-testid='emergency-rights-button', data-testid='help-support-button', data-testid='tool-drawer-trigger')."
+  ],
+  "data_testid_spec": {
+    "startup_video": "startup-splash-video",
+    "welcome_screen": "welcome-screen-card",
+    "welcome_start_button": "welcome-start-button",
+    "lex_header_avatar": "lex-header-avatar",
+    "emergency_button": "emergency-rights-button",
+    "help_button": "help-support-button",
+    "tools_drawer_trigger": "tools-drawer-trigger",
+    "composer_container": "lex-composer-container",
+    "composer_input": "lex-composer-input",
+    "composer_attach_button": "lex-composer-attach-button",
+    "composer_mic_button": "lex-composer-mic-button",
+    "composer_send_button": "lex-composer-send-button",
+    "tool_suggestion_chip": "lex-tool-suggestion-chip",
+    "case_organise_prompt": "lex-case-organise-prompt",
+    "case_organise_approve": "lex-case-organise-approve-btn",
+    "tools_drawer_modal": "tools-drawer-modal"
+  }
+}
