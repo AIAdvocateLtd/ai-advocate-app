@@ -8,6 +8,7 @@ import re
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Literal, Optional
 from zoneinfo import ZoneInfo
 
@@ -525,6 +526,35 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
         import spend_monitor
         if spend_monitor._db is not None and (n := await spend_monitor.resolve_spend_alerts()):
             await audit("alerts", f"auto-resolved {n} spend alert(s): spend back to normal")
+
+    _DRAFTS = Path(__file__).parent / "legal_drafts"
+
+    @r.get("/admin/control/legal-drafts")
+    async def legal_drafts(name: Optional[str] = None, _: dict = Depends(require_admin)):
+        """Draft contractual documents for the director's review only (never shown to customers)."""
+        files = sorted(p.name for p in _DRAFTS.glob("*.md"))
+        if name is None:
+            return {"files": files, "status": "draft — not published"}
+        if name not in files:
+            raise HTTPException(404, "Unknown document")
+        return {"name": name, "text": (_DRAFTS / name).read_text(encoding="utf-8")}
+
+    @r.get("/admin/control/usage-preferences")
+    async def usage_preferences(_: dict = Depends(require_admin)):
+        """Aggregated stored onboarding answers for genuine customer accounts. Counts only; no per-customer data."""
+        counts = {k: 0 for k in ("personal", "business", "both", "skip")}
+        async for g in db.users.aggregate([{"$match": GENUINE}, {"$group": {"_id": "$usage_preference", "n": {"$sum": 1}}}]):
+            if g["_id"] in counts:
+                counts[g["_id"]] += g["n"]
+        total = await db.users.count_documents(GENUINE)
+        respondents = counts["personal"] + counts["business"] + counts["both"]
+        pct = lambda n: round(100 * n / respondents, 1) if respondents else 0.0  # noqa: E731
+        biz = counts["business"] + counts["both"]
+        return {"total_customers": total, "counts": counts, "not_answered": total - respondents - counts["skip"],
+                "respondents": respondents, "business_or_both": biz, "business_or_both_pct": pct(biz),
+                "pct": {k: pct(counts[k]) for k in ("personal", "business", "both")},
+                "denominator": "customers who chose Personal, Business or Both (Skip and unanswered excluded)",
+                "at": _now().isoformat()}
 
     @r.get("/admin/control/customer-spend")
     async def customer_spend(_: dict = Depends(require_admin)):

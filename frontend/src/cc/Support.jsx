@@ -137,6 +137,49 @@ export function CancellationInsights({ api }) {
   );
 }
 
+export function UsagePreferences({ api }) {
+  const [d, setD] = useState(null);
+  const load = () => api.get("/admin/control/usage-preferences").then(r => setD(r.data)).catch(() => setD(false));
+  useEffect(() => { load(); const id = setInterval(load, 60000); return () => clearInterval(id); }, [api]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Card title="Customer usage preferences" testid="cc-usage-prefs" right={<button className="btn-ghost" style={{ padding: "4px 10px", fontSize: 12 }} onClick={load} data-testid="cc-usage-prefs-refresh">Refresh</button>}>
+      {d === null && <span className="spinner" />}
+      {d === false && <div style={{ color: "var(--text-dim)", fontSize: 12.5 }}>Usage preferences are unavailable right now.</div>}
+      {d && <>
+        <div className="cc-grid">
+          <Kpi id="up-total" label="Genuine customer accounts" value={d.total_customers} />
+          <Kpi id="up-personal" label="Personal" value={d.counts.personal} tag={`${d.pct.personal}%`} />
+          <Kpi id="up-business" label="Business" value={d.counts.business} tag={`${d.pct.business}%`} />
+          <Kpi id="up-both" label="Both" value={d.counts.both} tag={`${d.pct.both}%`} />
+          <Kpi id="up-skip" label="Skip for now" value={d.counts.skip} />
+          <Kpi id="up-unanswered" label="Not yet answered" value={d.not_answered} />
+          <Kpi id="up-bizboth" label="Business + Both" value={d.business_or_both} tag={`${d.business_or_both_pct}% of respondents`} />
+        </div>
+        <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 8 }} data-testid="cc-usage-prefs-note">
+          Percentages use {d.respondents} respondents: {d.denominator}. Test, demo and internal accounts are excluded. These are stated preferences, not confirmed demand for a Business plan. Updates on refresh and every minute.</div>
+      </>}
+    </Card>
+  );
+}
+
+export function LegalDrafts({ api }) {
+  const [files, setFiles] = useState(null);
+  const [doc, setDoc] = useState(null);
+  useEffect(() => { api.get("/admin/control/legal-drafts").then(r => setFiles(r.data.files)).catch(() => setFiles(false)); }, [api]);
+  const open = (n) => { setDoc({ name: n, text: null }); api.get("/admin/control/legal-drafts", { params: { name: n } }).then(r => setDoc(r.data)).catch(() => setDoc({ name: n, text: "Could not load this document." })); };
+  return (
+    <Card title="Terms & Privacy v2.0 — drafts for your approval (not published)" testid="cc-legal-drafts">
+      {files === null && <span className="spinner" />}
+      {files === false && <div style={{ color: "var(--text-dim)", fontSize: 12.5 }}>Drafts are unavailable right now.</div>}
+      {files && <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{files.map(n => (
+        <button key={n} className="btn-ghost" style={{ padding: "5px 10px", fontSize: 12 }} onClick={() => open(n)} data-testid={`cc-legal-draft-${n.replace(/\W+/g, "-").toLowerCase()}`}>{n.replace(/\.md$/, "").replace(/_/g, " ")}</button>))}</div>}
+      {doc && <div data-testid="cc-legal-draft-view" style={{ marginTop: 10, maxHeight: 480, overflowY: "auto", whiteSpace: "pre-wrap", fontSize: 12.5, lineHeight: 1.6, background: "rgba(0,0,0,.25)", border: "1px solid var(--line)", borderRadius: 10, padding: 12 }}>
+        {doc.text === null ? <span className="spinner" /> : doc.text}</div>}
+      <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 8 }}>Visible to administrators only. Customers still see the current Terms. Nothing is sent or published from here.</div>
+    </Card>
+  );
+}
+
 export function WebhookCheck({ api }) {
   const [d, setD] = useState(null);
   const run = () => { setD(null); api.get("/admin/billing/webhook-check").then(r => setD(r.data)).catch(e => setD({ error: e?.response?.data?.detail || "Check failed" })); };
