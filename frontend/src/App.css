@@ -22,9 +22,14 @@
 /* Splash video: subtle saturation boost + radial mask in component handles framing.
    We deliberately do NOT crush midtones with a heavy contrast filter — that would
    make the dim middle frames of the 3D rotation invisible (the "flicker" bug). */
-.aa-splash-video {
-  /* Reserved for future tweaks. Inline style on the component owns filter + mask. */
-}
+.aa-splash-video { -webkit-user-select: none; user-select: none; }
+/* Never show native media controls / start-playback button on the startup animation (WebKit: Safari, Firefox, Chrome, Edge, Brave on iOS) */
+.aa-splash-video::-webkit-media-controls,
+.aa-splash-video::-webkit-media-controls-panel,
+.aa-splash-video::-webkit-media-controls-play-button,
+.aa-splash-video::-webkit-media-controls-start-playback-button,
+.aa-splash-video::-webkit-media-controls-overlay-play-button,
+.aa-splash-video::-webkit-media-controls-enclosure { display: none !important; -webkit-appearance: none; opacity: 0 !important; }
 
 /* iMessage-style typing indicator for Lex chat — 3 bouncing dots */
 .aa-typing-dots {

@@ -19221,12 +19221,24 @@ async def admin_phase4_report(_: dict = Depends(_check_admin_user)):
 
 
 @api_router.get("/admin/phase4/duplicates")
-async def admin_phase4_duplicates(_: dict = Depends(_check_admin_user)):
-    return {"candidates": await phase4.duplicate_candidates()}
+async def admin_phase4_duplicates(internal: bool = False, _: dict = Depends(_check_admin_user)):
+    return {"candidates": await phase4.duplicate_candidates(internal=internal)}
+
+
+@api_router.get("/admin/phase4/accounts/search")
+async def admin_phase4_search(q: str, _: dict = Depends(_check_admin_user)):
+    return {"accounts": await phase4.search_accounts(q)}
+
+
+@api_router.get("/admin/phase4/link-audit")
+async def admin_phase4_link_audit(_: dict = Depends(_check_admin_user)):
+    return {"items": await phase4.link_audit()}
 
 
 class P4Link(BaseModel):
     user_ids: List[str]
+    reason: Optional[str] = ""
+    confirmed: bool = False
 
 
 class P4Bonus(BaseModel):
@@ -19238,12 +19250,17 @@ class P4Bonus(BaseModel):
 
 @api_router.post("/admin/phase4/link")
 async def admin_phase4_link(data: P4Link, admin: dict = Depends(_check_admin_user)):
-    return {"group": await phase4.link(data.user_ids, admin.get("email") or admin["id"])}
+    return {"group": await phase4.link(data.user_ids, admin.get("email") or admin["id"], data.reason or "", data.confirmed)}
+
+
+@api_router.post("/admin/phase4/compare")
+async def admin_phase4_compare(data: P4Link, _: dict = Depends(_check_admin_user)):
+    return await phase4.compare(data.user_ids)
 
 
 @api_router.post("/admin/phase4/unlink")
 async def admin_phase4_unlink(data: P4Link, admin: dict = Depends(_check_admin_user)):
-    return {"unlinked": await phase4.unlink(data.user_ids, admin.get("email") or admin["id"])}
+    return {"unlinked": await phase4.unlink(data.user_ids, admin.get("email") or admin["id"], data.reason or "")}
 
 
 _RELEASE_FLAGS = {"lex_phase1": {"enabled"}, "lex_phase3": {"enabled", "critic"}, "phase4": {"enabled"},

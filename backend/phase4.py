@@ -163,27 +163,117 @@ async def view(user: dict, tier: str) -> Optional[dict]:
 
 
 # ---------- duplicate-account review (owner decides; nothing automatic) ----------
-async def duplicate_candidates(limit_n: int = 200) -> list:
-    """Free accounts sharing a sign-up device, plus supporting signals. A shared device alone is never treated as proof."""
-    pipe = [{"$match": {"tier": {"$in": ["free", None]}, "signup_device_id": {"$nin": [None, ""]}}},
-            {"$group": {"_id": "$signup_device_id", "n": {"$sum": 1},
-                        "users": {"$push": {"id": "$id", "email": "$email", "ip": "$signup_ip", "at": "$created_at",
-                                            "group": "$allowance_group", "verified": "$email_verified"}}}},
-            {"$match": {"n": {"$gte": 2}}}, {"$limit": limit_n}]
-    out = []
-    async for g in _db.users.aggregate(pipe):
-        us = g["users"]
-        ips = {u.get("ip") for u in us if u.get("ip")}
-        signals = ["same sign-up device"]
-        if len(ips) == 1 and ips != {None}:
-            signals.append("same sign-up network")
-        stems = {(u.get("email") or "").split("@")[0].split("+")[0].replace(".", "").rstrip("0123456789") for u in us}
-        if len(stems) < len(us):
-            signals.append("similar email names")
-        out.append({"accounts": [{"id": u["id"], "email": u.get("email"), "created_at": u.get("at"),
-                                  "linked_group": u.get("group")} for u in us],
-                    "signals": signals, "strength": "review" if len(signals) >= 2 else "weak"})
-    return out
+NON_CUSTOMER = ("test", "internal", "demo")
+
+
+def _stem(email: str) -> str:
+    return (email or "").lower().split("@")[0].split("+")[0].replace(".", "").replace("_", "").rstrip("0123456789")
+
+
+def _name(u: dict) -> str:
+    return " ".join((u.get("full_name") or u.get("name") or "").lower().split())
+
+
+def _ts(u: dict):
+    try:
+        d = u.get("created_at")
+        d = d if isinstance(d, datetime) else datetime.fromisoformat(str(d).replace("Z", "+00:00"))
+        return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+    except Exception:
+        return None
+
+
+def _signals(us: list) -> list:
+    """Review signals for a set of accounts; booleans only, raw device/network values are never returned."""
+    sig = []
+    devs = [u.get("signup_device_id") for u in us]
+    if all(devs) and len(set(devs)) == 1:
+        sig.append("same sign-up device")
+    ips = [u.get("signup_ip") for u in us]
+    if all(ips) and len(set(ips)) == 1:
+        sig.append("same sign-up network")
+    ts = [t for t in map(_ts, us) if t]
+    if len(ts) == len(us) and (max(ts) - min(ts)).total_seconds() <= 86400:
+        sig.append("registered within 24 hours")
+    stems = [_stem(u.get("email")) for u in us]
+    if all(len(x) >= 3 for x in stems) and len(set(stems)) == 1:
+        sig.append("similar email names")
+    names = [_name(u) for u in us]
+    if all(names) and len(set(names)) == 1:
+        sig.append("same account name")
+    return sig
+
+
+_P = {"id": 1, "email": 1, "full_name": 1, "name": 1, "created_at": 1, "signup_ip": 1, "signup_device_id": 1,
+      "allowance_group": 1, "email_verified": 1, "tier": 1, "account_class": 1, "preview_qa": 1}
+
+
+def _internal(u: dict) -> bool:
+    return u.get("account_class") in NON_CUSTOMER or bool(u.get("preview_qa"))
+
+
+def _acct(u: dict) -> dict:
+    return {"id": u["id"], "email": u.get("email"), "created_at": u.get("created_at"), "linked_group": u.get("allowance_group"),
+            "tier": u.get("tier") or "free", "account_class": u.get("account_class"), "verified": bool(u.get("email_verified"))}
+
+
+async def duplicate_candidates(limit_n: int = 200, internal: bool = False) -> list:
+    """Free accounts sharing a sign-up device or sign-up network (within 3 days). Similar names/emails only add weight;
+    they never create a candidate on their own, and no signal is treated as proof. `internal` returns only development,
+    test and internal accounts (Advanced System Settings); the everyday list excludes them."""
+    free = {"tier": {"$in": ["free", None]}}
+    groups, seen = [], set()
+    for key in ("signup_device_id", "signup_ip"):
+        pipe = [{"$match": {**free, key: {"$nin": [None, ""]}}},
+                {"$group": {"_id": f"${key}", "n": {"$sum": 1}, "ids": {"$push": "$id"}}},
+                {"$match": {"n": {"$gte": 2, "$lte": 12}}}, {"$limit": limit_n * 2}]
+        async for g in _db.users.aggregate(pipe):
+            us = [u async for u in _db.users.find({"id": {"$in": g["ids"]}}, _P)]
+            us = [u for u in us if _internal(u) == internal]
+            if key == "signup_ip":  # a network is shared by many households; only accounts opened close together
+                us.sort(key=lambda u: str(u.get("created_at")))
+                clusters, cur = [], []
+                for u in us:
+                    if cur and _ts(u) and _ts(cur[-1]) and (_ts(u) - _ts(cur[-1])).total_seconds() > 3 * 86400:
+                        clusters.append(cur); cur = []
+                    cur.append(u)
+                clusters.append(cur)
+            else:
+                clusters = [us]
+            for c in clusters:
+                k = frozenset(u["id"] for u in c)
+                if len(c) < 2 or k in seen:
+                    continue
+                seen.add(k)
+                sig = _signals(c)
+                groups.append({"accounts": [_acct(u) for u in c], "signals": sig,
+                               "strength": "review" if len(sig) >= 2 else "weak"})
+    groups.sort(key=lambda g: (g["strength"] != "review", -len(g["signals"])))
+    return groups[:limit_n]
+
+
+async def search_accounts(q: str) -> list:
+    import re
+    q = (q or "").strip()
+    if len(q) < 3:
+        raise HTTPException(400, "Type at least 3 characters of an email address or name.")
+    rx = {"$regex": re.escape(q), "$options": "i"}
+    us = [u async for u in _db.users.find({"$or": [{"email": rx}, {"full_name": rx}, {"name": rx}]}, _P).limit(20)]
+    return [{**_acct(u), "internal": _internal(u)} for u in us]
+
+
+async def compare(user_ids: list) -> dict:
+    us = [u async for u in _db.users.find({"id": {"$in": user_ids}}, _P)]
+    if len(us) < 2:
+        raise HTTPException(400, "Choose at least two existing accounts.")
+    sig = _signals(us)
+    return {"accounts": [_acct(u) for u in us], "signals": sig, "strong_signals": [x for x in sig if x in (
+        "same sign-up device", "same sign-up network")],
+            "note": "Similar names or email addresses alone never establish common ownership."}
+
+
+async def link_audit(limit_n: int = 30) -> list:
+    return [a async for a in _db.p4_link_audit.find({}, {"_id": 0}).sort("at", -1).limit(limit_n)]
 
 
 NOTICE = ("Your account has been linked to another account we believe belongs to you, so they now share one monthly free "
@@ -191,8 +281,12 @@ NOTICE = ("Your account has been linked to another account we believe belongs to
           "support@aiadvocate.co.uk and we will unlink it.")
 
 
-async def link(user_ids: list, by: str) -> str:
-    users = [u async for u in _db.users.find({"id": {"$in": user_ids}}, {"id": 1, "created_at": 1})]
+async def link(user_ids: list, by: str, reason: str = "", confirmed: bool = False) -> str:
+    if not confirmed:
+        raise HTTPException(400, "Confirm that you have reviewed the evidence and understand the consequences.")
+    if len((reason or "").strip()) < 10:
+        raise HTTPException(400, "Record the evidence for linking (at least 10 characters).")
+    users = [u async for u in _db.users.find({"id": {"$in": user_ids}}, _P)]
     if len(users) < 2:
         raise HTTPException(400, "Choose at least two existing accounts.")
     gid = sorted(users, key=lambda u: u.get("created_at") or "")[0]["id"]
@@ -201,10 +295,17 @@ async def link(user_ids: list, by: str) -> str:
         await _db.users.update_one({"id": u["id"]}, {"$set": {"allowance_group": gid, "allowance_linked_at": now,
                                                               "allowance_linked_by": by}})
     await log_event("accounts_linked", None, {"accounts": len(users), "group": gid, "by": by})
+    await _db.p4_link_audit.insert_one({"action": "linked", "user_ids": [u["id"] for u in users],
+                                        "emails": [u.get("email") for u in users], "group": gid, "reason": reason.strip()[:500],
+                                        "signals": _signals(users), "by": by, "at": now})
     return gid
 
 
-async def unlink(user_ids: list, by: str) -> int:
+async def unlink(user_ids: list, by: str, reason: str = "") -> int:
+    users = [u async for u in _db.users.find({"id": {"$in": user_ids}}, {"id": 1, "email": 1})]
+    await _db.p4_link_audit.insert_one({"action": "unlinked", "user_ids": user_ids, "emails": [u.get("email") for u in users],
+                                        "reason": (reason or "").strip()[:500], "by": by,
+                                        "at": datetime.now(timezone.utc).isoformat()})
     r = await _db.users.update_many({"id": {"$in": user_ids}}, {"$unset": {"allowance_group": "", "allowance_linked_at": "",
                                                                           "allowance_linked_by": ""}})
     await log_event("accounts_unlinked", None, {"accounts": r.modified_count, "by": by})

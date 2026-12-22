@@ -6,6 +6,7 @@ import { Customers, CustomerSearch, TestAccounts } from "./cc/Customers";
 import { Billing } from "./cc/Finance";
 import { Automation } from "./cc/Automation";
 import { AiSpending, Safeguards } from "./cc/Safeguards";
+import { InternalDuplicates } from "./AdminAllowances";
 import { Support, Growth, ComplianceRecords, DevelopmentFeedback, CancellationInsights, WebhookCheck, CustomerSpend, UsagePreferences, LegalDrafts } from "./cc/Support";
 import { Card, Kpi, money, fmtDate, Attention, LawCompact } from "./cc/ui";
 
@@ -91,6 +92,7 @@ function AdvancedSettings({ api, toast, S }) {
       <Section title="Stripe tools (re-sync, price audit)" testid="cc-adv-stripe">{S.stripeResync}{S.priceAudit}</Section>
       <Section title="Developer, internal and test accounts" testid="cc-adv-accounts"><TestAccounts api={api} toast={toast} /></Section>
       <Section title="Development and test feedback (history)" testid="cc-adv-dev-feedback"><DevelopmentFeedback api={api} /></Section>
+      <Section title="Development and test accounts — duplicate review (history)" testid="cc-adv-internal-dups"><InternalDuplicates api={api} /></Section>
       <Section title="Founder records, firms and commissions" testid="cc-adv-founder">{S.founderFinance}{S.signature}{S.compFirm}{S.commissions}</Section>
     </div>
   );

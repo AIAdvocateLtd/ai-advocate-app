@@ -12,7 +12,7 @@
  * drop the old cache on activate.
  */
 
-const CACHE_VERSION = "aa-v2";
+const CACHE_VERSION = "aa-v3";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
 const PRECACHE_URLS = [
@@ -80,7 +80,8 @@ self.addEventListener("fetch", (event) => {
       if (cached) return cached;
       return fetch(req)
         .then((res) => {
-          if (res && res.status === 200 && res.type === "basic") {
+          // Never store the app shell (HTML) in place of a missing image/video, which would break it until caches are cleared
+          if (res && res.status === 200 && res.type === "basic" && !(res.headers.get("content-type") || "").includes("text/html")) {
             const copy = res.clone();
             caches.open(STATIC_CACHE).then((c) => c.put(req, copy)).catch(() => null);
           }

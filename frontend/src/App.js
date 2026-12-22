@@ -12702,10 +12702,10 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
               } else setShowSettings(true);
             } },
             { id: "language", label: hx(lang, "language"), icon: accountIcons.language, onClick: () => setShowLang(true) },
-            { id: "timeline", label: hx(lang, "timeline"), icon: <img src="/icons/files.png" alt="" width={40} height={40} />, onClick: () => setShowTimeline(true) },
-            { id: "help", label: hx(lang, "help"), icon: <img src="/icons/support.png" alt="" width={40} height={40} />, onClick: () => setHelpOpen(true) },
+            { id: "timeline", label: hx(lang, "timeline"), icon: accountIcons.timeline, onClick: () => setShowTimeline(true) },
+            { id: "help", label: hx(lang, "help"), icon: accountIcons.help, onClick: () => setHelpOpen(true) },
             { id: "usage", label: hx(lang, "usage"), icon: accountIcons.usage, onClick: () => setHxUsage(true) },
-            { id: "suggest", label: hx(lang, "suggest"), icon: <SuggestIcon size={40} />, onClick: () => setShowSuggest(true) },
+            { id: "suggest", label: hx(lang, "suggest"), icon: accountIcons.suggest, onClick: () => setShowSuggest(true) },
             { id: "logout", label: hx(lang, "logout"), icon: accountIcons.logout, onClick: onLogout },
           ]} />
       )}
@@ -16220,11 +16220,23 @@ function SplashScreen({ onDone }) {
     setTimeout(() => onDone(), 600);
   }, [onDone]);
 
+  const [videoOk, setVideoOk] = useState(true);
   useEffect(() => {
     // New video is 3.15s — cap slightly longer in case of network buffering
     const t = setTimeout(finish, 3600);
     return () => clearTimeout(t);
   }, [finish]);
+  useEffect(() => {
+    // React does not write the `muted` attribute; iOS browsers (Safari, Firefox, Chrome, Edge, Brave) need it for inline autoplay
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = true; v.defaultMuted = true; v.controls = false;
+    v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", "");
+    const p = v.play();
+    if (p && p.catch) p.catch(() => setVideoOk(false));  // autoplay refused → keep the still logo, never show a play button
+    const t = setTimeout(() => { if (v.paused) setVideoOk(false); }, 1200);
+    return () => clearTimeout(t);
+  }, []);
 
   return (
     <div data-testid="splash-screen"
@@ -16266,11 +16278,16 @@ function SplashScreen({ onDone }) {
       <video
         ref={videoRef}
         src="/assets/splash-clean.mp4"
-        autoPlay muted playsInline
+        autoPlay muted playsInline preload="auto"
+        controls={false} disablePictureInPicture disableRemotePlayback
+        controlsList="nodownload nofullscreen noremoteplayback noplaybackrate"
+        tabIndex={-1} aria-hidden="true"
         onEnded={finish}
-        onError={finish}
+        onError={() => setVideoOk(false)}
         className="aa-splash-video"
         style={{
+          visibility: videoOk ? "visible" : "hidden",
+          pointerEvents: "none",
           position: "relative",
           width: "min(75vmin, 520px)",
           height: "min(75vmin, 520px)",
@@ -17632,18 +17649,18 @@ function App() {
       <CookieConsentBanner />
       <PWAInstallPrompt />
       {showSplash && <SplashScreen onDone={() => { sessionStorage.setItem("aa_splash_seen", "1"); setShowSplash(false); }} />}
-      {step === "lang" && !welcomeDone && !showSplash && (
+      {(step === "lang" || step === "auth") && !welcomeDone && !showSplash && (
         <HybridWelcome lang={lang} langLabel={(LANGS.find(l => l.code === lang) || LANGS[0]).name} langFlag={<Flag cc={(LANGS.find(l => l.code === lang) || LANGS[0]).cc} size={16} alt="" />}
           onStart={() => { localStorage.setItem("aa_welcome_seen", "1"); sessionStorage.setItem("aa_auth_mode", "signup"); setAuthMode("signup"); setWelcomeDone(true); }}
           onSignIn={() => { localStorage.setItem("aa_welcome_seen", "1"); sessionStorage.setItem("aa_auth_mode", "signin"); setAuthMode("signin"); setWelcomeDone(true); }}
           onLanguage={() => setWelcomeLangOpen(true)} />
       )}
-      {step === "lang" && !welcomeDone && !showSplash && welcomeLangOpen && (
+      {(step === "lang" || step === "auth") && !welcomeDone && !showSplash && welcomeLangOpen && (
         <LanguagePicker lang={lang} initial={lang} onCancel={() => setWelcomeLangOpen(false)} onConfirm={(l) => { setLang(l); setWelcomeLangOpen(false); }} />
       )}
       {step === "lang" && welcomeDone && <LanguagePicker lang={lang} initial={lang} onConfirm={(l) => { setLang(l); setStep("terms"); }} />}
       {step === "terms" && <TermsScreen lang={lang} onAccept={() => { localStorage.setItem("aa_terms", "1"); setStep("auth"); }} onDecline={() => setStep("lang")} onChangeLang={() => setStep("lang")} />}
-      {step === "auth" && <AuthScreen lang={lang} country={country} onAuth={onAuth} initialMode={IS_HYBRID ? authMode : "signin"} />}
+      {step === "auth" && welcomeDone && <AuthScreen lang={lang} country={country} onAuth={onAuth} initialMode={IS_HYBRID ? authMode : "signin"} />}
       {/* 📧 Email-verification gate — sits between signup and dashboard. */}
       {step === "verify-email" && (
         <EmailVerifyScreen

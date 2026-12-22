@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { X, AlertTriangle, Settings, CreditCard, Globe, HelpCircle, LogOut, Clock, Lightbulb, UserRound } from "lucide-react";
+import { X, AlertTriangle } from "lucide-react";
 import { hx } from "./strings";
 import "./hybrid.css";
 
@@ -77,4 +77,6 @@ export const HybridToolsMenu = ({ lang, tiles, hasTier, onTile, onEmergency, onC
   );
 };
 
-export const accountIcons = { settings: <Settings size={36} />, plan: <CreditCard size={36} />, language: <Globe size={36} />, help: <HelpCircle size={36} />, timeline: <Clock size={36} />, suggest: <Lightbulb size={36} />, usage: <UserRound size={36} />, logout: <LogOut size={36} /> };
+const gold = (f) => <img src={`/icons/${f}`} alt="" width={40} height={40} draggable={false} style={{ objectFit: "contain", filter: "drop-shadow(0 2px 8px rgba(0,0,0,0.5))" }} />;
+export const accountIcons = { settings: gold("settings_gold.png"), plan: gold("plan_gold.png"), language: gold("language_gold.png"), usage: gold("usage_gold.png"),
+  suggest: gold("suggest_gold.png"), logout: gold("logout_gold.png"), timeline: gold("files.png"), help: gold("support.png") };
