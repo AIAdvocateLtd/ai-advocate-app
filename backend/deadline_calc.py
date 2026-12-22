@@ -23,7 +23,7 @@ _HINT_RE = re.compile(
     r"\b(dismiss|sacked|fired|redundan|tribunal|acas|lra|discriminat|wages|ilr|indefinite leave|settle|citizenship|naturalis|"
     r"visa|overstay|expir|section 8|section 21|section 173|notice|evict|possession|landlord|tenan|deposit|debt|owe|contract|"
     r"injur|accident|negligen|limitation|small claim|benefit|universal credit|pip|esa|dwp|reconsideration|appeal|divorce|"
-    r"deadline|how long|when can|how much time|time limit|too late|court|claim form|defence|ccj|summons|hearing|sheriff|"
+    r"deadline|how long|when can|how much time|time limit|month limit|too late|court|claim form|defence|ccj|summons|hearing|sheriff|"
     r"parking|pcn|penalty charge|refund|faulty|reject|cancel\w* (?:my|the|an|our|this) (?:order|purchase|contract|booking)|"
     r"bought|purchas|repair|broken|crash|stopped working|not working|pregnan|maternity|cut my hours|performance plan|"
     r"harass|victimi|grievance|disciplinary|holiday pay|unpaid|detain|removal|removed|deport)\w*", re.I)
@@ -134,11 +134,16 @@ def _et(c) -> List[Item]:
                     f"(Acas), so this date has {months} months less one day.")
     elif months == 3:
         gb_text += (" The 6-month limit (Employment Rights Act 2025 s.152 and Sch.12, in force 1 October 2026 under SI 2026/954) "
-                    "does not apply where the act or dismissal was before 1 October 2026, so the 3-month limit applies to this "
+                    "does not apply where the relevant date is before 1 October 2026 (SI 2026/954 reg.4), so the 3-month limit applies to this "
                     "date (a few claims, such as statutory redundancy pay and equal pay, already had 6 months).")
     else:
         gb_text += (" This uses the 6-month limit that applies where the act or dismissal is on or after 1 October 2026 "
-                    "(Employment Rights Act 2025 s.152 and Sch.12; SI 2026/954).")
+                    "(Employment Rights Act 2025 s.152 and Sch.12; SI 2026/954 reg.3). The transitional rule (SI 2026/954 reg.4 "
+                    "and its Schedule, as amended by SI 2026/1293) has been checked by the app on legislation.gov.uk: the new "
+                    "limit applies because the relevant date (for unfair dismissal, the effective date of termination; "
+                    "otherwise the date of the act, or the last act in a series) is on or after 1 October 2026. State this "
+                    "date plainly; do not say the transitional rules are unconfirmed and do not offer the 3-month date as a "
+                    "'safe' alternative unless the customer's relevant date might be before 1 October 2026.")
     if ct == "unknown":
         gb_text += (" CLAIM TYPE NOT CONFIRMED: this is the general rule for most claims (unfair dismissal, discrimination, "
                     "unlawful deductions); some differ (statutory redundancy pay, equal pay, breach of contract in Scotland) — "
@@ -513,6 +518,7 @@ CALCS = {"employment_tribunal": _et, "citizenship_after_ilr": _citizenship, "ilr
 
 EXTRACT_SYSTEM = """Extract dated legal events from the user's message (and recent context) so software can calculate deadlines.
 Resolve relative dates ("last Friday", "next week", "3 weeks ago") using TODAY. Only include items where a date is stated or clearly implied.
+Follow-up questions: if the MESSAGE asks about a deadline, time limit or date for a matter whose date the customer gave in RECENT CONTEXT (e.g. "what is my ACAS deadline?" after giving a dismissal date), include that item using the date from RECENT CONTEXT.
 jurisdiction is one of england|wales|scotland|northern_ireland|unknown — the nation where the matter is (property / workplace /
 court). Use APP JURISDICTION if it is not "unknown"; otherwise use only what the user clearly states; if unclear use "unknown".
 Never guess a date that is not stated or clearly implied — leave the item out instead.
@@ -645,22 +651,32 @@ async def build_deadlines(message: str, context: str, api_key: str, jurisdiction
     """Returns (prompt_block, [(title, date)] future reminder dates)."""
     if not _HINT_RE.search(message or ""):
         return "", []
-    if not _DATE_RE.search(message or ""):
+    if not _DATE_RE.search(f"{context or ''}\n{message or ''}"):  # follow-ups may rely on a date the customer gave earlier
         return NO_CALC_BLOCK, []
     today = datetime.now(UK).date()
+    import date_guard
+    prompt = (f"TODAY: {today.isoformat()} ({fmt(today)})\nAPP JURISDICTION: {jurisdiction or 'unknown'}\n\n"
+              f"RECENT CONTEXT:\n{(context or '')[-1500:]}\n\nMESSAGE:\n{message[:3000]}")
     try:
-        chat = LlmChat(api_key=api_key, session_id=f"deadline-{uuid.uuid4()}", system_message=EXTRACT_SYSTEM) \
-            .with_model("anthropic", "claude-haiku-4-5-20251001").with_params(max_tokens=500)
-        raw = await chat.send_message(UserMessage(
-            text=f"TODAY: {today.isoformat()} ({fmt(today)})\nAPP JURISDICTION: {jurisdiction or 'unknown'}\n\n"
-                 f"RECENT CONTEXT:\n{(context or '')[-1500:]}\n\nMESSAGE:\n{message[:3000]}"))
-        m = re.search(r"\{.*\}", raw or "", re.S)
-        calcs = json.loads(m.group(0)).get("calcs", []) if m else []
+        for attempt in range(2):  # one corrective retry when every extracted date was rejected (e.g. TODAY copied in)
+            chat = LlmChat(api_key=api_key, session_id=f"deadline-{uuid.uuid4()}", system_message=EXTRACT_SYSTEM) \
+                .with_model("anthropic", "claude-haiku-4-5-20251001").with_params(max_tokens=500)
+            raw = await chat.send_message(UserMessage(text=prompt if attempt == 0 else prompt + (
+                "\n\nYour previous answer used a date the customer never gave. Use only dates written in the customer's "
+                "words above (never TODAY unless they say it happened today).")))
+            m = re.search(r"\{.*\}", raw or "", re.S)
+            raw_calcs = json.loads(m.group(0)).get("calcs", []) if m else []
+            for c in raw_calcs:  # dismissal: the relevant date is the effective date of termination (SI 2026/954 Sch.)
+                if (c or {}).get("type") == "employment_tribunal" and c.get("termination_date") and (
+                        not c.get("event_date") or
+                        not date_guard.validate([dict(c)], f"{context or ''}\n{message}")[0]):
+                    c["event_date"] = c["termination_date"]
+            calcs, guard_notes = date_guard.validate(raw_calcs, f"{context or ''}\n{message}")
+            if calcs or not raw_calcs:
+                break
     except Exception as e:
         logger.warning(f"deadline extraction failed: {e!r}")
         return "", []
-    import date_guard
-    calcs, guard_notes = date_guard.validate(calcs, f"{context or ''}\n{message}")
     facts = ("\nDATE SAFEGUARD (the app checked which dates the customer actually gave):\n- " + "\n- ".join(guard_notes) +
              "\n") if guard_notes else ""
     facts += ("Each date belongs only to the event it is stated for. Never say the customer contacted ACAS, received a "

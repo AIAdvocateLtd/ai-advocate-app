@@ -195,7 +195,7 @@ def test_et_transitional_caveat():
     import deadline_calc as dc
     t = dc.compute([{"type": "employment_tribunal", "event_date": "2026-08-01", "jurisdiction": "england"}])[0][0]
     # The 6-month limit was commenced on 1 Oct 2026 (SI 2026/954); the earlier "transitional rules" caveat was replaced.
-    assert "does not apply where the act or dismissal was before 1 October 2026" in t and "3 months less one day" in t
+    assert "does not apply where the relevant date is before 1 October 2026 (SI 2026/954 reg.4)" in t and "3 months less one day" in t
     assert "Wages Act 1986 was repealed" in server.LEX_LAW_UPDATES
 
 

@@ -13,13 +13,25 @@ RULES = [
      "Employment tribunal time limits (England, Wales, Scotland) depend on the DATE OF THE ACT (for unfair dismissal, the "
      "effective date of termination), not today's date: on or after 1 October 2026 most claims have 6 months less one day; "
      "before 1 October 2026, 3 months less one day (statutory redundancy pay and equal pay already had 6 months). The change "
-     "(Employment Rights Act 2025 s.152 and Sch.12) was commenced on 1 October 2026 by SI 2026/954, which does not apply where "
-     "the relevant date is before 1 October 2026. Exception: breach of contract claims in Scotland — 6 months only for a "
+     "(Employment Rights Act 2025 s.152 and Sch.12) was commenced on 1 October 2026 by SI 2026/954 reg.3. TRANSITIONAL RULE "
+     "(SI 2026/954 reg.4, in force and confirmed — checked on legislation.gov.uk 22 December 2026): the new limits do not apply "
+     "where the 'relevant date' is before 1 October 2026. The relevant date is the claim-specific date in the Schedule to SI "
+     "2026/954 — e.g. unfair dismissal: the effective date of termination; unauthorised deductions: the date of the deduction "
+     "or the last in a series; Equality Act 2010 Part 5: the date of the act, the end of conduct extending over a period, or "
+     "when a failure was decided on; working time / holiday pay: the date the right should have been allowed or the payment "
+     "made; flexible working: the s.80H(6) date; protective award: the last day of unpaid remuneration — otherwise the date "
+     "of the act or failure, or the last act in a series of similar acts (reg.4(2)(c)); for a s.11 particulars/payslip "
+     "reference after employment ended, the date employment ended. SI 2026/1293 reg.5 (made 8 December 2026) only corrects "
+     "the Schedule entry for the Cross-border Railway Services (Working Time) Regulations 2008 (removing 'or that the payment "
+     "should have been made'); it changes nothing else. If the customer gave the dismissal or act date earlier in the "
+     "conversation, apply this rule to that date in follow-up answers — never say the transitional rules cannot be "
+     "confirmed. Exception: breach of contract claims in Scotland — 6 months only for a "
      "breach on or after 9 November 2026 (Acas). Conduct extending over a period runs from the end of the period (Equality Act "
      "2010 s.123(3)); a series of deductions runs from the last deduction (Employment Rights Act 1996 s.23(3)). Acas early "
      "conciliation must be started within the limit and pauses it. Never present 6 months as universal, and never tell "
      "someone they are definitely out of time.",
-     [f"{LEG}/uksi/2026/954", f"{LEG}/ukpga/2025/36/schedule/12", "https://www.acas.org.uk/employment-tribunal-time-limits"]),
+     [f"{LEG}/uksi/2026/954/made", f"{LEG}/uksi/2026/1293/made", f"{LEG}/ukpga/2025/36/schedule/12",
+      "https://www.acas.org.uk/employment-tribunal-time-limits"]),
     ("ni_employment", r"employ|dismiss|sacked|fired|redundan|tribunal|acas|lra|wages?|discriminat", {"northern_ireland"},
      "Northern Ireland employment disputes: early conciliation is with the Labour Relations Agency (LRA, 03300 552 220, "
      "lra.org.uk) — NOT Acas — and must be notified before an INDUSTRIAL tribunal claim (not an 'employment tribunal'). The "
