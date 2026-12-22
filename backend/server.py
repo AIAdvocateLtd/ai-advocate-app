@@ -19324,7 +19324,7 @@ except Exception as _e:
 
 app.add_middleware(
     CORSMiddleware, allow_credentials=True,
-    allow_origins=[o.strip() for o in os.environ.get('CORS_ORIGINS', '*').split(',') if o.strip()],
+    allow_origins=[o.strip() for o in os.environ['CORS_ORIGINS'].split(',') if o.strip()],
     allow_origin_regex=os.environ.get('CORS_ORIGIN_REGEX') or None,
     allow_methods=["*"], allow_headers=["*"],
 )
@@ -19448,11 +19448,11 @@ async def startup():
     async def _notice_retry_loop():
         while True:
             await _aio.sleep(3600)   # hourly: failed required subscription emails + statutory refund deadlines
-            try:
-                await _sa["retry_notices"]()
-                await _sa["refund_deadline_check"]()
-            except Exception as e:
-                logger.warning(f"Notice retry loop failed: {e}")
+            for job in ("retry_notices", "refund_deadline_check"):
+                try:
+                    await _sa[job]()
+                except Exception as e:
+                    logger.warning(f"{job} failed: {e}")
     _aio.create_task(_notice_retry_loop())
 
     # === Hybrid auto-billing scheduler ===

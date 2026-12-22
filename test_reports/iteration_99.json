@@ -1,0 +1,45 @@
+{
+  "summary": "Targeted subscription-compliance testing in a simulated browser (Playwright, preview only). All 21 backend unit tests pass (simulated Stripe). key-info API returns the right title, prices, billing period, minimum commitment, 14-day right, reminder line and Terms URL for all 3 plans x 3 languages, and plan=bogus returns 400. CORS lets in exactly the approved origins, rejects evil.example.com with a 400 and no allow-origin header, and the webhook without a signature returns 400. In the UI, the 'Before you subscribe' window is correct for Plus and Pro Yearly in English and Arabic (right-to-left), fits a 390px phone, and 'Not now' closes it without contacting Stripe. BLOCKER: the preview STRIPE_API_KEY is sk_live_, not sk_test_ as the brief says. So the real Stripe cancel test (test customer, pm_card_visa, test subscription, real cancel_own with mode cooling_off) was NOT run. Running it would have created and charged LIVE Stripe objects. Instead the cancel window was tested in the UI with faked cancel-info and cancel API responses, so no Stripe and no database writes. Both options show, Confirm stays disabled until one is picked, choosing cooling_off changes the label to 'Cancel now and request refund', mode=cooling_off is sent, and the done text shows the refund and date. Control Centre was checked with ONE fictional statutory_cases record I inserted directly into the database (no charge_id, so no Stripe call): status 'Refund to pay', due date, 'days left', calculation line, both buttons, and a short 'No refund due' note returns a real 400 with a toast. The record-cancellation form has email/date/channel(email,phone,letter,other)/Record; Record stays disabled until an email is typed and asks for confirmation. Through the API: an unknown email returns 404, Mark refunded gives refunded_manually, a second decision returns 409, and calling without auth returns 401. The fictional case and its audit row were deleted by id. Lex chat and document upload could not be run end to end because test@advocate.app has 0/30 usage units and has hit its daily document limit (402). The requests did reach the backend with no CORS errors in the console.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "backend/.env STRIPE_API_KEY", "issue": "The preview environment uses a LIVE Stripe secret key (sk_live_51Rm...), but the brief says sk_test_. Every Stripe call in preview (checkout from 'continue to payment', cancel_own, record-cancellation, list_cases Charge.retrieve, webhook-driven refunds) runs against the LIVE account. Because of this the Stripe test-mode cancel flow could not be run safely.", "priority": "CRITICAL"}
+    ],
+    "minor": [
+      {"endpoint": "subscription_admin.retry_notices", "issue": "_attempt(n['_id']) is called without the customer's name, so retried emails go out with an empty name, unlike the first attempt."},
+      {"endpoint": "subscription_admin.retry_notices (legacy queue)", "issue": "update_many puts EVERY old unsent compliance_notice with no 'attempts' field back in the queue (next_retry_at=now). In a preview DB that holds copied customer data, this could resend old notices to real addresses within an hour. Check that this is intended and limit it by age."},
+      {"endpoint": "server.py _notice_retry_loop", "issue": "retry_notices and refund_deadline_check share one try block, so an exception in retry_notices skips the refund-deadline alerts for that hour."},
+      {"endpoint": "server.py CORSMiddleware", "issue": "os.environ.get('CORS_ORIGINS', '*') falls back to '*' together with allow_credentials=True. If the variable is missing it fails open instead of failing fast."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Cancel subscription modal (14-day window)", "issues": ["The summary paragraph above the choice still says 'You'll keep your paid features until <date>, then move to the Free plan'. That contradicts the 'Cancel now under my 14-day right' option. When cooling_off is available, make the summary neutral or have it follow the selected option."]},
+      {"screen": "Subscribe modal in Arabic", "issues": ["The plan feature bullets and the footer ('Existing subscribers keep their current plan terms') stay partly in English; the key-info window itself is fully Arabic (this is not new)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter99_keyinfo_cors.py", "/app/backend/tests/test_subscription_compliance.py", "/app/backend/tests/test_deletion_ledger.py", "/app/backend/tests/test_cancel_and_payfail.py", "/app/test_reports/pytest/iter99.xml", "/app/tests/iter99_case.py"],
+  "action_items": [
+    "CRITICAL: replace the preview STRIPE_API_KEY (and the matching publishable key, webhook secret and price IDs) with Stripe TEST-mode values before any further Stripe testing. Then re-run the real cooling_off cancel E2E (test customer + pm_card_visa + Plus test price).",
+    "Pass the customer's full_name into _attempt from retry_notices.",
+    "Limit the legacy re-queue in retry_notices (by age or explicit migration) so it cannot resend old notices.",
+    "Wrap retry_notices and refund_deadline_check in separate try blocks.",
+    "Make the cancel modal summary consistent with the 14-day cooling_off option.",
+    "Optional: drop the '*' default for CORS_ORIGINS so missing config fails fast."
+  ],
+  "critical_code_review_comments": [
+    "The webhook sends only contract_confirmation, guarded by thanks_sent_for_sub, so there is no duplicate thank-you email. This was checked in code only.",
+    "decide(): a short decline note correctly puts the status back to pending (checked: stays pending after the 400). Mark refunded with AUTO_REFUNDS off only records refunded_manually and makes no Stripe refund (checked).",
+    "_notice uses _id = sub:kind:key, so each notice is created only once; the retry claim uses find_one_and_update, so a retry is never sent twice. Good.",
+    "The deletion reconcile loop runs every 15 minutes and the notice retry loop hourly, as specified."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter99_keyinfo_cors.py (new)", "/app/tests/iter99_case.py (new helper to create/delete the fictional case)"],
+  "success_rate": {"backend": "100% (21/21 unit + 17/17 API/CORS + 5/5 admin API checks)", "frontend": "100% of the flows that could be run (pre-subscribe EN/AR/phone, cancel choice UI with faked API, Control Centre refund card + record form). The real Stripe cancel E2E was blocked by the live key, and Lex chat/upload by the test account's quota."},
+  "test_credentials": "test@advocate.app / Test12345! (Free, account_class test, 0/30 units left this month); admin@aiadvocate.co.uk / AdminLex2026! (no 2FA prompt; shows a 'New sign-in detected' banner)",
+  "seed_data_creation": "One fictional statutory_cases doc (id TEST_iter99_c3bf4e81, email test_iter99_fictional@example.com) plus the one subscription_audit row created when it was marked refunded. Both were deleted by id. No consumer_consents were created (Not now was always pressed; the checkout route was blocked in the browser). No Stripe objects were created. test@advocate.app was not changed (tier/stripe ids still unset). Its language setting was put back to en-GB.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Login flow on /app: cookie-reject -> 'Sign in' text -> lang-ok-btn -> terms-modal (scroll terms-body, check agree-checkbox + age-gate-checkbox, accept-terms-btn) -> email-input/password-input/auth-submit-btn -> non-uk-warning-continue. Open the subscribe modal with window.dispatchEvent(new CustomEvent('aa:open-subscribe')); open the cancel modal with 'aa:open-cancel-subscription'. Language button on the hybrid home is hybrid-lang-btn. Control Centre: Tools button -> hybrid-account-settings -> open-control-centre-btn -> cc-nav-support. Backend tests that hit the preview URL need AIA_LIVE_AI=1, otherwise conftest blocks them. Once a sk_test_ key is installed, run the real cooling_off cancel E2E that was skipped here.",
+  "rca of the issue": "Stripe E2E blocker: backend/.env STRIPE_API_KEY begins with 'sk_live_'. The brief assumed sk_test_. Reproduce: grep STRIPE_API_KEY backend/.env. Fix: put Stripe test-mode keys/prices/webhook secret in the preview .env and restart the backend."
+}

@@ -470,6 +470,8 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
         n = await db.compliance_notices.find_one({"_id": nid})
         if not n or n.get("sent"):
             return True
+        if not name and n.get("user_id"):
+            name = ((await db.users.find_one({"id": n["user_id"]}, {"_id": 0, "full_name": 1})) or {}).get("full_name") or ""
         try:
             ok, err = bool(await send_update(n["email"], name, n["subject"], n["body"])), None
         except Exception as e:
@@ -503,7 +505,8 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
                 done += 1
             else:
                 failed += 1
-        legacy = await db.compliance_notices.update_many({"sent": False, "attempts": {"$exists": False}},
+        recent = (_now() - timedelta(days=7)).isoformat()  # older unsent notices are left for the director, never resent in bulk
+        legacy = await db.compliance_notices.update_many({"sent": False, "attempts": {"$exists": False}, "at": {"$gte": recent}},
                                                          {"$set": {"attempts": 1, "next_retry_at": now}})
         return {"delivered": done, "still_failing": failed, "queued_legacy": legacy.modified_count}
 

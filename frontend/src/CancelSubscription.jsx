@@ -55,6 +55,7 @@ export function CancelSubscriptionModal({ api, user, toast, onClose, onDone }) {
             <p data-testid="cancel-sub-summary" style={{ fontSize: 14, lineHeight: 1.55, marginBottom: 12 }}>
               {info.overdue
                 ? <>Your last payment{info.overdue_gbp ? ` of £${Number(info.overdue_gbp).toFixed(2)}` : ""} didn't go through. Cancelling ends your subscription today, and no further payment attempts will be made.</>
+                : co ? <>Choose how you want to cancel below. Either way, you won't be charged again.</>
                 : <>You'll keep your paid features until <strong>{fmt(info.final_access)}</strong>, then move to the Free plan. You won't be charged again.</>}
               {" "}Your cases, letters and files are kept.{co ? "" : " Your 14-day cancellation rights are not affected."}
             </p>
