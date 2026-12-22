@@ -36,7 +36,7 @@ export const HybridComposer = ({ lang, onSend, onMic }) => {
   );
 };
 
-export const HybridHeader = ({ lang, onMenu, onEmergency, onHelp, onLanguage }) => (
+export const HybridHeader = ({ lang, onMenu, onEmergency, onHelp, onLanguage, langFlag }) => (
   <header className="hx-header" data-testid="hybrid-header">
     <button className="hx-iconbtn hx-mob-only" aria-label={hx(lang, "menu")} onClick={onMenu} data-testid="hybrid-menu-btn"><Menu size={20} /></button>
     <span className="hx-desk-only" style={{ marginInlineStart: 6 }}><img src="/assets/logo-lockup.png" alt="AI Advocate" className="hx-logo" /></span>
@@ -44,19 +44,20 @@ export const HybridHeader = ({ lang, onMenu, onEmergency, onHelp, onLanguage }) 
     <span className="hx-mob-only" style={{ position: "absolute", left: "50%", transform: "translateX(-50%)" }}><img src="/assets/logo-lockup.png" alt="AI Advocate" className="hx-logo" data-testid="hybrid-logo" /></span>
     <button className="hx-pill" onClick={onMenu} data-testid="hybrid-tools-pill"><Menu size={15} /> {hx(lang, "tools")}</button>
     <button className="hx-pill" onClick={onHelp} data-testid="hybrid-help-pill"><HelpCircle size={15} /> {hx(lang, "help")}</button>
-    <button className="hx-iconbtn" aria-label={hx(lang, "language")} title={hx(lang, "language")} onClick={onLanguage} data-testid="hybrid-lang-btn"><Globe size={19} /></button>
+    <button className="hx-iconbtn" aria-label={hx(lang, "language")} title={hx(lang, "language")} onClick={onLanguage} data-testid="hybrid-lang-btn">{langFlag || <Globe size={19} />}</button>
     <button className="hx-pill hx-sos-pill" onClick={onEmergency} data-testid="hybrid-emergency-pill"><AlertTriangle size={15} /> {hx(lang, "emergency")}</button>
     <button className="hx-iconbtn hx-sos hx-mob-only" aria-label={hx(lang, "emergency")} onClick={onEmergency} data-testid="hybrid-emergency-btn"><AlertTriangle size={19} /></button>
   </header>
 );
 
-export const HybridHome = ({ lang, user, onMenu, onEmergency, onHelp, onLanguage, onSend, onMic, children }) => {
+export const HybridHome = ({ lang, user, onMenu, onEmergency, onHelp, onLanguage, langFlag, onSend, onMic, children }) => {
   const raw = (user.full_name || user.email.split("@")[0] || "").trim().split(/[\s._-]+/)[0];
   const first = raw.charAt(0).toUpperCase() + raw.slice(1);
   return (
     <div className="hx-home hx-root" data-testid="hybrid-home">
       <div className="hx-bg" />
-      <HybridHeader lang={lang} onMenu={onMenu} onEmergency={onEmergency} onHelp={onHelp} onLanguage={onLanguage} />
+      <img className="hx-swish" src="/assets/gold-swish.svg" alt="" aria-hidden="true" />
+      <HybridHeader lang={lang} onMenu={onMenu} onEmergency={onEmergency} onHelp={onHelp} onLanguage={onLanguage} langFlag={langFlag} />
       {children}
       <main className="hx-center">
         <div className="hx-halo" data-testid="hybrid-lex-avatar"><img src="/assets/lex-halo.webp" alt="Lex" /></div>

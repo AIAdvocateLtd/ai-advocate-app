@@ -90,25 +90,21 @@ const LANGS = [
   { code: "zh-CN", name: "中文 (简体)", flag: "🇨🇳", cc: "cn" },
 ];
 
-// Cross-platform flag — uses flagcdn.com SVGs so flags render
-// identically on Windows/Edge (which doesn't render emoji flags) and on iOS/Android.
-const Flag = ({ cc, size = 22, alt = "" }) => (
-  <img
-    src={`https://flagcdn.com/w40/${cc}.png`}
-    srcSet={`https://flagcdn.com/w80/${cc}.png 2x`}
-    width={Math.round(size * 1.4)}
-    height={size}
-    alt={alt}
-    loading="lazy"
-    style={{
-      display: "inline-block",
-      verticalAlign: "middle",
-      borderRadius: 3,
-      boxShadow: "0 0 0 1px rgba(0,0,0,0.25)",
-      objectFit: "cover",
-    }}
-  />
-);
+// Cross-platform flag — bundled locally (public/flags, flagcdn public-domain set) so flags render
+// identically on Windows/Edge (no emoji flags) and on iOS/Android, with no external image service.
+const Flag = ({ cc, size = 22, alt = "" }) => {
+  const [failed, setFailed] = useState(false);
+  const code = (cc || "").toLowerCase();
+  const box = { display: "inline-block", verticalAlign: "middle", borderRadius: 3, width: Math.round(size * 1.4), height: size };
+  if (failed || !code) {
+    return <span aria-label={alt} style={{ ...box, fontSize: Math.max(9, Math.round(size * 0.45)), lineHeight: `${size}px`, textAlign: "center", fontWeight: 700, color: "var(--gold)", border: "1px solid rgba(247,201,72,0.4)", textTransform: "uppercase" }}>{code.slice(0, 2) || "?"}</span>;
+  }
+  return (
+    <img src={`/flags/${code}-w40.png`} srcSet={`/flags/${code}-w80.png 2x`} width={box.width} height={size} alt={alt}
+      loading="lazy" onError={() => setFailed(true)}
+      style={{ ...box, boxShadow: "0 0 0 1px rgba(0,0,0,0.25)", objectFit: "cover" }} />
+  );
+};
 
 // ---------- API helpers ----------
 const api = axios.create({ baseURL: API });
@@ -2703,7 +2699,9 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                         cursor: "pointer", whiteSpace: "nowrap",
                         animation: "jurisdictionPulse 1500ms ease-out",
                       }}>
-                <Flag cc={threadCountry.toLowerCase()} size={14} alt="" />
+                {hybrid
+                  ? <><Scale size={13} aria-hidden /><span aria-label={hx(lang, "jurisdiction")}>{threadCountry === "GB" ? "UK" : threadCountry}</span></>
+                  : <Flag cc={threadCountry.toLowerCase()} size={14} alt="" />}
                 <ChevronDown size={11} style={{ opacity: 0.7,
                   transform: jurisdictionPickerOpen ? "rotate(180deg)" : "rotate(0)",
                   transition: "transform 120ms" }} />
@@ -2781,7 +2779,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
             {hybrid && onChangeLang && (
               <button onClick={onChangeLang} data-testid="lex-lang-btn" aria-label={hx(lang, "language")} title={hx(lang, "language")}
                 style={{ background: "transparent", border: "none", color: "var(--gold)", cursor: "pointer", padding: 6, minWidth: 40, minHeight: 40 }}>
-                <Globe size={20} />
+                <Flag cc={(LANGS.find(l => l.code === lang) || LANGS[0]).cc} size={18} alt="" />
               </button>
             )}
             <button onClick={onClose} data-testid="lex-close-btn" style={{ background: "transparent", border: "none", color: "var(--text)", cursor: "pointer" }}>
@@ -3258,10 +3256,9 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                         display: "flex", alignItems: "center", gap: 10 }}>
             <Sparkles size={14} style={{ color: "#86efac", flexShrink: 0 }} />
             <div style={{ flex: 1, fontSize: 11.5, color: "var(--text)", lineHeight: 1.4 }}>
-              This looks like a <strong>{docRoutingSuggestion.doc_type === "contract" ? "contract" : "solicitor / official letter"}</strong>.
               {docRoutingSuggestion.doc_type === "contract"
-                ? <> Want a deep clause-by-clause review in <strong>Contract Tools</strong> instead, or just chat about it here?</>
-                : <> Want a threat-meter rating in <strong>Letter Reader</strong> instead, or just chat about it here?</>}
+                ? hx(lang, "routeContract", { tool: t(lang, "contractTools") })
+                : hx(lang, "routeLetter", { tool: t(lang, "letterReader") })}
             </div>
             <button data-testid="lex-doc-route-open-tool"
                     onClick={() => {
@@ -3277,7 +3274,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                     }}
                     style={{ fontSize: 10.5, padding: "5px 9px", background: "#86efac", color: "#0a3a1f",
                              border: "none", borderRadius: 6, fontWeight: 700, cursor: "pointer" }}>
-              Open {docRoutingSuggestion.doc_type === "contract" ? "Contract Tools" : "Letter Reader"}
+              {hx(lang, "openTool", { tool: docRoutingSuggestion.doc_type === "contract" ? t(lang, "contractTools") : t(lang, "letterReader") })}
             </button>
             <button data-testid="lex-doc-route-dismiss" onClick={() => setDocRoutingSuggestion(null)}
                     style={{ background: "transparent", border: "none", color: "var(--text-dim)", cursor: "pointer", padding: 4 }}>
@@ -3337,7 +3334,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
           <div data-testid="smart-cat-banner" style={{ margin: "10px 16px 0", padding: 10, background: "rgba(247,201,72,0.12)", border: "1px solid var(--gold-deep)", borderRadius: 10, display: "flex", alignItems: "center", gap: 10 }}>
             <Scale size={16} style={{ color: "var(--gold)", flexShrink: 0 }} />
             <div style={{ flex: 1, fontSize: 12, color: "var(--text)" }}>
-              {t(lang, "smartCatBanner").replace("{category}", smartCat.category)}
+              {t(lang, "smartCatBanner").replace("{category}", t(lang, smartCat.category) || smartCat.category)}
             </div>
             <button data-testid="smart-cat-switch" onClick={() => { onSwitchCategory && onSwitchCategory(smartCat.mapped); setSmartCat(null); }}
                     style={{ fontSize: 11, padding: "5px 10px", background: "var(--gold)", color: "#1a1300", border: "none", borderRadius: 6, fontWeight: 700, cursor: "pointer" }}>
@@ -12604,6 +12601,7 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
       {IS_HYBRID && (
         <HybridHome lang={lang} user={user}
           onMenu={() => setHxMenu(true)} onEmergency={() => setShowEmergency(true)} onHelp={() => setHelpOpen(true)} onLanguage={() => setShowLang(true)}
+          langFlag={<Flag cc={(LANGS.find(l => l.code === lang) || LANGS[0]).cc} size={18} alt="" />}
           onMic={() => setModal({ type: "chat", title: t(lang, "askLex"), category: "ask_lex", autoMic: true })}
           onSend={(text, files) => setModal({ type: "chat", title: t(lang, "askLex"), category: "ask_lex", _initialSeed: text, _initialFiles: files.length ? files : null })}>
           <div style={{ position: "relative", zIndex: 2, maxWidth: 760, margin: "10px auto 0", padding: "0 16px", width: "100%" }}>
@@ -17554,7 +17552,7 @@ function App() {
       <PWAInstallPrompt />
       {showSplash && <SplashScreen onDone={() => { sessionStorage.setItem("aa_splash_seen", "1"); setShowSplash(false); }} />}
       {step === "lang" && !welcomeDone && !showSplash && (
-        <HybridWelcome lang={lang} langLabel={(LANGS.find(l => l.code === lang) || LANGS[0]).name}
+        <HybridWelcome lang={lang} langLabel={(LANGS.find(l => l.code === lang) || LANGS[0]).name} langFlag={<Flag cc={(LANGS.find(l => l.code === lang) || LANGS[0]).cc} size={16} alt="" />}
           onStart={() => { localStorage.setItem("aa_welcome_seen", "1"); sessionStorage.setItem("aa_auth_mode", "signup"); setAuthMode("signup"); setWelcomeDone(true); }}
           onSignIn={() => { localStorage.setItem("aa_welcome_seen", "1"); sessionStorage.setItem("aa_auth_mode", "signin"); setAuthMode("signin"); setWelcomeDone(true); }}
           onLanguage={() => { localStorage.setItem("aa_welcome_seen", "1"); setWelcomeDone(true); }} />

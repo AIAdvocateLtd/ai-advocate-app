@@ -9,6 +9,7 @@
 /* Header */
 .hx-header { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 12px 16px 0; max-width: 1200px; margin: 0 auto; width: 100%; }
 .hx-logo { height: 44px; width: auto; display: block; }
+.hx-iconbtn img { border-radius: 3px; }
 .hx-iconbtn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--hx-line); background: rgba(247,201,72,.05); color: var(--hx-gold);
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background-color .2s, transform .2s; flex: none; }
 .hx-iconbtn:hover { background: rgba(247,201,72,.14); }
@@ -121,3 +122,18 @@
 @keyframes hxFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes hxGlow { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .hx-root *, .hx-welcome *, .hx-menu, .hx-case, .hx-sheet { animation: none !important; transition: none !important; } }
+
+/* Welcome logo: official lockup ~30% larger than before (54px → 70px), responsive */
+.hx-welcome-logo { height: clamp(62px, 9.5vh, 76px); margin: 0 auto; image-rendering: auto; }
+@media (min-width: 900px) { .hx-welcome-logo { height: 84px; } }
+/* Static golden swish (decorative, behind all controls) */
+.hx-swish { position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: 30vh; max-height: 300px; z-index: 1; pointer-events: none; object-fit: fill; opacity: .95; }
+.hx-welcome .hx-swish { position: absolute; height: 26%; }
+/* Rich metallic gold (Get Started, Create My Case, active send) */
+.hx-gbtn, .hx-send:not(:disabled) {
+  background: linear-gradient(180deg, #fff0a8 0%, #ffd65c 22%, #f5bb2c 52%, #d99a17 78%, #f3c64a 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.65), inset 0 -2px 4px rgba(120,72,0,.35), 0 0 18px rgba(247,201,72,.45), 0 8px 22px rgba(0,0,0,.5);
+  color: #1a1200; text-shadow: 0 1px 0 rgba(255,240,190,.6);
+}
+.hx-gbtn { font-weight: 600; letter-spacing: .01em; }
+.hx-send:disabled { background: #3a3220; color: #8f8672; box-shadow: none; opacity: 1; }
