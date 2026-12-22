@@ -1749,3 +1749,11 @@ Production redeploy required. All env vars unchanged.
 - In-chat UK legal system: ChatMessage.uk_jurisdiction (request-only override, profile unchanged); LexChat menu jurisdiction-uk-nations (England/Wales/Scotland/NI), pill ENG/WAL/SCO/NI. /profile/uk-jurisdiction accepts england_wales→england; Settings select uses ukNation(); NI option no longer shows the Irish flag. The only 'england_wales' user was the QA account created by the agent (fixed).
 - Dates: caseDate/caseStamp (en-GB fallback) for case list, deadlines ("Tuesday 22 December 2026"), case timestamps, recycle bin, encounter/hearing labels; chronology chips "Dec 2026".
 - Stripe: the test slots of STRIPE_API_KEY/STRIPE_PUBLISHABLE_KEY/STRIPE_WEBHOOK_SECRET (and STRIPE_PRICE_*) currently hold LIVE values; payments stay off in preview until test-mode values are saved. iteration_101 passed.
+
+## 2026-12-22 — Stripe sandbox E2E (preview only, NOT deployed)
+- Preview runs on the Stripe TEST account only (sk_test/pk_test/whsec test slots; /api/payments/status = test). Live slots unchanged (last saved 09:26 22 Dec).
+- 12 test copies of plans and top-ups created (lookup_key aa_test_<env key>); test price IDs saved in the test slots of STRIPE_PRICE_*. STRIPE_PRICE_FIRM_VERIFIED is unused by the code, so it was not copied.
+- E2E passed: hosted checkout (4242, GBP £19.99) → signed webhook → Plus tier and confirmation email; period-end cancellation (repeating it does nothing); in-app 14-day cancellation (ended immediately, refund due by +14 days, email); 14-day cancellation received by email and recorded by the director; manual refund via the existing Refund control (full and partial); a second full refund was rejected by Stripe; decline without a reason blocked; approving the same case twice returns 409; all webhooks returned 200.
+- Bug fixed: /api/admin/statutory-cases crashed whenever a pending case existed (Stripe object .get) — subscription_admin.py now uses .to_dict().
+- Test accounts used: qa.free5/qa.free6.preview@ (preview DB, now Free / cancelled / refunded in test mode).
+- Pending: deployment awaiting explicit approval; publication of Terms/Privacy still blocked.

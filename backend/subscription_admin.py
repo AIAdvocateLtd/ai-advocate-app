@@ -333,7 +333,7 @@ def build(db, require_admin, get_user, send_update, alert, plan_labels, price_to
             ch = (c.get("facts") or {}).get("charge_id")
             if c.get("status") in ("pending", "processing") and ch:
                 try:  # shows a refund already made in Stripe, so it is never paid twice
-                    c["stripe_refunded_gbp"] = round((stripe.Charge.retrieve(ch).get("amount_refunded") or 0) / 100, 2)
+                    c["stripe_refunded_gbp"] = round((stripe.Charge.retrieve(ch).to_dict().get("amount_refunded") or 0) / 100, 2)
                 except stripe.error.StripeError:
                     pass
         return {"items": items}
