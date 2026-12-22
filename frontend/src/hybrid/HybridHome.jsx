@@ -50,7 +50,8 @@ export const HybridHeader = ({ lang, onMenu, onEmergency, onHelp }) => (
 );
 
 export const HybridHome = ({ lang, user, onMenu, onEmergency, onHelp, onSend, onMic, children }) => {
-  const first = (user.full_name || user.email.split("@")[0] || "").trim().split(/\s+/)[0];
+  const raw = (user.full_name || user.email.split("@")[0] || "").trim().split(/[\s._-]+/)[0];
+  const first = raw.charAt(0).toUpperCase() + raw.slice(1);
   return (
     <div className="hx-home hx-root" data-testid="hybrid-home">
       <div className="hx-bg" />

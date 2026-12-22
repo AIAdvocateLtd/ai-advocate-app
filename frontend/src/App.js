@@ -2319,7 +2319,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
 
   // Auto-send an initial seed message (e.g. from Courtroom Live Assist "Ask Lex to review")
   useEffect(() => {
-    if (initialSeed && !seedSentRef.current && p4Ready && initFilesDone) {
+    if (initialSeed && !seedSentRef.current && p4Ready && initFilesDone && !showUplAck) {
       // small delay so the modal animates open first. The ref is set inside the timeout so
       // StrictMode's mount→cleanup→mount cycle (which clears the first timeout) cannot swallow the seed.
       // Waits for the units check (p4Ready) and calls the latest send so the usage confirm is not skipped.
@@ -2327,7 +2327,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
       return () => clearTimeout(id);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialSeed, p4Ready, initFilesDone]);
+  }, [initialSeed, p4Ready, initFilesDone, showUplAck]);
 
   const send = async (text) => {
     if (!text.trim()) return;
@@ -2349,7 +2349,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
     if (p4) {  // shared units: the existing confirm pop-up before larger tasks
       let est = null;
       try {
-        est = (await api.post("/usage/estimate", { message: text, case_id: caseId || undefined, category,
+        est = (await api.post("/usage/estimate", { message: text, case_id: caseId || hxCaseId || undefined, category,
                                                    country: threadCountry, session_id: sessionId })).data;
       } catch (e) { est = null; /* estimate unavailable: the server still never charges more than the task level */ }
       if (est?.active && est.insufficient) {
@@ -2385,7 +2385,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
         body: JSON.stringify({
           message: text, session_id: sessionId, language: lang, country: threadCountry, category,
           deep_think: deepThink && isPro && !p4, auto_detect: autoDetect, units_ok: unitsOk, reduced_ok: reducedOk, location_country: (localStorage.getItem("aa_here") || "").split("|")[0].replace(/^(EU|OTHER)$/, "") || undefined,
-          case_id: caseId || undefined,
+          case_id: caseId || hxCaseId || undefined,
           doc_ids: attachedDocs.length ? attachedDocs.map(d => d.doc_id) : undefined,
         }),
       });
@@ -2568,7 +2568,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
         const { data } = await api.post("/lex/chat", {
           message: text, session_id: sessionId, language: lang, country: threadCountry, category,
           deep_think: deepThink && isPro && !p4, auto_detect: autoDetect, units_ok: unitsOk, reduced_ok: reducedOk, location_country: (localStorage.getItem("aa_here") || "").split("|")[0].replace(/^(EU|OTHER)$/, "") || undefined,
-          case_id: caseId || undefined,
+          case_id: caseId || hxCaseId || undefined,
           doc_ids: attachedDocs.length ? attachedDocs.map(d => d.doc_id) : undefined,
         });
         setSessionId(data.session_id);
@@ -2600,7 +2600,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
       message: `Only add this if it is your real situation, not an example.${dl.deadline_label ? ` Legal deadline: ${dl.deadline_label}.` : ""} ${dl.note || "Check the date on your papers or with an adviser."}` });
     if (!ok) return;
     try {
-      await api.post("/reminders", { title: dl.title, description: dl.note || "", due_at: dl.due_at, kind: dl.kind || "deadline", case_id: caseId || undefined, session_id: sessionId || undefined,
+      await api.post("/reminders", { title: dl.title, description: dl.note || "", due_at: dl.due_at, kind: dl.kind || "deadline", case_id: caseId || hxCaseId || undefined, session_id: sessionId || undefined,
         deadline_label: dl.deadline_label || undefined, deadline_basis: dl.deadline_basis || undefined, deadline_time_confirmed: dl.deadline_time_confirmed });
       // Mark this deadline as "added" in the local message
       setMessages(ms => ms.map((m, i) => {
@@ -8160,8 +8160,8 @@ function SettingsModal({ lang, country, user, onClose, onUpdate, setLang, setCou
         </div>
         )}
 
-        {/* Customise Quick Nav — first bottom-nav slot is user-pickable */}
-        <div data-testid="settings-nav-slot1" style={{ background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: 14, padding: 16, marginBottom: 12 }}>
+        {/* Customise Quick Nav — first bottom-nav slot is user-pickable (hybrid has no bottom bar) */}
+        {!IS_HYBRID && <div data-testid="settings-nav-slot1" style={{ background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: 14, padding: 16, marginBottom: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
             <SettingsIcon size={18} style={{ color: "var(--gold)" }} />
             <span style={{ fontWeight: 600 }}>Customise quick nav</span>
@@ -8170,7 +8170,7 @@ function SettingsModal({ lang, country, user, onClose, onUpdate, setLang, setCou
             Choose which shortcut sits next to Lex in the bottom bar.
           </div>
           <NavSlotPicker lang={lang} />
-        </div>
+        </div>}
 
         {/* Microphone Access — explicit opt-in, replaces the implicit startup prompt */}
         <div data-testid="settings-mic-access" style={{ background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: 14, padding: 16, marginBottom: 12 }}>
@@ -17598,7 +17598,7 @@ function App() {
             </div>
             );
           })()}
-          <Dashboard user={user} lang={lang} country={country} setLang={setLang} setCountry={setCountry} onLogout={onLogout} refreshUser={(u) => setUser(u)} />
+          <Dashboard user={user} lang={lang} country={country} setLang={setLang} setCountry={setCountry} onLogout={onLogout} refreshUser={(u) => (u ? setUser(u) : api.get("/auth/me").then(r => setUser(r.data)).catch(() => {}))} />
         </>
       )}
       {nonUkWarning && (

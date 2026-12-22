@@ -1,0 +1,48 @@
+{
+  "summary": "Ran Phase A HYBRID interface tests in the PREVIEW environment only, using Playwright with simulated viewports (390x844, 412x915, 820x1180, 1440x900). These were simulated browsers, not real iPhone or Android devices. Results: splash video, first-time Lady Justice welcome, Get Started (sign-up) and Sign in (sign-in) both reach the auth screen with no WelcomeTour, and the welcome does not show again after reload. Returning user goes straight to the home screen, with no tiles and no bottom nav. The tools menu has all 25 tools, the 8 account items, search, an empty-search state and Emergency Rights at the top. Every one of the 25 tools opens its existing modal. Emergency and Help open from the header buttons on mobile and desktop. The composer opens LexChat and the question is sent once; attachments upload through /api/lex/upload before the message is sent. Best & worst case and Their argument buttons show on answers. Multi-turn chat works. The case card works: 'Continue without a case' creates no case, Create My Case calls POST /cases/from-session (200) and shows a toast, the desktop case panel appears with the case name, and Open full case opens Case Files on that case. Mic opens LexChat without errors. The usage preference sheet shows after 1.5s, PATCH saves 'business' and tier and access do not change, 'enterprise' is ignored, and the menu reopens the sheet. RTL works for ar-IQ and ur-PK; es-ES and zh-CN strings are correct. Tools grid is 3/4/6 columns at mobile/tablet/desktop. Settings, Plan, Timeline, Suggest, Help and Logout all work. No page JS errors were seen. Found 2 functional issues and some minor design points (below).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/cases/from-session", "issue": "Creates the case and a chat item, but does not set linked_case_id on the session's conversations. GET /api/cases/{id} therefore returns linked_sessions=[]. In Case Files the button reads 'Ask Lex about this case' and starts a NEW chat with an auto seed (an extra Lex call) instead of resuming the chat the case was made from."},
+      {"endpoint": "PATCH /api/auth/preferences", "issue": "A usage_preference can never be cleared: null is not in the whitelist. An invalid value returns 200 and is silently ignored. This matches the spec; noted for awareness."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "LexChat seed from HybridComposer (initialSeed effect, App.js ~line 2321)", "issue": "The seed auto-sends while the 'Before you ask Lex' UPL acknowledgement modal [lex-upl-modal] is still open. Verified: /lex/chat/stream fired and the user message was in the thread before lex-upl-accept was clicked. For a free user with 0 units, the usage-confirmation dialog [aa-confirm] also opens over the UPL modal and blocks its accept button. The hybrid composer is now the main entry point, so first-time users get an answer before they acknowledge 'not legal advice'. Fix: add !showUplAck to the seed-send condition.", "selector": "[data-testid=lex-upl-modal], [data-testid=aa-confirm]", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "Hybrid Create My Case -> later turns in the same chat", "issue": "After hybrid creation, LexChat keeps hxCaseId in local state, but send() and /usage/estimate still pass case_id: caseId (the prop, which is null). Later turns are not linked to the new case. Together with from-session not backfilling linked_case_id, the case panel counts do not grow and resuming the case does not reopen this chat.", "affected_selectors": ["[data-testid=hybrid-create-case-btn]", "[data-testid=hybrid-case-panel]", "[data-testid=continue-with-lex-btn]"]},
+      {"flow": "Dashboard refreshUser (existing bug, also reachable from the hybrid home)", "issue": "App passes refreshUser={(u) => setUser(u)}. WinbackGiftBanner.claim() (rendered inside HybridHome) and the ?topup=success polling call refreshUser() with no argument, which sets user to undefined and can crash the Dashboard. The hybrid usage sheet calls refreshUser(r.data) correctly.", "affected_selectors": ["WinbackGiftBanner"]}
+    ],
+    "design_issues": [
+      {"screen": "Settings modal (hybrid)", "issues": ["'Customise quick nav - choose which shortcut sits next to Lex in the bottom bar' still shows, but the hybrid interface has no bottom bar. Hide it when IS_HYBRID."]},
+      {"screen": "Hybrid home", "issues": ["Greeting uses the email local-part when full_name is empty, e.g. 'Good afternoon, admin.' in lowercase. Consider capitalising it or using a generic greeting.", "At 820px tablet width, 'How can I assist you with your legal matter?' wraps onto 2 lines because max-width only lifts at >=900px.", "The 'Help & Support ?' link on mobile is small, low-contrast grey on black."]},
+      {"screen": "LexChat desktop (1440)", "issues": ["Chat card is narrow (about 520px) in the centre, with large empty side areas. Acceptable, but the panel layout could use the width better."]},
+      {"screen": "Case name", "issues": ["Case name from from-session is cut at 60 characters mid-word: 'TEST_ (fictional) My employer cut my hours without notice. A'. This is existing backend behaviour."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "HIGH: In LexChat, do not auto-send initialSeed until the UPL acknowledgement is accepted (add !showUplAck to the seed effect condition); also stops aa-confirm opening over lex-upl-modal",
+    "In LexChat, use (caseId || hxCaseId) as case_id in send() and /usage/estimate after hybrid case creation",
+    "In POST /cases/from-session (_ensure_case_for_session), backfill linked_case_id on the session's existing conversations so linked_sessions works and 'Continue this case with Lex' resumes the original chat",
+    "Fix Dashboard refreshUser: when called with no argument, re-fetch /auth/me instead of setUser(undefined) (existing bug)",
+    "Hide the Settings 'Customise quick nav / bottom bar' section in hybrid mode",
+    "Optional: capitalise or improve the greeting fallback when full_name is empty; lift .hx-ask max-width at tablet width"
+  ],
+  "critical_code_review_comments": [
+    "App.js is about 18k lines and the hybrid work adds more IS_HYBRID branches inside Dashboard and LexChat. Consider extracting a HybridDashboard wrapper.",
+    "The hybrid case card condition is replies>=1 && (attachedDocs.length>0 || replies>=2), which matches the spec. Cases are only created on an explicit click (verified: case count unchanged after 'Continue without a case').",
+    "HybridComposer keys file chips by array index; the remove buttons work correctly.",
+    "Original interface is preserved behind INTERFACE='original' (code read only, not toggled)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (PATCH /auth/preferences checks passed)", "frontend": "about 92% (all requested flows work; 1 HIGH ordering bug with the UPL modal, 1 case-linking integration gap)"},
+  "test_credentials": "test@advocate.app / Test12345! (free tier, has 0 units this month so Lex cannot answer for it). admin@aiadvocate.co.uk / AdminLex2026! (owner, Pro) was used for the 4 Lex calls.",
+  "seed_data_creation": "Admin account: 1 case c79a71bb-ec02-4479-acd6-f59bd927d766 created via hybrid Create My Case, then deleted via DELETE /api/cases/{id} (soft delete, 30-day recycle). About 3 fictional TEST_ chat sessions remain in the admin's chat history, plus 1 fictional TEST_note1.txt uploaded via /lex/upload. test@advocate.app: usage_preference was set to 'business' during the test and then restored to unset with a Mongo $unset on that one field. Its language was switched through ar-IQ/es-ES/zh-CN/ur-PK and returned to en-GB.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Hybrid UI testids: hybrid-home, hybrid-greeting, hybrid-menu-btn (<900px), hybrid-tools-pill (>=900px), hybrid-tool-<id>, hybrid-account-<id>, hybrid-composer-input, hybrid-file-input, hybrid-send-btn, hybrid-case-card, hybrid-create-case-btn, hybrid-no-case-btn, hybrid-case-panel. Bypass setup: set localStorage aa_token, aa_terms=1, aa_cookie_consent=essential, aa_uk_scope_ack=1, aa_usage_asked=1, aa_lex_upl_ack=<iso>; set sessionStorage aa_splash_seen=1. The test user has 0 Lex units, so use admin for Lex answers. Several modals (files, snap, record, lawyers, cost) have close buttons without 'close' in their testid. Phase 4 preview flag opens all tiles for free users, so no subscribe modal appears for locked tiers on the test account. Not checked: manage billing/cancel subscription controls for a real Stripe-paid user (no such test account; admin is owner and shows only 'Change plan'); a real mic permission grant.",
+  "rca of the issue": "UPL ordering: the LexChat seed effect waits for p4Ready and initFilesDone but not for showUplAck, so sendRef.current(initialSeed) runs about 200ms after mount while the UPL modal is open. Repro: clear aa_lex_upl_ack, type in the hybrid composer, press send; /lex/chat/stream fires before 'I understand' is clicked. Case linking: from-session inserts a case_items chat row but does not set conversations.linked_case_id, and LexChat sends case_id from the caseId prop rather than hxCaseId, so get_case's linked_sessions aggregation returns []."
+}

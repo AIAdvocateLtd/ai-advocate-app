@@ -7678,6 +7678,10 @@ async def case_from_session(data: CaseFromSessionReq, user: dict = Depends(get_u
     case = await _ensure_case_for_session(user, data.session_id, source="manual")
     if not case:
         raise HTTPException(404, "Conversation not found — cannot promote.")
+    # Link the promoted chat's turns so the case can resume this conversation
+    await db.conversations.update_many(
+        {"user_id": user["id"], "session_id": data.session_id, "linked_case_id": {"$in": [None, ""]}},
+        {"$set": {"linked_case_id": case["id"]}})
     # Optional rename / re-categorise on the spot so the user can correct the auto-title
     upd = {}
     if data.name_override and data.name_override.strip():
