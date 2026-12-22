@@ -1,0 +1,52 @@
+import React, { useEffect, useState } from "react";
+import { FolderOpen, X } from "lucide-react";
+import { hx } from "./strings";
+import "./hybrid.css";
+
+export const HybridCaseCard = ({ lang, busy, onCreate, onDismiss }) => (
+  <div className="hx-case hx-root" data-testid="hybrid-case-card">
+    <div className="hx-case-h">
+      <FolderOpen size={30} color="#f7c948" aria-hidden />
+      <div><strong className="hx-serif" style={{ fontSize: 18 }}>{hx(lang, "organiseTitle")}</strong><small>{hx(lang, "organiseBody")}</small></div>
+    </div>
+    <button className="hx-gbtn" style={{ marginTop: 12, minHeight: 44, fontSize: 15 }} disabled={busy} onClick={onCreate} data-testid="hybrid-create-case-btn">{busy ? "…" : hx(lang, "createCase")}</button>
+    <button className="hx-link" style={{ display: "block", margin: "6px auto 0" }} onClick={onDismiss} data-testid="hybrid-no-case-btn"><u>{hx(lang, "noCase")}</u></button>
+  </div>
+);
+
+const KIND = { chat: "💬", document: "📄", doc: "📄", evidence: "🖼", reminder: "⏰", letter: "✉", note: "📝" };
+
+export const HybridCasePanel = ({ api, lang, caseId, refreshKey, onOpenCase, onClose }) => {
+  const [c, setC] = useState(null);
+  useEffect(() => { api.get(`/cases/${caseId}`).then(r => setC(r.data)).catch(() => setC(null)); }, [api, caseId, refreshKey]);
+  if (!c) return null;
+  const counts = {};
+  (c.items || []).forEach(it => { counts[it.item_type] = (counts[it.item_type] || 0) + 1; });
+  return (
+    <aside className="hx-panel hx-root" data-testid="hybrid-case-panel" aria-label={hx(lang, "caseLabel")}>
+      <div style={{ display: "flex", alignItems: "center" }}>
+        <span style={{ fontSize: 11, letterSpacing: ".16em", color: "#b8892a", textTransform: "uppercase" }}>{hx(lang, "caseLabel")}</span>
+        <span style={{ flex: 1 }} />
+        <button className="hx-cbtn" aria-label={hx(lang, "close")} onClick={onClose} data-testid="hybrid-case-panel-close"><X size={16} /></button>
+      </div>
+      <div className="hx-serif" style={{ color: "#f7c948", fontSize: 22, margin: "2px 0 12px" }} data-testid="hybrid-case-panel-name">{c.name}</div>
+      {Object.entries(counts).map(([k, n]) => (
+        <div className="hx-panel-row" key={k}><span>{KIND[k] || "•"}</span>{k}<em>{n}</em></div>
+      ))}
+      <button className="hx-gbtn" style={{ marginTop: 16, minHeight: 42, fontSize: 14 }} onClick={() => onOpenCase(caseId)} data-testid="hybrid-open-case-btn">{hx(lang, "openCase")}</button>
+      <p className="hx-note">{hx(lang, "panelNote")}</p>
+    </aside>
+  );
+};
+
+export const UsagePreferenceSheet = ({ lang, value, onPick, onClose }) => (
+  <div className="hx-sheet-bg hx-root" onClick={onClose} data-testid="hybrid-usage-sheet">
+    <div className="hx-sheet" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+      <h2 className="hx-serif" style={{ color: "#f7c948", fontSize: 24, margin: 0 }}>{hx(lang, "usageQ")}</h2>
+      <p className="hx-note" style={{ marginTop: 6 }}>{hx(lang, "usageNote")}</p>
+      {["personal", "business", "both", "skip"].map(k => (
+        <button key={k} className="hx-opt" aria-pressed={value === k} onClick={() => onPick(k)} data-testid={`hybrid-usage-${k}`}>{hx(lang, k)}</button>
+      ))}
+    </div>
+  </div>
+);

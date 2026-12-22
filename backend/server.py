@@ -2311,6 +2311,8 @@ async def update_prefs(data: dict, user: dict = Depends(get_user)):
               "emergency_contact_name", "emergency_contact_phone", "jurisdiction", "deadline_emails_enabled"):
         if k in data:
             update[k] = data[k]
+    if data.get("usage_preference") in ("personal", "business", "both", "skip"):  # preference only; no entitlement effect
+        update["usage_preference"] = data["usage_preference"]
     # If the user explicitly set their country here, mark it as manually-pinned so
     # the auto-jurisdiction detector stops offering to switch it.
     if "country" in data:

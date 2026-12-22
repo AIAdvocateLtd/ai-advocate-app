@@ -62,6 +62,12 @@ import {
   OutcomeIcon, CostIcon, HearingIcon, AidIcon, ReminderIcon,
   ContractIcon, DraftIcon, VaultIcon, SuggestIcon, HandshakeIcon, RecycleIcon
 } from "@/icons";
+import { IS_HYBRID } from "@/hybrid/config";
+import { HybridWelcome } from "@/hybrid/HybridWelcome";
+import { HybridHome } from "@/hybrid/HybridHome";
+import { HybridToolsMenu, accountIcons } from "@/hybrid/HybridToolsMenu";
+import { HybridCaseCard, HybridCasePanel, UsagePreferenceSheet } from "@/hybrid/HybridCase";
+import { hx } from "@/hybrid/strings";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -585,8 +591,8 @@ function TermsScreen({ lang, onAccept, onDecline, onChangeLang }) {
 }
 
 // ---------- Auth ----------
-function AuthScreen({ lang, country, onAuth }) {
-  const [mode, setMode] = useState("signin");
+function AuthScreen({ lang, country, onAuth, initialMode = "signin" }) {
+  const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [name, setName] = useState(""); const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -624,7 +630,7 @@ function AuthScreen({ lang, country, onAuth }) {
   });
 
   // First-run experience: show onboarding tour then taster Lex on initial visit
-  const [showWelcome, setShowWelcome] = useState(() => !localStorage.getItem("aa_welcomed"));
+  const [showWelcome, setShowWelcome] = useState(() => !IS_HYBRID && !localStorage.getItem("aa_welcomed"));  // hybrid: Lady Justice welcome replaces the tour
   const [showTaster, setShowTaster] = useState(false);
 
   useEffect(() => {
@@ -2005,8 +2011,14 @@ function InviteWitnessFromChatPanel({ caseId, initialContext, onClose }) {
 
 
 // ---------- Lex Chat ----------
-function LexChat({ lang, country, category, title, onClose, autoMic = false, tier = "free", onSwitchCategory, onSwitchTool, initialSeed = "", resumeSessionId = null, caseId = null }) {
+function LexChat({ lang, country, category, title, onClose, autoMic = false, tier = "free", onSwitchCategory, onSwitchTool, initialSeed = "", resumeSessionId = null, caseId = null, initialFiles = null, hybrid = false, onOpenCase }) {
   const [messages, setMessages] = useState([]);
+  const [initFilesDone, setInitFilesDone] = useState(!(initialFiles && initialFiles.length));
+  const initFilesRef = useRef(false);
+  const [hxCaseId, setHxCaseId] = useState(null);
+  const [hxCaseDismissed, setHxCaseDismissed] = useState(false);
+  const [hxCaseBusy, setHxCaseBusy] = useState(false);
+  const [hxPanelClosed, setHxPanelClosed] = useState(false);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [lexStatus, setLexStatus] = useState("");
@@ -2141,6 +2153,13 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
     setUploadingDoc(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
+  // Hybrid composer: files chosen on the home screen are attached through the same uploader
+  useEffect(() => {
+    if (!initialFiles || !initialFiles.length || initFilesRef.current) return;
+    initFilesRef.current = true;
+    handleFileAttach(initialFiles).finally(() => setInitFilesDone(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const buyDocPack = async () => {
     setPaywallBusy(true);
@@ -2300,7 +2319,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
 
   // Auto-send an initial seed message (e.g. from Courtroom Live Assist "Ask Lex to review")
   useEffect(() => {
-    if (initialSeed && !seedSentRef.current && p4Ready) {
+    if (initialSeed && !seedSentRef.current && p4Ready && initFilesDone) {
       // small delay so the modal animates open first. The ref is set inside the timeout so
       // StrictMode's mount→cleanup→mount cycle (which clears the first timeout) cannot swallow the seed.
       // Waits for the units check (p4Ready) and calls the latest send so the usage confirm is not skipped.
@@ -2308,7 +2327,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
       return () => clearTimeout(id);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialSeed, p4Ready]);
+  }, [initialSeed, p4Ready, initFilesDone]);
 
   const send = async (text) => {
     if (!text.trim()) return;
@@ -2610,7 +2629,11 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
 
   sendRef.current = send;  // latest send (current p4/session/state) for the seeded first message
   return (
-    <div className="modal-bg" data-testid="lex-chat-modal">
+    <div className={"modal-bg" + (hybrid ? " hx-chat" : "") + (hybrid && (caseId || hxCaseId) && !hxPanelClosed ? " hx-chat-has-panel" : "")} data-testid="lex-chat-modal">
+      {hybrid && (caseId || hxCaseId) && !hxPanelClosed && (
+        <HybridCasePanel api={api} lang={lang} caseId={caseId || hxCaseId} refreshKey={messages.length}
+          onOpenCase={(id) => onOpenCase && onOpenCase(id)} onClose={() => setHxPanelClosed(true)} />
+      )}
       {/* ⚖ First-use UPL acknowledgment — UK Legal Services Act 2007 evidence trail */}
       {showUplAck && (
         <div data-testid="lex-upl-modal" style={{
@@ -3090,6 +3113,22 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
             </div>
           ))}
           {!busy && <TrustpilotPrompt lexReplies={messages.filter(m => m.role === "lex").length} />}
+          {hybrid && !busy && !caseId && !hxCaseId && !hxCaseDismissed && sessionId && (() => {
+            const replies = messages.filter(m => m.role === "lex" && m.content).length;
+            return replies >= 1 && (attachedDocs.length > 0 || replies >= 2);
+          })() && (
+            <HybridCaseCard lang={lang} busy={hxCaseBusy} onDismiss={() => setHxCaseDismissed(true)}
+              onCreate={async () => {
+                setHxCaseBusy(true);
+                try {
+                  const r = await api.post("/cases/from-session", { session_id: sessionId });
+                  setHxCaseId(r.data?.case?.id || null);
+                  aaToast(hx(lang, "caseCreated"), "success");
+                } catch (e) {
+                  aaToast(e?.response?.data?.detail || "Couldn't create the case", "error");
+                } finally { setHxCaseBusy(false); }
+              }} />
+          )}
           {busy && (
             <div className="bubble-lex aa-lex-typing" style={{ alignSelf: "flex-start", padding: "10px 14px", borderRadius: 14, display: "inline-flex", alignItems: "center", gap: 8 }}>
               <span className="aa-typing-dots"><span /><span /><span /></span>
@@ -12255,6 +12294,13 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
   const [showSettings, setShowSettings] = useState(false);
   const [showCancelSub, setShowCancelSub] = useCancelSubscription(user);
   const [showSuggest, setShowSuggest] = useState(false);
+  const [hxMenu, setHxMenu] = useState(false);
+  const [hxUsage, setHxUsage] = useState(false);
+  useEffect(() => {
+    if (!IS_HYBRID || user.usage_preference || localStorage.getItem("aa_usage_asked")) return;
+    const id = setTimeout(() => setHxUsage(true), 1500);
+    return () => clearTimeout(id);
+  }, [user.usage_preference]);
   const [showTimeline, setShowTimeline] = useState(false);
   const [showAdvertise, setShowAdvertise] = useState(false);
   const [showEmergency, setShowEmergency] = useState(false);
@@ -12487,7 +12533,7 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
   const langInfo = LANGS.find(l => l.code === lang) || LANGS[0];
 
   return (
-    <div className="app-shell" style={{ padding: "20px 18px calc(150px + env(safe-area-inset-bottom, 0px))", maxWidth: 760, margin: "0 auto" }} data-testid="dashboard">
+    <div className="app-shell" style={IS_HYBRID ? { padding: 0 } : { padding: "20px 18px calc(150px + env(safe-area-inset-bottom, 0px))", maxWidth: 760, margin: "0 auto" }} data-testid="dashboard">
       {securityAlerts.length > 0 && (
         <div data-testid="security-alert-banner" style={{
           background: "linear-gradient(135deg,#3a1410,#2a0808)", border: "1px solid #7f1d1d",
@@ -12521,6 +12567,45 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
           </div>
         </div>
       )}
+      {IS_HYBRID && (
+        <HybridHome lang={lang} user={user}
+          onMenu={() => setHxMenu(true)} onEmergency={() => setShowEmergency(true)} onHelp={() => setHelpOpen(true)}
+          onMic={() => setModal({ type: "chat", title: t(lang, "askLex"), category: "ask_lex", autoMic: true })}
+          onSend={(text, files) => setModal({ type: "chat", title: t(lang, "askLex"), category: "ask_lex", _initialSeed: text, _initialFiles: files.length ? files : null })}>
+          <div style={{ position: "relative", zIndex: 2, maxWidth: 760, margin: "10px auto 0", padding: "0 16px", width: "100%" }}>
+            <CompGiftBanner user={user} lang={lang} />
+            <WinbackGiftBanner user={user} lang={lang} refreshUser={refreshUser} />
+          </div>
+        </HybridHome>
+      )}
+      {IS_HYBRID && hxMenu && (
+        <HybridToolsMenu lang={lang} tiles={tiles} hasTier={hasTier} onTile={onTile} onEmergency={() => setShowEmergency(true)} onClose={() => setHxMenu(false)}
+          topup={user.topup_active && user.topup_active.expires_at ? `${user.topup_active.label || "Pack"} · ${(user.topup_active.grants_tier || "plus").toUpperCase()}${typeof user.topup_active.hours_remaining === "number" ? ` · ${user.topup_active.hours_remaining}h` : ""}` : null}
+          account={[
+            { id: "settings", label: hx(lang, "settings"), icon: accountIcons.settings, onClick: () => setShowSettings(true) },
+            { id: "plan", label: hx(lang, "plan"), icon: accountIcons.plan, onClick: () => {
+              if (tier === "free" || tier === "trial_pro") {
+                if (IS_NATIVE) { window.open("https://aiadvocate.co.uk/subscribe", "_blank"); return; }
+                setSubPreset("plus"); setShowSub(true);
+              } else setShowSettings(true);
+            } },
+            { id: "language", label: hx(lang, "language"), icon: accountIcons.language, onClick: () => setShowLang(true) },
+            { id: "timeline", label: hx(lang, "timeline"), icon: <img src="/icons/files.png" alt="" width={40} height={40} />, onClick: () => setShowTimeline(true) },
+            { id: "help", label: hx(lang, "help"), icon: <img src="/icons/support.png" alt="" width={40} height={40} />, onClick: () => setHelpOpen(true) },
+            { id: "usage", label: hx(lang, "usage"), icon: accountIcons.usage, onClick: () => setHxUsage(true) },
+            { id: "suggest", label: hx(lang, "suggest"), icon: <SuggestIcon size={40} />, onClick: () => setShowSuggest(true) },
+            { id: "logout", label: hx(lang, "logout"), icon: accountIcons.logout, onClick: onLogout },
+          ]} />
+      )}
+      {IS_HYBRID && hxUsage && (
+        <UsagePreferenceSheet lang={lang} value={user.usage_preference}
+          onClose={() => { localStorage.setItem("aa_usage_asked", "1"); setHxUsage(false); }}
+          onPick={(k) => {
+            localStorage.setItem("aa_usage_asked", "1"); setHxUsage(false);
+            api.patch("/auth/preferences", { usage_preference: k }).then(r => refreshUser(r.data)).catch(() => {});
+          }} />
+      )}
+      {!IS_HYBRID && (<>
       <div className="flex items-center justify-between" style={{ marginBottom: 16 }}>
         <div style={{ fontSize: 13, color: "var(--text-muted)" }}>{t(lang, "hi")}, <span style={{ color: "var(--gold)" }}>{user.full_name || user.email.split("@")[0]}</span></div>
         <div className="flex items-center gap-2">
@@ -12665,6 +12750,7 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
           <SuggestIcon size={14} /> {t(lang, "suggestPrompt")}
         </button>
       </div>
+      </>)}
 
       {showSuggest && <SuggestFeatureModal lang={lang} onClose={() => setShowSuggest(false)} />}
       {showTimeline && <CaseTimeline lang={lang} onClose={() => setShowTimeline(false)}
@@ -12673,9 +12759,9 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
         onOpenCase={(cid) => { setShowTimeline(false); setModal({ type: "cases", _openCaseId: cid }); }}
       />}
 
-      <SponsorFooter />
+      {!IS_HYBRID && <SponsorFooter />}
 
-      <BottomNav lang={lang} active="home"
+      {!IS_HYBRID && <BottomNav lang={lang} active="home"
         badges={{ reminders: casesBadge }}
         onNav={(k) => {
           if (k === "lex") {
@@ -12691,7 +12777,7 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
           else if (k === "letter") setModal({ type: "letter_lib" });
           else if (k === "contracts") setModal({ type: "contracts" });
           else if (k === "legal_aid") setModal({ type: "legal_aid" });
-        }} hasAccess={true} requireSub={() => setShowSub(true)} />
+        }} hasAccess={true} requireSub={() => setShowSub(true)} />}
 
       {modal?.type === "family" && <FamilyLaw lang={lang} onClose={() => setModal(null)}
         onAsk={(seed, title) => setModal({ type: "chat", category: "family", title, _initialSeed: seed })} />}
@@ -12707,7 +12793,7 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
           </div>
         </div>
       )}
-      {modal?.type === "chat" && <LexChat lang={lang} country={country} category={modal.category} title={modal.title} autoMic={!!modal.autoMic} initialSeed={modal._initialSeed || ""} resumeSessionId={modal._resumeSession || null} caseId={modal._caseId || null} tier={tier} onClose={() => setModal(null)} onSwitchTool={({ tool, doc }) => {
+      {modal?.type === "chat" && <LexChat lang={lang} country={country} category={modal.category} title={modal.title} autoMic={!!modal.autoMic} initialSeed={modal._initialSeed || ""} resumeSessionId={modal._resumeSession || null} caseId={modal._caseId || null} tier={tier} initialFiles={modal._initialFiles || null} hybrid={IS_HYBRID} onOpenCase={(cid) => setModal({ type: "cases", _openCaseId: cid })} onClose={() => setModal(null)} onSwitchTool={({ tool, doc }) => {
         // 🪄 Smart-route: chat detected a letter/contract — jump to the specialist
         // tool, preloading the same doc so the user doesn't re-upload.
         setModal({ type: tool, _initialDoc: doc });
@@ -17134,6 +17220,8 @@ function App() {
   const [token, setToken] = useState(localStorage.getItem("aa_token"));
   // Splash plays once per browser-tab session (not on every screen change)
   const [showSplash, setShowSplash] = useState(() => !sessionStorage.getItem("aa_splash_seen"));
+  const [welcomeDone, setWelcomeDone] = useState(() => !IS_HYBRID || !!localStorage.getItem("aa_welcome_seen"));
+  const [authMode, setAuthMode] = useState(() => sessionStorage.getItem("aa_auth_mode") || "signin");
 
   // 📱 iOS keyboard fix — track visualViewport height and publish it as `--vvh`
   // CSS variable so `.modal-bg` shrinks when the software keyboard opens,
@@ -17424,9 +17512,15 @@ function App() {
       <CookieConsentBanner />
       <PWAInstallPrompt />
       {showSplash && <SplashScreen onDone={() => { sessionStorage.setItem("aa_splash_seen", "1"); setShowSplash(false); }} />}
-      {step === "lang" && <LanguagePicker lang={lang} initial={lang} onConfirm={(l) => { setLang(l); setStep("terms"); }} />}
+      {step === "lang" && !welcomeDone && !showSplash && (
+        <HybridWelcome lang={lang} langLabel={(LANGS.find(l => l.code === lang) || LANGS[0]).name}
+          onStart={() => { localStorage.setItem("aa_welcome_seen", "1"); sessionStorage.setItem("aa_auth_mode", "signup"); setAuthMode("signup"); setWelcomeDone(true); }}
+          onSignIn={() => { localStorage.setItem("aa_welcome_seen", "1"); sessionStorage.setItem("aa_auth_mode", "signin"); setAuthMode("signin"); setWelcomeDone(true); }}
+          onLanguage={() => { localStorage.setItem("aa_welcome_seen", "1"); setWelcomeDone(true); }} />
+      )}
+      {step === "lang" && welcomeDone && <LanguagePicker lang={lang} initial={lang} onConfirm={(l) => { setLang(l); setStep("terms"); }} />}
       {step === "terms" && <TermsScreen lang={lang} onAccept={() => { localStorage.setItem("aa_terms", "1"); setStep("auth"); }} onDecline={() => setStep("lang")} onChangeLang={() => setStep("lang")} />}
-      {step === "auth" && <AuthScreen lang={lang} country={country} onAuth={onAuth} />}
+      {step === "auth" && <AuthScreen lang={lang} country={country} onAuth={onAuth} initialMode={IS_HYBRID ? authMode : "signin"} />}
       {/* 📧 Email-verification gate — sits between signup and dashboard. */}
       {step === "verify-email" && (
         <EmailVerifyScreen
