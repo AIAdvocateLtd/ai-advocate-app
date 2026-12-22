@@ -204,8 +204,12 @@ if (typeof window !== "undefined") window.__aaToast = aaToast;
 // Consumer Contracts Regulations 2013: cancellation terms shown and the express request to start now recorded before checkout.
 const aaCoolingOffConsent = async (plan) => {
   const lang = localStorage.getItem("aa_lang") || "en-GB";
-  if (!(await aaConfirm({ title: t(lang, "coolingOffTitle"), message: t(lang, "coolingOffMsg"), confirmLabel: t(lang, "coolingOffStart") }))) return false;
-  try { await api.post("/subscription/immediate-start-consent", { plan }); }
+  let ki;
+  try { ki = (await api.get("/subscription/key-info", { params: { plan, lang } })).data; }
+  catch (e) { aaToast("Couldn't start checkout. Please try again.", "error"); return false; }
+  if (!(await aaConfirm({ title: ki.title, message: ki.lines.join("\n\n"), link: { href: ki.terms_url, label: ki.terms_label },
+                          confirmLabel: ki.start, cancelLabel: ki.not_now, testid: "subscribe-key-info" }))) return false;
+  try { await api.post("/subscription/immediate-start-consent", { plan, text_version: ki.version, lang: ki.lang }); }
   catch (e) { aaToast("Couldn't start checkout. Please try again.", "error"); return false; }
   return true;
 };
@@ -276,9 +280,11 @@ function AAConfirmHost() {
             padding: 22, maxWidth: 360, width: "100%", boxShadow: "0 20px 60px rgba(0,0,0,0.6)",
           }}>
             {c.title && <div style={{ color: "var(--gold)", fontWeight: 700, fontSize: 15, marginBottom: 8 }}>{c.title}</div>}
-            <div style={{ color: "var(--text)", fontSize: 13.5, lineHeight: 1.55, marginBottom: 18, whiteSpace: "pre-wrap" }}>
+            <div data-testid={c.testid ? `${c.testid}-text` : undefined} style={{ color: "var(--text)", fontSize: 13.5, lineHeight: 1.55, marginBottom: c.link ? 10 : 18, whiteSpace: "pre-wrap", maxHeight: "55vh", overflowY: "auto" }}>
               {c.message}
             </div>
+            {c.link && <a href={c.link.href} target="_blank" rel="noopener noreferrer" data-testid={c.testid ? `${c.testid}-terms-link` : "aa-confirm-link"}
+              style={{ display: "inline-block", color: "var(--gold)", fontSize: 13, textDecoration: "underline", marginBottom: 16 }}>{c.link.label}</a>}
             <div style={{ display: "flex", gap: 8 }}>
               <button data-testid="aa-confirm-cancel" onClick={() => close(false)} className="btn-ghost"
                 style={{ flex: 1, padding: "10px 14px", fontSize: 13 }}>

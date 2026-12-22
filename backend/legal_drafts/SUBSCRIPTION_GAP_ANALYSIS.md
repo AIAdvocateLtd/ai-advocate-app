@@ -1,4 +1,5 @@
-# Subscription rules from 1 January 2027 — what the App already does, and the gaps (READ-ONLY, nothing changed)
+# Subscription rules from 1 January 2027 — what the App already does, and the gaps
+**Update 22 Dec 2026: gaps 1, 3, 5 and 8 are now built in preview (not deployed).** Gap 12 (courtesy reminders for contracts made before 2027) was not approved and is not built.
 **Laws checked:**
 - DMCC Act 2024 Part 4 Chapter 2, commenced by SI 2026/1365.
 - Consumer Subscription Contracts (Cancellation and Information) Regulations 2026 (SI 2026/1275).

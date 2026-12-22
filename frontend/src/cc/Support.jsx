@@ -1,35 +1,80 @@
 import React, { useEffect, useState } from "react";
 import { Card, Kpi, money, fmtDate } from "./ui";
 
+const STATUS = { pending: "Refund to pay", processing: "Processing", refunded: "Refunded", refunded_manually: "Refunded",
+                 declined: "No refund due (declined)", no_refund_due: "No refund due" };
+
 function RefundCases({ api, toast, confirm }) {
   const [items, setItems] = useState(null);
+  const [declining, setDeclining] = useState(null);
+  const [note, setNote] = useState("");
   const load = () => api.get("/admin/statutory-cases").then(r => setItems(r.data.items)).catch(() => setItems([]));
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const decide = async (c, decision) => {
-    const msg = decision === "refund" ? `Confirm you have refunded ${money(c.facts.statutory_refund_gbp)} to ${c.email} using the existing Refund control or Stripe Dashboard?` : `Decline the 14-day refund for ${c.email}?`;
-    if (!(await confirm({ title: "Cancellation refund", message: msg, confirmLabel: decision === "refund" ? "Mark refunded" : "Decline" }))) return;
-    try { await api.post(`/admin/statutory-cases/${c.id}`, { decision }); toast(decision === "refund" ? "Recorded as refunded" : "Declined"); load(); }
+  const post = async (c, decision, n = "") => {
+    try { await api.post(`/admin/statutory-cases/${c.id}`, { decision, note: n }); toast(decision === "refund" ? "Recorded as refunded" : "Recorded: no refund due"); setDeclining(null); setNote(""); load(); }
     catch (e) { toast(e?.response?.data?.detail || "Could not complete", "error"); }
+  };
+  const markRefunded = async (c) => {
+    const msg = `Confirm you have refunded ${money(c.facts.statutory_refund_gbp)} to ${c.email} using the existing Refund control or Stripe Dashboard?`
+      + (c.stripe_refunded_gbp ? ` Stripe already shows ${money(c.stripe_refunded_gbp)} refunded on this payment.` : "");
+    if (await confirm({ title: "Cancellation refund", message: msg, confirmLabel: "Mark refunded" })) post(c, "refund");
   };
   const pending = (items || []).filter(c => c.status === "pending");
   return (
     <Card title={`Cancellation refunds${items ? ` (${pending.length} to decide)` : ""}`} testid="cc-refund-cases">
       {items === null && <span className="spinner" />}
       {items && items.length === 0 && <div style={{ fontSize: 13, color: "var(--text-dim)" }}>No 14-day cancellations so far.</div>}
-      {(items || []).slice(0, 20).map(c => (
-        <div key={c.id} className="cc-row" data-testid={`cc-refund-case-${c.id}`} style={{ alignItems: "flex-start" }}>
-          <div style={{ minWidth: 0 }}>
-            <div>{c.email} · {money(c.facts.statutory_refund_gbp)}</div>
-            <div style={{ fontSize: 11.5, color: "var(--text-dim)" }}>{fmtDate(c.at)} · {c.status === "pending" ? c.reason : c.status === "refunded" || c.status === "refunded_manually" ? `Refunded (${c.by})` : c.status}</div>
-          </div>
-          {c.status === "pending" && <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-            <button className="btn-gold" data-testid={`cc-refund-approve-${c.id}`} onClick={() => decide(c, "refund")} style={{ padding: "4px 10px", fontSize: 12 }}>Mark refunded</button>
-            <button className="btn-ghost" data-testid={`cc-refund-decline-${c.id}`} onClick={() => decide(c, "decline")} style={{ padding: "4px 10px", fontSize: 12 }}>Decline</button>
-          </div>}
-        </div>
-      ))}
-      <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 8 }}>14-day cancellations are detected automatically and listed here with the amount due. Refunds are made with the existing Refund control or Stripe Dashboard, then marked here.</div>
+      {(items || []).slice(0, 20).map(c => {
+        const late = typeof c.days_remaining === "number" && c.days_remaining < 0;
+        return (
+          <div key={c.id} className="cc-row" data-testid={`cc-refund-case-${c.id}`} style={{ alignItems: "flex-start", flexWrap: "wrap" }}>
+            <div style={{ minWidth: 0, flex: "1 1 320px" }}>
+              <div>{c.email} · <strong>{money(c.facts.statutory_refund_gbp)}</strong> · <span data-testid={`cc-refund-status-${c.id}`}>{STATUS[c.status] || c.status}</span></div>
+              <div style={{ fontSize: 11.5, color: "var(--text-dim)", lineHeight: 1.5 }}>
+                Cancelled {fmtDate(c.cancelled_at || c.at)}{c.channel ? ` (${c.channel.replace("_", "-")})` : ""}
+                {c.refund_due_by && <> · refund due by <strong>{fmtDate(c.refund_due_by)}</strong>{c.status === "pending" &&
+                  <span data-testid={`cc-refund-days-${c.id}`} style={{ color: late ? "#fca5a5" : c.days_remaining <= 3 ? "var(--gold)" : "inherit" }}>
+                    {late ? ` · ${Math.abs(Math.floor(c.days_remaining))} days overdue` : ` · ${Math.ceil(c.days_remaining)} days left`}</span>}</>}
+              </div>
+              {c.facts.calculation && <div data-testid={`cc-refund-calc-${c.id}`} style={{ fontSize: 11.5, color: "var(--text-dim)" }}>{c.facts.calculation}</div>}
+              {c.status === "pending" && c.reason && <div style={{ fontSize: 11.5, color: "var(--text-dim)" }}>{c.reason}</div>}
+              {c.stripe_refunded_gbp > 0 && <div data-testid={`cc-refund-stripe-${c.id}`} style={{ fontSize: 11.5, color: "#86efac" }}>Stripe shows {money(c.stripe_refunded_gbp)} already refunded on this payment.</div>}
+              {declining === c.id && <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+                <input className="input" data-testid={`cc-refund-decline-note-${c.id}`} value={note} onChange={e => setNote(e.target.value)} placeholder="Why no statutory refund is due" style={{ flex: 1, fontSize: 12 }} />
+                <button className="btn-ghost" data-testid={`cc-refund-decline-save-${c.id}`} onClick={() => post(c, "decline", note)} style={{ padding: "4px 10px", fontSize: 12 }}>Save</button>
+              </div>}
+            </div>
+            {c.status === "pending" && <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+              <button className="btn-gold" data-testid={`cc-refund-approve-${c.id}`} onClick={() => markRefunded(c)} style={{ padding: "4px 10px", fontSize: 12 }}>Mark refunded</button>
+              <button className="btn-ghost" data-testid={`cc-refund-decline-${c.id}`} onClick={() => setDeclining(declining === c.id ? null : c.id)} style={{ padding: "4px 10px", fontSize: 12 }}>No refund due</button>
+            </div>}
+          </div>);
+      })}
+      <RecordCancellation api={api} toast={toast} confirm={confirm} onDone={load} />
+      <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 8 }}>A 14-day cancellation ends the subscription immediately. The refund must be paid within 14 days of the cancellation. Pay it with the existing Refund control or Stripe Dashboard, then mark it here. Automatic refunds are off.</div>
     </Card>
+  );
+}
+
+function RecordCancellation({ api, toast, confirm, onDone }) {
+  const [f, setF] = useState({ email: "", received_at: new Date().toISOString().slice(0, 10), channel: "email" });
+  const go = async () => {
+    if (!(await confirm({ title: "Record a 14-day cancellation", message: `End ${f.email}'s subscription now under the 14-day right, effective ${f.received_at}? The customer is emailed a confirmation.`, confirmLabel: "Record cancellation", danger: true }))) return;
+    try { const { data } = await api.post("/admin/statutory-cases/record-cancellation", f); toast(`Recorded · refund ${money(data.refund_gbp)} due by ${fmtDate(data.refund_due_by)}`); setF({ ...f, email: "" }); onDone(); }
+    catch (e) { toast(e?.response?.data?.detail || "Could not record", "error"); }
+  };
+  return (
+    <details style={{ marginTop: 10 }} data-testid="cc-record-cancellation">
+      <summary style={{ cursor: "pointer", fontSize: 12.5, color: "var(--gold)" }}>Record a 14-day cancellation received by email, phone or letter</summary>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+        <input className="input" data-testid="cc-record-cancel-email" placeholder="Customer email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} style={{ flex: "2 1 200px", fontSize: 12 }} />
+        <input className="input" type="date" data-testid="cc-record-cancel-date" value={f.received_at} onChange={e => setF({ ...f, received_at: e.target.value })} style={{ flex: "1 1 130px", fontSize: 12 }} />
+        <select className="input" data-testid="cc-record-cancel-channel" value={f.channel} onChange={e => setF({ ...f, channel: e.target.value })} style={{ flex: "1 1 100px", fontSize: 12 }}>
+          {["email", "phone", "letter", "other"].map(x => <option key={x} value={x}>{x}</option>)}
+        </select>
+        <button className="btn-gold" data-testid="cc-record-cancel-submit" disabled={!f.email.includes("@")} onClick={go} style={{ padding: "4px 12px", fontSize: 12 }}>Record</button>
+      </div>
+    </details>
   );
 }
 

@@ -6455,9 +6455,7 @@ async def stripe_webhook(request: Request):
                     {"id": user_id, "thanks_sent_for_sub": {"$ne": sub_id}},
                     {"$set": {"thanks_sent_for_sub": sub_id}}, projection={"_id": 0, "email": 1, "full_name": 1})
                 if u:
-                    try:
-                        from email_helper import send_subscription_thanks
-                        await send_subscription_thanks(u["email"], u.get("full_name") or "", tier)
+                    try:  # one branded email: thank-you + the legally required key terms (retried automatically if it fails)
                         await _sa["contract_confirmation"]({**u, "id": user_id, "stripe_subscription_id": sub_id}, tier)
                     except Exception as e:
                         logger.warning(f"Subscription thank-you email failed for {user_id}: {e}")
@@ -19326,7 +19324,8 @@ except Exception as _e:
 
 app.add_middleware(
     CORSMiddleware, allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_origins=[o.strip() for o in os.environ.get('CORS_ORIGINS', '*').split(',') if o.strip()],
+    allow_origin_regex=os.environ.get('CORS_ORIGIN_REGEX') or None,
     allow_methods=["*"], allow_headers=["*"],
 )
 
@@ -19433,10 +19432,28 @@ async def startup():
             try:
                 await _recycle_bin_sweeper()
                 await account_erasure.retry_incomplete(db, JWT_SECRET)
-                await account_erasure.reconcile_accounts(db, JWT_SECRET)
             except Exception as e:
                 logger.warning(f"Periodic recycle-bin sweep failed: {e}")
     _aio.create_task(_periodic_sweep())
+
+    async def _deletion_reconcile_loop():
+        while True:
+            await _aio.sleep(15 * 60)   # a restored deleted account is found and erased again within 15 minutes
+            try:
+                await account_erasure.reconcile_accounts(db, JWT_SECRET)
+            except Exception as e:
+                logger.warning(f"Deletion reconcile failed: {e}")
+    _aio.create_task(_deletion_reconcile_loop())
+
+    async def _notice_retry_loop():
+        while True:
+            await _aio.sleep(3600)   # hourly: failed required subscription emails + statutory refund deadlines
+            try:
+                await _sa["retry_notices"]()
+                await _sa["refund_deadline_check"]()
+            except Exception as e:
+                logger.warning(f"Notice retry loop failed: {e}")
+    _aio.create_task(_notice_retry_loop())
 
     # === Hybrid auto-billing scheduler ===
     # 22nd 09:00 UTC → heads-up email to firms

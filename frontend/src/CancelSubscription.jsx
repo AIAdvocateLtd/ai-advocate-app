@@ -23,6 +23,7 @@ export function CancelSubscriptionModal({ api, user, toast, onClose, onDone }) {
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
+  const [mode, setMode] = useState(null);
   useEffect(() => {
     api.get("/subscription/cancel-info").then(r => setInfo(r.data))
       .catch(e => setInfo({ error: e?.response?.data?.detail || "We couldn't load your subscription. Please try again." }));
@@ -30,13 +31,14 @@ export function CancelSubscriptionModal({ api, user, toast, onClose, onDone }) {
   const submit = async () => {
     setBusy(true);
     try {
-      const { data } = await api.post("/subscription/cancel", { reason, comment: comment.trim() || null });
+      const { data } = await api.post("/subscription/cancel", { reason, comment: comment.trim() || null, mode: co ? mode : "period_end" });
       setDone(data);
       onDone && onDone();
     } catch (e) { toast(e?.response?.data?.detail || "Cancellation didn't go through. Please try again.", "error"); }
     setBusy(false);
   };
-  const ended = done?.mode === "ended_now" || info?.overdue;
+  const co = info && !info.overdue && info.cooling_off && info.cooling_off.window_ends ? info.cooling_off : null;
+  const ended = done?.mode === "ended_now" || done?.mode === "cooling_off" || info?.overdue;
   return (
     <div className="modal-bg" data-testid="cancel-sub-modal" style={{ zIndex: 10050 }}>
       <div className="modal-card" style={{ padding: 20, maxHeight: "92vh", overflowY: "auto" }}>
@@ -54,16 +56,36 @@ export function CancelSubscriptionModal({ api, user, toast, onClose, onDone }) {
               {info.overdue
                 ? <>Your last payment{info.overdue_gbp ? ` of £${Number(info.overdue_gbp).toFixed(2)}` : ""} didn't go through. Cancelling ends your subscription today, and no further payment attempts will be made.</>
                 : <>You'll keep your paid features until <strong>{fmt(info.final_access)}</strong>, then move to the Free plan. You won't be charged again.</>}
-              {" "}Your cases, letters and files are kept. Your 14-day cancellation rights are not affected.
+              {" "}Your cases, letters and files are kept.{co ? "" : " Your 14-day cancellation rights are not affected."}
             </p>
+            {co && <CoolingOffChoice co={co} finalAccess={info.final_access} mode={mode} setMode={setMode} />}
             <CancelReasons reasons={info.reasons} reason={reason} setReason={setReason} comment={comment} setComment={setComment} />
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 14 }}>
-              <button className="btn-gold" data-testid="cancel-sub-confirm" disabled={busy} onClick={submit} style={{ flex: "1 1 180px", padding: "10px 14px" }}>
-                {busy ? "Cancelling…" : "Cancel subscription"}</button>
+              <button className="btn-gold" data-testid="cancel-sub-confirm" disabled={busy || (co && !mode)} onClick={submit} style={{ flex: "1 1 180px", padding: "10px 14px" }}>
+                {busy ? "Cancelling…" : mode === "cooling_off" ? "Cancel now and request refund" : "Cancel subscription"}</button>
               <button className="btn-ghost" data-testid="cancel-sub-keep" disabled={busy} onClick={onClose} style={{ flex: "1 1 140px", padding: "10px 14px" }}>Keep my subscription</button>
             </div>
           </>)}
       </div>
+    </div>
+  );
+}
+
+function CoolingOffChoice({ co, finalAccess, mode, setMode }) {
+  const refund = Number(co.refund_gbp || 0);
+  const opt = (id, title, text) => (
+    <label data-testid={`cancel-mode-${id}`} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: 12, borderRadius: 10, cursor: "pointer",
+      border: `1px solid ${mode === id ? "var(--gold)" : "var(--line)"}`, background: mode === id ? "rgba(212,175,55,.08)" : "transparent" }}>
+      <input type="radio" name="cancel-mode" checked={mode === id} onChange={() => setMode(id)} style={{ marginTop: 3 }} />
+      <span style={{ fontSize: 13, lineHeight: 1.5 }}><strong>{title}</strong><br />{text}</span>
+    </label>);
+  return (
+    <div data-testid="cancel-sub-choice" style={{ display: "grid", gap: 8, marginBottom: 14 }}>
+      <div style={{ fontSize: 13, fontWeight: 600 }}>You are within your 14-day cancellation period (until {fmt(co.window_ends)}). Please choose:</div>
+      {opt("period_end", "Stop automatic renewal", `Keep your paid features until ${fmt(finalAccess)}. No refund, and you won't be charged again.`)}
+      {opt("cooling_off", "Cancel now under my 14-day right",
+        refund > 0 ? `Your plan ends today and £${refund.toFixed(2)} is refunded to your card within 14 days. ${co.calculation || ""}`
+                   : "Your plan ends today. No payment was taken, so no refund is due.")}
     </div>
   );
 }
@@ -88,7 +110,9 @@ function CancelReasons({ reasons, reason, setReason, comment, setComment }) {
 function CancelDone({ done, ended, onClose }) {
   return (
     <div data-testid="cancel-sub-done" style={{ fontSize: 14, lineHeight: 1.55 }}>
-      <p style={{ marginBottom: 10 }}>{ended
+      <p style={{ marginBottom: 10 }}>{done.mode === "cooling_off"
+        ? `Your subscription has ended today under your 14-day right. ${done.refund_gbp > 0 ? `A refund of £${Number(done.refund_gbp).toFixed(2)} will be paid to your card by ${fmt(done.refund_due_by)}.` : "No refund is due."} You won't be charged again.`
+        : ended
         ? "Your subscription has been cancelled and has ended today. Your account is now on the Free plan, and no further payment attempts will be made."
         : `Your subscription has been cancelled. You keep your paid features until ${fmt(done.final_access)}, and you won't be charged again.`}</p>
       <p style={{ marginBottom: 14, color: "var(--text-dim)" }}>We've emailed you a confirmation.</p>

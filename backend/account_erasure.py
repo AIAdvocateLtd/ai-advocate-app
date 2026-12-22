@@ -6,7 +6,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 logger = logging.getLogger(__name__)
@@ -49,6 +49,7 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+LEDGER_KEEP_DAYS = 400  # longer than the longest backup retention (~12 months); then the ID itself is removed
 LEDGER_OBJECT = "deletion-ledger/accounts.json"  # off-database copy (IDs + dates only) that a database restore cannot roll back
 _CHECK_AFTER = ["conversations", "cases", "case_items", "case_documents", "legal_files", "case_memory", "evidence",
                 "lex_uploads", "vault_items", "witness_statements", "live_notes", "lex_chats"]
@@ -74,6 +75,8 @@ async def sync_offsite(db) -> dict:
     """Union of the database ledger and the off-database copy, written back to both. IDs and dates only."""
     import asyncio
     import json
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=LEDGER_KEEP_DAYS)).isoformat()
+    await db.deletion_ledger.delete_many({"kind": "account", "at": {"$lt": cutoff}})
     local = {r["id"]: r.get("at") async for r in db.deletion_ledger.find({"kind": "account"}, {"_id": 0, "id": 1, "at": 1})}
     store = _offsite()
     if store is None:
@@ -85,11 +88,13 @@ async def sync_offsite(db) -> dict:
             if "404" not in str(e):
                 raise
             remote = {}
+        kept = {k: v for k, v in remote.items() if (v or "") >= cutoff}
+        pruned, remote = len(kept) != len(remote), kept
         merged = {**remote, **local}
         for uid, at in remote.items():
             if uid not in local:
                 await db.deletion_ledger.update_one({"kind": "account", "id": uid}, {"$setOnInsert": {"at": at, "restored_from": "offsite"}}, upsert=True)
-        if merged.keys() != remote.keys():
+        if pruned or merged.keys() != remote.keys():
             await asyncio.to_thread(store.put, LEDGER_OBJECT, json.dumps({"accounts": merged, "updated_at": _now()}).encode())
         return {"ok": True, "ids": merged}
     except Exception as e:
@@ -99,7 +104,9 @@ async def sync_offsite(db) -> dict:
 
 async def reconcile_accounts(db, secret: str) -> dict:
     """Re-apply every recorded account deletion (run at startup, every 6 hours, and after any database restore)."""
-    async for t in db.users.find({"deletion.status": {"$in": ["complete", "incomplete", "in_progress"]}}, {"_id": 0, "id": 1, "deleted_at": 1}):
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=LEDGER_KEEP_DAYS)).isoformat()
+    async for t in db.users.find({"deletion.status": {"$in": ["complete", "incomplete", "in_progress"]},
+                                  "$or": [{"deleted_at": {"$gte": cutoff}}, {"deleted_at": None}]}, {"_id": 0, "id": 1, "deleted_at": 1}):
         await db.deletion_ledger.update_one({"kind": "account", "id": t["id"]},  # erasures made before the ledger existed
                                             {"$setOnInsert": {"at": t.get("deleted_at") or _now(), "backfilled": True}}, upsert=True)
     sync = await sync_offsite(db)
