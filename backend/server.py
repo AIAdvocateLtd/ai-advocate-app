@@ -181,7 +181,14 @@ PRICE_TO_TIER = {
     STRIPE_PRICE_PRO: "pro",
     STRIPE_PRICE_YEARLY_PRO: "yearly",
 }
-stripe.api_key = STRIPE_API_KEY
+# Preview must never reach the live Stripe account: without a test-mode key, Stripe is switched off here.
+IS_PREVIEW = any(".preview.emergentagent.com" in os.environ.get(k, "") for k in ("APP_URL", "FRONTEND_URL"))
+STRIPE_TEST_KEY = STRIPE_API_KEY.startswith(("sk_test_", "rk_test_")) and STRIPE_API_KEY != "sk_test_emergent"
+STRIPE_DISABLED = IS_PREVIEW and not STRIPE_TEST_KEY
+STRIPE_DISABLED_MSG = "Payments are switched off in this preview because it has no Stripe test-mode key."
+stripe.api_key = None if STRIPE_DISABLED else STRIPE_API_KEY
+if STRIPE_DISABLED:
+    logging.getLogger(__name__).warning("Stripe disabled: preview environment without a Stripe test-mode key")
 
 # ==================== Font registration (multilingual PDF) ====================
 FONTS_DIR = ROOT_DIR / "fonts"
@@ -200,6 +207,23 @@ except Exception as e:
     logging.warning(f"Could not register Noto fonts, falling back to Helvetica: {e}")
 
 app = FastAPI(title="AI Advocate")
+
+_STRIPE_PATHS = ("checkout", "/subscription/cancel", "/subscription/portal", "/subscription/change", "refund", "/webhook/stripe",
+                 "/stripe/", "statutory-cases", "resync-stripe", "comp-cancel", "/commissions/drafts/", "stripe-audit")
+
+
+@app.get("/api/payments/status")
+async def payments_status():
+    """Non-secret: which Stripe mode this environment uses (for deployment checks)."""
+    mode = "off" if STRIPE_DISABLED else ("test" if STRIPE_TEST_KEY else "live")
+    return {"environment": "preview" if IS_PREVIEW else "production", "stripe_mode": mode}
+
+
+@app.middleware("http")
+async def _stripe_off_in_preview(request: Request, call_next):
+    if STRIPE_DISABLED and request.method != "GET" and request.url.path.startswith("/api/") and any(k in request.url.path for k in _STRIPE_PATHS):
+        return JSONResponse({"detail": STRIPE_DISABLED_MSG, "payments_disabled": True}, status_code=503)
+    return await call_next(request)
 api_router = APIRouter(prefix="/api")
 security = HTTPBearer(auto_error=False)
 
@@ -10604,8 +10628,7 @@ async def founder_refund_user(data: RefundPayload, _: dict = Depends(_check_foun
     if not u.get("stripe_customer_id"):
         raise HTTPException(400, "User has no Stripe customer ID")
     try:
-        import stripe as _stripe
-        _stripe.api_key = os.environ.get("STRIPE_API_KEY", "")
+        import stripe as _stripe  # shares the module-level key (None in a preview without a test key)
         # Get the most recent charge
         charges = _stripe.Charge.list(customer=u["stripe_customer_id"], limit=1)
         if not charges.data:

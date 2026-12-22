@@ -1,0 +1,48 @@
+// Arabic wording for the subscription screen (prices and entitlements come unchanged from the server).
+export const AR_PLAN = {
+  "30 usage units every month — renews on the 1st (chat, letters and document checks)": "30 وحدة استخدام كل شهر — تتجدد في اليوم الأول (محادثة ورسائل وفحص مستندات)",
+  "Bigger analyses use more units — Lex always tells you and asks first": "التحليلات الأكبر تستهلك وحدات أكثر — يخبرك Lex دائمًا ويستأذنك أولًا",
+  "View 31 templates": "عرض 31 نموذجًا",
+  "3 files": "3 ملفات",
+  "Emergency rights (always free)": "حقوق الطوارئ (مجانية دائمًا)",
+  "Read-Aloud rights (20 / day)": "القراءة الصوتية للحقوق (20 / يوم)",
+  "300 Lex messages / month (fair use: up to 40 a day) — renews on the 1st of each month": "300 رسالة إلى Lex شهريًا (استخدام عادل: حتى 40 يوميًا) — تتجدد في اليوم الأول من كل شهر",
+  "15 evidence & document analyses / month": "15 تحليلًا للأدلة والمستندات شهريًا",
+  "20 letters / month": "20 رسالة رسمية شهريًا",
+  "Will Writer (England, Wales, Scotland & NI)": "كاتب الوصية (إنجلترا وويلز واسكتلندا وأيرلندا الشمالية)",
+  "Contract Review": "مراجعة العقود",
+  "Court Prep modes": "أوضاع التحضير للمحكمة",
+  "Voice in/out (Read-Aloud: 100 replies / month)": "إدخال وإخراج صوتي (القراءة الصوتية: 100 رد شهريًا)",
+  "Practice Mode": "وضع التدريب",
+  "50 files": "50 ملفًا",
+  "Hey Lex wake word": "كلمة التنبيه «Hey Lex»",
+  "Premium AI (GPT-5.2)": "ذكاء اصطناعي متقدّم (GPT-5.2)",
+  "Everything in Plus": "كل ما في Plus",
+  "600 Lex messages / month (fair use: up to 80 a day) — renews on the 1st of each month": "600 رسالة إلى Lex شهريًا (استخدام عادل: حتى 80 يوميًا) — تتجدد في اليوم الأول من كل شهر",
+  "50 letters + 25 document analyses / month": "50 رسالة رسمية + 25 تحليلًا للمستندات شهريًا",
+  "Outcome Predictor + Contract Drafter + Negotiate": "توقّع النتائج + صياغة العقود + التفاوض",
+  "Live Hearing Recorder (5 hours / month)": "مسجّل الجلسات المباشر (5 ساعات شهريًا)",
+  "Live Legal Assist (6 sessions / month, up to 3 a day, 60 responses each)": "المساعدة القانونية المباشرة (6 جلسات شهريًا، حتى 3 يوميًا، 60 ردًا لكل جلسة)",
+  "Read-Aloud: 150 replies / month": "القراءة الصوتية: 150 ردًا شهريًا",
+  "Translation Mode: 150 / month": "وضع الترجمة: 150 شهريًا",
+  "Advanced reasoning applied automatically to complex questions — up to 30 a month": "استدلال متقدّم يُطبَّق تلقائيًا على الأسئلة المعقدة — حتى 30 شهريًا",
+  "Premium court templates": "نماذج محكمة مميزة",
+  "Long documents — up to 100 pages each, no daily upload limit": "مستندات طويلة — حتى 100 صفحة لكل منها، دون حدّ يومي للرفع",
+  "Unlimited files": "ملفات غير محدودة",
+  "Priority email support": "دعم بريد إلكتروني ذو أولوية",
+  "Everything in Pro": "كل ما في Pro",
+  "Advanced reasoning applied automatically to complex questions — up to 50 a month": "استدلال متقدّم يُطبَّق تلقائيًا على الأسئلة المعقدة — حتى 50 شهريًا",
+  "Live Assist — 6 sessions / month (up to 5 a day, 60 responses each)": "المساعدة المباشرة — 6 جلسات شهريًا (حتى 5 يوميًا، 60 ردًا لكل جلسة)",
+  "Save £100 vs paying monthly": "وفّر 100 £ مقارنة بالدفع الشهري",
+  "12 months full access — no monthly faff": "وصول كامل لمدة 12 شهرًا — دون عناء الدفع الشهري",
+  "£319.99 billed once a year, upfront — your allowance renews every month": "319.99 £ تُدفع مرة واحدة سنويًا مقدمًا — يتجدد رصيدك كل شهر",
+  "Existing subscribers keep their current plan terms.": "يحتفظ المشتركون الحاليون بشروط خطتهم الحالية.",
+};
+
+export const AR_UI = {
+  bestValue: (pct) => `الأفضل قيمة · خصم ${pct}%`, yourPlan: "خطتك", forever: "/دائمًا", yr: "سنة", mo: "شهر",
+  subscribe: "اشترك", stayFree: "البقاء على Free",
+  footer: "يمكنك الإلغاء في أي وقت. الدفع عبر Stripe. الاشتراك عبر الويب يوفّر عليك رسوم Apple/Google.",
+};
+
+export const arPlan = (lang, s) => (lang === "ar-IQ" && AR_PLAN[s]) || s;

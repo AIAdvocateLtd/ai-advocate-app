@@ -46,6 +46,7 @@ import { ExtraCreditsCard } from "./components/ExtraCreditsCard";
 import { QueuedPassesList } from "./components/QueuedPassesList";
 import { HomeNationPrompt } from "./components/HomeNationPrompt";
 import { AllowanceText, FairUseFootnote } from "./useAllowances";
+import { AR_UI, arPlan } from "./planArabic";
 import ConveyancingModal from "@/Conveyancing";
 import { TrustpilotPrompt, AdminTestimonialsCard } from "@/Reviews";
 import { LawMonitoringCard } from "./components/LawMonitoringCard";
@@ -8747,12 +8748,12 @@ function SubscribeModal({ lang, user, onClose, onActivated, presetPlan }) {
                 }}>
                 {t.best_value && (
                   <div style={{ position: "absolute", top: -10, right: 14, background: "var(--gold)", color: "#1a1300", padding: "2px 10px", fontSize: 11, borderRadius: 8, fontWeight: 700 }}>
-                    BEST VALUE · {t.savings_pct}% off
+                    {lang === "ar-IQ" ? AR_UI.bestValue(t.savings_pct) : `BEST VALUE · ${t.savings_pct}% off`}
                   </div>
                 )}
                 {current && (
                   <div style={{ position: "absolute", top: -10, left: 14, background: "#16a34a", color: "#fff", padding: "2px 10px", fontSize: 11, borderRadius: 8, fontWeight: 700 }}>
-                    YOUR PLAN
+                    {lang === "ar-IQ" ? AR_UI.yourPlan : "YOUR PLAN"}
                   </div>
                 )}
                 <div className="flex items-center justify-between">
@@ -8761,12 +8762,12 @@ function SubscribeModal({ lang, user, onClose, onActivated, presetPlan }) {
                     {t.price_gbp === 0 ? (
                       <>
                         <span style={{ fontSize: 22, color: "var(--gold)", fontWeight: 600 }}>£0</span>
-                        <span style={{ fontSize: 12, color: "var(--text-muted)" }}> /forever</span>
+                        <span style={{ fontSize: 12, color: "var(--text-muted)" }}> {lang === "ar-IQ" ? AR_UI.forever : "/forever"}</span>
                       </>
                     ) : (
                       <>
                         <span style={{ fontSize: 22, color: "var(--gold)", fontWeight: 600 }}>£{t.price_gbp}</span>
-                        <span style={{ fontSize: 12, color: "var(--text-muted)" }}>/{t.period === "year" ? "yr" : t.period === "month" ? "mo" : ""}</span>
+                        <span style={{ fontSize: 12, color: "var(--text-muted)" }}>/{t.period === "year" ? (lang === "ar-IQ" ? AR_UI.yr : "yr") : t.period === "month" ? (lang === "ar-IQ" ? AR_UI.mo : "mo") : ""}</span>
                       </>
                     )}
                   </div>
@@ -8775,7 +8776,7 @@ function SubscribeModal({ lang, user, onClose, onActivated, presetPlan }) {
                   {t.highlights.map((h, i) => (
                     <li key={i} style={{ fontSize: 12.5, color: "var(--text-dim)", padding: "3px 0", display: "flex", gap: 8 }}>
                       <Check size={13} style={{ color: "var(--gold)", flexShrink: 0, marginTop: 2 }} />
-                      <span>{h}</span>
+                      <span>{arPlan(lang, h)}</span>
                     </li>
                   ))}
                 </ul>
@@ -8789,17 +8790,17 @@ function SubscribeModal({ lang, user, onClose, onActivated, presetPlan }) {
         <div style={{ flexShrink: 0, marginTop: 12 }}>
           {picked === "free" ? (
             <button className="btn-ghost w-full" data-testid="stay-free-btn" onClick={onClose}>
-              Stay on Free
+              {lang === "ar-IQ" ? AR_UI.stayFree : "Stay on Free"}
             </button>
           ) : (
             <button className="btn-gold w-full" data-testid={`checkout-${picked}-btn`} onClick={() => checkout(picked)} disabled={busy}>
-              {busy ? <span className="spinner" /> : `Subscribe — £${tiers.find(x => x.id === picked)?.price_gbp || ""}/${tiers.find(x => x.id === picked)?.period === "year" ? "yr" : "mo"}`}
+              {busy ? <span className="spinner" /> : `${lang === "ar-IQ" ? AR_UI.subscribe : "Subscribe"} — £${tiers.find(x => x.id === picked)?.price_gbp || ""}/${tiers.find(x => x.id === picked)?.period === "year" ? (lang === "ar-IQ" ? AR_UI.yr : "yr") : (lang === "ar-IQ" ? AR_UI.mo : "mo")}`}
             </button>
           )}
           <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 8, textAlign: "center" }}>
-            Cancel any time. Powered by Stripe. Subscribing on the web saves you the Apple/Google fee.
+            {lang === "ar-IQ" ? AR_UI.footer : "Cancel any time. Powered by Stripe. Subscribing on the web saves you the Apple/Google fee."}
           </div>
-          <FairUseFootnote testid="subscribe-fair-use-note" style={{ marginTop: 6, textAlign: "center" }} />
+          <FairUseFootnote testid="subscribe-fair-use-note" lang={lang} style={{ marginTop: 6, textAlign: "center" }} />
         </div>
         )}
       </div>
