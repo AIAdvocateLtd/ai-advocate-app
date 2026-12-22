@@ -2024,6 +2024,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
   const [hxCaseBusy, setHxCaseBusy] = useState(false);
   const [hxPanelClosed, setHxPanelClosed] = useState(false);
   const [hxNaming, setHxNaming] = useState(null);
+  const [hxRenameTick, setHxRenameTick] = useState(0);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [lexStatus, setLexStatus] = useState("");
@@ -2129,6 +2130,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
           doc_type: data.doc_type, char_count: data.char_count, truncated: data.truncated,
         };
         setAttachedDocs(prev => [...prev, doc]);
+        if (hybrid && hxCaseId) api.post(`/cases/${hxCaseId}/items`, { item_type: "document", item_id: data.doc_id, title: data.filename }).catch(() => {});
         lastDocType = data.doc_type;
         if (data.doc_type === "contract" || data.doc_type === "letter") {
           lastSuggestion = { doc_type: data.doc_type, doc_id: data.doc_id, filename: data.filename };
@@ -2638,7 +2640,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
   return (
     <div className={"modal-bg" + (hybrid ? " hx-chat" : "") + (hybrid && (caseId || hxCaseId) && !hxPanelClosed ? " hx-chat-has-panel" : "")} data-testid="lex-chat-modal">
       {hybrid && (caseId || hxCaseId) && !hxPanelClosed && (
-        <HybridCasePanel api={api} lang={lang} caseId={caseId || hxCaseId} refreshKey={messages.length}
+        <HybridCasePanel api={api} lang={lang} caseId={caseId || hxCaseId} refreshKey={`${messages.length}:${hxRenameTick}:${attachedDocs.length}`}
           onOpenCase={(id) => onOpenCase && onOpenCase(id)} onClose={() => setHxPanelClosed(true)} />
       )}
       {/* ⚖ First-use UPL acknowledgment — UK Legal Services Act 2007 evidence trail */}
@@ -2918,7 +2920,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                                   borderRadius: 999, padding: "1px 6px",
                                   fontSize: 9, fontWeight: 700, flexShrink: 0,
                                 }}>[{c.n}]</span>
-                                <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.title}</span>
+                                <span dir="auto" style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", unicodeBidi: "isolate" }}>{c.title}</span>
                                 <ExternalLink size={10} style={{ opacity: 0.65, flexShrink: 0 }} />
                               </a>
                             ))}
@@ -3132,7 +3134,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
               onSave={async () => {
                 const nm = (hxNaming.name || "").trim();
                 if (nm) { try { await api.patch(`/cases/${hxNaming.id}`, { name: nm }); } catch (e) { aaToast("Couldn't rename the case", "error"); return; } }
-                setHxNaming(null); setMessages(m => [...m]);
+                setHxNaming(null); setHxRenameTick(n => n + 1);
               }} />
           )}
           {hybrid && !busy && !caseId && !hxCaseId && !hxCaseDismissed && sessionId && (() => {
@@ -3148,6 +3150,9 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                   setHxCaseId(cid);
                   aaToast(hx(lang, "caseCreated"), "success");
                   if (cid) {
+                    // File this chat's uploaded documents into the approved case
+                    await Promise.all(attachedDocs.filter(d => d.doc_id).map(d =>
+                      api.post(`/cases/${cid}/items`, { item_type: "document", item_id: d.doc_id, title: d.filename }).catch(() => null)));
                     setHxNaming({ id: cid, name: (r.data.case.name || "").slice(0, 60), suggesting: true });
                     api.post(`/cases/${cid}/auto-name`).then(n => setHxNaming(s => s && s.id === cid && !s.edited ? { ...s, name: (n.data?.name || s.name).slice(0, 60), suggesting: false } : s))
                       .catch(() => setHxNaming(s => s && { ...s, suggesting: false }));
@@ -12566,6 +12571,7 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
         <div data-testid="security-alert-banner" style={{
           background: "linear-gradient(135deg,#3a1410,#2a0808)", border: "1px solid #7f1d1d",
           borderRadius: 12, padding: "12px 14px", marginBottom: 14,
+          ...(IS_HYBRID ? { position: "fixed", top: "calc(8px + env(safe-area-inset-top, 0px))", left: 8, right: 8, zIndex: 30, maxWidth: 744, margin: "0 auto", boxShadow: "0 10px 30px rgba(0,0,0,.6)" } : {}),
           display: "flex", alignItems: "flex-start", gap: 12,
         }}>
           <AlertTriangle size={20} style={{ color: "#fca5a5", flexShrink: 0, marginTop: 2 }} />

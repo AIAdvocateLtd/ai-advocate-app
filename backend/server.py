@@ -7938,6 +7938,7 @@ Items:
             name = (await chat.send_message(UserMessage(text=prompt))).strip().strip('"').strip("'")[:80]
         except Exception:
             name = c["name"]
+    name = (name or "")[:60].strip() or c["name"]  # existing 60-character case-name limit
     if name and name != c["name"]:
         await db.cases.update_one({"id": case_id}, {"$set": {"name": name, "updated_at": datetime.now(timezone.utc).isoformat()}})
     return {"name": name}
