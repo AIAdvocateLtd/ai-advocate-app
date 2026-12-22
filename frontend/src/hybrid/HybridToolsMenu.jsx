@@ -11,8 +11,8 @@ const GROUPS = [
   ["g_advisers", ["lawyers", "legal_aid", "cost", "engagements"]],
 ];
 
-const Tool = ({ tile, locked, onClick }) => (
-  <button className="hx-tool" onClick={onClick} data-testid={`hybrid-tool-${tile.id}`} aria-label={tile.label + (locked ? ` (${tile.req})` : "")}>
+const Tool = ({ tile, locked, onClick, idPrefix = "hybrid-tool-" }) => (
+  <button className="hx-tool" onClick={onClick} data-testid={`${idPrefix}${tile.id}`} aria-label={tile.label + (locked ? ` (${tile.req})` : "")}>
     {tile.Icon ? <tile.Icon size={44} /> : tile.icon}
     <span className="hx-tool-label">{tile.label}</span>
     {tile.sub && <span className="hx-tool-sub">{tile.sub}</span>}
@@ -32,7 +32,12 @@ export const HybridToolsMenu = ({ lang, tiles, hasTier, onTile, onEmergency, onC
     ...(extra.length ? [["g_prepare_more", extra]] : []),
   ].map(([k, list]) => [k, list.filter(match)]).filter(([, list]) => list.length);
   const acct = accountTiles.filter(match);
-  const pick = (t) => { onClose(); onTile(t); };
+  const [recent] = useState(() => { try { return JSON.parse(localStorage.getItem("aa_recent_tools") || "[]"); } catch (e) { return []; } });
+  const recentTiles = recent.map(id => byId[id]).filter(Boolean).slice(0, 3);
+  const pick = (t) => {
+    try { localStorage.setItem("aa_recent_tools", JSON.stringify([t.id, ...recent.filter(x => x !== t.id)].slice(0, 3))); } catch (e) { /* storage unavailable */ }
+    onClose(); onTile(t);
+  };
   return (
     <div className="hx-menu hx-root" role="dialog" aria-modal="true" aria-label={hx(lang, "tools")} data-testid="hybrid-tools-menu">
       <div className="hx-menu-inner">
@@ -43,6 +48,12 @@ export const HybridToolsMenu = ({ lang, tiles, hasTier, onTile, onEmergency, onC
         </div>
         <input className="hx-search" value={q} onChange={e => setQ(e.target.value)} placeholder={hx(lang, "search")} aria-label={hx(lang, "search")} data-testid="hybrid-tools-search" autoFocus />
         <button className="hx-emerg" onClick={() => { onClose(); onEmergency(); }} data-testid="hybrid-tools-emergency"><AlertTriangle size={20} /> {hx(lang, "emergency")} <small>999</small></button>
+        {!q.trim() && recentTiles.length > 0 && (
+          <section data-testid="hybrid-recent-tools">
+            <div className="hx-grp">{hx(lang, "recent")}</div>
+            <div className="hx-grid">{recentTiles.map(t => <Tool key={`r-${t.id}`} tile={t} idPrefix="hybrid-recent-" locked={!hasTier(t.req)} onClick={() => pick(t)} />)}</div>
+          </section>
+        )}
         {sections.map(([k, list]) => (
           <section key={k}>
             <div className="hx-grp">{k === "g_prepare_more" ? hx(lang, "g_prepare") : hx(lang, k)}</div>

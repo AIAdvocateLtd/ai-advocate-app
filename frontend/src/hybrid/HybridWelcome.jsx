@@ -1,11 +1,12 @@
 import React from "react";
 import { hx } from "./strings";
-import { LADY_JUSTICE_URL } from "./config";
+import { LADY_JUSTICE_URL, LADY_JUSTICE_SRCSET, LADY_JUSTICE_SIZES } from "./config";
 import "./hybrid.css";
 
 export const HybridWelcome = ({ lang, langLabel, onStart, onSignIn, onLanguage }) => (
   <div className="hx-welcome hx-root" data-testid="hybrid-welcome">
-    <div className="hx-lady" role="img" aria-label="Lady Justice" style={{ backgroundImage: `url("${LADY_JUSTICE_URL}")` }} />
+    <img className="hx-lady" alt="Lady Justice" src="/assets/lady-justice-1024.webp" srcSet={LADY_JUSTICE_SRCSET} sizes={LADY_JUSTICE_SIZES}
+      decoding="async" fetchpriority="high" data-testid="hybrid-lady-justice" onError={(e) => { e.currentTarget.srcset = ""; e.currentTarget.src = LADY_JUSTICE_URL; }} />
     <div className="hx-welcome-inner">
       <img src="/assets/logo-lockup.png" alt="AI Advocate" className="hx-logo" style={{ height: 54, margin: "0 auto" }} data-testid="hybrid-welcome-logo" />
       <h1 className="hx-headline hx-serif" data-testid="hybrid-welcome-headline">{hx(lang, "headline")}</h1>

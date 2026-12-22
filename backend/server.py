@@ -3105,33 +3105,7 @@ async def get_timeline(user: dict = Depends(get_user)):
     user_id = user["id"]
     items = []
 
-    # 🪄 Smart Case-File auto-promote (Option A): any session with >= 3 turns
-    # that doesn't have a linked case yet gets quietly promoted. The user keeps
-    # full control — they can rename, delete, or manually promote earlier via
-    # the "Save as Case File" button in the timeline UI.
-    try:
-        promote_cursor = db.conversations.aggregate([
-            {"$match": {"user_id": user_id}},
-            {"$group": {"_id": "$session_id", "turns": {"$sum": 1}}},
-            {"$match": {"turns": {"$gte": 3}}},
-        ])
-        async for s in promote_cursor:
-            sid = s["_id"]
-            if not sid:
-                continue
-            already_linked = await db.case_items.find_one(
-                {"user_id": user_id, "item_type": "chat", "item_id": sid,
-                 "deleted_at": {"$in": [None, "", False]}},
-                {"_id": 1},
-            )
-            if already_linked:
-                continue
-            try:
-                await _ensure_case_for_session(user, sid, source="auto")
-            except Exception:
-                logger.exception(f"auto-promote failed for session {sid[:8]}")
-    except Exception:
-        logger.exception("timeline auto-promote pass failed (non-fatal)")
+    # Cases are only created with the customer's explicit approval (Organise Your Case / Save as Case File).
 
     # Chat sessions — group conversations by session, take first message as title.
     # NB: skip rows where deleted_at is set (soft-deleted by Clear Timeline or by

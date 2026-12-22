@@ -14,6 +14,16 @@ export const HybridCaseCard = ({ lang, busy, onCreate, onDismiss }) => (
   </div>
 );
 
+export const HybridCaseNameCard = ({ lang, value, suggesting, onChange, onSave }) => (
+  <div className="hx-case hx-root" data-testid="hybrid-case-name-card">
+    <strong className="hx-serif" style={{ fontSize: 18, color: "#fefdf8" }}>{hx(lang, "nameCase")}</strong>
+    <input className="hx-search" style={{ margin: "10px 0 6px" }} maxLength={60} value={value} onChange={e => onChange(e.target.value)}
+      aria-label={hx(lang, "nameCase")} data-testid="hybrid-case-name-input" />
+    <small style={{ fontSize: 12, color: "#8f8672", display: "block" }}>{suggesting ? hx(lang, "suggesting") : hx(lang, "nameHint")}</small>
+    <button className="hx-gbtn" style={{ marginTop: 10, minHeight: 42, fontSize: 14 }} onClick={onSave} data-testid="hybrid-case-name-save">{hx(lang, "save")}</button>
+  </div>
+);
+
 const KIND = { chat: "💬", document: "📄", doc: "📄", evidence: "🖼", reminder: "⏰", letter: "✉", note: "📝" };
 
 export const HybridCasePanel = ({ api, lang, caseId, refreshKey, onOpenCase, onClose }) => {

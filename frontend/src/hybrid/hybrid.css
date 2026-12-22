@@ -59,7 +59,7 @@
 
 /* Welcome */
 .hx-welcome { position: fixed; inset: 0; z-index: 50; background: #030303; display: flex; flex-direction: column; align-items: center; overflow: hidden; }
-.hx-lady { position: absolute; left: 0; right: 0; top: 6%; height: 64%; background-size: cover; background-position: center 18%;
+.hx-lady { position: absolute; left: 0; right: 0; top: 6%; height: 64%; width: 100%; object-fit: cover; object-position: center 18%;
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 14%, #000 66%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 14%, #000 66%, transparent 100%); animation: hxFade 1s ease both; }
 @media (min-width: 900px) { .hx-lady { left: 50%; transform: translateX(-50%); width: min(720px, 70vw); } }
 .hx-welcome-inner { position: relative; z-index: 2; width: 100%; max-width: 440px; height: 100%; display: flex; flex-direction: column; padding: calc(14px + env(safe-area-inset-top, 0px)) 24px calc(20px + env(safe-area-inset-bottom, 0px)); }
