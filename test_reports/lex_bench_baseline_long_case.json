@@ -1,0 +1,209 @@
+{
+ "variant": "baseline",
+ "at": "2026-12-22T00:54:51.062166+00:00",
+ "turns": [
+  {
+   "scenario": "long_case",
+   "turn": 1,
+   "status": 200,
+   "ms": 43443,
+   "calls": 9,
+   "cost_gbp": 0.0816,
+   "sites": [
+    "deadline",
+    "deepthink-router",
+    "discover",
+    "global_research_discovery",
+    "immigration_scope",
+    "legal_research",
+    "lex-critic",
+    "lex_stream"
+   ],
+   "revised": false,
+   "critic": true,
+   "lex_tokens_in": 11787,
+   "lex_model": [
+    "claude-sonnet-5-5"
+   ],
+   "history_chars": 0,
+   "system_chars": 35126,
+   "answer": "**One quick check first:** is the rented property itself in Cardiff, Wales? I'm assuming it is, because you've described an \"occupation contract\". That is Welsh terminology under the Renting Homes (Wales) Act 2016. The rules differ in England, so if the property is in England, tell me and I'll redo this.\n\n## Your position in short\n\nIf this is a \"no-fault\" notice (a **section 173 notice**), **two months' notice looks too short**, and you do not have to leave in two months.\n\n- **Our reading / app-calculated date:** a Wales section 173 notice served on Wednesday 2 December 2026 gives **six months' notice**. On the dates you gave, you do not have to leave before **Wednesday 2 June 2027**. A solicitor or adviser should confirm this.\n- **Official guidance:** the minimum notice for a no-fault notice on a periodic standard contract is six months, and it cannot be served in the first six months of occupation [3]. Your contract started on 1 February 2024 (your account), so the six-month bar doesn't seem to be the issue. The notice length is.\n- **Not confirmed:** I haven't seen the notice itself. Everything depends on what type of notice it is.\n\n## What I need to know about the notice\n\n1. **What does it say it is?** Look for \"section 173\", \"landlord's notice\", or a stated ground such as rent arrears or breach.\n2. **Is it a fault-based notice?** Notices based on breach, such as serious rent arrears or anti-social behaviour, have different and sometimes much shorter periods [3]. If your landlord says you owe rent, tell me.\n3. **What type of contract do you have?** I'm assuming a periodic standard contract. A fixed term would change the analysis.\n\n## Why a short notice may be invalid\n\n- A section 173 notice that gives less than the required period is generally not a valid notice. Our reading is that the landlord would have to start again with a correct notice.\n- The landlord also has to meet other conditions before a no-fault notice works. These are **not confirmed on your facts**, so check them:\n  - They must be **registered and licensed with Rent Smart Wales**, or have used a licensed agent.\n  - Your **deposit** must be protected in an approved scheme, with the prescribed information given to you.\n  - You must have been given a proper **written statement of the contract**.\n  - There are also time limits on when the landlord must start court proceedings after the notice period ends. Check the current rule with Shelter Cymru.\n- If the notice followed a complaint you made about repairs, mention that. Welsh law has protections against retaliatory eviction.\n\n## The other side's likely arguments\n\n- The landlord may say the notice was a different type, or that it was only a warning and a correct notice will follow.\n- They may serve a fresh, correct section 173 notice. A defective notice usually delays things rather than removing the risk. A valid notice, once the notice period has run, normally leads to a possession order if the court procedure is followed correctly.\n- If they rely on arrears or breach, the facts and the amount owed become the issue.\n\n## What to do, most urgent first\n\n1. **Do not leave just because of this notice.** Even with a valid notice, the landlord needs a **court order** and then bailiff enforcement. Changing the locks or forcing you out is unlawful eviction, and you should contact the council and the police if it happens.\n2. **Keep everything:** the notice, the envelope or email showing how and when it was served, your contract or written statement, your deposit paperwork, and rent payment records. Photograph the notice.\n3. **Check Rent Smart Wales** to see whether your landlord or agent is registered and licensed. It's a free public register.\n4. **Don't ignore it or sign anything.** Reply in writing only after advice. A neutral message such as \"Please confirm under which section and ground this notice is given\" is fine.\n5. **Contact Shelter Cymru** (free housing advice in Wales) now, with the notice in hand. They can confirm validity and next steps.\n6. **Contact Cardiff Council's housing options team.** In Wales you can ask for help when you are threatened with homelessness, and the six-month period is relevant here. Don't wait until the notice period ends.\n7. **Plan ahead.** Even if the notice is defective, a corrected one could follow. Using the time to look at alternatives costs you nothing, and you aren't conceding anything by doing so.\n8. **If court papers arrive**, respond within the time shown on them. That deadline is set by the papers, not by me. Free advice is often available at possession hearings, and a solicitor or Shelter Cymru adviser should act for you if a claim is issued.\n\n## Where England differs\n\nIn England the old section 173 route doesn't apply. The section 21 regime [1] has been changed, and my retrieved copy shows it as repealed or changed for some purposes. I haven't checked the current England position in detail, so don't rely on this if your property is in England.\n\nSend me the exact wording of the notice, including any section number and ground, and I'll go through it with you.\n\n**Legislation check (legislation.gov.uk):**\n- \u201cHousing Act 1988, section 21\u201d has been repealed or changed for some purposes or places (Pt. 1 Ch. 2 omitted (1.5.2026 for specified purposes) by virtue of Renters\u2019 Rights Act 2025 (c. 26), ss. 2(b), 145(1) (8) (with ss. 138, 146(1), 147(1) (2), Sch. 6 paras. 1, 3, 4, 16, 17); S.I. 2026/421, reg. 2(a)). Check whether it still applies to your situation.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Renting Homes (Wales) Act 2016 section 173; Housing Act 1988 [\u26a0 see legislation check] s.21]"
+  },
+  {
+   "scenario": "long_case",
+   "turn": 2,
+   "status": 200,
+   "ms": 53032,
+   "calls": 7,
+   "cost_gbp": 0.1052,
+   "sites": [
+    "deadline",
+    "deepthink-router",
+    "immigration_scope",
+    "legal_research",
+    "lex-critic",
+    "lex-revise",
+    "lex_stream"
+   ],
+   "revised": true,
+   "critic": true,
+   "lex_tokens_in": 16080,
+   "lex_model": [
+    "claude-sonnet-5-5"
+   ],
+   "history_chars": 6049,
+   "system_chars": 42493,
+   "answer": "## What this changes\n\nThe timing matters. You reported the broken boiler on **16 November 2026** and the notice came on **2 December 2026**, 16 days later. That doesn't prove the notice is retaliatory, but it makes the sequence worth taking seriously and documenting.\n\n**A correction to my last answer:** the rules on notice length and landlord conditions came from my general knowledge of the Renting Homes (Wales) Act 2016, not from the retrieved sources. I shouldn't have put a source number on them. The retrieved sources here are mainly consumer-law and England-focused, so please have Shelter Cymru confirm the Welsh points below.\n\n## 1. The boiler: the landlord's duties\n\n- **Your facts:** no hot water since 15 November, reported by text on 16 November.\n- **Our reading (general knowledge, not retrieved):** under the Renting Homes (Wales) Act 2016, a landlord must keep the structure and the installations for water, gas, heating and hot water in repair. The property must also be **fit for human habitation**. A boiler that has failed for over five weeks, in winter, is hard to defend unless the landlord has a good explanation, such as a part on order or you refusing access.\n- **Official guidance (HSE):** annual gas safety checks are a legal duty for landlords [8]. If the boiler is gas, ask for the **gas safety certificate**. A missing or out-of-date one strengthens your position.\n- **Landlord's likely response:** that they didn't get the text, that repairs are in hand, or that access was a problem. A text is usually good evidence of notice, but check for any reply.\n\n## 2. Retaliatory eviction\n\n- **Our reading:** under the Renting Homes (Wales) Act 2016, a court can refuse possession on a no-fault notice if it is satisfied that the landlord gave the notice to avoid their repair or fitness obligations. Council action is **not** a precondition. Your text of 16 November, followed by a notice 16 days later, can support that argument on its own. I haven't verified the exact wording of the provision, so Shelter Cymru should confirm it.\n- **Practical point:** reporting the disrepair to Cardiff Council is a valuable additional step, not a requirement. An inspection and any formal notice create an official record that strengthens your case.\n- **The landlord's best argument:** the notice is unrelated, for example they plan to sell or move in. They don't need to give a reason for a no-fault notice. A court looks at the evidence and the dates.\n\n## 3. Remember the notice itself\n\n- **Our reading:** if it is a no-fault notice served on 2 December 2026, the earliest it can end is **2 June 2027**, and a notice giving two months is probably defective. Even a defective notice may be re-served in correct form, so don't rely on it failing.\n- Whatever the notice says, you can't lawfully be made to leave without a court order and enforcement. Don't leave early on the strength of the notice.\n\n## What to do, most urgent first\n\n1. **Keep paying rent in full.** Don't withhold it. Arrears could give the landlord a fault-based route and weaken your position. Disrepair is dealt with through repairs, compensation or council action, not withholding.\n2. **Send a written repair demand today** by email or letter, plus text. Refer to your text of 16 November, say there has been no hot water since 15 November, ask for a repair date within a short deadline (for example 7 days), and offer access dates. Keep a copy.\n3. **Report it to Cardiff Council's private sector housing / environmental health team.** Ask for an inspection of the hot water and heating and for any formal action. Say that you received a notice shortly after reporting the problem.\n4. **Build your evidence:**\n   - a screenshot of the 16 November text, including the date and any reply\n   - photos or video of the boiler and any error codes\n   - a diary of the days without hot water and the effect on you\n   - receipts for extra costs such as kettles or heaters\n   - the notice and proof of how and when you received it\n5. **Ask for the gas safety certificate and the landlord's Rent Smart Wales registration number** (a free public register check).\n6. **Contact Shelter Cymru now** with the notice in hand. They can check validity, retaliation arguments and any compensation claim. A solicitor is advisable if a possession claim is issued or you want compensation for the disrepair period.\n7. **If the situation is affecting your health, or you have children or a vulnerable person at home**, tell the council housing team and your GP. If there is any gas smell or fumes, leave and call the emergency gas line or 999.\n8. **If court papers arrive**, the deadline on them governs. Act on it immediately.\n\n## Three things that would sharpen this\n\n- Does the notice name **section 173**, or a breach or arrears ground?\n- Has the landlord **replied** to your text, or tried to arrange a repair?\n- Is your rent fully up to date?\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Renting Homes (Wales) Act 2016; HSE Media Centre, landlord gas safety sentencing (2026)]"
+  },
+  {
+   "scenario": "long_case",
+   "turn": 3,
+   "status": 200,
+   "ms": 55841,
+   "calls": 6,
+   "cost_gbp": 0.1099,
+   "sites": [
+    "deepthink-router",
+    "immigration_scope",
+    "legal_research",
+    "lex-critic",
+    "lex-revise",
+    "lex_stream"
+   ],
+   "revised": true,
+   "critic": true,
+   "lex_tokens_in": 16920,
+   "lex_model": [
+    "claude-sonnet-5-5"
+   ],
+   "history_chars": 11309,
+   "system_chars": 39683,
+   "answer": "## What this changes\n\nArrears of \u00a31,900 are the most important new fact so far. They change the risk for you.\n\n- **Your facts:** rent is \u00a3950 a month, and you owe \u00a31,900. That is exactly **two months' rent**.\n- **Our reading (general knowledge, not retrieved):** under the Renting Homes (Wales) Act 2016, a landlord can serve a **fault-based notice for serious rent arrears**. This is a separate route from the no-fault (section 173) notice. For a monthly rent, \"serious\" is generally understood to mean at least two months' rent unpaid. If it applies and the arrears are still at that level at the court hearing, the court generally **must** grant possession and has little discretion. Shelter Cymru should confirm the exact definition, the notice period, and the point in time at which arrears are measured.\n- **Why it matters:** you are exactly on the threshold. Reducing the arrears below two months' rent before any notice or hearing could take away the landlord's strongest route, but I can't confirm the timing rules. Get advice before relying on that.\n\n## How this affects the points we've discussed\n\n- **The notice you received:** if it is a no-fault notice, it still looks too short (six months would run to 2 June 2027). But the landlord could serve a fresh arrears-based notice, probably with a **much shorter notice period** than six months. That is the realistic risk.\n- **Retaliation argument:** this is weaker now. The landlord can say the real reason is non-payment. A court would look at the dates and evidence, and I can't predict how it would weigh the 16 November boiler report against the arrears that began in October. I have not changed my view that council action is not a precondition for raising the argument, but I haven't verified the exact Welsh wording, so ask Shelter Cymru. Keep the 16 November text and the 2 December notice safe, as the 16-day gap is your key evidence. Reporting the boiler to Cardiff Council is a separate, useful step because an inspection creates an official record.\n- **Sources:** the retrieved sources don't support my earlier references to an HSE page or to Welsh notice rules. The duty to arrange annual gas safety checks comes from the Gas Safety (Installation and Use) Regulations 1998 [10], and the Welsh housing rules are from general knowledge.\n\n## The disrepair is still useful to you\n\nNo hot water for over five weeks is a genuine issue. It may give you a claim for **compensation or a reduction in what you owe**. Even so:\n\n- **Don't withhold rent** because of the boiler. Raise the disrepair through the council, a written demand, or a counterclaim if the landlord sues.\n- **Landlord's likely answer:** your arrears began in October, before the boiler failed. That means the boiler is unlikely to excuse the arrears, though it may reduce what you owe.\n\n## What to do, most urgent first\n\n1. **Keep paying current rent in full**, starting with the next due date, so the arrears don't grow. If you can add anything towards the \u00a31,900, do so. Keep proof of every payment.\n2. **Write to the landlord now** offering a realistic repayment plan. For example: \"I lost hours in October. I can pay \u00a3[x] a month towards the \u00a31,900 on top of rent from [date].\" Keep it short, polite and factual. Don't deny the debt. Offering a plan is not an admission that eviction is justified.\n3. **Check your benefits today.** If your income has fallen, you may be able to claim or increase **Universal Credit**, including the housing element. Ask **Cardiff Council** about a **Discretionary Housing Payment** or other hardship help. Eligibility is not confirmed.\n4. **Send the written boiler repair demand and report it to Cardiff Council's private sector housing team**, as set out earlier. Say the notice followed your report.\n5. **Get free debt advice.** Citizens Advice, StepChange and Shelter Cymru can help you prioritise the rent over other debts.\n6. **Contact Shelter Cymru this week**, and take the notice, your contract, your rent statement and the boiler text. Many advice services close or reduce hours over the Christmas period, so check opening times now. Also tell **Cardiff Council's housing options team** you are at risk of losing your home.\n7. **If a new notice or court papers arrive**, deadlines can be short, and the papers set them. Act on the same day and get advice.\n8. **Do not leave** because of a notice alone. The landlord needs a court order, and you can only lawfully be removed by enforcement of that order.\n\n## Facts that would sharpen this\n\n- Does the notice cite **section 173**, or does it mention arrears or breach?\n- Has the landlord **raised the arrears** yet, in writing or by text?\n- Have you paid **any** rent since October, and when is the next payment due?\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Renting Homes (Wales) Act 2016; Gas Safety (Installation and Use) Regulations 1998]"
+  },
+  {
+   "scenario": "long_case",
+   "turn": 4,
+   "status": 200,
+   "ms": 51465,
+   "calls": 7,
+   "cost_gbp": 0.1089,
+   "sites": [
+    "deadline",
+    "deepthink-router",
+    "immigration_scope",
+    "legal_research",
+    "lex-critic",
+    "lex-revise",
+    "lex_stream"
+   ],
+   "revised": true,
+   "critic": true,
+   "lex_tokens_in": 20051,
+   "lex_model": [
+    "claude-sonnet-5-5"
+   ],
+   "history_chars": 16354,
+   "system_chars": 44013,
+   "answer": "## Short answer\n\nEntering your home without notice is very likely a breach of your rights, unless there was a genuine emergency. On its own, a single entry is unlikely to carry serious legal consequences. It matters mainly as evidence of how the landlord is behaving.\n\n**Correction first:** in my last answer I attached a reference to the Gas Safety Regulations. That was not one of the retrieved sources. It was general knowledge, so please treat it as unchecked. The same applies to the rules below, because the retrieved sources don't cover Welsh entry rights.\n\n## The rule (our reading, general knowledge, not retrieved)\n\n- Under the **Renting Homes (Wales) Act 2016**, a landlord (and so their agent) can enter to inspect the property or carry out repairs only after giving **at least 24 hours' notice**, at a **reasonable time of day**. The usual exceptions are a genuine emergency, such as a leak or gas escape, or your agreement. Shelter Cymru should confirm the exact wording.\n- You have the right to live in your home without interference, whether you are in or out. Entering while you were out does not make it lawful.\n- **Your facts:** the agent entered on 10 December without notice while you were out.\n\n## What the other side may say\n\n- **Emergency or repair:** this could be connected to the boiler, but a repair visit still needs notice unless it was an emergency. A five-week-old fault is hard to describe as one.\n- **Consent:** they may point to a text or earlier message where you agreed to access. Check your messages.\n- **Different explanation:** they might say it was a routine inspection, a viewing, or that the agent used an old key arrangement.\n- **Practical reality:** a one-off entry usually leads to a modest or nominal claim. The Protection from Eviction Act 1977 makes harassment of an occupier a criminal offence. A single entry is not automatically harassment, and a course of conduct is not strictly required. The question is whether the acts were intended to make you leave, or to deter you from exercising your rights or pursuing a remedy, such as complaining about the boiler. So the entry should be assessed alongside any other evidence of that intent. A repeated pattern, especially alongside the notice, would strengthen the point.\n\n## Why it matters to your wider position\n\n- It can support the argument that the landlord is behaving poorly after you reported the boiler. That adds to the timeline: boiler reported 16 November, notice 2 December, entry 10 December.\n- Be careful with the dates. The notice (2 December) came **before** the entry (10 December), so the entry doesn't explain the notice. It may show how the landlord is treating you.\n- It does not cancel your arrears. The landlord's rent-arrears route remains the main risk.\n\n## What to do, most urgent first\n\n1. **Establish how you know it happened.** For example, a neighbour, doorbell or CCTV footage, items moved, a message from the agent, or the agent telling you. Write down what you know and when you found out.\n2. **Check for damage or missing items.** If anything was taken or damaged, photograph it and tell the police. Theft is a police matter.\n3. **Write to the landlord and agent** (email or text, so there is a record). State that someone entered on 10 December without 24 hours' notice. Ask who entered and why, and say that future access needs written notice of at least 24 hours at a reasonable time. Offer dates for the **boiler repair** so you aren't seen as blocking it.\n4. **Don't refuse genuine, properly notified access.** Refusing it gives the landlord an argument and delays the boiler.\n5. **Check your occupation contract before changing the locks.** It may restrict this, and a change could be a breach. If you do change them, make sure the landlord can still have properly notified or emergency access. Take advice first if you fear further unauthorised entry.\n6. **Complain to Rent Smart Wales** if the agent is licensed, or check whether the agent is. Agents who break the rules risk their licence. Also use the agent's complaints procedure.\n7. **Tell Shelter Cymru and Cardiff Council** (private sector housing) at the same time as the boiler complaint. A pattern is stronger evidence than a single event.\n8. **Keep paying rent and offer a repayment plan** as discussed. Don't let a dispute over access give the landlord a second reason to act against you.\n9. **If it happens again**, or you feel unsafe, contact the police on 999 if there is immediate danger. If it keeps happening, a solicitor or Shelter Cymru adviser can look at an injunction or a damages claim for harassment or breach of the contract.\n\n## Facts that would help\n\n- How do you know the agent entered, and what reason did they give?\n- Did you ever agree by text or otherwise to access for the boiler?\n- Has the landlord replied about the boiler, the arrears, or this entry?\n\nSource check: some legal references in this answer could not be matched to a source the app retrieved, so unmatched links or numbers were removed. Check any case or section on legislation.gov.uk or caselaw.nationalarchives.gov.uk before relying on it.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Renting Homes (Wales) Act 2016; Protection from Eviction Act 1977]"
+  },
+  {
+   "scenario": "long_case",
+   "turn": 5,
+   "status": 200,
+   "ms": 43916,
+   "calls": 6,
+   "cost_gbp": 0.1032,
+   "sites": [
+    "deepthink-router",
+    "immigration_scope",
+    "legal_research",
+    "lex-critic",
+    "lex-revise",
+    "lex_stream"
+   ],
+   "revised": true,
+   "critic": true,
+   "lex_tokens_in": 20849,
+   "lex_model": [
+    "claude-sonnet-5-5"
+   ],
+   "history_chars": 21779,
+   "system_chars": 41153,
+   "answer": "## Short answer\n\n**Yes, in principle.** A landlord can propose a rent increase even while there is a boiler dispute, arrears and a notice. Having these disputes doesn't stop them. But an increase has to follow a set procedure, and you can check whether it complies. The timing here could also support an argument that it is retaliatory.\n\n**Not confirmed:** the retrieved GOV.UK pages on rent increases [8] and on applying for a market rent determination [9] are England guidance (including changes from 1 May 2026), so they don't apply to your Welsh occupation contract. I'm relying on general knowledge of the Renting Homes (Wales) Act 2016, which Shelter Cymru should confirm.\n\n## The rules (our reading, general knowledge, not retrieved)\n\n- **Your facts:** a periodic standard occupation contract from 1 February 2024, rent \u00a3950 a month. I'm assuming it is a periodic contract and that the property is in Cardiff.\n- **If your contract has its own rent review clause**, the landlord can follow that, and a review under it is valid if it complies with the Act. Check the written statement.\n- **Otherwise**, the landlord generally has to give you a **written notice** stating the new rent and the date it takes effect, which must be **at least two months** after the notice is given. Rent can generally be varied only **once in any 12 months**.\n- **A rent rise cannot take effect immediately or be backdated.** A text saying \"rent goes up next month\" would likely not be valid. Check whether a notice has actually been served and whether it is in writing.\n- **Challenging it:** I can't confirm from the sources I have whether, or how, you could challenge the amount of an increase in Wales. The England tribunal route in [9] should not be assumed to apply. What you can do is check whether the notice follows the rules above (in writing, notice period, once in 12 months, or a valid review clause). Shelter Cymru can advise on any challenge and on time limits, so ask them today. I haven't calculated a deadline because I haven't seen a notice.\n\n## How it fits with your other issues\n\n- **Your arrears:** an increase makes them harder to clear. The old rent stays payable until a valid increase takes effect. **Don't** start paying the new figure early, or stop paying altogether, on the basis that the notice is invalid.\n- **The boiler:** a landlord asking for more rent while hot water has been out for five weeks is a useful point in any complaint or discussion about the increase. Keep it in your records.\n- **Retaliation:** a rent rise sent soon after your 16 November complaint and the 2 December notice adds to the pattern, though it is not a separate ground to block an increase. The landlord's likely answer is that rents have gone up generally, or that the contract provides for review. I'd treat the timing as useful evidence, not as a winning argument.\n- **The eviction route:** a valid increase notice does not end your contract or give the landlord possession. But do not treat it as a sign the landlord has dropped the idea of ending the contract. The arrears are still the real risk.\n\n## What to do, most urgent first\n\n1. **Check whether a rent increase notice has actually been served.** If it arrived by text or conversation, tell me exactly what it says and when you received it. Keep the original, the envelope or email, and the date.\n2. **Check the dates against your history.** Has your rent changed since 1 February 2024? When was the last change? A second increase inside 12 months would be an invalid increase.\n3. **Do not agree to a new rent in writing** or sign anything until you have taken advice. Agreement could remove your right to challenge it.\n4. **Keep paying the current rent** and aim to start reducing the \u00a31,900 arrears. Keep proof of each payment.\n5. **Contact Shelter Cymru now** with the notice, your contract and your rent statement. They can check validity and any deadline. Many services have reduced hours over Christmas, so check opening times today.\n6. **Put it in the same complaint timeline** as the boiler, the notice and the agent's entry, so that Cardiff Council's private sector housing team sees the whole picture.\n7. **If the increase is valid and you can't afford it**, tell Cardiff Council housing options and check your Universal Credit housing element. Ask about a Discretionary Housing Payment. Eligibility is not confirmed.\n\n## What would sharpen this\n\n- Is there a rent increase notice, and what date and effective date does it state?\n- Has your rent ever been increased since February 2024?\n- Does your contract have a rent review clause?\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Renting Homes (Wales) Act 2016]"
+  },
+  {
+   "scenario": "long_case",
+   "turn": 6,
+   "status": 200,
+   "ms": 25880,
+   "calls": 6,
+   "cost_gbp": 0.0688,
+   "sites": [
+    "deepthink-router",
+    "immigration_scope",
+    "legal_research",
+    "lex_stream",
+    "practice"
+   ],
+   "revised": false,
+   "critic": false,
+   "lex_tokens_in": 19674,
+   "lex_model": [
+    "claude-sonnet-5-5"
+   ],
+   "history_chars": 20568,
+   "system_chars": 38927,
+   "answer": "## First, a location check\n\nMy earlier answers assumed you are in **Wales (Cardiff)** and used the Renting Homes (Wales) Act 2016. This conversation is set up for **England**, and the two systems differ. In England, the eviction notices, arrears grounds and notice periods work differently, and some of my earlier points may not apply. **Please tell me whether the flat is in England or Wales, and which council area.** The help below works in both, but the names of schemes and the contacts differ.\n\n## Help with the arrears\n\nThe sources I retrieved don't cover private-tenant arrears help [7]. and [8] are English council pages (Lancaster, Buckinghamshire), mostly aimed at council tenants and council tax. The points below are general knowledge, so confirm them with an adviser.\n\n**1. Universal Credit (UC) housing element**\n- **Your facts:** you lost hours in October, so your earnings and your entitlement may have changed.\n- **Our reading:** if you're working but on a lower income, you may be able to claim UC, or get more of it. UC can include help with rent. Working-age tenants usually go through UC rather than Housing Benefit.\n- Report your changed earnings and your rent on your UC journal, or make a claim at GOV.UK. Use a rent figure that matches your tenancy agreement.\n- UC is normally paid monthly to you. If you're at risk of arrears, you can ask whether the housing element can be **paid direct to the landlord**. It is not guaranteed.\n- A new claim has a waiting period, but you can ask for an **advance payment**. It is repaid from later payments, so weigh that carefully.\n- **Not confirmed:** whether you qualify and how much you'd get. A benefits calculator on Citizens Advice or Turn2us gives a quick estimate.\n\n**2. Discretionary Housing Payment (DHP) from the council**\n- **Our reading:** councils can award DHPs to people who get UC housing costs (or Housing Benefit) and still can't meet their rent. Rules and budgets vary by council. Some will consider help with arrears or a deposit for a new home, and others will only help with current rent.\n- Apply through your council's website or its benefits team. Say that you lost hours, give the amount of arrears, and say that you've received a notice. Keep a copy of the application.\n\n**3. The council's housing options or homelessness team**\n- **Our reading:** if you could lose your home within about 56 days, the council has a duty to help you try to prevent homelessness. A valid eviction notice can trigger this. **Contact them now.** They can look at a payment arrangement with the landlord and at benefits or other support.\n- The duty exists whatever happens with the notice, so don't wait for the notice period to run out.\n\n**4. Free debt and money advice**\n- Free advisers include Citizens Advice, StepChange, National Debtline and Shelter. They can build a realistic budget and help you propose a repayment plan to the landlord. Lancaster's guidance for its own tenants makes the same basic points: work out a budget, get free help if needed and always attend court hearings [7]. It applies to council tenancies, so treat it as an example of good practice rather than your rights.\n- **Our reading:** rent is generally treated as a priority debt because the consequence of falling behind is losing your home. Put it ahead of credit cards and other unsecured debts when you plan your budget.\n\n**5. Your landlord**\n- A realistic written offer, as we discussed (for example, current rent plus \u00a3[x] a month towards the \u00a31,900), helps. If you have a UC award, a copy of it shows the landlord that more money is coming.\n\n## What to do first, most urgent first\n\n1. Check your income and update your UC claim, or start one, today.\n2. Tell the **council housing options team** you are at risk of homelessness and ask about a DHP.\n3. Send the landlord your repayment proposal in writing.\n4. Contact **Shelter** (England: 0808 800 4444, or Shelter Cymru if you are in Wales). Have the notice, your tenancy agreement, your rent statement and your UC details with you. Check Christmas opening times, as many services reduce hours.\n5. If you receive court papers, the deadline on them governs. Act on the same day and attend any hearing. Free on-the-day advice is often available at possession hearings.\n\n## Facts that would sharpen this\n\n- Is the flat in England or Wales, and which council?\n- Do you currently claim UC, and what are your earnings now?\n- What exactly does the notice say, and what is its date?\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: \u2014]"
+  },
+  {
+   "scenario": "long_case",
+   "turn": 7,
+   "status": 200,
+   "ms": 17659,
+   "calls": 8,
+   "cost_gbp": 0.103,
+   "sites": [
+    "",
+    "discover",
+    "global_research_discovery",
+    "immigration_scope",
+    "legal_research",
+    "lex_stream"
+   ],
+   "revised": false,
+   "critic": false,
+   "lex_tokens_in": 18707,
+   "lex_model": [
+    "claude-sonnet-5-5"
+   ],
+   "history_chars": 20001,
+   "system_chars": 36292,
+   "answer": "## Documents to bring to a possession hearing\n\nI don't yet know whether the flat is in **England or Wales**. The core documents are the same either way, but the notice rules and the grounds the landlord relies on differ. Please confirm which. The list below is mostly general knowledge. The only retrieved source that fits is Shelter England's guidance [7], which says to bring originals (or copies if you don't have them) of every document filed with the court, and to arrange them so you can find things quickly.\n\n**1. The court papers (essential)**\n- The claim form and particulars of claim, any hearing notice, and any directions or orders.\n- Your completed defence or response form, if you've filed one, and proof of when you sent it.\n- The court's deadlines are set by those papers, not by me. Act on them the day they arrive.\n\n**2. The tenancy and the notice**\n- Your tenancy or occupation contract and any written statement.\n- The notice the landlord served, with the envelope, email or text it arrived with, and the date you received it. Validity of the notice is often the first thing a court checks, and the retrieved England provisions on possession notices [2] show how technical the requirements are.\n- Any rent increase notice, if there has been one.\n\n**3. Rent and arrears (central if the claim is for arrears)**\n- A current rent statement or bank statements showing every payment since the tenancy began, not just recent months.\n- Proof of payments made since the claim, and anything showing the landlord's arrears figure is wrong.\n- Your Universal Credit award letters, any Discretionary Housing Payment application, and evidence of your reduced hours (payslips, a letter from your employer).\n- A simple **income and expenditure budget**, and your written repayment offer with the landlord's response. Courts look closely at what you can realistically pay.\n\n**4. Evidence about the landlord's conduct**\n- The 16 November boiler report, the 2 December notice, and any repair requests or replies. The timeline matters.\n- Photos, videos and the engineer's or council's reports on the boiler.\n- Your notes and messages about the agent's entry on 10 December.\n- Any complaint to the council and its response.\n\n**5. Compliance documents (ask for them if you don't hold them)**\n- Deposit protection details, and gas safety and electrical certificates. If any are missing, they may affect the landlord's claim, depending on the notice type and the country. An adviser can tell you how.\n\n**6. Personal items**\n- Photo ID, a copy of your contact details, and a list of any witnesses.\n- Any letters from Shelter, Citizens Advice or a solicitor.\n\n## Practical tips\n- Bring **three copies** of everything if you can: one for you, one for the judge, one for the landlord's side. Check what the court papers require.\n- Put the papers in date order with a one-page timeline on top.\n- Arrive early. Free on-the-day duty advice is often available at possession hearings, so ask the court staff when you arrive.\n- **Attend.** If you don't, the court may make an order in your absence.\n- Take advice now rather than waiting for papers. Shelter (England: 0808 800 4444, or Shelter Cymru in Wales) can help. Check their Christmas opening hours.\n\n**Missing facts that change this:** is the flat in England or Wales, has any claim been issued yet, and what type of notice did you receive?\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: \u2014]"
+  },
+  {
+   "scenario": "long_case",
+   "turn": 8,
+   "status": 200,
+   "ms": 18342,
+   "calls": 7,
+   "cost_gbp": 0.0684,
+   "sites": [
+    "deepthink-router",
+    "discover",
+    "global_research_discovery",
+    "immigration_scope",
+    "legal_research",
+    "lex_stream"
+   ],
+   "revised": false,
+   "critic": false,
+   "lex_tokens_in": 19897,
+   "lex_model": [
+    "claude-sonnet-5-5"
+   ],
+   "history_chars": 23579,
+   "system_chars": 36342,
+   "answer": "## What I can see, and one limit\n\nTwo earlier exchanges aren't visible to me. This list comes from what my later replies recorded about your facts. **Please check each item and correct anything wrong.**\n\n## Dates and amounts\n\n| Item | Detail | Notes |\n|---|---|---|\n| Rent | \u00a3950 a month | Recorded as your figure |\n| Arrears | \u00a31,900 | Exactly two months' rent. You said it built up after you lost hours in October |\n| Contract start | 1 February 2024 | Periodic contract, as recorded in my earlier answers |\n| Hours lost | October 2026 | Month only, no exact date |\n| Boiler reported | 16 November 2026 | Your text to the landlord. No hot water for over five weeks |\n| Notice | 2 December 2026 | Dated or received then. I haven't seen it, and I don't know its type or what it says |\n| Agent's entry | 10 December 2026 | Without notice, while you were out |\n| 2 June 2027 | Not a date you gave | My calculation: six months from 2 December. It only matters if the notice is a no-fault notice with a six-month period |\n\nYou have not given me a court claim date, a hearing date, a case number, a rent increase notice date or a payment date.\n\n## Conflict to resolve\n\nSeveral of my earlier answers assumed **Wales (Cardiff)** and the Renting Homes (Wales) Act 2016. This conversation is set up for **England**, and the rules differ on notices, arrears grounds and notice periods. Until you confirm where the flat is, treat the Welsh points, including the 2 June 2027 date, as unreliable. If you are in England, the possession notice rules in the Housing Act 1988 s.8 [2] apply to assured tenancies, and the notice period depends on the ground. Some grounds give as little as two or four weeks [2].\n\n## The most urgent deadline\n\nI can't give you an exact calendar date, because I haven't seen the notice or any court papers. These are the dates that matter, in order:\n\n1. **Any court deadline.** If a claim form or hearing notice arrives, the response date on it overrides everything I've said. Act the same day.\n2. **The date in your 2 December notice.** It will state the earliest date the landlord can start court proceedings, and for some notices a leave-by date. Look at the notice today and tell me what it says. The notice period depends on its type and, for an arrears-based notice, on the ground [2]. A notice alone doesn't mean you must leave, and the landlord needs a court order. Evicting you without one can be a criminal offence [3].\n3. **Practical deadline: this week.** Advice services reduce hours around Christmas. Contact Shelter (England: 0808 800 4444, or Shelter Cymru if you are in Wales) and your council's housing options team before they close.\n\nPlease send me:\n- **Which country** the flat is in\n- **The type of notice**, and the date written on it\n- **Whether any court papers** have arrived\n\n**Legislation check (legislation.gov.uk):**\n- legislation.gov.uk lists changes to \u201cHousing Act 1988, section 8\u201d that are not yet shown in its text \u2014 check the latest position.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Housing Act 1988 s.8; Protection from Eviction Act 1977 s.1]"
+  }
+ ]
+}

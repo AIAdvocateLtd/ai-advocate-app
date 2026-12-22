@@ -19,6 +19,8 @@ _FACT = re.compile(r"£|\$|€|%|\b\d{1,2}(?:st|nd|rd|th)?\s(?:Jan|Feb|Mar|Apr|M
 _STEP = re.compile(r"\b(?:must|should|need to|do not|don't|never|always|next step|first|then|contact|keep|send|apply)\b", re.I)
 _BACKREF = re.compile(r"\b(?:earlier|before|previous(?:ly)?|you (?:said|mentioned|told|gave|wrote|suggested)|that (?:deadline|date|"
                       r"letter|figure|amount|section|step)|remind me|go back|first answer|last answer)\b", re.I)
+CUSTOMER_BUDGET = 8000      # extra room for the customer's own earlier messages once Lex's old answers no longer fit
+OMITTED_ANSWER = "[Lex's answer to this earlier message is not included for length; the customer's message above is complete.]"
 _flag = {"at": -1e9, "on": True}
 
 
@@ -82,14 +84,20 @@ async def load_recent_history(db, user_id: str, session_id: str, decrypt: Callab
             continue
         if um or ar:
             newest_first.append({"user": um, "assistant": ar})
-    if await optimise_on(db):
+    optimise = await optimise_on(db)
+    if optimise:
         ref = _referred(message, newest_first)
         newest_first = [ex if i < KEEP_FULL or i == ref else {**ex, "assistant": condense(ex["assistant"])}
                         for i, ex in enumerate(newest_first)]
-    kept, used = [], 0
+    kept, used, facts = [], 0, 0
     for i, ex in enumerate(newest_first):
         size = len(ex["user"]) + len(ex["assistant"])
         if i >= ALWAYS_KEEP and used + size > CHAR_BUDGET:
+            # the customer's own earlier facts outrank old Lex wording: keep their message, drop only Lex's old answer
+            if optimise and ex["user"] and facts + len(ex["user"]) <= CUSTOMER_BUDGET:
+                kept.append({**ex, "assistant": OMITTED_ANSWER})
+                facts += len(ex["user"])
+                continue
             break
         kept.append(ex)
         used += size

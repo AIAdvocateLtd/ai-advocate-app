@@ -1,0 +1,45 @@
+{
+  "summary": "Tested the AI cost-efficiency and spend-monitoring work. (1) Backend unit suites (test_lex_efficiency, test_control_centre, test_law_alert_incidents, test_cancel_and_payfail): 31/31 pass. (2) GET /api/admin/control/customer-spend live: no token gives 401/403, the Pro user gives 401/403, admin gets 200 with customers[], customer_total_30d_gbp, testing_internal_30d_gbp, background_30d_gbp and note (3/3 pass). The preview DB has no genuine customers (£0.00 genuine, £31 testing/internal, £5.19 background). (3) Control Centre UI, desktop 1920 and mobile 390: Advanced → 'Financial safeguards and allowances' shows cc-customer-spend and cc-spend-totals with the genuine / testing & internal / background split. The note says the figures are estimates and 'no customer is restricted'. The empty state is correct. There were no real customer rows, so I checked the row and detail with a mocked response (page.route). Clicking the row opens cc-spend-detail-<id> with billing month, requests answered, average per request, revenue after VAT/fees, contribution, by model and by feature. One bug: at 390px the row's right-hand figures overflow and are cut off. (4) Regression smoke, one paid call of each, fictional facts. The benchmark holds the per-user Lex lock on qa.pro.preview (every chat got 429 'still answering'), so the 3-turn chat used qa.pro2.preview (Pro). Turn 3 recalled £1,375 and 3 March 2026 correctly. The street and name had been replaced by privacy-scrub placeholders, and Lex said so honestly. Their Argument, Best & Worst Case, Courtroom Trainer (prosecutor), letter generation (deposit_return), contract analysis and Emergency Rights all returned 200 with sensible content. The contract analysis was a fictional tenancy sent through the device-extracted text path; a raw file upload returns 422 by design under the existing privacy hold. (5) One UI Lex chat as qa.pro3 (Pro, mobile): answer arrived in about 80s. No usage, allowance, fair-use or restriction wording appeared on the home screen, in the chat or in the stream events. There were no new s3 restrictions or spend alerts; the only s3_flag today is an informational intensive_usage flag on qa.pro.preview (benchmark spend), with no alert or email, as designed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "stage3.check_spend/_flag", "issue": "Internal and test accounts are not excluded from immediate spend alerts. The weekly digest, the overview and abuse_check skip account_class test/demo/internal, but check_spend does not. An internal account such as qa.pro.preview (at £3.16 today from the benchmark, flag level £3) that reaches £9 in a day sends an immediate owner email and raises a Control Centre 'Unusually high expenditure' alert."},
+      {"endpoint": "spend_monitor.overview (/admin/control/customer-spend)", "issue": "metrics() runs about 8 aggregations per user for every customer before the list is cut to the top 50. With many customers this is an N+1 load and will get slow. Sort the per_user aggregate by cost and limit it to 50 before calling metrics()."},
+      {"endpoint": "control_centre._spend_digest", "issue": "The week marker is written before weekly_digest() sends, so a failed send loses that week's digest. The digest also only runs when the weekly report is switched on (weekly_enabled), so switching off the weekly report silently stops the spend digest too."},
+      {"endpoint": "stage3._flag", "issue": "If the first 'flag' is already at 3x or more it is classed unusually_high and emailed. A later 'escalated' flag the same day sends a second immediate email (the alert is de-duplicated by key, the email is not)."},
+      {"endpoint": "POST /api/lex/chat (buffered)", "issue": "Returns 502 from the ingress after 60s for normal Lex answers (60-90s), and the SSE /lex/chat/stream is also cut at about 60s. The app recovers by polling /lex/sessions, so users are not affected, but API clients using the buffered endpoint fail. Already the case before this work."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CustomerSpend row (frontend/src/cc/Support.jsx)", "issue": "At 390px the right-hand span 'today £x · 7d £x · 30d £x' has flexShrink:0 and overflows the card, so the 30d figure is cut off. Fix: allow wrapping (flexWrap:'wrap' on the .cc-row and remove flexShrink:0, or stack the figures under the email on narrow screens).", "selector": "[data-testid^='cc-spend-row-'] .cc-row", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Control Centre → Advanced → Financial safeguards", "issues": ["The clickable spend row is a div with onClick, not a button: no keyboard access and no aria-expanded.", "The Safeguards list shows 'Lex 2.0 allowances: On for Free' while the Fair use toggles in the same section show 'Lex 2.0 allowances (150/350): Off'. They are probably different (free vs paid) flags, but the labels read as contradictory. Already the case before this work."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/live/test_customer_spend_iter90.py", "/app/tests/live/smoke_iter90_pro.py", "/app/test_reports/pytest/iter90_customer_spend.xml"],
+  "action_items": [
+    "Fix the CustomerSpend row overflow at 390px (Support.jsx row flex layout).",
+    "Skip immediate spend email/alert for account_class test/demo/internal in check_spend/_flag (or record only), matching the digest and overview.",
+    "Limit spend_monitor.overview to the top 50 users before calling metrics() (avoid N+1).",
+    "In _spend_digest, set the week marker only after a successful send; consider decoupling it from the weekly_enabled report toggle.",
+    "Avoid a second immediate email when 'escalated' follows a first flag that was already unusually_high.",
+    "Note: app_flags lex_efficiency.memory is currently {memory: false} in the preview DB (probably set by the benchmark A/B). The code default is on; confirm the intended value before release."
+  ],
+  "critical_code_review_comments": [
+    "chat_memory.condense is deterministic and keeps the opening plus fact/step lines. I checked it locally: a 3756-char answer shrinks to 436 chars and keeps £, dates, the Act section and next steps. _referred correctly picks the back-referenced answer and returns -1 without a back-reference cue.",
+    "rag _SEARCH_CACHE is keyed on the scrubbed query, domains, max_results and depth, with a 600s TTL, kept in memory and cleared above 500 entries. Results are public sources only. OK.",
+    "stage3._email_owner is wrapped in try/except, so a failed email cannot break a customer request. abuse_check runs before the 429 is raised and only adds a DB read.",
+    "control_centre.py is 771 lines (over 700); consider splitting out the spend/report helpers.",
+    "CORS returns access-control-allow-origin: * together with allow-credentials: true. Auth uses Bearer tokens in localStorage (no httpOnly app cookie). This was already the case. bcrypt hash is $2b$; login lockout gives 429 after 5 failures (checked with a TEST_ email)."
+  ],
+  "updated_files": ["/app/tests/live/test_customer_spend_iter90.py", "/app/tests/live/smoke_iter90_pro.py"],
+  "success_rate": {"backend": "100% (31/31 unit + 3/3 live endpoint; all 7 regression smoke features working)", "frontend": "90% (card, totals, note, empty state and detail work on desktop and mobile; mobile row overflow bug)"},
+  "test_credentials": "admin@aiadvocate.co.uk / AdminLex2026!; qa.pro.preview (benchmark holds its Lex lock), qa.pro2.preview and qa.pro3.preview / QaPreview2026!pro",
+  "seed_data_creation": "No seed data. Paid smoke calls created Lex sessions t1-iter90-* on qa.pro/qa.pro2, one UI session on qa.pro3, one saved letter and one saved contract analysis (all fictional). Not deleted, per the briefing's 'never delete Mongo data'. bench-* sessions were not touched.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Live tests run from /app/tests/live (backend conftest blocks preview HTTP). The login response key is access_token. UI: set localStorage aa_token, aa_cookie_consent=essential, aa_lex_upl_ack; dismiss non-uk-warning-continue; settings-btn → JS click open-control-centre-btn → cc-nav-advanced → click '[data-testid=cc-adv-safeguards] > summary'. The preview has no genuine customers, so mock /api/admin/control/customer-spend to see rows. The Lex stream is cut by the ingress at about 60s; smoke_iter90_pro.py reads the saved answer from Mongo (app_crypto.decrypt_text) in that case. Raw contract uploads are held (422) by restricted_data; send device text with header x-aa-device-text: 1 and a body starting with \"[Text extracted on the customer's device]\\n\". The per-user Lex lock means a busy account (benchmark on qa.pro.preview) returns 429; use qa.pro2/qa.pro3."
+}

@@ -1645,3 +1645,12 @@ Production redeploy required. All env vars unchanged.
 
 ## 2026-12-21 Read-only spend investigation (info@harrisbyrneinteriors.co.uk, Pro, signed up 21 Dec)
 - Soft s3 flag (Pro daily flag £3.00 code default); paid cooldown/pause/cost caps NOT enforced (paid_limits_effective_at unset; phase4 apply_paid=false). 14 msgs/16 requests, £3.13 est at list prices (no cache discount), 75% opus lex_stream (deep think 11/14), tokens_in 13k->39k (chat_memory ALWAYS_KEEP=4 bypasses CHAR_BUDGET), lex-revise ran on every answer, 2 duplicate Tavily calls. Only s3 flag ever; 2 paying Pro customers. Recommendations pending approval.
+
+## 2026-12-22 Lex efficiency + spend monitoring (preview, awaiting deploy approval)
+- chat_memory: older long answers condensed deterministically (newest 2 full; back-reference keeps full); customer messages kept even when old answers dropped (CUSTOMER_BUDGET 8000); switch app_flags lex_efficiency.memory (default on).
+- rag: identical public search reuse 10 min (in-memory); usage units.scope official_sites/general_web (the "duplicate" Tavily calls were two different searches by design).
+- Anthropic prompt caching NOT honoured by Emergent proxy (cache_creation 0); OpenAI auto-caches (cached_tokens reported, billing unknown).
+- Revision already conditional; benchmark revisions all triggered by unverified refs/datecheck/critic -> no change.
+- spend_monitor.py: metrics, classify (intensive/unusually_high 3x/suspected_abuse), weekly digest (Mon 08:00 via control_centre hourly), spend:{uid}:{day} alerts auto-resolve; Advanced card CustomerSpend; GET /admin/control/customer-spend.
+- Benchmarks: /app/test_reports/lex_bench_*.json, judge lex_bench_judge.json. No measured cost saving; memory quality improved.
+- Inconsistency: Phase 4 emergency AI-script allowance (3/day,10/month) applies to ALL tiers incl paid.

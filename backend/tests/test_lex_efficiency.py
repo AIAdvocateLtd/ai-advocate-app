@@ -116,3 +116,13 @@ def test_routine_flag_is_digest_only_and_escalations_email_at_once(db, monkeypat
         assert n in (0, 1)  # the routine flag date may fall outside the 7-day window depending on today's date
     finally:
         stage3.init(old) if old is not None else None
+
+
+def test_customer_facts_survive_when_old_answers_no_longer_fit(db):
+    d, run = db
+    huge = "Background. " * 2500  # ~30k chars, cannot be condensed into the budget alongside newer turns
+    run(d.conversations.insert_many([{"user_id": "u1", "session_id": "s1", "user_message": f"Fact {i}: Cardiff, notice dated {i} Dec",
+                                      "assistant_response": huge + f" Section {i} notice.", "created_at": f"2026-12-0{i}"} for i in range(1, 8)]))
+    hist, omitted = run(CM.load_recent_history(d, "u1", "s1", lambda t: t, "list my dates"))
+    assert omitted == 0 and [h["user"][:6] for h in hist] == [f"Fact {i}" for i in range(1, 8)]
+    assert hist[0]["assistant"] == CM.OMITTED_ANSWER
