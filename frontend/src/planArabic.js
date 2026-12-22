@@ -33,15 +33,15 @@ export const AR_PLAN = {
   "Everything in Pro": "كل ما في Pro",
   "Advanced reasoning applied automatically to complex questions — up to 50 a month": "استدلال متقدّم يُطبَّق تلقائيًا على الأسئلة المعقدة — حتى 50 شهريًا",
   "Live Assist — 6 sessions / month (up to 5 a day, 60 responses each)": "المساعدة المباشرة — 6 جلسات شهريًا (حتى 5 يوميًا، 60 ردًا لكل جلسة)",
-  "Save £100 vs paying monthly": "وفّر 100 £ مقارنة بالدفع الشهري",
+  "Save £100 vs paying monthly": "وفّر £100 مقارنة بالدفع الشهري",
   "12 months full access — no monthly faff": "وصول كامل لمدة 12 شهرًا — دون عناء الدفع الشهري",
-  "£319.99 billed once a year, upfront — your allowance renews every month": "319.99 £ تُدفع مرة واحدة سنويًا مقدمًا — يتجدد رصيدك كل شهر",
+  "£319.99 billed once a year, upfront — your allowance renews every month": "£319.99 تُدفع مرة واحدة سنويًا مقدمًا — يتجدد رصيدك كل شهر",
   "Existing subscribers keep their current plan terms.": "يحتفظ المشتركون الحاليون بشروط خطتهم الحالية.",
 };
 
 export const AR_UI = {
   bestValue: (pct) => `الأفضل قيمة · خصم ${pct}%`, yourPlan: "خطتك", forever: "/دائمًا", yr: "سنة", mo: "شهر",
-  subscribe: "اشترك", stayFree: "البقاء على Free",
+  subscribe: "اشترك", stayFree: "البقاء على Free", youreOn: "خطتك الحالية: ", subs: "الاشتراكات", topups: "شحن رصيد لمرة واحدة",
   footer: "يمكنك الإلغاء في أي وقت. الدفع عبر Stripe. الاشتراك عبر الويب يوفّر عليك رسوم Apple/Google.",
 };
 

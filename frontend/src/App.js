@@ -211,7 +211,7 @@ const aaCoolingOffConsent = async (plan) => {
   if (!(await aaConfirm({ title: ki.title, message: ki.lines.join("\n\n"), link: { href: ki.terms_url, label: ki.terms_label },
                           confirmLabel: ki.start, cancelLabel: ki.not_now, testid: "subscribe-key-info" }))) return false;
   try { await api.post("/subscription/immediate-start-consent", { plan, text_version: ki.version, lang: ki.lang }); }
-  catch (e) { aaToast("Couldn't start checkout. Please try again.", "error"); return false; }
+  catch (e) { aaToast(e?.response?.data?.detail || "Couldn't start checkout. Please try again.", "error"); return false; }
   return true;
 };
 // Discreet pre-send check used by every Lex tool: shows each detail and the general term Lex will receive; Edit = nothing sent.
@@ -2034,6 +2034,16 @@ function InviteWitnessFromChatPanel({ caseId, initialContext, onClose }) {
 
 
 // ---------- Lex Chat ----------
+// Unambiguous dates for case records and legal deadlines (e.g. "22 Dec 2026"; deadlines "Tuesday 22 December 2026").
+const caseDate = (d, lang, deadline = false) => new Date(d).toLocaleDateString(lang && lang !== "en-US" ? lang : "en-GB",
+  deadline ? { weekday: "long", day: "numeric", month: "long", year: "numeric" } : { day: "numeric", month: "short", year: "numeric" });
+
+const UK_NATIONS = [
+  { id: "england", label: "England", short: "ENG" }, { id: "wales", label: "Wales", short: "WAL" },
+  { id: "scotland", label: "Scotland", short: "SCO" }, { id: "northern_ireland", label: "Northern Ireland", short: "NI" },
+];
+const ukNation = (j) => (j === "england_wales" ? "england" : ["england", "wales", "scotland", "northern_ireland"].includes(j) ? j : "england");
+
 function LexChat({ lang, country, category, title, onClose, autoMic = false, tier = "free", onSwitchCategory, onSwitchTool, initialSeed = "", resumeSessionId = null, caseId = null, initialFiles = null, hybrid = false, onOpenCase, onChangeLang }) {
   const [messages, setMessages] = useState([]);
   const [initFilesDone, setInitFilesDone] = useState(!(initialFiles && initialFiles.length));
@@ -2055,6 +2065,12 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
   // Lets the user ask "actually, what about UK law?" without leaving their profile
   // permanently. Initialized from the profile country and resets per LexChat mount.
   const [threadCountry, setThreadCountry] = useState(country);
+  const [profileUk, setProfileUk] = useState(null);
+  const [threadUk, setThreadUk] = useState(null);  // UK legal system for this chat only (profile default unchanged)
+  useEffect(() => {
+    if (!localStorage.getItem("aa_token")) return;
+    api.get("/auth/me").then(r => { const j = ukNation(r.data?.jurisdiction); setProfileUk(j); setThreadUk(t => t || j); }).catch(() => {});
+  }, []);
   const [jurisdictionPickerOpen, setJurisdictionPickerOpen] = useState(false);
   useEffect(() => { setThreadCountry(country); }, [country]);
   const { recording, start, stop } = useRecorder();
@@ -2413,6 +2429,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                    ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({
           message: text, session_id: sessionId, language: lang, country: threadCountry, category,
+          uk_jurisdiction: threadCountry === "GB" && threadUk && threadUk !== profileUk ? threadUk : undefined,
           deep_think: deepThink && isPro && !p4, auto_detect: autoDetect, units_ok: unitsOk, reduced_ok: reducedOk, location_country: (localStorage.getItem("aa_here") || "").split("|")[0].replace(/^(EU|OTHER)$/, "") || undefined,
           case_id: caseId || hxCaseId || undefined,
           doc_ids: attachedDocs.length ? attachedDocs.map(d => d.doc_id) : undefined,
@@ -2596,6 +2613,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
       try {
         const { data } = await api.post("/lex/chat", {
           message: text, session_id: sessionId, language: lang, country: threadCountry, category,
+          uk_jurisdiction: threadCountry === "GB" && threadUk && threadUk !== profileUk ? threadUk : undefined,
           deep_think: deepThink && isPro && !p4, auto_detect: autoDetect, units_ok: unitsOk, reduced_ok: reducedOk, location_country: (localStorage.getItem("aa_here") || "").split("|")[0].replace(/^(EU|OTHER)$/, "") || undefined,
           case_id: caseId || hxCaseId || undefined,
           doc_ids: attachedDocs.length ? attachedDocs.map(d => d.doc_id) : undefined,
@@ -2724,7 +2742,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                         animation: "jurisdictionPulse 1500ms ease-out",
                       }}>
                 {hybrid
-                  ? <><Scale size={13} aria-hidden /><span aria-label={hx(lang, "jurisdiction")}>{threadCountry === "GB" ? "UK" : threadCountry}</span></>
+                  ? <><Scale size={13} aria-hidden /><span aria-label={hx(lang, "jurisdiction")}>{threadCountry === "GB" ? (UK_NATIONS.find(n => n.id === threadUk)?.short || "UK") : threadCountry}</span></>
                   : <Flag cc={threadCountry.toLowerCase()} size={14} alt="" />}
                 <ChevronDown size={11} style={{ opacity: 0.7,
                   transform: jurisdictionPickerOpen ? "rotate(180deg)" : "rotate(0)",
@@ -2748,6 +2766,19 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                                 textTransform: "uppercase" }}>
                     {hybrid ? hx(lang, "lawThisChat") : "Change law for this chat only"}
                   </div>
+                  {threadCountry === "GB" && (
+                    <div data-testid="jurisdiction-uk-nations" style={{ borderBottom: "1px solid var(--line)", marginBottom: 4, paddingBottom: 4 }}>
+                      {UK_NATIONS.map(n => (
+                        <button key={n.id} data-testid={`jurisdiction-pick-uk-${n.id}`}
+                                onClick={() => { setThreadUk(n.id); setJurisdictionPickerOpen(false); aaToast(`Lex will use ${n.label} law for this chat only`, "info"); }}
+                                style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", padding: "7px 10px", borderRadius: 8, cursor: "pointer",
+                                         background: threadUk === n.id ? "rgba(247,201,72,0.12)" : "transparent", border: "none", color: "var(--text)", fontSize: 13, textAlign: "left" }}>
+                          <Scale size={13} aria-hidden style={{ color: "var(--gold)" }} /> <span translate="no">{n.label}</span>
+                          {n.id === profileUk && <span style={{ marginLeft: "auto", fontSize: 10, color: "var(--text-muted)" }}>Settings</span>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   {COUNTRIES.map(c => (
                     <button key={c.code}
                             data-testid={`jurisdiction-pick-${c.code}`}
@@ -5608,7 +5639,7 @@ function RecordModal({ lang, country, onClose }) {
                       file_id: result.id,
                       encrypted_content: btoa(unescape(encodeURIComponent(bundle))),
                       iv: "record-shim",
-                      label: `Encounter — ${new Date().toLocaleDateString()}`,
+                      label: `Encounter — ${caseDate(new Date(), localStorage.getItem("aa_lang"))}`,
                     });
                     aaToast("Saved to Vault", "success");
                   } catch (e) { aaToast(e?.response?.data?.detail || "Save failed", "error"); }
@@ -6878,7 +6909,7 @@ function CaseFilesModal({ lang, onClose, openCaseId, isPro, onUpgrade }) {
                       style={{ background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: 12, padding: 14, marginBottom: 8, color: "var(--text)", textAlign: "left", cursor: "pointer" }}>
                 <div style={{ color: "var(--gold)", fontWeight: 600 }}>{c.name}</div>
                 <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}>
-                  {c.status === "open" ? t(lang, "caseStatusOpen") : t(lang, "caseStatusClosed")} · {t(lang, "itemsInCase", { n: c.items_count || 0 })} · {new Date(c.updated_at).toLocaleDateString()}
+                  {c.status === "open" ? t(lang, "caseStatusOpen") : t(lang, "caseStatusClosed")} · {t(lang, "itemsInCase", { n: c.items_count || 0 })} · {caseDate(c.updated_at, lang)}
                 </div>
               </button>
             ))}
@@ -7161,7 +7192,7 @@ function CaseFilesModal({ lang, onClose, openCaseId, isPro, onUpgrade }) {
                           {ev.kind === "deadline" && (
                             <>
                               {ev.summary && <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 2 }}>{ev.summary}</div>}
-                              {ev.due_at && <div style={{ fontSize: 11, color: "#fbbf24", marginTop: 4, fontWeight: 700 }}>Due: {new Date(ev.due_at).toLocaleDateString()} · {ev.status?.toUpperCase()}</div>}
+                              {ev.due_at && <div style={{ fontSize: 11, color: "#fbbf24", marginTop: 4, fontWeight: 700 }}>Due: {caseDate(ev.due_at, lang, true)} · {ev.status?.toUpperCase()}</div>}
                             </>
                           )}
                           {ev.kind !== "lex_turn" && ev.kind !== "deadline" && ev.preview && (
@@ -8170,7 +8201,7 @@ function SettingsModal({ lang, country, user, onClose, onUpdate, setLang, setCou
             <select
               className="input"
               data-testid="settings-uk-jurisdiction-select"
-              value={user.jurisdiction || "england"}
+              value={ukNation(user.jurisdiction)}
               onChange={async (e) => {
                 const j = e.target.value;
                 try {
@@ -8618,7 +8649,7 @@ function SubscribeModal({ lang, user, onClose, onActivated, presetPlan }) {
           <button onClick={onClose} data-testid="subscribe-close" style={{ background: "transparent", border: "none", color: "var(--text)", cursor: "pointer" }}><X size={22} /></button>
         </div>
         <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 12, flexShrink: 0 }}>
-          You're on <strong style={{ color: "var(--gold)" }}>{onTier === "trial_pro" ? "Free Trial (Pro features)" : onTier.toUpperCase()}</strong>.
+          {lang === "ar-IQ" ? AR_UI.youreOn : "You're on "}<strong translate="no" className="notranslate" style={{ color: "var(--gold)" }}>{onTier === "trial_pro" ? "Free Trial (Pro features)" : onTier.toUpperCase()}</strong>.
           {((onTier !== "free" && onTier !== "trial_pro") || user.stripe_subscription_id) && user.stripe_customer_id && (
             <button onClick={openPortal} data-testid="manage-sub-btn" style={{ marginLeft: 8, background: "transparent", border: "1px solid var(--gold-deep)", color: "var(--gold)", borderRadius: 14, padding: "3px 10px", fontSize: 11, cursor: "pointer" }}>{t(lang, "manageSubscription")}</button>
           )}
@@ -8638,7 +8669,7 @@ function SubscribeModal({ lang, user, onClose, onActivated, presetPlan }) {
                 background: tab === "subs" ? "var(--gold)" : "transparent",
                 color: tab === "subs" ? "#1a1300" : "var(--text-dim)",
               }}>
-              Subscriptions
+              {lang === "ar-IQ" ? AR_UI.subs : "Subscriptions"}
             </button>
             <button data-testid="tab-topups-btn" onClick={() => setTab("topups")}
               style={{
@@ -8647,7 +8678,7 @@ function SubscribeModal({ lang, user, onClose, onActivated, presetPlan }) {
                 background: tab === "topups" ? "var(--gold)" : "transparent",
                 color: tab === "topups" ? "#1a1300" : "var(--text-dim)",
               }}>
-              One-time top-ups
+              {lang === "ar-IQ" ? AR_UI.topups : "One-time top-ups"}
             </button>
           </div>
         )}
@@ -8757,7 +8788,7 @@ function SubscribeModal({ lang, user, onClose, onActivated, presetPlan }) {
                   </div>
                 )}
                 <div className="flex items-center justify-between">
-                  <div style={{ fontSize: 17, color: "var(--gold)", fontWeight: 700, fontFamily: "Cinzel, serif" }}>{t.name}</div>
+                  <div translate="no" className="notranslate" style={{ fontSize: 17, color: "var(--gold)", fontWeight: 700, fontFamily: "Cinzel, serif" }}>{t.name}</div>
                   <div style={{ textAlign: "right" }}>
                     {t.price_gbp === 0 ? (
                       <>
@@ -9393,7 +9424,7 @@ function RecycleBinModal({ lang, onClose }) {
               </span>
             </div>
             <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 10 }}>
-              Deleted {new Date(it.deleted_at).toLocaleDateString()} ·
+              Deleted {caseDate(it.deleted_at, localStorage.getItem("aa_lang"))} ·
               <span style={{ color: it.days_left < 7 ? "#fca5a5" : "var(--text-muted)", marginLeft: 4 }}>
                 {it.days_left}d left
               </span>
@@ -13993,7 +14024,7 @@ function HearingRecorderModal({ lang, country, onClose }) {
                     file_id: r.id,
                     encrypted_content: btoa(unescape(encodeURIComponent(bundle))),
                     iv: "hearing-shim",
-                    label: `Hearing — ${new Date().toLocaleDateString()}`,
+                    label: `Hearing — ${caseDate(new Date(), localStorage.getItem("aa_lang"))}`,
                   });
                   aaToast("Hearing saved to Vault", "success");
                 } catch (e) { aaToast(e?.response?.data?.detail || "Save failed", "error"); }

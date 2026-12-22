@@ -1735,3 +1735,11 @@ Production redeploy required. All env vars unchanged.
 - Deletion: reconcile loop every 15 min (startup reconcile runs before the app serves); compliance_run skips ledgered IDs; ledger IDs pruned after 400 days.
 - Tests: tests/test_subscription_compliance.py (7, simulated Stripe), test_deletion_ledger.py (3), test_cancel_and_payfail.py (11) all pass; iteration_99.
 - BLOCKER found: preview backend process has no injected STRIPE_API_KEY, so it loads backend/.env = sk_live_ (LIVE Stripe) although a test slot exists. Real Stripe E2E cancel test not run.
+
+### 2026-12-22 (Stripe separation + final checks) — PREVIEW ONLY
+- Root cause: the platform does not inject STRIPE_API_KEY into the preview backend (only EMERGENT_LLM_KEY/GOOGLE_SITE_VERIFICATION are in /dev/shm/emergent/app.env); server.py load_dotenv reads backend/.env whose STRIPE_API_KEY/STRIPE_PUBLISHABLE_KEY are LIVE (sk_live_/pk_live_). The shell's sk_test_ value is the shared placeholder, not the user's account.
+- Guard: IS_PREVIEW (APP_URL or FRONTEND_URL contains .preview.emergentagent.com) + non-test key → stripe.api_key=None and middleware returns 503 for checkout/consent/cancel/portal/refund/webhook/statutory paths. /api/payments/status → {environment, stripe_mode}. Preview now: stripe_mode "off". Production (no preview URL) keeps its live key.
+- Read-only live Stripe audit: 52 checkout sessions, 27 from preview URLs — all expired/unpaid; 5 live subscriptions and 5 refunds, none linked to preview DB users; preview DB is local (localhost), separate from production Atlas.
+- QA account qa.preview@example.com (test class, comp Pro 14 days). Lex/memory/case/upload/CORS verified (iteration_100).
+- Arabic plan screen: planArabic.js (bullets, badges, tabs, footer, fair-use); tier names marked notranslate.
+- Open: preview needs test-mode STRIPE_API_KEY, STRIPE_PUBLISHABLE_KEY, STRIPE_WEBHOOK_SECRET (+ test price IDs) before Stripe E2E. Privacy scrub lacks card-number pattern and NI 'QQ' prefix (pre-existing, report only). Legacy jurisdiction 'england_wales' value not selectable in Settings (pre-existing).

@@ -83,6 +83,9 @@ if SENTRY_DSN:
         for exc_v in (event.get("exception") or {}).get("values", []) or []:
             for fr in (exc_v.get("stacktrace") or {}).get("frames", []) or []:
                 fr.pop("vars", None)
+            exc_v["value"] = privacy_scrub.mask_cards(exc_v.get("value"))
+        if event.get("logentry"):
+            event["logentry"]["message"] = privacy_scrub.mask_cards(event["logentry"].get("message"))
         return event
 
     sentry_sdk.init(
@@ -208,7 +211,7 @@ except Exception as e:
 
 app = FastAPI(title="AI Advocate")
 
-_STRIPE_PATHS = ("checkout", "/subscription/cancel", "/subscription/portal", "/subscription/change", "refund", "/webhook/stripe",
+_STRIPE_PATHS = ("checkout", "immediate-start-consent", "/subscription/cancel", "/subscription/portal", "/subscription/change", "refund", "/webhook/stripe",
                  "/stripe/", "statutory-cases", "resync-stripe", "comp-cancel", "/commissions/drafts/", "stripe-audit")
 
 
@@ -229,6 +232,7 @@ security = HTTPBearer(auto_error=False)
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO, force=True)
+privacy_scrub.install_card_guard()  # full card numbers never reach AI providers or logs
 
 # ==================== Models ====================
 class UserSignup(BaseModel):
@@ -280,6 +284,7 @@ class ChatMessage(BaseModel):
     auto_detect: bool = True  # detect language of user message, override 'language' for reply
     case_id: Optional[str] = None  # 💬 if set, links this chat session to a case so the conversation appears on the case timeline
     doc_ids: Optional[List[str]] = None  # 📎 attached document IDs from /lex/upload — injected as system context for the whole session
+    uk_jurisdiction: Optional[str] = None  # England/Wales/Scotland/NI for this chat only; the profile setting is not changed
 
 class TTSRequest(BaseModel):
     text: str
@@ -784,6 +789,8 @@ async def set_uk_jurisdiction(data: UKJurisdictionPayload, user: dict = Depends(
     """Set the user's UK-internal jurisdiction (legal system within GB).
     This changes the statutes / courts / terminology Lex applies in chats and letters."""
     j = (data.jurisdiction or "").lower().replace(" ", "_").replace("-", "_")
+    if j in ("england_wales", "england_and_wales"):
+        j = "england"
     if j == "ni":
         j = "northern_ireland"
     if j not in UK_JURISDICTIONS:
@@ -2574,6 +2581,8 @@ async def _lex_release(draft: str, citations: list, research: dict, risk: str, l
 # The frontend renders tokens as they arrive (typewriter effect, but live).
 @api_router.post("/lex/chat/stream")
 async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
+    if data.uk_jurisdiction in UK_JURISDICTIONS and (data.country or "GB") == "GB":
+        user = {**user, "jurisdiction": data.uk_jurisdiction}  # this request only
     import litellm
     import json as _json
     from emergentintegrations.llm.utils import get_integration_proxy_url
