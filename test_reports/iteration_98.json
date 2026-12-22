@@ -1,0 +1,35 @@
+{
+  "summary": "Targeted regression of the director-approved refinements (a)-(f) in a simulated browser (Playwright, preview env only; nothing deployed, no Stripe checkout, no notifications, no real customer records touched). Everything requested passed. (a) On a 390px phone, the Free plan's 'YOUR PLAN' badge (tier-card-free) sits 4px inside the scroll area and is fully visible, and the 'BEST VALUE · 24% off' badge on Yearly Pro is also fully visible. (b) On desktop 1920x800, My Legal Files closes on Escape. With a file open, the first Escape closes the file and the second closes the window. With a delete confirmation open, Escape leaves both the confirmation and the window open; Cancel was clicked and nothing was deleted (still 9 files). (c) In French, Arabic and Chinese the Terms screen is fully translated: translation note, gold summary note, show-english/show-summary buttons, 18+ line, agree line and Accept/Decline. Arabic is laid out right to left. English (en-GB) shows 'I confirm I am 18 years or older.' and no translation notes. Accept stays disabled until both boxes are ticked, in all 4 languages. (d) tests/test_deletion_ledger.py: 3 passed. test@advocate.app and the admin can still sign in, GET /api/auth/me works for both, neither account is in the ledger, and passwords are bcrypt ($2b$). (e) Control Centre -> Customer Support -> cc-legal-drafts lists 8 documents, including SUBSCRIPTION GAP ANALYSIS and EMERGENT QUESTIONS. TERMS v2.0 EN shows formatted headings and bold (43 bold runs, no raw '**' or '#'), with '20–22 Wenlock Road' and clause 12 '£100'. The Marketing & Growth cc-usage-prefs card loads (3 genuine customers, 3 not answered). (f) GET /api/legal/terms?language=en-GB returns TERMS_BODY_EN. That text and the TERMS_UI wording did not change in recent commits; only backend/legal_drafts/*.md changed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "CORS (all /api)", "issue": "Responses send access-control-allow-origin: * together with access-control-allow-credentials: true. This was already the case and does no practical harm because the app uses Bearer tokens, not cookies. Listing the allowed origins explicitly is cleaner."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Terms screen, RTL languages (ar-IQ / ur-PK) with the full English text shown", "issues": ["The authoritative English text inherits dir=rtl from the modal card, so it is right-aligned and the clause numbers move to the end of the line ('About AI Advocate... .1'). Add dir=\"ltr\" to terms-body while showEnglish is true."]},
+      {"screen": "Control Centre legal drafts viewer (MdText)", "issues": ["Markdown tables are shown as raw '|' rows: 14 lines in SUBSCRIPTION_GAP_ANALYSIS, 22 in PRIVACY_v2.0_EN, plus some in LIABILITY_COMPARISON and VERSION_REGISTER. Headings, bold and rules display correctly."]},
+      {"screen": "My Legal Files", "issues": ["If the '?' explainer (files-help-btn) is open, Escape closes the whole Files window rather than just the explainer. Minor and outside the requested scope.", "Already the case: an opened file shows raw markdown '**' in its content view, and the Back button's arrow wraps above the word 'Back' at desktop width."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_deletion_ledger.py", "/app/backend/tests/test_iter98_refinements.py", "/app/test_reports/pytest/iter98.xml"],
+  "action_items": [
+    "Optional: set dir=\"ltr\" on terms-body when the English authoritative text is shown in Arabic or Urdu",
+    "Optional: render markdown tables in cc/Support.jsx MdText, or at least style the '|' rows",
+    "Optional: in FilesModal, have Escape close the explainer first when it is open"
+  ],
+  "critical_code_review_comments": [
+    "account_erasure.reconcile_accounts runs one find per collection per ledger id every 6 hours. This is fine at 39 entries but grows linearly with deletions; a $in batch query would scale better.",
+    "The FilesModal Escape handler checks for aa-confirm in the DOM correctly. AAConfirm itself does not close on Escape, so the user must click Cancel. Acceptable, but Escape could also cancel the confirmation.",
+    "LegalDrafts test ids keep underscores (e.g. cc-legal-draft-terms_v2-0_en-md) because \\W does not match '_'. Note this for future selectors."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter98_refinements.py (new test file only; no app code changed)"],
+  "success_rate": {"backend": "100% (3/3 ledger + 4/4 iter98)", "frontend": "100% of requested checks"},
+  "seed_data_creation": "None. The ledger tests create fictional ledger.*@example.com accounts and erase them; their IDs stay in deletion_ledger by design. One failed-login lockout was triggered for the fictional address test_bruteforce_nobody98@example.com.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Simulated browser only. Run backend tests with AIA_LIVE_AI=1 (conftest blocks HTTP otherwise). Bypass onboarding with localStorage aa_token, aa_cookie_consent=rejected, aa_terms=1, aa_welcome_seen=1, aa_lang, and sessionStorage aa_splash_seen=1. For a fresh Terms flow, clear storage, keep aa_splash_seen and the cookie choice, open /app, then hybrid-welcome-lang-btn -> lang-<code> -> lang-ok-btn -> hybrid-get-started-btn -> lang-ok-btn -> terms-modal. Playwright's normal click reports 'outside of viewport' on modal buttons (entry animation), so click with JS element.click(). Desktop: hybrid-tools-pill -> hybrid-tool-files / hybrid-account-settings. Mobile: hybrid-menu-btn -> hybrid-account-plan. Draft test ids contain underscores."
+}

@@ -163,8 +163,23 @@ export function UsagePreferences({ api }) {
 }
 
 const bold = (s) => s.split(/\*\*(.+?)\*\*/g).map((p, i) => i % 2 ? <strong key={i}>{p}</strong> : p);
+const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
 function MdText({ text }) {
-  return text.split("\n").map((l, i) => {
+  const out = [];
+  const lines = text.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^\s*\|/.test(lines[i])) { out.push(<MdLine key={i} l={lines[i]} />); continue; }
+    const rows = [];
+    while (i < lines.length && /^\s*\|/.test(lines[i])) { if (!/^\s*\|[\s|:-]+\|\s*$/.test(lines[i])) rows.push(cells(lines[i])); i++; }
+    i--;
+    out.push(<table key={`t${i}`} style={{ borderCollapse: "collapse", width: "100%", margin: "6px 0", fontSize: 12 }}><tbody>
+      {rows.map((r, ri) => <tr key={ri}>{r.map((c, ci) => <td key={ci} style={{ border: "1px solid var(--line)", padding: "4px 6px", verticalAlign: "top", fontWeight: ri === 0 ? 700 : 400 }}>{bold(c)}</td>)}</tr>)}
+    </tbody></table>);
+  }
+  return out;
+}
+function MdLine({ l }) {
+  return [l].map((l, i) => {
     const h = l.match(/^(#{1,3})\s+(.*)/);
     if (h) return <div key={i} style={{ fontWeight: 700, color: "var(--gold)", fontSize: h[1].length === 1 ? 16 : 14, margin: "10px 0 4px" }}>{bold(h[2])}</div>;
     if (/^---+$/.test(l.trim())) return <hr key={i} style={{ border: 0, borderTop: "1px solid var(--line)", margin: "8px 0" }} />;

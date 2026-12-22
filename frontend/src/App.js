@@ -569,7 +569,7 @@ function TermsScreen({ lang, onAccept, onDecline, onChangeLang }) {
             {TU.sum}
           </p>
         )}
-        <div data-testid="terms-body" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: 14, background: "#0a0a0a", borderRadius: 12, border: "1px solid var(--line)", marginTop: 10, fontSize: 12.5, color: "var(--text-dim)", lineHeight: 1.65, whiteSpace: "pre-wrap" }}>
+        <div data-testid="terms-body" dir={showEnglish ? "ltr" : undefined} style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: 14, background: "#0a0a0a", borderRadius: 12, border: "1px solid var(--line)", marginTop: 10, fontSize: 12.5, color: "var(--text-dim)", lineHeight: 1.65, whiteSpace: "pre-wrap" }}>
           {busy ? <span className="spinner" /> : (showEnglish ? englishFull : body)}
         </div>
         {englishFull && !showEnglish && (
@@ -5708,11 +5708,11 @@ function FilesModal({ lang, onClose }) {
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== "Escape" || document.querySelector('[data-testid="aa-confirm"]')) return;
-      if (open) setOpen(null); else onClose();
+      if (showExplain) setShowExplain(false); else if (open) setOpen(null); else onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, onClose, showExplain]);
   const removeFile = async (id, e) => {
     e?.stopPropagation?.();
     const ok = await aaConfirm({
