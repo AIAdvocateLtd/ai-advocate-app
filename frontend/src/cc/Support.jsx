@@ -162,6 +162,16 @@ export function UsagePreferences({ api }) {
   );
 }
 
+const bold = (s) => s.split(/\*\*(.+?)\*\*/g).map((p, i) => i % 2 ? <strong key={i}>{p}</strong> : p);
+function MdText({ text }) {
+  return text.split("\n").map((l, i) => {
+    const h = l.match(/^(#{1,3})\s+(.*)/);
+    if (h) return <div key={i} style={{ fontWeight: 700, color: "var(--gold)", fontSize: h[1].length === 1 ? 16 : 14, margin: "10px 0 4px" }}>{bold(h[2])}</div>;
+    if (/^---+$/.test(l.trim())) return <hr key={i} style={{ border: 0, borderTop: "1px solid var(--line)", margin: "8px 0" }} />;
+    return <div key={i}>{bold(l.replace(/^> ?/, "")) || "\u00a0"}</div>;
+  });
+}
+
 export function LegalDrafts({ api }) {
   const [files, setFiles] = useState(null);
   const [doc, setDoc] = useState(null);
@@ -174,7 +184,7 @@ export function LegalDrafts({ api }) {
       {files && <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{files.map(n => (
         <button key={n} className="btn-ghost" style={{ padding: "5px 10px", fontSize: 12 }} onClick={() => open(n)} data-testid={`cc-legal-draft-${n.replace(/\W+/g, "-").toLowerCase()}`}>{n.replace(/\.md$/, "").replace(/_/g, " ")}</button>))}</div>}
       {doc && <div data-testid="cc-legal-draft-view" style={{ marginTop: 10, maxHeight: 480, overflowY: "auto", whiteSpace: "pre-wrap", fontSize: 12.5, lineHeight: 1.6, background: "rgba(0,0,0,.25)", border: "1px solid var(--line)", borderRadius: 10, padding: 12 }}>
-        {doc.text === null ? <span className="spinner" /> : doc.text}</div>}
+        {doc.text === null ? <span className="spinner" /> : <MdText text={doc.text} />}</div>}
       <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 8 }}>Visible to administrators only. Customers still see the current Terms. Nothing is sent or published from here.</div>
     </Card>
   );

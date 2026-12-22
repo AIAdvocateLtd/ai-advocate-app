@@ -7659,7 +7659,7 @@ async def case_from_session(data: CaseFromSessionReq, user: dict = Depends(get_u
     # Optional rename / re-categorise on the spot so the user can correct the auto-title
     upd = {}
     if data.name_override and data.name_override.strip():
-        upd["name"] = data.name_override.strip()[:120]
+        upd["name"] = data.name_override.strip()[:60]
     if data.category_override:
         upd["category"] = data.category_override[:40]
     if upd:
@@ -7856,6 +7856,7 @@ async def get_case(case_id: str, user: dict = Depends(get_user)):
 async def update_case(case_id: str, data: CaseUpdate, user: dict = Depends(get_user)):
     upd = {k: v for k, v in data.dict(exclude_none=True).items() if k in ("name", "summary", "status")}
     if not upd: raise HTTPException(400, "Nothing to update")
+    if "name" in upd: upd["name"] = upd["name"].strip()[:60]
     if "summary" in upd: upd["summary"] = encrypt_text(upd["summary"])
     upd["updated_at"] = datetime.now(timezone.utc).isoformat()
     r = await db.cases.update_one({"id": case_id, "user_id": user["id"]}, {"$set": upd})

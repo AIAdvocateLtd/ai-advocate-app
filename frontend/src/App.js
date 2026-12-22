@@ -2360,6 +2360,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
       if (est?.active && est.insufficient) {
         await aaConfirm({ title: t(lang, "usageConfirmTitle"), message: t(lang, "usageInsufficient",
           { units: est.units, left: est.units_left, renews: est.renews }), confirmLabel: t(lang, "ok"), cancelLabel: t(lang, "usageCancel") });
+        setInput(shown);
         return;
       }
       if (est?.active && est.confirm) {

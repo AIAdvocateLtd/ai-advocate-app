@@ -1,0 +1,46 @@
+{
+  "summary": "Full regression of AI Advocate (preview only, nothing deployed) using fictional TEST_ scenarios and test/admin accounts only. SIMULATED BROWSER TESTING ONLY (Playwright Chromium at 390x844 mobile and 1920x1080 desktop viewports). NO physical-device testing was done. No Stripe checkout, no cancel-confirm, no real refunds, no real customer notifications. No real customer conversations or documents were opened. Backend: 17/17 new pytest checks pass (usage-preference PATCH, admin usage-preferences KPI incl. test-account exclusion and live-update, legal-drafts listing/view/traversal 404/401/403, current Terms unchanged). Frontend: every requested flow was verified working: splash video, hybrid welcome, welcome language picker (cancel, FR returns to welcome as 'Commencer', AR RTL), Get Started -> language confirm -> Terms with accept gated on both checkboxes, UI sign-in, usage sheet gating/backdrop/skip/pick/no-reappear, Settings selector, flag language vs jurisdiction independence, streamed Lex answer, .txt upload analysed, tools menu (search, Emergency Rights, Recently Used capped at 3), Timeline does not auto-create a case, explicit case creation with 60-char name, plan prices, Emergency Rights for Free, Control Centre usage-prefs card + live update, legal drafts card (6 docs) and privacy. Only minor issues found.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PATCH /api/cases/{case_id} and POST /api/cases/from-session (name_override)", "issue": "The 60-character case-name limit is enforced only in the frontend (input maxLength=60 and slice). The API accepts any length on PATCH and up to 120 on from-session name_override. Add a server-side max of 60."},
+      {"endpoint": "CORS (server.py ~19327, CORS_ORIGINS=\"*\")", "issue": "allow_origins='*' together with allow_credentials=True; the response echoes access-control-allow-origin:* for an arbitrary Origin. This is low risk because auth uses a Bearer token (aa_token in localStorage, no httpOnly auth cookie), but the playbook expects explicit origins. Pre-existing, not part of this change."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Lex chat usage-confirmation (allowance exhausted)", "issue": "When a question is blocked because the Free allowance is 0, the typed question is cleared from the composer and chat-input is empty after OK, so the user must retype it once the allowance renews or they top up.", "selector": "[data-testid=chat-input]", "priority": "LOW"},
+      {"component": "My Legal Files modal (opened from tools menu)", "issue": "Escape does not close the modal. Only the X works (keyboard accessibility).", "selector": ".modal-bg", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Control Centre -> Customer Support -> Terms & Privacy v2.0 drafts", "issues": ["Draft text is shown as raw Markdown (#, **bold** markers visible). Readable, but rendering the Markdown would help the director's review."]},
+      {"screen": "Welcome / Terms (mobile 390px)", "issues": ["The cookie banner covers the bottom of the welcome and Terms screens (lang button, Get Started, and the agree/18+ checkboxes on Terms) until it is dismissed. Users must answer cookies first. Acceptable, but worth knowing."]},
+      {"screen": "Terms (FR/AR)", "issues": ["The line 'Summary in your language. The full English version is the legally authoritative text.' stays in English in the French and Arabic Terms."]},
+      {"screen": "Plan modal", "issues": ["The 'YOUR PLAN' badge on the Free card is slightly clipped at the top edge on mobile."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_usage_prefs_legal_drafts.py", "/app/test_reports/pytest/pytest_iter97.xml"],
+  "action_items": [
+    "Optional: enforce case name <= 60 chars server-side (CaseUpdate.name, from-session name_override).",
+    "Optional: render Markdown in cc-legal-draft-view.",
+    "Optional: keep the typed question in the composer when the usage-confirmation gate blocks a send.",
+    "Optional: close modals on Escape (My Legal Files).",
+    "Optional: set explicit CORS_ORIGINS instead of '*' with credentials."
+  ],
+  "critical_code_review_comments": [
+    "UsagePreferenceSheet onPick in App.js (~12651) swallows PATCH errors silently (.catch(() => {})). If the save fails, the sheet closes and the user gets no feedback, and the sheet returns next session. Consider a toast.",
+    "Usage sheet gating polls the DOM every 1.5s for .modal-bg / cookie-consent / non-uk-warning-modal / .hx-sheet-bg. It works (verified), but any future modal without the .modal-bg class would not block it.",
+    "usage-preferences endpoint uses the same GENUINE filter as other CC KPIs. It returns counts only, with no per-customer data. Verified that test-class accounts are excluded and that flipping one to 'customer' changes total and business counts.",
+    "legal-drafts endpoint validates name against the glob whitelist, so traversal (../server.py, /etc/passwd, .env, URL-encoded) returns 404. Correct.",
+    "Lex quality observation (not a code bug): in the 2nd answer Lex self-corrected that a GOV.UK source cited in the 1st answer had not been provided to it. The post-check is working, but the 1st answer briefly carried an unsupported reference."
+  ],
+  "updated_files": ["/app/backend/tests/test_usage_prefs_legal_drafts.py (new test file only; no application code changed)"],
+  "success_rate": {"backend": "100% (17/17)", "frontend": "100% of requested flows passed (minor UX/design notes only)"},
+  "test_credentials": "test@advocate.app / Test12345! (Free, account_class=test, 0 of 30 units left this month, so Lex is blocked by the allowance gate. Used admin for Lex Q&A). admin@aiadvocate.co.uk / AdminLex2026! (Pro, internal; no MFA prompt on login).",
+  "seed_data_creation": "No seed data. Created: 2 Lex conversations + 1 lex_upload (TEST_tenancy_note.txt, fictional) on the admin account; 1 case 'TEST_ XXX...' (id fd141ff8-aa38-416b-8570-7ef2ff1b9e54) on the admin account, soft-deleted via DELETE /api/cases/{id} (sits in the admin's recycle bin for 30 days). test@advocate.app: usage_preference was temporarily unset, then set through skip/business/personal/both; account_class was briefly set to 'customer' and back to 'test'. FINAL STATE VERIFIED: account_class='test', usage_preference='both'. Jurisdiction on one test chat was set to US for that chat only (per-chat). Language restored to en-GB.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run backend tests with AIA_LIVE_AI=1 (conftest blocks HTTP to the preview host otherwise; this file makes no AI calls): cd /app/backend && AIA_LIVE_AI=1 python -m pytest tests/test_usage_prefs_legal_drafts.py -p no:xdist. In the UI, bypass onboarding by setting localStorage aa_token (from /api/auth/login access_token), aa_cookie_consent=rejected, aa_terms=1, aa_welcome_seen=1, aa_lang, and sessionStorage aa_splash_seen=1. The non-UK modal appears (test browser is in the US); click non-uk-warning-continue. Lex message testids are msg-user-N / msg-lex-N. Desktop uses hybrid-tools-pill, mobile uses hybrid-menu-btn. Control Centre KPI testids are cc-kpi-up-*. Current genuine customers = 3, all unanswered.",
+  "rca of the issue": "N/A: no blocking bugs found."
+}
