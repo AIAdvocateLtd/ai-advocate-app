@@ -119,8 +119,14 @@ def _fernet(doc: dict) -> Optional[Fernet]:
     return Fernet(app_crypto.decrypt_text(w).encode()) if w else None
 
 
+async def privacy_scrub_card(raw: bytes, filename: str):
+    import privacy_scrub
+    return await privacy_scrub.acard_text_in_file(raw, "", filename)
+
+
 def _enc(f: Fernet, s: str) -> str:
-    return f.encrypt(s.encode()).decode()
+    import privacy_scrub
+    return f.encrypt(privacy_scrub.mask_stored(s).encode()).decode()
 
 
 def _dec(f: Fernet, s: str) -> str:
@@ -340,6 +346,8 @@ async def ingest(db, *, user_id: str, case_id: str, item_id: str, raw: bytes, fi
 async def _process(db, doc: dict, f: Fernet, raw: bytes, filename: str):
     upd = {}
     store = original_store()
+    if store and await privacy_scrub_card(raw, filename):
+        store = None
     if store:
         path = await asyncio.to_thread(store.put, f"ai-advocate/case-docs/{doc['user_id']}/{doc['id']}.bin",
                                        f.encrypt(raw))

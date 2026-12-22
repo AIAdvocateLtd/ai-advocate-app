@@ -44,6 +44,8 @@ def encrypt_text(plaintext: Optional[str]) -> Optional[str]:
     if isinstance(plaintext, str) and plaintext.startswith(PREFIX):
         # already encrypted — no double-encryption
         return plaintext
+    import privacy_scrub
+    plaintext = privacy_scrub.mask_stored(plaintext)
     token = _FERNET.encrypt(plaintext.encode("utf-8"))
     return f"{PREFIX}{token.decode('ascii')}"
 

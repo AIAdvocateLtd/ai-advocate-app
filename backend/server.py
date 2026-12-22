@@ -233,6 +233,7 @@ security = HTTPBearer(auto_error=False)
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO, force=True)
 privacy_scrub.install_card_guard()  # full card numbers never reach AI providers or logs
+privacy_scrub.install_storage_guard()  # ...nor MongoDB
 
 # ==================== Models ====================
 class UserSignup(BaseModel):
@@ -12598,6 +12599,8 @@ async def upload_engagement_file(eid: str, data: EngagementFileShare, authorizat
         raise HTTPException(400, "Invalid base64 content")
     if len(raw) > ENGAGEMENT_FILE_MAX_BYTES:
         raise HTTPException(413, "File too large (max 12MB)")
+    if await privacy_scrub.acard_text_in_file(raw, data.mime_type):
+        raise HTTPException(422, privacy_scrub.CARD_UPLOAD_MSG)
     count = await db.engagement_files.count_documents({"engagement_id": eid})
     if count >= ENGAGEMENT_FILE_LIMIT:
         raise HTTPException(402, f"Engagement file limit reached ({ENGAGEMENT_FILE_LIMIT}).")
@@ -13733,7 +13736,8 @@ If the document is NOT a contract, set contract_type=\"other\" and verdict_one_l
         logger.warning(f"Contract legislation check failed (analysis unchanged): {e!r}")
     try:
         import base64 as _b64
-        file_b64 = _b64.b64encode(raw_bytes).decode("ascii") if (raw_bytes and len(raw_bytes) <= 8 * 1024 * 1024) else None
+        file_b64 = _b64.b64encode(raw_bytes).decode("ascii") if (raw_bytes and len(raw_bytes) <= 8 * 1024 * 1024
+                                                                 and not await privacy_scrub.acard_text_in_file(raw_bytes)) else None
         rec_id = str(uuid.uuid4())
         await db.contract_analyses.insert_one({
             "id": rec_id, "user_id": user_id,
@@ -13885,7 +13889,8 @@ If the document is NOT a contract, set contract_type=\"other\" and verdict_one_l
     # after base64 inflation; the file-size guard above already keeps raw <12MB.
     try:
         import base64 as _b64
-        file_b64 = _b64.b64encode(raw).decode("ascii") if len(raw) <= 8 * 1024 * 1024 else None
+        file_b64 = _b64.b64encode(raw).decode("ascii") if (len(raw) <= 8 * 1024 * 1024
+                                                           and not await privacy_scrub.acard_text_in_file(raw)) else None
         rec_id = str(uuid.uuid4())
         await db.contract_analyses.insert_one({
             "id": rec_id, "user_id": user["id"],
@@ -18819,6 +18824,8 @@ async def evidence_public_upload(
     import hashlib as _hl
     sha = _hl.sha256(raw).hexdigest()
     mt = (file.content_type or "application/octet-stream").lower()
+    if await privacy_scrub.acard_text_in_file(raw, mt, file.filename or ""):
+        raise HTTPException(422, privacy_scrub.CARD_UPLOAD_MSG)
     kind = ("photo" if mt.startswith("image/") else
             "video" if mt.startswith("video/") else
             "audio" if mt.startswith("audio/") else "document")
