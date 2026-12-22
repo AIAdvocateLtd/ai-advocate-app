@@ -289,6 +289,11 @@ async def link(user_ids: list, by: str, reason: str = "", confirmed: bool = Fals
     users = [u async for u in _db.users.find({"id": {"$in": user_ids}}, _P)]
     if len(users) < 2:
         raise HTTPException(400, "Choose at least two existing accounts.")
+    paid = [u.get("email") for u in users if (u.get("tier") or "free") not in ("free", "trial_pro")]
+    if paid:
+        raise HTTPException(400, f"Only Free allowances can be linked; paid account(s): {', '.join(paid)}.")
+    if len({u.get("allowance_group") for u in users if u.get("allowance_group")}) > 0:
+        raise HTTPException(409, "One or more of these accounts is already linked. Unlink that group first, then link again.")
     gid = sorted(users, key=lambda u: u.get("created_at") or "")[0]["id"]
     now = datetime.now(timezone.utc).isoformat()
     for u in users:
@@ -302,7 +307,12 @@ async def link(user_ids: list, by: str, reason: str = "", confirmed: bool = Fals
 
 
 async def unlink(user_ids: list, by: str, reason: str = "") -> int:
-    users = [u async for u in _db.users.find({"id": {"$in": user_ids}}, {"id": 1, "email": 1})]
+    gids = [u["allowance_group"] async for u in _db.users.find({"id": {"$in": user_ids}, "allowance_group": {"$nin": [None, ""]}},
+                                                               {"allowance_group": 1})]
+    if not gids:
+        raise HTTPException(400, "None of these accounts is linked.")
+    users = [u async for u in _db.users.find({"allowance_group": {"$in": gids}}, {"id": 1, "email": 1})]  # whole group, never a stranded member
+    user_ids = [u["id"] for u in users]
     await _db.p4_link_audit.insert_one({"action": "unlinked", "user_ids": user_ids, "emails": [u.get("email") for u in users],
                                         "reason": (reason or "").strip()[:500], "by": by,
                                         "at": datetime.now(timezone.utc).isoformat()})

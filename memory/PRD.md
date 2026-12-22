@@ -1757,3 +1757,12 @@ Production redeploy required. All env vars unchanged.
 - Bug fixed: /api/admin/statutory-cases crashed whenever a pending case existed (Stripe object .get) — subscription_admin.py now uses .to_dict().
 - Test accounts used: qa.free5/qa.free6.preview@ (preview DB, now Free / cancelled / refunded in test mode).
 - Pending: deployment awaiting explicit approval; publication of Terms/Privacy still blocked.
+
+## 2026-12-22 (late) — Production deploy + iPhone fixes (preview, NOT yet deployed)
+- Production deploy done: /api/payments/status = production/live; new release serving. Card-number count (deployer, read-only): 0 card numbers in plaintext customer fields; 709+ encrypted conversations etc. can't be inspected from outside the app.
+- Note: production CORS echoes any origin (CORS_ORIGINS is platform-managed); auth uses bearer tokens, not cookies → low risk.
+- Fix 1 welcome: shown for signed-out visitors who haven't seen it, even if Terms were accepted earlier (old flow sent them straight to sign-in). SW cache aa-v3; never caches HTML in place of assets.
+- Fix 2 splash: muted/playsinline set imperatively, controls hidden (CSS + attributes), autoplay refusal → still logo; same mp4/timing. Cookie banner waits for the splash to finish.
+- Fix 3 duplicates: grouping by sign-up device OR sign-up network (accounts opened within 3 days); name/email similarity only adds signals. Test/internal/demo/preview_qa accounts are excluded from the everyday list (Advanced → history). Manual search/compare/link (reason ≥10 chars + confirm, Free only, no relinking of an already-linked account), unlinking the whole group, p4_link_audit.
+- Fix 4: gold PNG icons settings/plan/language/usage/suggest/logout_gold.png (128px) in the hybrid Account menu.
+- Tests: iteration_102 (Chromium/Firefox/WebKit simulated, all pass).

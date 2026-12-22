@@ -17646,7 +17646,7 @@ function App() {
   return (
     <div className="App app-shell">
       <AAConfirmHost />
-      <CookieConsentBanner />
+      {!showSplash && <CookieConsentBanner />}
       <PWAInstallPrompt />
       {showSplash && <SplashScreen onDone={() => { sessionStorage.setItem("aa_splash_seen", "1"); setShowSplash(false); }} />}
       {(step === "lang" || step === "auth") && !welcomeDone && !showSplash && (

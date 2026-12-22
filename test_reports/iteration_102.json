@@ -1,0 +1,51 @@
+{
+  "summary": "PREVIEW only. Engines actually run: Chromium (headless shell 1259), Firefox 1522 (Playwright build), WebKit 26.4 (Playwright build), all at 390x844 in simulated browsers, not on physical iPhones. Playwright Firefox is Gecko, but Firefox on iPhone uses WebKit, so the WebKit run is the closest match to the owner's device. (1) WELCOME: scenarios a/b/c/d passed in all 3 engines. a) Fresh visitor: splash, then hybrid-welcome with Lady Justice loaded (naturalWidth 390). b) aa_terms=1 + aa_lang, with no welcome flag and no token: welcome shows. Tapping Sign in (after 'Essential only' on the cookie banner) opens auth-screen and the welcome closes. c) aa_welcome_seen=1: straight to auth-screen. d) Authenticated: straight to hybrid-home. Tested with an injected token, with and without aa_welcome_seen, and with a real UI login followed by a new context (fresh sessionStorage). From navigation start, the splash closed in 4.6-5.6s (3.6s timer + 0.6s fade + page load). (2) SPLASH VIDEO, same result in all 3 engines: muted attribute present, muted=true, playsinline present, controls=false, no controls attribute, pointer-events none, src /assets/splash-clean.mp4 (file unchanged, 119096 bytes, video/mp4). With play() forced to reject, the video is hidden and the static splash-midframe.jpg stays visible. The splash still closes on its own, and a tap dismisses it at about 2.3s. (3) TOOLS MENU (Chromium, qa.pro): all 8 Account buttons hold an <img>, not an svg, with the expected files, 40x40, naturalWidth 256. The app sets Settings, Plan, Language, Timeline, Help, Usage and Suggest to open settings-modal, settings (Pro), the language picker, case-timeline, help-support-modal, hybrid-usage-sheet and suggest-modal. Logout was tested last and goes to auth-screen. 33 tiles, categories unchanged, no locks for Pro. A screenshot shows the icons match the gold 3D set. (4) ADMIN: 11/11 backend pytest pass, covering everyday vs internal split, search min-3 (400), compare (400 with 1 id), link 400 without confirmed or with a reason under 10 chars, link -> linked_group set -> audit, unlink -> restored -> audit, non-admin 403. In the UI: allowances card, 1 everyday group (no test/internal accounts), manual search for qa.free5 then qa.free6, both ticked, Compare shows signals and 'no device or network evidence' warning. Link opens a reason prompt, then a confirm dialog with the consequences text. A reason that is too short shows the backend toast. Link works and is audited, unlink restores and is audited, and Advanced cc-internal-duplicates shows 20 rows. I found and fixed one bug: the audit log stayed one action behind (details in rca). (5) Lex smoke: qa.pro got a cited answer (ERA 1996 s.86) after the UPL accept gate. No console errors related to these changes.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/admin/phase4/link", "issue": "No check on tier or existing group. Paid accounts can be linked, and re-linking an account that is already in group X moves it to the new group, leaving X's other members pointing at a group they no longer share. Suggest: reject non-free accounts, or warn and merge groups explicitly."},
+      {"endpoint": "POST /api/admin/phase4/unlink", "issue": "Writes an audit row even when the ids are unknown or not linked (modified_count 0). If only some members of a 3+ group are unlinked, the rest keep allowance_group=<gid>, which may be an id that is no longer linked."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AdminAllowances ManualLink", "issue": "FIXED by testing agent: linkIds() and unlink() did not await run(), so loadAudit() ran before the POST finished and the audit list stayed one action behind until reload.", "selector": "[data-testid=manual-link-audit]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Admin manual link", "issues": ["After Link/Unlink, or after Cancel at the reason prompt, search() clears the compare panel. The admin has to press Compare again to see Unlink.", "After a second search, accounts ticked earlier no longer appear in the results but stay selected ('Compare 2 accounts' with only 1 visible). Show the selected accounts as chips."]},
+      {"screen": "Splash", "issues": ["The cookie-consent banner appears over the bottom of the startup animation. A tap on the banner area does not dismiss the splash. Consider delaying the banner until the splash finishes, for a cleaner startup."]},
+      {"screen": "Hybrid home after first login", "issues": ["The auto 'How will you use AI Advocate?' sheet can pop up on top of an open tools menu, so two overlays are stacked (existing behaviour, not new)."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/tests/live/test_phase4_manual_link.py",
+    "/app/tests/live/welcome_engines.py",
+    "/app/tests/live/tools_menu_icons.py",
+    "/app/tests/live/admin_manual_link_ui.py",
+    "/app/tests/live/lex_smoke.py",
+    "/app/test_reports/pytest/phase4_manual_link.xml"
+  ],
+  "action_items": [
+    "Phase4 link(): decide policy for paid accounts and accounts already in another group (reject, or merge explicitly).",
+    "ManualLink UX: keep the compare panel after an action (re-run compare instead of clearing it) and show the selected accounts as chips.",
+    "Minor: in HybridWelcome.jsx, fetchpriority=\"high\" causes the React warning 'Invalid DOM property fetchpriority. Did you mean fetchPriority' in Chromium and WebKit.",
+    "Minor: in ControlCentre, a <span> inside an <option> causes a hydration warning in the console (existing).",
+    "Optional: the new gold PNGs are 42-120 KB each but display at 40px. Downscale to about 128px or WebP to cut menu load time on mobile."
+  ],
+  "critical_code_review_comments": [
+    "SplashScreen: the autoplay fallback is correct. A play() rejection, or the video still paused after 1.2s, hides the video, the timer still calls finish at 3.6s, and a tap calls finish. The muted and playsinline attributes are set imperatively because React does not render them.",
+    "Welcome gating: the condition was widened to step lang|auth, and AuthScreen now requires welcomeDone. Authenticated users never reach these steps, so returning customers skip the welcome.",
+    "sw.js: no longer caches text/html in place of assets, and aa-v3 clears the old caches. Good.",
+    "phase4.duplicate_candidates splits a mixed internal+customer group by account type, so a customer who shares a device with an internal account is dropped from both lists (acceptable, but note it).",
+    "/app/backend/tests/conftest.py blocks every HTTP call to the preview host, so live API tests were placed in /app/tests/live/ and must be run from that folder."
+  ],
+  "updated_files": ["/app/frontend/src/AdminAllowances.js"],
+  "success_rate": {"backend": "100% (11/11)", "frontend": "100% of requested flows after 1 fix"},
+  "test_credentials": "admin@aiadvocate.co.uk/AdminLex2026!, qa.pro.preview@aiadvocate.co.uk/QaPreview2026!pro, qa.free5/6.preview@aiadvocate.co.uk (only these two were linked, and both are unlinked again, linked_group=None verified)",
+  "seed_data_creation": "None. The linking audit log (p4_link_audit) now has TEST_-reason linked/unlinked entries for qa.free5/qa.free6 created by this run. They were left in place because they are audit history, and phase4 events accounts_linked/unlinked were logged. No customer data touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Firefox and WebKit were installed with 'PLAYWRIGHT_BROWSERS_PATH=/pw-browsers python3 -m playwright install firefox webkit'. For Chromium use CHROME_BIN=/pw-browsers/chromium_headless_shell-1259/chrome-headless-shell-linux-arm64/chrome-headless-shell (the scripts read this env var). Run: cd /app/tests/live && PLAYWRIGHT_BROWSERS_PATH=/pw-browsers python3 welcome_engines.py [chromium|firefox|webkit]. Run the pytest file from /app/tests/live with -p no:xdist and REACT_APP_BACKEND_URL exported. UI blockers to dismiss: cookie-consent (or set localStorage aa_cookie_consent=rejected), non-uk-warning-continue (the container is outside the UK), the auto hybrid-usage-sheet (sessionStorage aa_usage_later=1), and lex-upl-accept before the first Lex question. Admin Control Centre: hybrid menu > Settings > open-control-centre-btn > cc-nav-customers (allowances card) / cc-nav-advanced > cc-adv-internal-dups.",
+  "rca of the issue": "Audit log stale by one action: in AdminAllowances.js, linkIds() ran 'if (await confirm(...)) run(api.post(...))' without awaiting run, and unlink() did the same. ManualLink's onClick did 'await linkIds(); loadAudit();', so loadAudit fetched before the POST finished. Reproduced: after Link, the audit's top row was still the previous 'unlinked' entry. Fix: 'await run(...)' in both. Verified: the new linked and unlinked rows appear right away."
+}
