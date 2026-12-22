@@ -503,6 +503,21 @@ function LanguagePicker({ initial, onConfirm, lang, onCancel }) {
   );
 }
 
+// Terms screen wording in each interface language (the English Terms remain the binding text).
+const TERMS_UI = {
+  "en-GB": { tr: "Translations are provided for convenience. If a translation differs from the English version, the English version applies.", sum: "Summary in your language. The full English version is the legally authoritative text.", full: "View full English authoritative version", back: "Back to summary", age: ["I confirm I am ", "18 years or older", "."] },
+  "es-ES": { tr: "Las traducciones se ofrecen por comodidad. Si una traducción difiere de la versión inglesa, prevalece la versión inglesa.", sum: "Resumen en su idioma. La versión completa en inglés es el texto jurídicamente vinculante.", full: "Ver la versión completa oficial en inglés", back: "Volver al resumen", age: ["Confirmo que tengo ", "18 años o más", "."] },
+  "fr-FR": { tr: "Les traductions sont fournies à titre de commodité. En cas de différence, la version anglaise prévaut.", sum: "Résumé dans votre langue. La version anglaise intégrale est le texte qui fait foi.", full: "Voir la version anglaise officielle complète", back: "Retour au résumé", age: ["Je confirme avoir ", "18 ans ou plus", "."] },
+  "ar-IQ": { tr: "الترجمات مقدَّمة للتيسير فقط. إذا اختلفت الترجمة عن النسخة الإنجليزية، تُطبَّق النسخة الإنجليزية.", sum: "ملخص بلغتك. النسخة الإنجليزية الكاملة هي النص المعتمد قانونيًا.", full: "عرض النسخة الإنجليزية الرسمية الكاملة", back: "العودة إلى الملخص", age: ["أؤكد أن عمري ", "18 عامًا أو أكثر", "."] },
+  "pl-PL": { tr: "Tłumaczenia służą wygodzie. W razie rozbieżności obowiązuje wersja angielska.", sum: "Podsumowanie w Twoim języku. Prawnie wiążący jest pełny tekst angielski.", full: "Zobacz pełną oficjalną wersję angielską", back: "Wróć do podsumowania", age: ["Potwierdzam, że mam ", "ukończone 18 lat", "."] },
+  "de-DE": { tr: "Übersetzungen dienen nur der Bequemlichkeit. Bei Abweichungen gilt die englische Fassung.", sum: "Zusammenfassung in Ihrer Sprache. Rechtsverbindlich ist der vollständige englische Text.", full: "Vollständige verbindliche englische Fassung ansehen", back: "Zurück zur Zusammenfassung", age: ["Ich bestätige, dass ich ", "mindestens 18 Jahre alt", " bin."] },
+  "hi-IN": { tr: "अनुवाद केवल सुविधा के लिए हैं। यदि अनुवाद अंग्रेज़ी संस्करण से अलग हो, तो अंग्रेज़ी संस्करण लागू होगा।", sum: "आपकी भाषा में सारांश। पूरा अंग्रेज़ी संस्करण ही कानूनी रूप से मान्य पाठ है।", full: "पूरा आधिकारिक अंग्रेज़ी संस्करण देखें", back: "सारांश पर लौटें", age: ["मैं पुष्टि करता/करती हूँ कि मेरी आयु ", "18 वर्ष या अधिक", " है।"] },
+  "ur-PK": { tr: "ترجمے صرف سہولت کے لیے ہیں۔ اگر ترجمہ انگریزی ورژن سے مختلف ہو تو انگریزی ورژن نافذ ہوگا۔", sum: "آپ کی زبان میں خلاصہ۔ مکمل انگریزی ورژن ہی قانونی طور پر مستند متن ہے۔", full: "مکمل سرکاری انگریزی ورژن دیکھیں", back: "خلاصے پر واپس جائیں", age: ["میں تصدیق کرتا/کرتی ہوں کہ میری عمر ", "18 سال یا اس سے زیادہ", " ہے۔"] },
+  "it-IT": { tr: "Le traduzioni sono fornite per comodità. In caso di differenze prevale la versione inglese.", sum: "Riepilogo nella tua lingua. Il testo integrale in inglese è quello giuridicamente vincolante.", full: "Visualizza la versione inglese ufficiale completa", back: "Torna al riepilogo", age: ["Confermo di avere ", "almeno 18 anni", "."] },
+  "pt-PT": { tr: "As traduções são fornecidas por conveniência. Se uma tradução diferir da versão inglesa, prevalece a versão inglesa.", sum: "Resumo no seu idioma. A versão integral em inglês é o texto juridicamente vinculativo.", full: "Ver a versão inglesa oficial completa", back: "Voltar ao resumo", age: ["Confirmo que tenho ", "18 anos ou mais", "."] },
+  "zh-CN": { tr: "译文仅为方便阅读而提供。如译文与英文版本不一致，以英文版本为准。", sum: "以您的语言提供的摘要。完整英文版本为具有法律效力的文本。", full: "查看完整的英文正式版本", back: "返回摘要", age: ["我确认我已年满 ", "18 岁", "。"] },
+};
+
 function TermsScreen({ lang, onAccept, onDecline, onChangeLang }) {
   const [agree, setAgree] = useState(false);
   const [over18, setOver18] = useState(false);
@@ -529,6 +544,7 @@ function TermsScreen({ lang, onAccept, onDecline, onChangeLang }) {
 
   const dateStr = new Date().toLocaleDateString(lang.replace("_", "-"), { day: "numeric", month: "long", year: "numeric" });
   const isRTL = ["ar-IQ", "ur-PK"].includes(lang);
+  const TU = TERMS_UI[lang] || TERMS_UI["en-GB"];
   return (
     <div className="modal-bg" data-testid="terms-modal">
       <div className="modal-card" style={{ padding: 22, height: "92vh", display: "flex", flexDirection: "column" }} dir={isRTL ? "rtl" : "ltr"}>
@@ -545,12 +561,12 @@ function TermsScreen({ lang, onAccept, onDecline, onChangeLang }) {
         </p>
         {!lang.startsWith("en") && (
           <p data-testid="terms-translation-note" style={{ color: "var(--text-muted)", fontSize: 11, flexShrink: 0, marginTop: 2, fontStyle: "italic" }}>
-            Translations are provided for convenience. If a translation differs from the English version, the English version applies.
+            {TU.tr}
           </p>
         )}
         {note && (
           <p style={{ color: "var(--gold-soft)", fontSize: 11, flexShrink: 0, marginTop: 4, fontStyle: "italic" }}>
-            {note}
+            {TU.sum}
           </p>
         )}
         <div data-testid="terms-body" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: 14, background: "#0a0a0a", borderRadius: 12, border: "1px solid var(--line)", marginTop: 10, fontSize: 12.5, color: "var(--text-dim)", lineHeight: 1.65, whiteSpace: "pre-wrap" }}>
@@ -560,14 +576,14 @@ function TermsScreen({ lang, onAccept, onDecline, onChangeLang }) {
           <button data-testid="show-english-btn" onClick={() => setShowEnglish(true)}
             style={{ marginTop: 8, padding: "8px 12px", background: "transparent", color: "var(--gold)",
                      border: "1px solid var(--gold-deep)", borderRadius: 10, fontSize: 12, cursor: "pointer", flexShrink: 0 }}>
-            View full English authoritative version
+            {TU.full}
           </button>
         )}
         {showEnglish && (
           <button data-testid="show-summary-btn" onClick={() => setShowEnglish(false)}
             style={{ marginTop: 8, padding: "8px 12px", background: "transparent", color: "var(--gold)",
                      border: "1px solid var(--gold-deep)", borderRadius: 10, fontSize: 12, cursor: "pointer", flexShrink: 0 }}>
-            Back to summary
+            {TU.back}
           </button>
         )}
         <label className="flex items-center gap-2" style={{ marginTop: 14, cursor: "pointer", flexShrink: 0 }}>
@@ -579,7 +595,7 @@ function TermsScreen({ lang, onAccept, onDecline, onChangeLang }) {
         <label className="flex items-center gap-2" style={{ marginTop: 10, cursor: "pointer", flexShrink: 0 }}>
           <input type="checkbox" data-testid="age-gate-checkbox" checked={over18} onChange={(e) => setOver18(e.target.checked)}
                  style={{ width: 18, height: 18, accentColor: "var(--gold)" }} />
-          <span style={{ fontSize: 13, color: "var(--text-dim)" }}>I confirm I am <strong style={{ color: "var(--gold-soft)" }}>18 years or older</strong>.</span>
+          <span style={{ fontSize: 13, color: "var(--text-dim)" }}>{TU.age[0]}<strong style={{ color: "var(--gold-soft)" }}>{TU.age[1]}</strong>{TU.age[2]}</span>
         </label>
         <div className="flex gap-2" style={{ marginTop: 14, flexShrink: 0 }}>
           <button className="btn-gold" data-testid="accept-terms-btn" disabled={!agree || !over18 || busy} style={{ flex: 2 }} onClick={onAccept}>{t(lang, "accept")}</button>
@@ -5689,6 +5705,14 @@ function FilesModal({ lang, onClose }) {
   const [files, setFiles] = useState([]); const [open, setOpen] = useState(null); const [busy, setBusy] = useState(false);
   const load = () => api.get("/legal-files").then(r => setFiles(r.data)).catch(() => {});
   useEffect(() => { load(); }, []);
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== "Escape" || document.querySelector('[data-testid="aa-confirm"]')) return;
+      if (open) setOpen(null); else onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
   const removeFile = async (id, e) => {
     e?.stopPropagation?.();
     const ok = await aaConfirm({
@@ -8702,7 +8726,7 @@ function SubscribeModal({ lang, user, onClose, onActivated, presetPlan }) {
             </div>
           </div>
         ) : (
-        <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 12, paddingTop: 12 }}>
           {tiers.map(t => {
             const selected = picked === t.id;
             const current = isCurrent(t.id);

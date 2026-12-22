@@ -49,8 +49,81 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+LEDGER_OBJECT = "deletion-ledger/accounts.json"  # off-database copy (IDs + dates only) that a database restore cannot roll back
+_CHECK_AFTER = ["conversations", "cases", "case_items", "case_documents", "legal_files", "case_memory", "evidence",
+                "lex_uploads", "vault_items", "witness_statements", "live_notes", "lex_chats"]
+
+
+def _offsite():
+    try:
+        import case_intel
+        return case_intel.EmergentObjectStore()
+    except Exception:
+        return None
+
+
+async def is_erased(db, uid: str) -> bool:
+    return bool(uid) and await db.deletion_ledger.find_one({"kind": "account", "id": uid}, {"_id": 1}) is not None
+
+
+async def record_deletion(db, uid: str) -> None:
+    await db.deletion_ledger.update_one({"kind": "account", "id": uid}, {"$setOnInsert": {"at": _now()}}, upsert=True)
+
+
+async def sync_offsite(db) -> dict:
+    """Union of the database ledger and the off-database copy, written back to both. IDs and dates only."""
+    import asyncio
+    import json
+    local = {r["id"]: r.get("at") async for r in db.deletion_ledger.find({"kind": "account"}, {"_id": 0, "id": 1, "at": 1})}
+    store = _offsite()
+    if store is None:
+        return {"ok": False, "ids": local, "reason": "offsite unavailable"}
+    try:
+        try:
+            remote = json.loads((await asyncio.to_thread(store.get, LEDGER_OBJECT)).decode() or "{}").get("accounts", {})
+        except Exception as e:
+            if "404" not in str(e):
+                raise
+            remote = {}
+        merged = {**remote, **local}
+        for uid, at in remote.items():
+            if uid not in local:
+                await db.deletion_ledger.update_one({"kind": "account", "id": uid}, {"$setOnInsert": {"at": at, "restored_from": "offsite"}}, upsert=True)
+        if merged.keys() != remote.keys():
+            await asyncio.to_thread(store.put, LEDGER_OBJECT, json.dumps({"accounts": merged, "updated_at": _now()}).encode())
+        return {"ok": True, "ids": merged}
+    except Exception as e:
+        logger.warning(f"deletion ledger offsite sync failed: {type(e).__name__}")
+        return {"ok": False, "ids": local, "reason": type(e).__name__}
+
+
+async def reconcile_accounts(db, secret: str) -> dict:
+    """Re-apply every recorded account deletion (run at startup, every 6 hours, and after any database restore)."""
+    async for t in db.users.find({"deletion.status": {"$in": ["complete", "incomplete", "in_progress"]}}, {"_id": 0, "id": 1, "deleted_at": 1}):
+        await db.deletion_ledger.update_one({"kind": "account", "id": t["id"]},  # erasures made before the ledger existed
+                                            {"$setOnInsert": {"at": t.get("deleted_at") or _now(), "backfilled": True}}, upsert=True)
+    sync = await sync_offsite(db)
+    redone = 0
+    for uid in sync["ids"]:
+        u = await db.users.find_one({"id": uid}, {"_id": 0})
+        done = u is None or ((u.get("deletion") or {}).get("status") == "complete" and str(u.get("email", "")).startswith("deleted-"))
+        if done:
+            for col in _CHECK_AFTER:
+                if await db[col].find_one({"user_id": uid}, {"_id": 1}):
+                    done = False
+                    break
+        if not done:
+            email = None if not u or str(u.get("email", "")).startswith("deleted-") else u.get("email")
+            await erase_user(db, uid, email, secret, {"restored_and_re_erased_at": _now()})
+            redone += 1
+    if redone:
+        logger.warning(f"deletion ledger: re-erased {redone} account(s) found after a restore")
+    return {"ledger": len(sync["ids"]), "offsite_ok": sync["ok"], "re_erased": redone}
+
+
 async def erase_user(db, uid: str, email: Optional[str], secret: str, retain: Optional[dict] = None) -> dict:
     """Idempotent: safe to rerun for the same uid until status is complete."""
+    await record_deletion(db, uid)
     await db.users.update_one({"id": uid}, {"$set": {"deleted": True, "deletion.status": "in_progress",
                                                      "deletion.started_at": _now()},
                                             "$unset": {"password_hash": "", "hashed_password": "", "totp_secret": "",
@@ -103,6 +176,7 @@ async def erase_user(db, uid: str, email: Optional[str], secret: str, retain: Op
     if failed and email:
         tomb["deletion"]["pending_email"] = email.lower()  # needed only to finish erasure; removed on completion
     await db.users.replace_one({"id": uid}, tomb)
+    await sync_offsite(db)
     return {"status": status, "failed": failed, "removed": removed}
 
 

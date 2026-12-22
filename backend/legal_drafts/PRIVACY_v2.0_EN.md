@@ -6,7 +6,7 @@ Items in [square brackets] are facts that must be confirmed before publication.
 
 ---
 
-**1. Who is responsible for your data.** AI Advocate Ltd (company number 16612244, registered in England and Wales; registered office [address]) is the data controller. ICO registration: ZC158457. Contact: privacy@aiadvocate.co.uk or support@aiadvocate.co.uk. Data protection contact: dpo@aiadvocate.co.uk.
+**1. Who is responsible for your data.** AI Advocate Ltd (company number 16612244, registered in England and Wales; registered office 20–22 Wenlock Road, London, England, N1 7GU) is the data controller. ICO registration: ZC158457. Contact: privacy@aiadvocate.co.uk or support@aiadvocate.co.uk. Data protection contact: dpo@aiadvocate.co.uk.
 
 **2. What we collect.**
 - **Account data:** your email address, your name, a hashed password (bcrypt), your country, legal jurisdiction, language, and your optional answer to "How will you use AI Advocate?" (Personal, Business, Both or Skip). This answer is used only for counts in aggregate and does not change your plan.
@@ -42,7 +42,7 @@ We do not sell your data. Data may be processed outside the UK, for example in t
 | **(g) Emergency SOS location log** | Our records | Deleted after 30 days. |
 | **(h) Email consent and unsubscribe records** | Our records | Kept, under a one-way code, as long as needed to prove we respected your choice. |
 
-**6. Keeping deleted data out of use.** Backups are encrypted and access is restricted. Case document deletions are recorded on a deletion ledger that contains IDs only, no content. If a backup is restored, the ledger is reapplied, so deleted documents stay unreadable. [Recommended before publication: extend the same ledger to account deletions, so a restore cannot bring back a deleted account into active use. This has not yet been built.]
+**6. Keeping deleted data out of use.** Backups are encrypted and access is restricted. When an account is deleted, its internal account ID and the deletion date are recorded on a deletion record. This record holds no name, email address or content. A copy is also kept outside the database, so restoring an older backup cannot remove it. Deleted case documents are recorded in the same way and are cryptographically shredded. If a backup is ever restored, the App repeats every recorded deletion when it starts, and then every 6 hours. A deleted account cannot sign in or be used, even before that deletion is repeated. Records that the law requires us to keep (clause 5(e)) stay in their anonymised form.
 
 **7. Your rights.** You can access, correct, export, delete, restrict or object to the processing of your data. Use Settings for export and deletion, or email privacy@aiadvocate.co.uk. We reply within one month. You can complain to the ICO (ico.org.uk).
 
@@ -54,10 +54,24 @@ We do not sell your data. Data may be processed outside the UK, for example in t
 
 **11. Changes.** We tell you about material changes in the App and by email at least 14 days before they apply. Every version is numbered and dated, and previous versions are kept.
 
+## Retention: confirmed vs awaiting written confirmation
+| Item | Status | Source |
+|---|---|---|
+| Active-database deletion on account closure, with automatic retries | **Confirmed** | App code (account_erasure.py), tested with fictional accounts |
+| Recently deleted items removed after 30 days; panic-wiped Vault items after 24 hours | **Confirmed** | App code (recycle-bin sweeper) |
+| Account and case-document deletion record, copied outside the database | **Confirmed** | App code, tested by simulating a restore |
+| SOS audit log 30 days; rapid-message records 1 hour | **Confirmed** | App code |
+| Billing records kept 6 years | **Confirmed** | Legal requirement (HMRC); Stripe keeps its own records |
+| Backup schedule (hourly/daily 7 days, weekly 4 weeks, monthly up to 12 months; 7-day point-in-time recovery) | **Published by Emergent, not confirmed in writing for this project** | Emergent documentation via Emergent Support; some versions say every 6 hours instead of hourly |
+| Backup region and encryption key handling | **Not confirmed** | Emergent says data is processed in the US and India; backup region not published |
+| Emergent AI gateway retention of prompts and answers | **Not confirmed** | Not documented |
+| Retention and no-training terms of Anthropic, OpenAI, Google, Tavily, Resend, Sentry, PostHog | **Not confirmed for this account** | Each provider's own terms |
+| "45 days after account confirmation" erasure of Emergent account data | **Applies to Emergent's own customer account (AI Advocate Ltd), not to app end-users** | Emergent documentation |
+
+The Privacy Policy draft states only the confirmed items as facts. Everything else is in square brackets and must not be published until it is confirmed or removed.
+
 ## Facts to confirm before publication
-1. Registered office address (Companies House).
 2. **Emergent:** exact backup frequency, maximum backup retention, backup region, whether backups are purged when the hosting account closes, and AI gateway retention of prompts and responses. Emergent Support says these are not fully documented; ask support@emergent.sh in writing.
 3. Current retention and no-training terms for Anthropic, OpenAI, Google, Tavily, Resend, Sentry and PostHog, and the transfer mechanism for each.
 4. The removed claim "Our servers are in the EU" (privacy v1.1.1) is not verified. Emergent states US and India.
 5. Retention period for pseudonymised usage and cost records.
-6. Whether to build the account-level deletion ledger before publication.

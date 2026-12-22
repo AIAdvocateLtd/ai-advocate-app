@@ -15,7 +15,7 @@ We have updated our Terms of Service and Privacy Policy (version 2.0). The new v
 - **Free allowance.** The Terms now correctly describe the Free plan as 30 usage units each month, renewing on the 1st.
 - **Fair use.** We now describe exactly which protections apply: messages sent very quickly or repeated, and very high demand from Free accounts across the whole service. Paid plans are not paused or slowed because of how much they use. Emergency Rights guidance is always available.
 - **Disputes.** We have removed the mandatory arbitration and class-action waiver. You can use the courts of England and Wales, or your local courts in Scotland or Northern Ireland.
-- **Liability.** [Describe the approved clause 12 wording in one sentence.] Your statutory rights are unaffected.
+- **Liability.** Where the law allows a limit, our liability is limited to the greater of £100 or the fees you paid in the previous 12 months. It is never limited for death or personal injury caused by negligence, for fraud, for your Consumer Rights Act 2015 rights or for your data-protection rights.
 - **Privacy and retention.** We now explain how long each type of data is kept, including backups and billing records, and who processes your data.
 
 **What you need to do**
@@ -23,7 +23,7 @@ Nothing, if you are happy with the changes. If you do not agree, you can end you
 
 Read the new versions: [link to Terms v2.0] · [link to Privacy Policy v2.0]. You can request a copy of the previous version at support@aiadvocate.co.uk.
 
-AI Advocate Ltd · Company No. 16612244 · ICO ZC158457 · [registered office] · support@aiadvocate.co.uk
+AI Advocate Ltd · Company No. 16612244 · ICO ZC158457 · 20–22 Wenlock Road, London, England, N1 7GU · support@aiadvocate.co.uk
 
 ---
 **Who receives it:** every genuine customer account with an email address, both Free and paid. Test, demo and internal accounts are excluded. Deleted accounts are excluded.

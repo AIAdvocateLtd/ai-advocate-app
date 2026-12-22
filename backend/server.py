@@ -637,7 +637,7 @@ async def get_user(creds: HTTPAuthorizationCredentials = Depends(security), requ
         user = await db.users.find_one({"id": payload["sub"]}, {"_id": 0, "password_hash": 0})
         if not user:
             raise HTTPException(401, "User not found")
-        if user.get("deleted"):
+        if user.get("deleted") or await account_erasure.is_erased(db, user["id"]):
             raise HTTPException(401, "Account has been deleted")
         if not acct.session_valid(payload, user):
             raise HTTPException(401, "Your session has ended. Please sign in again.")
@@ -689,7 +689,7 @@ async def get_user_optional(
     try:
         payload = jwt.decode(creds.credentials, JWT_SECRET, algorithms=["HS256"])
         u = await db.users.find_one({"id": payload["sub"]}, {"_id": 0, "password_hash": 0})
-        if u and not u.get("deleted") and acct.session_valid(payload, u):
+        if u and not u.get("deleted") and acct.session_valid(payload, u) and not await account_erasure.is_erased(db, u["id"]):
             return u
     except Exception:
         pass
@@ -2040,7 +2040,7 @@ async def login(data: UserLogin, request: Request):
     ip = _client_ip(request)
     await login_guard.check("user", data.email, ip)
     user = await db.users.find_one({"email": data.email})
-    if not user or user.get("deleted") or not verify_pw(data.password, user.get("password_hash", "")):
+    if not user or user.get("deleted") or await account_erasure.is_erased(db, user.get("id")) or not verify_pw(data.password, user.get("password_hash", "")):
         await login_guard.fail("user", data.email, ip)
         raise HTTPException(401, "Invalid credentials")
     await login_guard.success("user", data.email, ip)
@@ -19422,7 +19422,9 @@ async def startup():
     import asyncio as _aio
     try:
         await _recycle_bin_sweeper()
+        await db.deletion_ledger.create_index([("kind", 1), ("id", 1)], unique=True)
         await account_erasure.retry_incomplete(db, JWT_SECRET)
+        await account_erasure.reconcile_accounts(db, JWT_SECRET)
     except Exception as e:
         logger.warning(f"Recycle-bin sweep on startup failed: {e}")
     async def _periodic_sweep():
@@ -19431,6 +19433,7 @@ async def startup():
             try:
                 await _recycle_bin_sweeper()
                 await account_erasure.retry_incomplete(db, JWT_SECRET)
+                await account_erasure.reconcile_accounts(db, JWT_SECRET)
             except Exception as e:
                 logger.warning(f"Periodic recycle-bin sweep failed: {e}")
     _aio.create_task(_periodic_sweep())

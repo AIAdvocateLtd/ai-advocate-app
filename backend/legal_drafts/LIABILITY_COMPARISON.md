@@ -1,4 +1,4 @@
-# Liability provisions — comparison for the director's decision (NOT implemented)
+# Liability provisions — comparison (Option A APPROVED as the basis on 22 Dec 2026; final wording is in TERMS_v2.0_EN.md clause 12, awaiting review; NOT published)
 AI-assisted review, not solicitor advice. **No new cap is implemented until you approve the exact wording.**
 
 ## 1. Current in-app Terms (shown at onboarding) — clauses 12, 13 and 14

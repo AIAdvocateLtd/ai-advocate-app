@@ -33,7 +33,7 @@ def _ts(v):
     return datetime.fromtimestamp(v, tz=timezone.utc) if v else None
 
 
-DMCC_START = datetime(2027, 1, 1, tzinfo=timezone.utc)  # Consumer Subscription Contracts Regulations 2026 (draft), contracts from this date
+DMCC_START = datetime(2027, 1, 1, tzinfo=timezone.utc)  # DMCC Act 2024 Pt 4 Ch 2 (SI 2026/1365) + SI 2026/1275: contracts from this date
 
 
 CANCEL_REASONS = {  # id -> (label shown to the customer, Stripe cancellation_details.feedback)
