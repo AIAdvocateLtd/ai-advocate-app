@@ -12571,7 +12571,7 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
         <div data-testid="security-alert-banner" style={{
           background: "linear-gradient(135deg,#3a1410,#2a0808)", border: "1px solid #7f1d1d",
           borderRadius: 12, padding: "12px 14px", marginBottom: 14,
-          ...(IS_HYBRID ? { position: "fixed", top: "calc(8px + env(safe-area-inset-top, 0px))", left: 8, right: 8, zIndex: 30, maxWidth: 744, margin: "0 auto", boxShadow: "0 10px 30px rgba(0,0,0,.6)" } : {}),
+          ...(IS_HYBRID ? { position: "fixed", top: "calc(68px + env(safe-area-inset-top, 0px))", left: 8, right: 8, zIndex: 30, maxWidth: 744, margin: "0 auto", boxShadow: "0 10px 30px rgba(0,0,0,.6)" } : {}),
           display: "flex", alignItems: "flex-start", gap: 12,
         }}>
           <AlertTriangle size={20} style={{ color: "#fca5a5", flexShrink: 0, marginTop: 2 }} />
