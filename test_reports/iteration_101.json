@@ -1,0 +1,35 @@
+{
+  "summary": "Targeted test of 3 corrections. (1) Card masking: tests/test_card_masking.py 6/6 pass; live Lex stream with 'card 4111 1111 1111 1111, CVV 123, £450 twice' answered normally about chargebacks (duplicate-charge chargeback, told user not to share CVV/full number); answer contained no full card number; backend.out/err logs contain 0 occurrences of '4111 1111 1111 1111' / '4111111111111111' / 'CVV 123' after the test. Masking also verified on Tavily path (rag._tavily_search_ex applies scrub_query -> mask_cards); amounts, sort codes, account numbers, case refs and phone numbers unchanged by mask_cards. (2) Jurisdiction in chat: pill shows ENG; menu has jurisdiction-uk-nations with england(tagged 'Settings')/wales/scotland/northern_ireland plus 19 country options; picking Scotland -> pill 'SCO', request body sent uk_jurisdiction:'scotland', answer cited PRT, notice to leave, 18 eviction grounds, First-tier Tribunal, Shelter Scotland, and said s.21 does not apply in Scotland. GET /api/auth/me afterwards: jurisdiction 'england', language 'en-GB' (unchanged); html lang en-GB. (3) Settings: settings-uk-jurisdiction-select value 'england' with 4 valid options; with DB temporarily set to legacy 'england_wales' the select still shows England and the chat pill shows ENG (restored to 'england'). POST /api/profile/uk-jurisdiction 'england_wales' -> 200 + stores 'england'; invalid -> 400. (4) Dates: case row 'Open · 0 item(s) · 22 Dec 2026'; timeline deadline 'Due: Tuesday, 12 January 2027 · PENDING'; key-date countdown 'Tue, 12 January 2027'. (5) Regression: Scotland question streamed fine; /api/payments/status stripe_mode 'off'. 3 live Lex messages used.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Settings UK legal system select", "issue": "Northern Ireland option uses the Irish tricolour flag 🇮🇪 (Republic of Ireland) - incorrect and politically sensitive for an NI user; use no flag or a neutral icon (scale) as the chat menu does", "selector": "[data-testid='settings-uk-jurisdiction-select'] option[value='northern_ireland'] (App.js ~8219)", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Case Files detail / timeline", "issues": [
+        "Case detail 'Recorded: 22/12/2026, 19:07:18' and timeline event timestamps use numeric toLocaleString(document.documentElement.lang) - fine for en-GB, but not the unambiguous style used elsewhere and will become US-style if html lang is 'en'/'en-US'",
+        "Chronology chip shows 'Dec 26' (month + 2-digit year) which reads like 26 December - ambiguous; use 'Dec 2026'",
+        "Add key date uses native <input type='date'> picker rather than a styled calendar component"
+      ]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter101_card_juris.py", "/app/backend/tests/test_card_masking.py", "/app/test_reports/pytest/iter101.xml"],
+  "action_items": [
+    "Replace 🇮🇪 flag on the Northern Ireland Settings option (App.js ~8219)",
+    "Optional: use caseDate-style formatting for case 'Recorded' and timeline timestamps; change chronology chip 'Dec 26' to 'Dec 2026'"
+  ],
+  "critical_code_review_comments": [
+    "privacy_scrub.install_card_guard adds the log filter to root logger + root handlers existing at install time only; handlers added later (or non-propagating loggers such as uvicorn.*) and print() output are not covered. No leak observed in this run, but consider masking in a logging.Formatter/handler factory or re-applying after logging config.",
+    "litellm wrapper only masks messages passed as keyword 'messages'; current callers all use keyword args (server.py 2825 **params, lex_phase3.py 164) so it is fine today, but positional calls would bypass it.",
+    "rag.scrub() docstring says it removes 'long numbers' but leaves full card numbers intact; safe only because _tavily_search_ex re-applies scrub_query. Keep that ordering.",
+    "TTS/whisper paths are not passed through mask_cards (low risk)."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter101_card_juris.py"],
+  "success_rate": {"backend": "100%", "frontend": "100% of requested checks (1 medium UI issue unrelated to the 3 fixes' core behaviour)"},
+  "seed_data_creation": "Created case 'TEST QA Dates' + key date reminder 'TEST tribunal deadline' on QA account; both removed by id (case soft-deleted then purged from recycle bin; reminder deleted by id). QA jurisdiction temporarily set to 'england_wales' in Mongo to test legacy display, restored to 'england'. 2 Lex chat sessions remain in QA history (card chargeback question, Scotland tenancy question).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login via fetch('/api/auth/login') then localStorage aa_token=access_token, aa_cookie_consent='rejected', goto /app; dismiss non-uk-warning-continue, comp-gift-dismiss. Lex: hybrid-tools-pill -> hybrid-tool-ask_lex -> lex-upl-accept. Cases: hybrid-tool-cases. Settings: hybrid-account-settings. SSE events: type meta/status/token(text)/done(full_text). Backend tests need AIA_LIVE_AI=1 (conftest blocks the preview host otherwise).",
+  "test_credentials": "QA: qa.preview@example.com / QaPreview2026! (jurisdiction restored to england)"
+}

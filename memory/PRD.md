@@ -1743,3 +1743,9 @@ Production redeploy required. All env vars unchanged.
 - QA account qa.preview@example.com (test class, comp Pro 14 days). Lex/memory/case/upload/CORS verified (iteration_100).
 - Arabic plan screen: planArabic.js (bullets, badges, tabs, footer, fair-use); tier names marked notranslate.
 - Open: preview needs test-mode STRIPE_API_KEY, STRIPE_PUBLISHABLE_KEY, STRIPE_WEBHOOK_SECRET (+ test price IDs) before Stripe E2E. Privacy scrub lacks card-number pattern and NI 'QQ' prefix (pre-existing, report only). Legacy jurisdiction 'england_wales' value not selectable in Settings (pre-existing).
+
+### 2026-12-22 (final corrections) — PREVIEW ONLY
+- Card masking always on: privacy_scrub.mask_cards (Luhn-valid 13–19 digits, IIN 2–6 → "[card ending 1234]", labelled CVV/CVC removed); install_card_guard patches emergentintegrations UserMessage/LlmChat, litellm.acompletion/completion, root logging; Sentry exception values/logentry masked; scrub_query also masks. Stored customer message unchanged. tests/test_card_masking.py (6). NI regex already covers valid HMRC prefixes; QQ (example prefix) intentionally not matched.
+- In-chat UK legal system: ChatMessage.uk_jurisdiction (request-only override, profile unchanged); LexChat menu jurisdiction-uk-nations (England/Wales/Scotland/NI), pill ENG/WAL/SCO/NI. /profile/uk-jurisdiction accepts england_wales→england; Settings select uses ukNation(); NI option no longer shows the Irish flag. The only 'england_wales' user was the QA account created by the agent (fixed).
+- Dates: caseDate/caseStamp (en-GB fallback) for case list, deadlines ("Tuesday 22 December 2026"), case timestamps, recycle bin, encounter/hearing labels; chronology chips "Dec 2026".
+- Stripe: the test slots of STRIPE_API_KEY/STRIPE_PUBLISHABLE_KEY/STRIPE_WEBHOOK_SECRET (and STRIPE_PRICE_*) currently hold LIVE values; payments stay off in preview until test-mode values are saved. iteration_101 passed.

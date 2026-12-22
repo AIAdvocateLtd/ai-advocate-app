@@ -2038,6 +2038,9 @@ function InviteWitnessFromChatPanel({ caseId, initialContext, onClose }) {
 const caseDate = (d, lang, deadline = false) => new Date(d).toLocaleDateString(lang && lang !== "en-US" ? lang : "en-GB",
   deadline ? { weekday: "long", day: "numeric", month: "long", year: "numeric" } : { day: "numeric", month: "short", year: "numeric" });
 
+const caseStamp = (d) => new Date(d).toLocaleString((document.documentElement.lang || "en-GB").replace(/^en(-US)?$/, "en-GB"),
+  { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
 const UK_NATIONS = [
   { id: "england", label: "England", short: "ENG" }, { id: "wales", label: "Wales", short: "WAL" },
   { id: "scotland", label: "Scotland", short: "SCO" }, { id: "northern_ireland", label: "Northern Ireland", short: "NI" },
@@ -5868,7 +5871,7 @@ function TimelineRibbon({ events }) {
   const fmtMonth = (ym) => {
     const [y, m] = ym.split("-");
     const dt = new Date(parseInt(y), parseInt(m) - 1, 1);
-    return dt.toLocaleString("default", { month: "short", year: "2-digit" });
+    return dt.toLocaleString("en-GB", { month: "short", year: "numeric" });
   };
   return (
     <div data-testid="timeline-ribbon" style={{
@@ -6919,7 +6922,7 @@ function CaseFilesModal({ lang, onClose, openCaseId, isPro, onUpgrade }) {
             <button className="btn-ghost" onClick={() => setOpen(null)} style={{ marginBottom: 12, padding: "6px 12px", fontSize: 13 }}><ArrowLeft size={14} /> {t(lang, "backToList")}</button>
             <h3 style={{ color: "var(--gold)", marginBottom: 4 }}>{open.name}</h3>
             <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 14 }}>
-              {t(lang, "timestamp")}: {new Date(open.created_at).toLocaleString(document.documentElement.lang || "en-GB")}
+              {t(lang, "timestamp")}: {caseStamp(open.created_at)}
             </div>
             <div className="flex gap-2" style={{ marginBottom: 14, flexWrap: "wrap" }}>
               <button className="btn-ghost" onClick={rename} data-testid="rename-case-btn" style={{ flex: 1, fontSize: 12 }}>{t(lang, "renameCase")}</button>
@@ -7094,7 +7097,7 @@ function CaseFilesModal({ lang, onClose, openCaseId, isPro, onUpgrade }) {
                   </div>
                 )}
                 <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 6 }}>
-                  {new Date(it.timestamp_utc || it.created_at).toLocaleString(document.documentElement.lang || "en-GB")}
+                  {caseStamp(it.timestamp_utc || it.created_at)}
                   {it.location && ` · 📍 ${it.location}`}
                   {it.sha256 && ` · sha256:${it.sha256.slice(0,8)}…`}
                 </div>
@@ -7170,7 +7173,7 @@ function CaseFilesModal({ lang, onClose, openCaseId, isPro, onUpgrade }) {
                               {ev.title}
                             </div>
                             <div style={{ fontSize: 10, color: "var(--text-muted)", whiteSpace: "nowrap" }}>
-                              {ev.at ? new Date(ev.at).toLocaleString(document.documentElement.lang || "en-GB") : ""}
+                              {ev.at ? caseStamp(ev.at) : ""}
                             </div>
                           </div>
                           {ev.kind === "lex_turn" && (
@@ -8216,7 +8219,7 @@ function SettingsModal({ lang, country, user, onClose, onUpdate, setLang, setCou
               <option value="england">🏴󠁧󠁢󠁥󠁮󠁧󠁿 England (Housing Act, England & Wales courts)</option>
               <option value="wales">🏴󠁧󠁢󠁷󠁬󠁳󠁿 Wales (Renting Homes (Wales) Act 2016)</option>
               <option value="scotland">🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scotland (Sheriff Court, PRT, Scots law)</option>
-              <option value="northern_ireland">🇮🇪 Northern Ireland (NI statutes, NICTS)</option>
+              <option value="northern_ireland">Northern Ireland (NI statutes, NICTS)</option>
             </select>
             <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 6 }}>
               Lex will cite the correct statutes and courts for your home nation. Scots law in particular is a separate legal system.
