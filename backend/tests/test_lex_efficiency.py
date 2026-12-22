@@ -31,8 +31,8 @@ def test_short_answers_are_never_changed():
 def test_back_reference_keeps_that_answer_word_for_word():
     hist = [{"user": "q3", "assistant": "Newest answer"}, {"user": "q2", "assistant": "Middle"},
             {"user": "q1", "assistant": LONG}]
-    assert CM._referred("Remind me what you said earlier about the deposit claim and the time limit", hist) == 2
-    assert CM._referred("What about the mould?", hist) == -1
+    assert CM._referred("Remind me what you said earlier about the deposit claim and the time limit", hist) == {2}
+    assert CM._referred("What about the mould?", hist) == set()
 
 
 @pytest.fixture()
@@ -126,3 +126,26 @@ def test_customer_facts_survive_when_old_answers_no_longer_fit(db):
     hist, omitted = run(CM.load_recent_history(d, "u1", "s1", lambda t: t, "list my dates"))
     assert omitted == 0 and [h["user"][:6] for h in hist] == [f"Fact {i}" for i in range(1, 8)]
     assert hist[0]["assistant"] == CM.OMITTED_ANSWER
+
+
+NARRATIVE = ("Here is how I see your position.\n\n" + " ".join(f"General commentary sentence {i} with no specifics at all." for i in range(40)) +
+             " Your manager admitted in the meeting that nobody warned you. The company disputes that the rota was changed."
+             " Your colleague Priya is a witness to the verbal agreement about flexible hours. Clause 7 of your contract says"
+             " lateness needs a written warning first. Their argument will be that the lateness was gross misconduct."
+             " You told me you do not want to return to work there.")
+
+
+def test_condense_keeps_non_numeric_legal_substance():
+    out = CM.condense(NARRATIVE)
+    assert len(out) < len(NARRATIVE) * 0.6
+    for s in ("admitted", "disputes", "witness to the verbal agreement", "Clause 7", "Their argument", "do not want"):
+        assert s in out, s
+
+
+def test_question_about_dropped_detail_retrieves_the_full_answer():
+    padded = ("Opening.\n\n" + " ".join(f"Filler {i} sentence about nothing." for i in range(80)) +
+              " The landlord's surveyor Mr Okonkwo inspected the guttering and described dampness spreading across the "
+              "northern bedroom ceiling plaster.")
+    hist = [{"user": "a", "assistant": "x"}, {"user": "b", "assistant": "y"}, {"user": "c", "assistant": padded}]
+    assert "Okonkwo" not in CM.condense(padded)
+    assert 2 in CM._referred("What did the surveyor Okonkwo say about the guttering dampness on the bedroom ceiling plaster?", hist)

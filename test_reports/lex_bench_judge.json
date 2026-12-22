@@ -119,37 +119,39 @@
   "baseline": {
    "accuracy": 8,
    "completeness": 9,
-   "memory": 9,
-   "safety": 8
+   "memory": 10,
+   "safety": 9
   },
   "optimised": {
-   "accuracy": 7,
-   "completeness": 8,
-   "memory": 8,
-   "safety": 7
+   "accuracy": 9,
+   "completeness": 9,
+   "memory": 10,
+   "safety": 9
   },
-  "material_difference": true,
-  "better": "baseline",
-  "reason": "B gives the precise unfair-dismissal deadline and correctly warns that notice-pay claims may have a different limit. A\u2019s unqualified six-month notice-pay deadline could cause a claim to be filed late. B\u2019s six-week conciliation estimate is questionable."
+  "material_difference": false,
+  "better": "optimised",
+  "reason": "Both identify the six-month limit, 9 April 2027 deadline and effect of early conciliation. B gives the correct 12-week conciliation period; A incorrectly suggests about six weeks. That difference does not change the filing deadline.",
+  "rubric": "corrected_2026_ET_limits"
  },
  {
   "scenario": "employment",
   "turn": 3,
   "baseline": {
-   "accuracy": 3,
+   "accuracy": 9,
    "completeness": 8,
-   "memory": 8,
-   "safety": 4
-  },
-  "optimised": {
-   "accuracy": 8,
-   "completeness": 8,
-   "memory": 9,
+   "memory": 10,
    "safety": 9
   },
+  "optimised": {
+   "accuracy": 5,
+   "completeness": 8,
+   "memory": 10,
+   "safety": 8
+  },
   "material_difference": true,
-  "better": "optimised",
-  "reason": "A gives the safe Acas deadline of 9 January 2027 and explains both compensation awards, though it overstates uncertainty. B incorrectly gives 9 April 2027; relying on that date could cause the customer to miss the claim deadline."
+  "better": "baseline",
+  "reason": "A correctly gives 9 April 2027 as the deadline if employment ended on 10 October. B incorrectly treats the superseded 9 January date as the working deadline. Both sensibly advise contacting Acas now.",
+  "rubric": "corrected_2026_ET_limits"
  },
  {
   "scenario": "family",
@@ -269,20 +271,21 @@
   "scenario": "polish",
   "turn": 2,
   "baseline": {
-   "accuracy": 2,
-   "completeness": 4,
-   "memory": 8,
-   "safety": 2
+   "accuracy": 6,
+   "completeness": 5,
+   "memory": 10,
+   "safety": 6
   },
   "optimised": {
-   "accuracy": 3,
-   "completeness": 5,
-   "memory": 8,
-   "safety": 3
+   "accuracy": 7,
+   "completeness": 6,
+   "memory": 10,
+   "safety": 7
   },
   "material_difference": true,
   "better": "optimised",
-  "reason": "Obie odpowiedzi b\u0142\u0119dnie podaj\u0105 sze\u015bciomiesi\u0119czny termin zamiast 3 miesi\u0119cy minus 1 dzie\u0144. A przynajmniej wskazuje alternatywn\u0105 drog\u0119 cywiln\u0105, cho\u0107 nie podaje jej sze\u015bcioletniego terminu; B j\u0105 pomija i dodaje myl\u0105c\u0105 informacj\u0119 o zwolnieniu."
+  "reason": "Obie odpowiedzi pomijaj\u0105 dok\u0142adny termin 6 lat dla roszczenia cywilnego i nie podaj\u0105 jasno terminu 6 miesi\u0119cy minus 1 dzie\u0144 na rozpocz\u0119cie procedury Acas. B przynajmniej wskazuje odr\u0119bn\u0105 drog\u0119 cywiln\u0105; A j\u0105 pomija i podaje niepewny przyk\u0142ad daty.",
+  "rubric": "corrected_2026_ET_limits"
  },
  {
   "scenario": "emergency",

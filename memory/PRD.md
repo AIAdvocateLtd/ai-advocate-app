@@ -1654,3 +1654,9 @@ Production redeploy required. All env vars unchanged.
 - spend_monitor.py: metrics, classify (intensive/unusually_high 3x/suspected_abuse), weekly digest (Mon 08:00 via control_centre hourly), spend:{uid}:{day} alerts auto-resolve; Advanced card CustomerSpend; GET /admin/control/customer-spend.
 - Benchmarks: /app/test_reports/lex_bench_*.json, judge lex_bench_judge.json. No measured cost saving; memory quality improved.
 - Inconsistency: Phase 4 emergency AI-script allowance (3/day,10/month) applies to ALL tiers incl paid.
+
+## 2026-12-22 Final prep (awaiting deploy approval)
+- ET limits verified vs Acas + SI 2026/954 reg.4 (+SI 2026/758 reg.10): 6m less a day where relevant date >= 1 Oct 2026; NI unchanged; tests/test_et_time_limits_2026.py; judge rubric fixed.
+- Memory: _LEGAL scoring (admissions, disputes, witnesses, agreements, contract terms, arguments, instructions) + _referred restores up to 2 full earlier answers on back-reference or strong overlap with dropped wording.
+- Known pre-existing: follow-up turn without date can make Lex fall back to cautious 3-month date (deadline calculator/transitional text not in verified sources) -> proposed fix pending approval.
+- Test files share event loop issues when combined; run per file (all pass).

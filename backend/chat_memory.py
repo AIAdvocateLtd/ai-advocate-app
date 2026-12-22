@@ -10,12 +10,17 @@ KEEP_FULL = 2               # the newest Lex answers are always sent word for wo
 CONDENSE_OVER = 1500        # older Lex answers longer than this are sent as their key points
 CONDENSED_MAX = 3000
 CONDENSED_NOTE = ("[Earlier Lex answer shortened for memory: its opening and the lines with figures, dates, deadlines, law "
-                  "references and next steps were kept, most important first. The customer's own messages are always complete.]")
+                  "references, admissions, disputed points, witnesses, agreements, contract terms, arguments, instructions and next "
+                  "steps were kept, most important first. The customer's own messages are always complete.]")
 _FACT = re.compile(r"£|\$|€|%|\b\d{1,2}(?:st|nd|rd|th)?\s(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*|"
                    r"\b(?:19|20)\d\d\b|\b\d+\s?(?:working\s)?(?:days?|weeks?|months?|years?|hours?)\b|"
                    r"\b(?:s|section|reg|regulation|rule|article|para|paragraph|schedule|part|CPR|PD)\.?\s?\d|"
                    r"\b(?:Act|Regulations|Order|deadline|limitation|time limit|tribunal|court|ACAS|claim form|ET1|notice|"
                    r"evidence|appeal|hearing)\b", re.I)
+_LEGAL = re.compile(r"\b(?:admit\w*|accept(?:s|ed)?|agree(?:d|s|ment)?|promis\w*|verbal\w*|oral(?:ly)?|den(?:y|ies|ied)|disput\w*|"
+                    r"alleg\w*|witness\w*|statement|said that|told (?:you|them|him|her)|contract\w*|clause|terms?|obligation\w*|"
+                    r"duty|liab\w*|breach\w*|argu\w*|counter\w*|position|instruct\w*|asked (?:you|me|us) to|(?:does|do) not want|"
+                    r"confidential|without prejudice|offer\w*|settle\w*|apolog\w*|recording|photo\w*|emails?|texts?|letter)\b", re.I)
 _STEP = re.compile(r"\b(?:must|should|need to|do not|don't|never|always|next step|first|then|contact|keep|send|apply)\b", re.I)
 _BACKREF = re.compile(r"\b(?:earlier|before|previous(?:ly)?|you (?:said|mentioned|told|gave|wrote|suggested)|that (?:deadline|date|"
                       r"letter|figure|amount|section|step)|remind me|go back|first answer|last answer)\b", re.I)
@@ -39,7 +44,7 @@ def condense(text: str) -> str:
     paras = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
     head = paras[0][:700]
     lines = [x.strip() for x in re.split(r"(?<=[.!?])\s+|\n", "\n".join(paras[1:])) if x.strip()]
-    score = [(len(_FACT.findall(x)) * 2 + (1 if _STEP.search(x) else 0), i) for i, x in enumerate(lines)]
+    score = [(len(_FACT.findall(x)) * 2 + len(_LEGAL.findall(x)) * 2 + (1 if _STEP.search(x) else 0), i) for i, x in enumerate(lines)]
     keep, used = set(), len(head)
     for sc, i in sorted(score, key=lambda t: (-t[0], t[1])):
         if sc and used + len(lines[i]) < CONDENSED_MAX:
@@ -54,17 +59,21 @@ def _words(t: str) -> set:
     return {w for w in re.findall(r"[a-z0-9£]{5,}", t.lower())}
 
 
-def _referred(message: str, newest_first: List[dict]) -> int:
-    """Index of the earlier answer the customer is pointing back to (kept word for word), or -1."""
-    if not message or not _BACKREF.search(message):
-        return -1
+def _referred(message: str, newest_first: List[dict]) -> set:
+    """Earlier answers the new message needs word for word: the one it points back to, and any whose dropped
+    wording it overlaps strongly (so shortened context never hides what the customer is asking about)."""
+    if not message:
+        return set()
     mw = _words(message)
-    best, idx = 1, -1
+    out, best, idx = set(), 1, -1  # at most two earlier answers restored in full
     for i, ex in enumerate(newest_first):
-        n = len(mw & _words(ex["assistant"]))
-        if n > best:
-            best, idx = n, i
-    return idx
+        full = _words(ex["assistant"])
+        if _BACKREF.search(message) and len(mw & full) > best:
+            best, idx = len(mw & full), i
+        if i >= KEEP_FULL and len(mw & (full - _words(condense(ex["assistant"])))) >= 3:
+            out.add(i)
+    ordered = ([idx] if idx >= 0 else []) + sorted(out - {idx})
+    return set(ordered[:2])
 
 
 async def load_recent_history(db, user_id: str, session_id: str, decrypt: Callable[[str], str],
@@ -87,7 +96,7 @@ async def load_recent_history(db, user_id: str, session_id: str, decrypt: Callab
     optimise = await optimise_on(db)
     if optimise:
         ref = _referred(message, newest_first)
-        newest_first = [ex if i < KEEP_FULL or i == ref else {**ex, "assistant": condense(ex["assistant"])}
+        newest_first = [ex if i < KEEP_FULL or i in ref else {**ex, "assistant": condense(ex["assistant"])}
                         for i, ex in enumerate(newest_first)]
     kept, used, facts = [], 0, 0
     for i, ex in enumerate(newest_first):

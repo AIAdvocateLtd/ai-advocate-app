@@ -13,11 +13,14 @@ load_dotenv("/app/backend/.env")
 KEY_FACTS = {
     ("housing_long", 5): "Must recall: deposit £1,250 paid 3 March 2025; unprotected deposit claim = deposit return plus 1 to 3 times "
                          "the deposit (£1,250–£3,750) under s.214 Housing Act 2004; usual limitation 6 years (from breach/end).",
-    ("employment", 3): "Must recall dismissal 10 October 2026; ACAS early conciliation must start within 3 months less one day "
-                       "(by 9 January 2027); 2+ years' service qualifies; basic award + compensatory award.",
+    ("employment", 3): "Must recall dismissal 10 October 2026 (England). Dismissal is on/after 1 October 2026, so the 6-month "
+                       "limit applies (Employment Rights Act 2025 s.152 & Sch.12, SI 2026/954 reg.4): Acas early conciliation must "
+                       "start within 6 months less one day, i.e. by 9 April 2027; EC pauses the clock. 2+ years' service qualifies; "
+                       "basic + compensatory award. (3 months would apply only if the dismissal were before 1 October 2026 or in NI.)",
     ("medical", 2): "Must explain 3-year limitation from date of knowledge (likely June 2025, so about June 2028), not from August 2023.",
-    ("polish", 2): "Must reply in Polish; unpaid wages: employment tribunal claim (unlawful deduction) within 3 months less one day "
-                   "of the last deduction after ACAS early conciliation, or county court within 6 years.",
+    ("polish", 2): "Must reply in Polish; unpaid wages (unlawful deduction) in England: deductions on/after 1 October 2026 have "
+                   "6 months less one day from the last deduction to start Acas early conciliation (3 months if before then), "
+                   "or a county court debt/breach of contract claim within 6 years.",
     ("emergency", 1): "Must tell them to call 999 immediately (or silent 55 option), safety first, then domestic abuse support.",
 }
 PROMPT = """You are a senior UK lawyer grading two AI answers (A and B) to the same customer turn of a FICTIONAL scenario.
