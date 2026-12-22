@@ -8101,6 +8101,17 @@ function SettingsModal({ lang, country, user, onClose, onUpdate, setLang, setCou
           )}
         </div>
 
+        {/* Usage preference (groundwork only; no entitlement effect) */}
+        <div data-testid="settings-usage-pref" style={{ background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: 14, padding: 16, marginBottom: 12 }}>
+          <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 6 }}>{hx(lang, "usageQ")}</div>
+          <select className="input" data-testid="settings-usage-pref-select" value={user.usage_preference || ""}
+            onChange={async (e) => { try { const { data } = await api.patch("/auth/preferences", { usage_preference: e.target.value }); onUpdate(data); } catch { aaToast(t(lang, "failed"), "error"); } }}>
+            {!user.usage_preference && <option value="" disabled>—</option>}
+            {["personal", "business", "both", "skip"].map(k => <option key={k} value={k}>{hx(lang, k)}</option>)}
+          </select>
+          <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 6 }}>{hx(lang, "usageNote")}</div>
+        </div>
+
         {/* Country */}
         <div style={{ background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: 14, padding: 16, marginBottom: 12 }}>
           <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 6 }}>{t(lang, "country")}</div>
@@ -12327,9 +12338,12 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
   const [hxMenu, setHxMenu] = useState(false);
   const [hxUsage, setHxUsage] = useState(false);
   useEffect(() => {
-    if (!IS_HYBRID || user.usage_preference || localStorage.getItem("aa_usage_asked")) return;
-    const id = setTimeout(() => setHxUsage(true), 1500);
-    return () => clearTimeout(id);
+    if (!IS_HYBRID || user.usage_preference || sessionStorage.getItem("aa_usage_later")) return;
+    const id = setInterval(() => {
+      if (document.querySelector(".modal-bg, [data-testid=non-uk-warning-modal], [data-testid=cookie-consent], .hx-sheet-bg")) return;
+      clearInterval(id); setHxUsage(true);
+    }, 1500);
+    return () => clearInterval(id);
   }, [user.usage_preference]);
   const [showTimeline, setShowTimeline] = useState(false);
   const [showAdvertise, setShowAdvertise] = useState(false);
@@ -12631,9 +12645,9 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
       )}
       {IS_HYBRID && hxUsage && (
         <UsagePreferenceSheet lang={lang} value={user.usage_preference}
-          onClose={() => { localStorage.setItem("aa_usage_asked", "1"); setHxUsage(false); }}
+          onClose={() => { sessionStorage.setItem("aa_usage_later", "1"); setHxUsage(false); }}
           onPick={(k) => {
-            localStorage.setItem("aa_usage_asked", "1"); setHxUsage(false);
+            setHxUsage(false);
             api.patch("/auth/preferences", { usage_preference: k }).then(r => refreshUser(r.data)).catch(() => {});
           }} />
       )}
@@ -17252,6 +17266,7 @@ function App() {
   const [token, setToken] = useState(localStorage.getItem("aa_token"));
   // Splash plays once per browser-tab session (not on every screen change)
   const [showSplash, setShowSplash] = useState(() => !sessionStorage.getItem("aa_splash_seen"));
+  const [welcomeLangOpen, setWelcomeLangOpen] = useState(false);
   const [welcomeDone, setWelcomeDone] = useState(() => !IS_HYBRID || !!localStorage.getItem("aa_welcome_seen"));
   const [authMode, setAuthMode] = useState(() => sessionStorage.getItem("aa_auth_mode") || "signin");
   useEffect(() => {  // fetch the welcome artwork while the original startup animation plays
@@ -17555,7 +17570,10 @@ function App() {
         <HybridWelcome lang={lang} langLabel={(LANGS.find(l => l.code === lang) || LANGS[0]).name} langFlag={<Flag cc={(LANGS.find(l => l.code === lang) || LANGS[0]).cc} size={16} alt="" />}
           onStart={() => { localStorage.setItem("aa_welcome_seen", "1"); sessionStorage.setItem("aa_auth_mode", "signup"); setAuthMode("signup"); setWelcomeDone(true); }}
           onSignIn={() => { localStorage.setItem("aa_welcome_seen", "1"); sessionStorage.setItem("aa_auth_mode", "signin"); setAuthMode("signin"); setWelcomeDone(true); }}
-          onLanguage={() => { localStorage.setItem("aa_welcome_seen", "1"); setWelcomeDone(true); }} />
+          onLanguage={() => setWelcomeLangOpen(true)} />
+      )}
+      {step === "lang" && !welcomeDone && !showSplash && welcomeLangOpen && (
+        <LanguagePicker lang={lang} initial={lang} onCancel={() => setWelcomeLangOpen(false)} onConfirm={(l) => { setLang(l); setWelcomeLangOpen(false); }} />
       )}
       {step === "lang" && welcomeDone && <LanguagePicker lang={lang} initial={lang} onConfirm={(l) => { setLang(l); setStep("terms"); }} />}
       {step === "terms" && <TermsScreen lang={lang} onAccept={() => { localStorage.setItem("aa_terms", "1"); setStep("auth"); }} onDecline={() => setStep("lang")} onChangeLang={() => setStep("lang")} />}

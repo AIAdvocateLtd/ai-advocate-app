@@ -1705,3 +1705,8 @@ Production redeploy required. All env vars unchanged.
 - Welcome logo .hx-welcome-logo 70–84px (was 54px). Static gold swish /assets/gold-swish.svg (2KB) on welcome + home only. Metallic gold gradient on .hx-gbtn and active .hx-send; distinct disabled send.
 - Translations: smartCatBanner category via t(); doc-routing banner + button via hx() in 11 langs; jurisdiction strings.
 - Tests: iteration_96 100%. Rollback re-verified (original: 25 tiles + 7 nav).
+
+### 2026-12-22 — Independent review findings (PREVIEW ONLY, not deployed)
+- Usage preference (Personal/Business/Both/Skip): was implemented (hybrid only) but suppressed by a per-device localStorage flag set on any dismissal, and could open underneath the cookie / non-UK notices. Fixed: shows once per account until answered (Skip is stored as "skip"); tapping outside defers to next visit; waits until other notices are closed; new Settings selector (settings-usage-pref-select). Note wording corrected (Lex does not use it). No entitlement effect. Preview: 3 accounts had a value (test/admin/QA); production counts not read.
+- Welcome language picker: OK now returns to the welcome screen in the chosen language; close (X) leaves preference unchanged; Terms only via Get Started → existing language confirm → Terms (checkboxes unchanged).
+- Terms reconciliation (read-only): memory/TERMS_REVIEW_2026-12-22.md. Nothing in Terms/Privacy changed.
