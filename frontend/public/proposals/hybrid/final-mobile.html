@@ -1,0 +1,62 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Final hybrid — mobile journey</title><link rel="stylesheet" href="final.css"></head><body>
+<div class="top"><h1>Final hybrid · mobile</h1><p>Your approved visual design, combined with how Concept A works. Logo and Lex are taken from the official production files.</p></div>
+<div class="row">
+
+<div><div class="lbl">1 · Startup: original, unchanged</div>
+<div class="phone"><div class="scr" style="background:#000"><video src="/assets/splash-clean.mp4" poster="/assets/splash-midframe.jpg" muted autoplay loop playsinline style="width:100%;height:100%;object-fit:cover"></video></div></div>
+<div class="cap">The existing <b>splash-clean.mp4</b> and the current startup code: not re-encoded, not restyled, same timing.</div></div>
+
+<div><div class="lbl">2 · First-time welcome (new customers only)</div>
+<div class="phone"><div class="scr" data-testid="final-welcome">
+  <div class="sb"><span>09:41</span><span>▪▪▪ ◔ ▭</span></div>
+  <img class="lock" style="height:54px" src="img/logo-lockup.png" alt="AI Advocate">
+  <div style="position:absolute;left:0;right:0;top:92px;height:300px;background:url(img/ref-lady-justice.png) center/cover;-webkit-mask:linear-gradient(180deg,transparent,#000 12%,#000 70%,transparent)"></div>
+  <span class="flag warn" style="top:104px;left:12px;background:#1a0a0a">Placeholder: original Lady Justice file needed</span>
+  <div style="position:absolute;left:0;right:0;top:372px;text-align:center">
+    <div style="font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--gold);font-size:38px;line-height:1">Legal help.<br>Simplified.</div>
+    <p style="font-size:12.5px;color:#eee;margin:10px 30px 0;line-height:1.45">Get clear, confident and up-to-date legal guidance anytime, anywhere.</p></div>
+  <div class="dock" style="padding:0 22px"><span class="gbtn">Get Started</span><span class="link" style="text-decoration:none;color:var(--td)">Already have an account? <u style="color:var(--gold)">Sign in</u></span>
+    <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:10px;color:var(--tm)"><span>🌐 English ▾</span><span style="color:#fca5a5">⚠ Emergency? Call 999</span></div></div>
+</div></div>
+<div class="cap">Shown only when there's <b>no account on the device</b>. The existing language picker, sign-up and sign-in screens open from here.</div></div>
+
+<div><div class="lbl">3 · Returning customer: straight to Lex</div>
+<div class="phone"><div class="scr" data-testid="final-home">
+  <div class="sb"><span>09:41</span><span>▪▪▪ ◔ ▭</span></div>
+  <div class="hd"><span class="ic b">☰</span><span class="sp"></span><img class="lock" style="height:44px" src="img/logo-lockup.png" alt="AI Advocate"><span class="sp"></span><span class="ic b" style="color:#fca5a5;border-color:rgba(239,68,68,.6)">⚠</span></div>
+  <div class="halo" style="width:132px;height:132px;margin-top:30px"><img src="img/lex-portrait.png" alt="Lex"></div>
+  <div class="lexname">LEX</div><div class="lexsub">AI AVATAR</div>
+  <div class="greet">Good morning, Samuel.</div>
+  <div class="ask">How can I assist you<br>with your legal matter?</div>
+  <div class="comp" style="margin-top:22px"><span class="ph">Type your question, upload a document or contract…</span><span class="c">📎</span><span class="c">🎙</span><span class="send">➤</span></div>
+  <div style="position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:10px;color:var(--tm)">Help &amp; Support · <span style="color:var(--gold)">?</span></div>
+</div></div>
+<div class="cap">No tiles, no tabs, and <b>no case names or deadlines</b> on screen. ☰ opens the tools, ⚠ opens Emergency Rights in one tap, and the name and time of day come from the account and device.</div></div>
+
+<div><div class="lbl">4 · Document upload, then Organise Your Case</div>
+<div class="phone"><div class="scr" data-testid="final-conversation" style="background:#030303">
+  <div class="sb"><span>09:41</span><span>▪▪▪ ◔ ▭</span></div>
+  <div class="hd"><span class="ic">‹</span><span class="sp"></span><img class="lock" style="height:40px" src="img/logo-lockup.png"><span class="sp"></span><span class="ic" style="color:#fca5a5">⚠</span><span class="ic">⋮</span></div>
+  <div style="padding:10px 14px;display:flex;flex-direction:column;gap:9px">
+    <div class="me">My employer has dismissed me after seven years. I don't think they followed the correct procedure. What can I do?</div>
+    <div class="file"><span class="fi">PDF</span><span>Dismissal_letter.pdf<br><span style="color:var(--tm);font-size:9.5px">2 pages · read privately</span></span></div>
+    <div class="lexrow"><div class="halo"><img src="img/lex-portrait.png"></div><div><b class="n">Lex</b><p>I'm sorry to hear about your dismissal, Samuel. I've read your letter: there was <b>no meeting and no right of appeal</b>, so you may have grounds to challenge it…</p><div class="src">ERA 1996 s.98 · Acas Code of Practice</div></div></div>
+    <div class="case"><div class="h"><span class="fold">🗀</span><div><strong>Organise Your Case</strong><small>Keep your evidence, documents and progress in one place.</small></div></div>
+      <span class="gbtn" style="margin-top:9px;padding:9px;font-size:13px">Create My Case</span><span class="link">Continue without a case</span></div>
+  </div>
+  <div class="dock"><div class="comp"><span class="ph">Ask a follow-up question, upload a document or contract…</span><span class="c">📎</span><span class="c">🎙</span></div></div>
+</div></div>
+<div class="cap">One box handles questions, photos and scans, several documents, contracts and voice input. Nothing goes into a case until <b>Create My Case</b> is tapped.</div></div>
+
+<div><div class="lbl">5 · Expandable tools menu (☰)</div>
+<div class="phone"><div class="scr" data-testid="final-tools">
+  <div class="menu">
+    <div style="display:flex;align-items:center"><img src="img/logo-lockup.png" style="height:28px"><span class="sp"></span><span class="ic b">✕</span></div>
+    <div class="srch">Search tools: letter, tenancy, court…</div>
+    <div class="it" style="color:#fca5a5;border:1px solid rgba(239,68,68,.45);border-radius:10px;padding:7px 9px"><i style="color:#fca5a5">⚠</i>Emergency Rights<em style="color:#fca5a5">Free · 999</em></div>
+<div class="grp">MY MATTERS</div><div class="tg"><span>Case Files</span><span>My Files</span><span>Lex Vault</span><span>Reminders</span><span>Recycle Bin</span></div><div class="grp">UNDERSTAND &amp; PREPARE</div><div class="tg"><span>Letter Reader</span><span>Contract Tools</span><span>Snap Evidence</span><span>Record (encounter · hearing)</span><span>Courtroom Trainer</span><span>Predict Outcome</span></div><div class="grp">WRITE</div><div class="tg"><span>Letter Library</span><span>ET1 Auto-Fill</span><span>Will Writer</span></div><div class="grp">LEGAL AREAS</div><div class="tg"><span>Employment</span><span>Property</span><span>Immigration</span><span>Family</span><span>Medical negligence</span><span>Conveyancing</span></div><div class="grp">ADVISERS</div><div class="tg"><span>Find a Lawyer</span><span>Free Legal Aid</span><span>Lawyer Cost</span><span>My Solicitor</span></div><div class="grp">ACCOUNT</div><div class="tg"><span>Settings</span><span>Plan &amp; billing</span><span>Language</span><span>Help &amp; Support</span></div><div style="font-size:9.5px;color:var(--tm);margin-top:9px;line-height:1.4">Their Argument and Best &amp; Worst Case stay on every Lex answer, as they are today.</div>
+  </div>
+</div></div>
+<div class="cap">All 25 current home-screen tools are listed here, grouped by purpose, so customers can open any of them without asking Lex. Plan locks work exactly as they do today.</div></div>
+
+</div></body></html>
