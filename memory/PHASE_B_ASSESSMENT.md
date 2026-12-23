@@ -208,8 +208,32 @@ Rule for all of them: imports and exports only with the customer's explicit acti
 | 7 | Drive / OneDrive picker | Med | Med | — | — | Medium | Medium | Later |
 | 8 | Gmail / Outlook analysis | Med | Med | Med | — | **High** | High | Business phase only |
 
-## 9. Production switch states and counts
-See the deployment-agent findings appended below (read-only metadata).
+## 9. Production switch states and counts [CONFIRMED, read-only metadata, 22 Dec 2026]
+- **Feature switches:** all 9 production switches are on, including lex_phase1, lex_phase3 (with the cross-provider critic) and case_intel_phase2.
+  The optional AI source check has no settings record, so it stays off.
+- **Cross-chat memory:** `LEX_CROSS_MEMORY_ENABLED` is not set, and 0 customers have given consent. Cross-conversation memory is fully off in production.
+- **Record counts:**
+  - users 363
+  - conversations 861 (174 customers)
+  - cases 97 (54 customers)
+  - case items 80
+  - chat uploads 53
+- **Case documents:** the case-document collections (case_docs, case_doc_pages, case_memory) **do not exist yet**. No customer has added a document to a
+  case since case intelligence went live, so case memory has never been used in production.
+- **AI spend, last 30 days:** about £14.3 over 951 calls (customer-only figures can't be separated). By model:
+  - Sonnet 5.5: £5.68 (155 calls)
+  - Opus 5.5 (Deep Think): £5.41 (30 calls, about £0.18 each)
+  - search: £1.32 (209)
+  - GPT critic: £0.73 (39)
+  - Haiku: about £0.79 (465)
+  - other: about £0.4
+
+  By feature: Lex chat 565 calls, taster 241, other features small.
+  - **Estimate:** about £0.025 average per AI call across all features.
+  - **Main cost driver:** Deep Think, not memory or reasoning steps.
+- **Implications:**
+  - B1 starts from zero stored memory. Nothing needs migrating; existing conversations stay as they are.
+  - The B2 strategic step (≈ £0.02–0.05 on 10–20% of questions) is small next to current Deep Think spend.
 
 ## 10. Phases [PROPOSAL]
 - **B1** matter memory, recall router and "What Lex remembers" controls, workspace field, deletion integration; attached-document passages.
