@@ -19392,6 +19392,9 @@ def cors_settings(env: dict = os.environ):
         logger.warning("CORS_ORIGINS unsafe or empty (%s) — using the approved origin list", "wildcard" if origins else "empty")
         origins = CORS_APPROVED + [o for o in origins if o != "*" and o not in CORS_APPROVED]
     regex = (env.get("CORS_ORIGIN_REGEX") or "").strip() or None
+    if regex and not IS_PREVIEW:  # production: only the explicit list, a pattern can never widen access
+        logger.info("CORS_ORIGIN_REGEX ignored outside preview")
+        regex = None
     if regex:
         try:
             rx = re.compile(regex)
