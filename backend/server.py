@@ -2624,11 +2624,16 @@ async def memory_list(user: dict = Depends(get_user)):
     s = await lex_memory.settings(db, user)
     return {"settings": {k: s[k] for k in ("available", "enabled", "excluded_sessions", "excluded_cases", "excluded_matters")},
             "items": await lex_memory.records(db, user["id"]) if s["available"] else [],
+            "excluded_info": [{"id": sid, "date": ((await db.conversations.find_one({"user_id": user["id"], "session_id": sid},
+                                                                                  {"created_at": 1}) or {}).get("created_at") or "")[:10]}
+                              for sid in s["excluded_sessions"][:100]],
             "statuses": lex_memory.STATUS_LABEL}
 
 
 @api_router.put("/memory/settings")
 async def memory_settings(data: MemorySettingsIn, user: dict = Depends(get_user)):
+    if not (await lex_memory.settings(db, user))["available"]:
+        raise HTTPException(404, "Not available")
     await db.users.update_one({"id": user["id"]}, {"$set": {"lex_memory.enabled": data.enabled}})
     return {"enabled": data.enabled}
 

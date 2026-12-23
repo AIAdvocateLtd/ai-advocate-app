@@ -1,0 +1,30 @@
+{
+  "summary": "PREVIEW only. Phase B (B1 memory settings/API, B3 Word + .ics downloads) tested live on the preview URL as qa.pro.preview, with qa.free5.preview for the isolation checks. BACKEND 10/10 pass (/app/tests/live/test_phase_b_memory_docx.py). GET /api/memory has the expected shape: 12 fictional notes, each with id/text/status/subject/matter/recorded_at, a statuses map, and no Mongo _id. Turning memory off keeps the notes, and it was set back On. PATCH updates the text; empty text and an unknown status both return 400. DELETE of one note works, and a second DELETE of the same note returns 404. The export is a JSON attachment (lex-memory.json). Excluding a matter by matter_key removed that matter's notes (the 'Dismissal after 3 years' notes) and listed it under excluded_matters; re-allowing removed it from the list. qa.free5 cannot see qa.pro's notes, and its PATCH/DELETE on them return 404. POST /api/export/docx returns a valid .docx: wordprocessingml type, starts with PK, filename .pdf becomes .docx, and the heading, bullet, bold, numbered and Arabic (bidi) lines all made it into document.xml. Unauthenticated -> 401. Delete-all, run last: 0 notes remain, /api/lex/sessions still lists 50 sessions before and after, and session mem6-C-recall can still be read. FRONTEND (Chromium headless, 390x844, scripts in /app/tests/live/phase_b_ui.py): Tools menu -> hybrid-account-settings -> settings-lex-memory shown. The toggle went On->Off->On (aria-checked updates). 'Review 12 notes' lists notes under 2 matters, each with Correct and Delete; Correct->Save persisted and was then restored. The Download button saved lex-memory.json with 12 notes. The Delete-all confirm dialog says conversations, cases and documents are NOT deleted; Cancel kept all 12. Reminders: created TEST_ reminder -> ics-<id> downloaded ai-advocate-reminder.ics: BEGIN:VCALENDAR, DTSTART:20270102T103000Z (UTC), SUMMARY 'Reminder (AI Advocate)' (private title not leaked), 2 VALARM (-P1D, -PT2H). Marked done -> no longer listed. Letters: deposit_return template generated with one AI call and fictional TEST_ data. The 'Word' button (letter-docx) is next to Download PDF; it downloaded deposit_return.docx (39KB, PK, contains the letter). Regression: hybrid home loads, the tools menu shows gold icons, and one Lex question was answered (UPL gate accepted). No page errors and no console errors.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Word download error handling", "issue": "docxInline is called straight from onClick (letter-docx, letter-docx-btn, la-draft-docx) with no try/catch, so if /export/docx fails (401/413/network) the promise rejection is unhandled and the user sees no toast. The same applies to the LexMemorySettings toggle/save/delete/exclude handlers, e.g. Save with an empty edit gets a 400 and nothing is shown.", "affected_selectors": ["letter-docx", "letter-docx-btn", "la-draft-docx", "lex-memory-save-<id>", "lex-memory-toggle"]}
+    ],
+    "design_issues": [
+      {"screen": "Settings > What Lex remembers", "issues": ["The 'Correct · Delete' links wrap onto a second line at 390px on long meta rows (minor)", "Excluded entries show raw ids, e.g. 'Conversation mem5-B-deposit', not a friendly conversation title (minor)"]}
+    ]
+  },
+  "test_report_links": ["/app/tests/live/test_phase_b_memory_docx.py", "/app/tests/live/phase_b_ui.py", "/app/tests/live/lex_smoke.py", "/app/test_reports/pytest/phase_b.xml", "/app/test_reports/pytest/phase_b_delete_all.xml"],
+  "action_items": [
+    "Optional: wrap docxInline calls and the LexMemorySettings API handlers in try/catch and show aaToast on failure",
+    "Optional: My letters (MyLetters.js) only gets pdfInline, so saved letters have no Word button. Add one if B3 should cover saved letters too",
+    "Optional: show a friendly label for excluded conversations instead of the raw session id"
+  ],
+  "critical_code_review_comments": [
+    "Backend: PUT /memory/settings writes lex_memory.enabled without checking settings.available. It is harmless, but it is not gated the way GET is.",
+    "Backend: DELETE /api/memory (delete all) keeps the exclusion lists. That seems intentional, since exclusions are preferences, but it is not mentioned in the UI copy.",
+    "Frontend: downloadBlob revokes the object URL straight after a.click(). Fine in Chromium; older Safari can sometimes cancel the download. Same pattern as the existing PDF downloads."
+  ],
+  "updated_files": ["/app/tests/live/test_phase_b_memory_docx.py (new)", "/app/tests/live/phase_b_ui.py (new)"],
+  "success_rate": {"backend": "100% (10/10)", "frontend": "100% (settings, reminders .ics, letters Word, regression smoke)"},
+  "seed_data_creation": "Data changes on qa.pro.preview: 1 TEST_ reminder (marked done), 1 generated deposit_return letter with TEST_ names, 1 Lex smoke conversation. Memory changes, as requested: 1 note deleted, the 'Dismissal after 3 years' matter excluded (its notes removed) then re-allowed, and finally DELETE /api/memory removed all notes, so qa.pro now has 0 memory notes. Memory is enabled. The excluded_sessions entry ['mem5-B-deposit'] was already there and was left unchanged.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "qa.pro.preview now has 0 memory notes (delete-all was run at the end), so tests that need notes must create them first, e.g. by a Lex chat with memory on. Run the live tests from /app/tests/live, not /app/backend/tests (that conftest blocks preview-URL HTTP): cd /app/tests/live && REACT_APP_BACKEND_URL=<url> python -m pytest test_phase_b_memory_docx.py -p no:xdist. Delete-all is opt-in with RUN_MEMORY_DELETE_ALL=1. UI: PLAYWRIGHT_BROWSERS_PATH=/pw-browsers CHROME_BIN=/pw-browsers/chromium_headless_shell-1259/chrome-headless-shell-linux-arm64/chrome-headless-shell python3 phase_b_ui.py [settings|reminders|letters]; the letters mode makes one paid AI call. The login response key is access_token. Go to /app (not /) and inject aa_token in an init script."
+}

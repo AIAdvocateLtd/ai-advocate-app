@@ -6,7 +6,7 @@ import { renderLexMarkdown, stripLexMarkdown } from "@/LexMarkdown";
 
 const fmtDate = (iso) => iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
 
-export function MyLetters({ api, toast, pdfInline }) {
+export function MyLetters({ api, toast, pdfInline, docxInline }) {
   const [items, setItems] = useState(null);
   const [open, setOpen] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -98,6 +98,7 @@ export function MyLetters({ api, toast, pdfInline }) {
           </button>
           )}
           {editing !== l.id && renameBtn(l)}
+          {docxInline && <button onClick={() => docxInline({ title: l.title, body: l.letter, filename: l.title.replace(/[^\w-]+/g, "_").slice(0, 60) })} aria-label="Download Word" data-testid={`my-letter-docx-${l.id}`} style={{ background: "transparent", border: "none", color: "var(--gold)", cursor: "pointer", padding: 6, fontSize: 11, fontWeight: 700 }}>W</button>}
           <button onClick={() => download(l)} aria-label="Download PDF" data-testid={`my-letter-pdf-${l.id}`} style={{ background: "transparent", border: "none", color: "var(--gold)", cursor: "pointer", padding: 6 }}><Download size={16} /></button>
           <button onClick={() => remove(l)} aria-label="Delete letter" data-testid={`my-letter-delete-${l.id}`} style={{ background: "transparent", border: "none", color: "#fca5a5", cursor: "pointer", padding: 6 }}><Trash2 size={16} /></button>
         </div>

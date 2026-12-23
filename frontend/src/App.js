@@ -442,8 +442,10 @@ const pdfInline = async ({ title, body, subtitle, meta, filename, signature_data
 };
 
 const docxInline = async ({ title, body, subtitle, filename }) => {
-  const r = await api.post("/export/docx", { title, body, subtitle, filename }, { responseType: "blob" });
-  downloadBlob(r.data, (filename || "ai_advocate").replace(/\.pdf$/, "") .replace(/\.docx$/, "") + ".docx");
+  try {
+    const r = await api.post("/export/docx", { title, body, subtitle, filename }, { responseType: "blob" });
+    downloadBlob(r.data, (filename || "ai_advocate").replace(/\.pdf$/, "").replace(/\.docx$/, "") + ".docx");
+  } catch { aaToast("Couldn't create the Word document — please try again.", "error"); }
 };
 
 // Standard .ics for a reminder; private legal details stay out of the calendar unless the customer adds them.
@@ -5102,7 +5104,7 @@ function LetterLibraryModal({ lang, country, onClose }) {
           </div>
         )}
 
-        {!sel && libTab === "mine" && <MyLetters api={api} toast={aaToast} pdfInline={pdfInline} />}
+        {!sel && libTab === "mine" && <MyLetters api={api} toast={aaToast} pdfInline={pdfInline} docxInline={docxInline} />}
 
         {!sel && libTab === "templates" && (
           <>
@@ -8252,7 +8254,7 @@ function SettingsModal({ lang, country, user, onClose, onUpdate, setLang, setCou
 
         {/* "Hey Lex" wake word toggle — hidden pre-launch.
             Re-enable when SiriKit Shortcuts arrive in the Capacitor iOS wrap. */}
-        <LexMemorySettings api={api} confirm={aaConfirm} />
+        <LexMemorySettings api={api} confirm={aaConfirm} toast={aaToast} />
         {false && (
         <div data-testid="settings-heylex" style={{ background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: 14, padding: 16, marginBottom: 12 }}>          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

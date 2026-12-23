@@ -1767,3 +1767,10 @@ Production redeploy required. All env vars unchanged.
 - Fix 4: gold PNG icons settings/plan/language/usage/suggest/logout_gold.png (128px) in the hybrid Account menu.
 - Tests: iteration_102 (Chromium/Firefox/WebKit simulated, all pass).
 - 2026-12-22 CORS safeguard (preview, not deployed): server.py cors_settings() — "*" or empty CORS_ORIGINS falls back to CORS_APPROVED (aiadvocate.co.uk, www, capacitor://localhost [iOS], https://localhost [Android Capacitor 7]), keeping other explicit entries; CORS_ORIGIN_REGEX is ignored unless anchored and it matches no unauthorised test origin. Production CORS_ORIGINS currently "*" (system key; owner to set it in Deployment → Secrets → System Keys).
+
+## 2026-12-23 — Phase B (PREVIEW ONLY, not deployed) — full report: memory/PHASE_B_COMPLETION.md
+- B1 memory: backend/lex_memory.py, behind app_flags lex_memory {enabled, default_on}; it is ON in preview and has no flag document in production, so it is OFF there. /api/memory* routes; Settings panel frontend/src/LexMemorySettings.jsx; ledger kinds lex_memory / lex_memory_wipe / lex_memory_exclusion; reapply runs at startup and every 6 h; account erasure includes lex_memory. The checker/revise pass now sees retrieved memory (juris customer_text).
+- B2 strategic: lex_phase3.wants_alternatives / STRATEGIC / strategic(); COMMON gets a "check exceptions before saying nothing can be done" line. No flag — it goes live with the next deploy.
+- B3: POST /api/export/docx (python-docx) + Word buttons (letters, letter writer, statement, My letters); icsForReminder "Add to calendar".
+- Tests: backend/tests/test_lex_memory.py 9/9; iteration_103 all pass; live fictional runs /tmp/mem5-6.json.
+- Pending owner decisions: memory defaults/DPIA/Privacy Policy, a second test round, the support/OpenAI drafts, a production QA account, release approval.

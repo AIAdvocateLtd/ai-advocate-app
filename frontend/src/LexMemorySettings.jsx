@@ -5,30 +5,31 @@ const card = { background: "var(--bg-card)", border: "1px solid var(--line)", bo
 const small = { fontSize: 12, color: "var(--text-muted)" };
 const btn = { background: "transparent", border: "1px solid var(--line)", color: "var(--text)", borderRadius: 999, padding: "4px 10px", fontSize: 12, cursor: "pointer" };
 
-export function LexMemorySettings({ api, confirm }) {
+export function LexMemorySettings({ api, confirm, toast }) {
   const [d, setD] = useState(null);
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState({});
   const load = () => api.get("/memory").then(r => setD(r.data)).catch(() => setD({ settings: { available: false } }));
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const safe = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast && toast(e?.response?.data?.detail || "Something went wrong — please try again.", "error"); } };
   if (!d || !d.settings.available) return null;
   const s = d.settings;
-  const toggle = async () => { await api.put("/memory/settings", { enabled: !s.enabled }); load(); };
-  const del = async id => { await api.delete(`/memory/${id}`); load(); };
-  const delAll = async () => {
+  const toggle = safe(async () => { await api.put("/memory/settings", { enabled: !s.enabled }); load(); });
+  const del = safe(async id => { await api.delete(`/memory/${id}`); load(); });
+  const delAll = safe(async () => {
     if (await confirm({ title: "Delete all memories?", message: "Lex forgets everything it has noted about you. Your conversations, cases and documents are NOT deleted — remove those from History or Case Files if you want.", confirmLabel: "Delete memories" })) { await api.delete("/memory"); load(); }
-  };
-  const save = async id => { await api.patch(`/memory/${id}`, { text: edit[id] }); setEdit(e => { const n = { ...e }; delete n[id]; return n; }); load(); };
-  const download = async () => {
+  });
+  const save = safe(async id => { await api.patch(`/memory/${id}`, { text: edit[id] }); setEdit(e => { const n = { ...e }; delete n[id]; return n; }); load(); });
+  const download = safe(async () => {
     const r = await api.get("/memory/export");
     const url = URL.createObjectURL(new Blob([JSON.stringify(r.data, null, 2)], { type: "application/json" }));
     const a = document.createElement("a"); a.href = url; a.download = "lex-memory.json"; a.click(); URL.revokeObjectURL(url);
-  };
-  const exclude = async (k, v) => { await api.post("/memory/exclude", { [k]: v, excluded: true }); load(); };
-  const include = async (k, v) => { await api.post("/memory/exclude", { [k]: v, excluded: false }); load(); };
+  });
+  const exclude = safe(async (k, v) => { await api.post("/memory/exclude", { [k]: v, excluded: true }); load(); });
+  const include = safe(async (k, v) => { await api.post("/memory/exclude", { [k]: v, excluded: false }); load(); });
   const groups = {};
   (d.items || []).forEach(m => { (groups[m.matter || "Other notes"] = groups[m.matter || "Other notes"] || []).push(m); });
-  const excluded = [...s.excluded_sessions.map(v => ["session_id", v, "Conversation"]), ...s.excluded_cases.map(v => ["case_id", v, "Case"]), ...s.excluded_matters.map(v => ["matter_key", v, "Matter"])];
+  const excluded = [...(d.excluded_info || []).map(x => ["session_id", x.id, `Conversation from ${x.date || "an earlier date"}`]), ...s.excluded_cases.map(v => ["case_id", v, "Case"]), ...s.excluded_matters.map(v => ["matter_key", v, "Matter"])];
   return (
     <div data-testid="settings-lex-memory" style={card}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
@@ -70,7 +71,7 @@ export function LexMemorySettings({ api, confirm }) {
             </div>))}
           {excluded.length > 0 && <div style={{ borderTop: "1px solid var(--line)", paddingTop: 8 }}>
             <b style={{ fontSize: 13 }}>Excluded from memory</b>
-            {excluded.map(([k, v, label]) => <div key={k + v} style={small}>{label} {String(v).slice(0, 18)} <button data-testid={`lex-memory-include-${v}`} style={{ ...btn, padding: "0 6px", border: "none", textDecoration: "underline" }} onClick={() => include(k, v)}>Allow again</button></div>)}
+            {excluded.map(([k, v, label]) => <div key={k + v} style={small}>{label}{k !== "session_id" ? ` ${String(v).slice(0, 30)}` : ""} <button data-testid={`lex-memory-include-${v}`} style={{ ...btn, padding: "0 6px", border: "none", textDecoration: "underline" }} onClick={() => include(k, v)}>Allow again</button></div>)}
           </div>}
         </div>)}
       <div style={{ ...small, marginTop: 8 }}>You can also just tell Lex: "don't remember this conversation", "forget that", or "what do you remember about my case?".</div>
