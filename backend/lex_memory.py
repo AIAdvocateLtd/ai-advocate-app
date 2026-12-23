@@ -154,8 +154,7 @@ async def extract(db, user: dict, session_id: str, case_id: Optional[str], messa
         matter = str(f.get("matter") or "").strip()[:120]
         if not text or text.lower() in have or _key(matter) in s["excluded_matters"]:
             continue
-        words = set(_tok(f"{matter} {text}"))
-        if not force and any(len(set(t.split()) & words) >= max(1, min(2, len(t.split()))) for t in s["forgotten_terms"]):
+        if not force and _forgotten(s, matter, text):
             continue  # the customer asked Lex to forget this matter; only "remember this" brings it back
         status = f.get("status") if f.get("status") in STATUSES else "uncertain"
         kind = f.get("kind") if f.get("kind") in KINDS else "other"
@@ -186,6 +185,15 @@ async def _live_sessions(db, user_id: str, sids: set) -> set:
     rows = await db.conversations.distinct("session_id", {"user_id": user_id, "session_id": {"$in": list(sids)},
                                                           "deleted_at": {"$in": [None, "", False]}})
     return set(rows)
+
+
+def _forgotten(s: dict, matter: str, text: str) -> bool:
+    words, label = set(_tok(f"{matter} {text}")), set(_tok(matter))
+    for t in s["forgotten_terms"]:
+        tw = set(t.split())
+        if (len(tw) == 1 and tw <= label) or (len(tw) > 1 and len(tw & words) >= 2):
+            return True
+    return False
 
 
 def _names(text: str) -> set:
@@ -263,6 +271,8 @@ async def recall(db, user: dict, session_id: str, message: str, context: str = "
             if c.get("linked_case_id") in s["excluded_cases"]:
                 continue
             um = decrypt_text(c.get("user_message")) or ""
+            if _forgotten(s, "", um):
+                continue  # a forgotten topic never comes back through the old wording either
             content = len((qt - set(_PEOPLE) - set(_TOPICS)) & set(_tok(um))) + (1 if (qt & set(_TOPICS)) & _expand(set(_tok(um))) else 0)
             if q_topics and not (q_topics & _expand(set(_tok(um)))):
                 continue  # a different area of law

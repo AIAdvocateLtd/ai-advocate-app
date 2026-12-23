@@ -181,3 +181,12 @@ def test_round2_forgotten_matter_not_re_extracted(db):
     assert "1 matching memory notes were deleted" in note
     assert run(M.extract(db, {"id": A}, "s-car2", None, "The Bristol car finance lender wrote again about arrears", "...", car)) == 0
     assert run(M.extract(db, {"id": A}, "s-car2", None, "Remember this: Bristol car finance", "...", car, force=True)) == 1
+
+
+def test_round2_forgotten_topic_not_in_old_wording(db):
+    run(db.conversations.insert_one({"id": str(uuid.uuid4()), "user_id": A, "session_id": "s-gym", "user_message":
+                                     encrypt_text("my gym membership contract in Bristol keeps charging me after I cancelled"),
+                                     "assistant_response": encrypt_text("ok"), "created_at": "2026-12-20T10:00:00+00:00"}))
+    run(db.users.update_one({"id": A}, {"$addToSet": {"lex_memory.forgotten_terms": "bristol gym membership"}}))
+    _, meta = run(M.recall(db, {"id": A}, "s-q4", "Do you remember my gym membership contract in Bristol?"))
+    assert not meta["excerpts"]

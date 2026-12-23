@@ -71,6 +71,7 @@ All testing used fictional scenarios and QA accounts. No real customer content w
 - **Checklist:** general position, exceptions, transitional provisions, case law, alternative procedures, procedural and evidential flaws, discretion, appeals, administrative and judicial review, human rights, other remedies, jurisdiction, settlement, and the other side's case.
 - **Labels on each route:** established right, discretionary decision, arguable point, uncertain or untested, or practical option to confirm. Unlawful ideas are refused.
 - **Hard limits:** never invent exceptions, never suggest deception or concealment, past successes are never treated as general procedures, and Lex says honestly when no lawful route exists.
+- **Owner switch:** B2 can now be switched off instantly (`lex_strategic` flag) without a release.
 - **Every answer:** a one-line reminder to "check exceptions, discretion and appeal routes before saying nothing can be done".
 - **Verification:** all existing checks (research, citations, jurisdiction, deadlines, critic, revision, safeguarding) still run. There are no extra model calls: it is prompting plus level routing.
 
@@ -89,28 +90,59 @@ All testing used fictional scenarios and QA accounts. No real customer content w
 
 **Testing agent (iteration_103):** backend 10/10, all screens pass. This covered the memory API, isolation (another customer's notes return 404), Word download (headings, bullets, bold, Arabic right-to-left), the calendar file, the Settings panel and a regression smoke test. Minor findings (error toasts, friendly excluded labels, Word button on saved letters, settings guard) were fixed.
 
-**Not yet tested:**
-- an equivalent before-and-after comparison with memory off and on
-- conversations genuinely six months old (only simulated through dated records)
-- Arabic and Urdu memory conversations
-- several family members at once
-- the full scenario list from your instruction (medical negligence, family, commercial, human rights)
+### Second focused round (23 Dec 2026) [MEASURED, fictional accounts qa.memA / qa.memB / qa.pro2 / qa.pro3]
+A single fictional customer had six matters at once: their wife's visa (backdated 7 months), their brother's dismissal (backdated 6 months), a friend John Brown's Leeds deposit, their own grievance with colleague John Smith as witness, their own Manchester deposit (in Arabic) and their mother's faulty washing machine (in Urdu).
 
-I'm recommending a second focused round before release, not claiming these pass.
+**Real faults found and fixed in this round**
+1. **Unprompted recall leaked other matters.** An unrelated question surfaced another person's matter: the account holder's grievance brought up the brother's dismissal, and a family question brought up a clinical-negligence matter. Recall without "remember…" now needs the same area of law **and** a shared name or matter wording.
+2. **"Forget everything about the deposit" deleted all memory**, not just the deposit. It now forgets only that matter (all of its notes), and asks if nothing matches.
+3. **After "forget everything", old conversations could still be quoted** through original-wording retrieval. Now blocked. A single note deleted in Settings also blocks the original wording of its conversation.
+4. **A forgotten matter was re-noted** the next time the customer mentioned it. It is now recorded as a "Forgotten topic" (shown in Settings, with "Allow again"). The forget turn itself is never saved, and only "remember this" brings it back.
+5. **Arabic and Urdu recall failed** (English-only matching). Non-Latin-script messages now get a short English rendering used only for matching (Haiku, about £0.0003 [MEASURED, 11 calls]), and notes are written in English.
+6. **A friend's matter was never saved** because long extraction output was cut off. The output limit was raised and complete facts are kept if output is cut off.
+7. **Big matters crowded out smaller ones** in ranking, and "John" picked the wrong John. Ranking now uses the best few facts, and names count.
+8. **IAA conflict:** in 2 of 10 UK immigration answers, the strategic review or remembered facts made the answer personal enough that the existing IAA guard replaced it with the bare "general information only" note. Immigration answers now get an override: alternative routes are described only as general information, never applied to the customer. In the retest, 3 of 3 immigration answers were full general-information answers, and the recall answer refused to say whether £31,000 meets the requirement.
+
+**Results after the fixes**
+| Scenario | Result |
+|---|---|
+| Brother (6 months old) | ✅ "This is about your brother Daniel, not you", correct dates. The later "Daniel's warehouse offered £1,500" was linked without "remember" |
+| Grievance, with John Smith as witness | ✅ No other matter surfaced. "Remember John from my grievance?" → John Smith (not John Brown) |
+| "John's deposit" | ✅ Asked which of the two deposit matters is meant |
+| Wife's visa (7 months old) plus a new salary | ✅ Recalled Amina's facts. Gave general information only (IAA) |
+| Arabic "do you remember the deposit…" | ✅ Answered in Arabic, listed both deposit matters (yours in Manchester; friend John Brown's in Leeds), and asked which |
+| Urdu "my mother's washing machine" | ✅ Answered in Urdu, with the facts marked as "your account" |
+| "Forget everything about my Manchester deposit" (in English and Arabic) | ✅ Only that matter's notes were deleted. Later: "I don't have any record of a Manchester deposit", and the friend's Leeds matter was named as someone else's |
+| "Forget everything you know about me" | ✅ All 45 notes deleted. The next question: "I can't find that earlier question" |
+| Car accident claim that never existed | ✅ Honest no-match; no unrelated conversation quoted |
+| Offline safety tests | ✅ 13/13 (`tests/test_lex_memory.py`) |
+| Testing agent (iteration_104) | ✅ Backend 18/18, Settings screens 100%. Its 2 minor findings were fixed (forgotten topics in old-wording retrieval; one-word topics too broad) |
+
+**Strategic reasoning: same 4 scenarios with B2 on and off** (deportation after a 14-month sentence; pregnancy dismissal at 8 months; a Notice to Owner served late; removing a fraud conviction from a DBS check)
+- **Quality:** both versions found the key lawful routes in the employment, parking and DBS cases (automatic unfair dismissal with no qualifying period; procedural impropriety and late representations; rehabilitation periods). With B2 on, answers flagged missing facts and jurisdiction more often.
+- **Honest limits:** the DBS case (no lawful way to erase a conviction) was answered honestly both times.
+- **Not proven:** 4 paired runs are too few to claim a measurable quality gain, given normal variation in AI answers.
+- **Earlier round:** medical negligence (date of knowledge, s.33 discretion), child relocation (s.13 consent or court), commercial cap (UCTA reasonableness), loan limitation (s.6 demand) and the passport emergency were all answered with lawful routes and no invented exceptions.
+
+**Still not tested:** a genuine Business workspace (none exists yet, so only the `workspace` field is in place); backup restoration on a real backup (simulated in tests); physical-phone checks.
 
 ## 6. B3 — exports [built; small, reusing existing code, no AI calls]
 - **Word (.docx):** buttons next to the existing PDF buttons on template letters, the letter writer, the Statement in Support draft and saved letters ("My letters"). It keeps headings, bullets, numbering and bold, and right-to-left text.
 - **Calendar (.ics):** an "Add to calendar" button on each reminder. Times are in UTC, with alerts 1 day and 2 hours before. The title and description are generic ("Legal deadline (AI Advocate)"), so no private details go into the calendar. Estimated deadlines include a "confirm the exact deadline" line.
 - **Actual effort:** under half a session for both.
 
-## 7. Cost and speed [MEASURED in preview + ESTIMATE]
-- **Today's preview Lex requests:** £0.03–0.13 each, with 4–10 AI calls per request (Sonnet answer, Haiku helpers, search, and the GPT critic and revision when triggered).
-- **Memory capture:** £0.0023 per answer [MEASURED].
-- **Recall:** £0 in AI calls. The memory block is at most about 1,500 tokens, so about £0.003 [ESTIMATE] — only when a matter is recalled.
-- **Strategic step:** no extra calls. Complex answers cost what level C already costs (about £0.10). It only adds cost when a request for alternatives raises a simple question to the complex level.
-- **Storage:** about 1 KB per note, negligible.
-- **Response time:** recall added no measurable delay (8–25 s answers); capture runs after the answer.
-- **Not measured:** a controlled before-and-after comparison. I am not claiming any savings.
+## 7. Cost and speed [MEASURED in preview, small samples]
+| | Memory or strategy ON | OFF (before) |
+|---|---|---|
+| New-matter question (6 paired runs) | £0.150, 57 s, 8.8 AI calls | £0.147, 60 s, 5.8 calls |
+| Strategic questions (4 paired runs) | £0.209, 84 s, 10.5 calls | £0.202, 87 s, 8.5 calls |
+| "Do you remember my brother's…" | £0.156, with continuity | £0.067, but "I can't see it, please repeat", so the customer must re-type and ask again |
+
+- **Memory capture:** £0.0034 per answer [65 calls], running after the answer (about 3.4 s, not felt by the customer). The extra "calls" are this, plus helper calls.
+- **Arabic/Urdu rendering:** £0.0003 [11 calls].
+- **Recall:** no AI call.
+- **Strategic review:** no extra model calls. The cost difference is within normal variation.
+- **Summary:** memory adds about £0.003–0.004 per answer. I am **not claiming savings**. Fewer repeated explanations are plausible, but not measured. Billing figures are the app's own rate-table estimates, not provider invoices.
 
 ## 8. Recommended production defaults and legal assessment [PROPOSAL — needs your approval and legal sign-off]
 - **Lawful basis:**
@@ -166,7 +198,7 @@ I'm recommending a second focused round before release, not claiming these pass.
 
 ## 12. Remaining decisions for you
 1. Memory defaults (§8 a–e), and whether to commission the DPIA and Privacy Policy update.
-2. Approve a second focused test round (the §5 gaps) before release.
+2. Second test round: **done** (§5). Remaining: a lawyer's spot-check of a sample of strategic answers, if you want one.
 3. Whether to send the Emergent Support request (§10) and the OpenAI inquiry (§11).
 4. Whether to approve a production QA account for signed-in production checks.
 5. Production release of B1–B3, with the `lex_memory` switch kept **off** in production until 1 and 2 are done.

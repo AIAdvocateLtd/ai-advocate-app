@@ -1774,3 +1774,9 @@ Production redeploy required. All env vars unchanged.
 - B3: POST /api/export/docx (python-docx) + Word buttons (letters, letter writer, statement, My letters); icsForReminder "Add to calendar".
 - Tests: backend/tests/test_lex_memory.py 9/9; iteration_103 all pass; live fictional runs /tmp/mem5-6.json.
 - Pending owner decisions: memory defaults/DPIA/Privacy Policy, a second test round, the support/OpenAI drafts, a production QA account, release approval.
+
+## 2026-12-23 — Phase B second focused test round (PREVIEW ONLY, not deployed)
+- Fixed 8 real faults found by fictional live scenarios: unprompted cross-matter recall; "forget everything about X" wiping all memory; old-wording retrieval after wipe/delete; re-noting forgotten matters (new "Forgotten topic" + Allow again in Settings); Arabic/Urdu recall (English gloss via Haiku); truncated extraction; ranking/name matching; IAA guard replacing personalised immigration answers (new immigration_scope.PERSONAL_LIMIT).
+- New owner switch `app_flags.lex_strategic` (B2 on unless enabled:false).
+- Tests: tests/test_lex_memory.py 13/13; iteration_104 backend 18/18, frontend 100%. Runner: tests/memory_round2.py. Fictional QA accounts qa.memA/qa.memB.preview@aiadvocate.co.uk (QaPreview2026!pro).
+- Production: unchanged; Phase B awaits express approval.

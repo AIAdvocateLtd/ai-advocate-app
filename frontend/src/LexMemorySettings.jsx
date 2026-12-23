@@ -71,7 +71,7 @@ export function LexMemorySettings({ api, confirm, toast }) {
             </div>))}
           {excluded.length > 0 && <div style={{ borderTop: "1px solid var(--line)", paddingTop: 8 }}>
             <b style={{ fontSize: 13 }}>Excluded from memory</b>
-            {excluded.map(([k, v, label]) => <div key={k + v} style={small}>{label}{k !== "session_id" ? ` ${String(v).slice(0, 30)}` : ""} <button data-testid={`lex-memory-include-${v}`} style={{ ...btn, padding: "0 6px", border: "none", textDecoration: "underline" }} onClick={() => include(k, v)}>Allow again</button></div>)}
+            {excluded.map(([k, v, label], i) => <div key={k + v} style={small}>{label}{k !== "session_id" ? ` ${String(v).slice(0, 30)}` : ""} <button data-testid={`lex-memory-include-${i}`} style={{ ...btn, padding: "0 6px", border: "none", textDecoration: "underline" }} onClick={() => include(k, v)}>Allow again</button></div>)}
           </div>}
         </div>)}
       <div style={{ ...small, marginTop: 8 }}>You can also just tell Lex: "don't remember this conversation", "forget that", or "what do you remember about my case?".</div>

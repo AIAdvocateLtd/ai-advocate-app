@@ -1,0 +1,37 @@
+{
+  "summary": "PREVIEW only, fictional QA accounts only, no deploy, 0 Lex chat/AI calls. BACKEND: tests/test_lex_memory.py 12/12 pass. New live API file tests/test_lex_memory_api_phaseb.py 6/6 pass against the preview URL. (1) GET /api/memory returns settings.forgotten_terms as a list, along with items. (2) qa.memB PATCH/DELETE on a qa.memA note -> 404, the note is untouched, and B's list doesn't include it. (3) DELETE /api/memory/{id} -> {ok:true}, a second delete -> 404, and its source session appears in export settings.noexcerpt_sessions. (4) POST /api/memory/exclude {forgotten, excluded:false} -> {excluded:false} and the term is removed. {forgotten, excluded:true} -> 400, and {} -> 400. (5) DELETE /api/memory on qa.memB -> deleted>=1, export shows settings.wiped_at set and memories []. (6) Unauthenticated -> 401/403. FRONTEND (390x844, /app with aa_token injected, as qa.memA): the hybrid Lex home loads. Tools menu -> hybrid-account-settings -> 'What Lex remembers' panel renders. The toggle went On->Off->On (aria-checked true at the end). 'Review 14 notes' lists 14 items. The seeded forgotten term shows under 'Excluded from memory' as 'Forgotten topic: deposit manchester' with 'Allow again'; clicking it removed the term from the UI and from the DB. Download saved lex-memory.json. No console errors or page errors.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "lex_memory.recall (original-excerpt fallback, lines ~255-283)", "issue": "The excerpt search skips blocked/noexcerpt/excluded sessions and anything before wiped_at, but it does NOT filter by forgotten_terms. A conversation about a forgotten topic can still come back word-for-word when the user asks something like 'remember when...'. This happens if that conversation produced no notes, or if its notes were not among the ones the targeted forget removed. Only sessions whose notes were deleted get added to blocked_sessions. This conflicts with the requirement that forgotten content must never silently reappear. Found by code review; not reproduced live, because that needs Lex chat calls."},
+      {"endpoint": "lex_memory.extract forgotten_terms check (line 158)", "issue": "With a single-word forgotten term (e.g. 'deposit'), one shared word is enough to block a new fact. So forgetting one deposit matter silently stops Lex noting facts from a different, unrelated deposit dispute. The match is too broad, though it errs on the safe side."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "LexMemorySettings excluded list", "issue": "data-testid is built from the raw value, so it can contain spaces (e.g. 'lex-memory-include-deposit manchester'). It still works with an attribute selector, but it is fragile. Suggest using the index or a slug.", "selector": "[data-testid^='lex-memory-include-']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Settings -> What Lex remembers", "issues": ["The 'Excluded from memory' section, including forgotten topics, only shows after clicking 'Review N notes', so users may not find it. Excluded cases show a raw case id ('Case <uuid>') instead of the case title."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_lex_memory.py", "/app/backend/tests/test_lex_memory_api_phaseb.py", "/app/test_reports/pytest/pytest_lex_memory_phaseb.xml"],
+  "action_items": [
+    "Apply forgotten_terms in the recall() original-excerpt path: skip conversations whose user_message matches a forgotten term, using the same overlap rule as extract. Optionally add the sessions it skips to blocked_sessions.",
+    "Optional: make data-testid for 'Allow again' buttons slug-safe; show the case title instead of the raw id for excluded cases.",
+    "Add qa.memA / qa.memB preview credentials to /app/memory/test_credentials.md (currently missing)."
+  ],
+  "critical_code_review_comments": [
+    "The excerpt fallback ignores forgotten_terms (see backend minor #1). This is the one remaining way forgotten content can come back.",
+    "'Allow again' on a forgotten topic does not remove blocked_sessions, so old notes and wording stay unavailable. That is safe, but the label may suggest the content comes back.",
+    "server.py is about 20k lines; the memory endpoints should move into their own router module."
+  ],
+  "updated_files": ["/app/backend/tests/test_lex_memory_api_phaseb.py"],
+  "success_rate": {"backend": "100% (18/18)", "frontend": "100%"},
+  "test_credentials": "qa.memA.preview@aiadvocate.co.uk and qa.memB.preview@aiadvocate.co.uk / QaPreview2026!pro, both work but are NOT listed in /app/memory/test_credentials.md",
+  "seed_data_creation": "Inserted TEST_-prefixed lex_memory notes for the delete, isolation and wipe tests and removed them by id. memA's forgotten term 'deposit manchester' was added through mongo and then removed with the UI 'Allow again' button. Side effects: qa.memB now has lex_memory.wiped_at set (from the delete-all test; B had 0 notes beforehand). qa.memA has lex_memory.enabled explicitly true (after the toggle round-trip) and empty noexcerpt_sessions/forgotten_terms arrays. memA's 14 notes are intact. No TEST_ ledger rows left.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run the live API tests with: cd /app/backend && python3 -m pytest --noconftest -o addopts='' tests/test_lex_memory_api_phaseb.py (backend conftest blocks preview-URL HTTP). UI: viewport 390x844, go to /app, POST /api/auth/login in-page, set aa_token plus the ack keys in localStorage, then hybrid-menu-btn -> hybrid-account-settings -> settings-lex-memory. Desktop '/' shows the marketing landing."
+}
