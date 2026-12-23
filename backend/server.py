@@ -19378,10 +19378,36 @@ except Exception as _e:
     async def _job_partner_commissions_monthly():
         logger.warning("[cron] partner accrual skipped — module not loaded")
 
+# Approved cross-origin browser access: the website plus the bundled iOS (capacitor://localhost) and Android
+# (https://localhost, Capacitor 7 default scheme) apps. Same-origin calls from aiadvocate.co.uk never need CORS.
+CORS_APPROVED = ["https://aiadvocate.co.uk", "https://www.aiadvocate.co.uk", "capacitor://localhost", "https://localhost"]
+_CORS_PROBES = ["https://evil.example.com", "https://aiadvocate.co.uk.evil.com", "https://evilaiadvocate.co.uk",
+                "http://aiadvocate.co.uk", "http://localhost:8080", "https://localhost.evil.com", "null"]
+
+
+def cors_settings(env: dict = os.environ):
+    """Never allow a wildcard with credentials; an unsafe or empty setting falls back to the approved list."""
+    origins = [o.strip().rstrip("/") for o in (env.get("CORS_ORIGINS") or "").split(",") if o.strip()]
+    if "*" in origins or not origins:
+        logger.warning("CORS_ORIGINS unsafe or empty (%s) — using the approved origin list", "wildcard" if origins else "empty")
+        origins = CORS_APPROVED + [o for o in origins if o != "*" and o not in CORS_APPROVED]
+    regex = (env.get("CORS_ORIGIN_REGEX") or "").strip() or None
+    if regex:
+        try:
+            rx = re.compile(regex)
+            unsafe = not (regex.startswith("^") and regex.endswith("$")) or any(rx.fullmatch(p) for p in _CORS_PROBES)
+        except re.error:
+            unsafe = True
+        if unsafe:
+            logger.warning("CORS_ORIGIN_REGEX ignored: not anchored or matches unauthorised origins")
+            regex = None
+    return origins, regex
+
+
+_cors_origins, _cors_regex = cors_settings()
 app.add_middleware(
     CORSMiddleware, allow_credentials=True,
-    allow_origins=[o.strip() for o in os.environ['CORS_ORIGINS'].split(',') if o.strip()],
-    allow_origin_regex=os.environ.get('CORS_ORIGIN_REGEX') or None,
+    allow_origins=_cors_origins, allow_origin_regex=_cors_regex,
     allow_methods=["*"], allow_headers=["*"],
 )
 
