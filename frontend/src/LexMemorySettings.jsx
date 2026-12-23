@@ -29,7 +29,7 @@ export function LexMemorySettings({ api, confirm, toast }) {
   const include = safe(async (k, v) => { await api.post("/memory/exclude", { [k]: v, excluded: false }); load(); });
   const groups = {};
   (d.items || []).forEach(m => { (groups[m.matter || "Other notes"] = groups[m.matter || "Other notes"] || []).push(m); });
-  const excluded = [...(d.excluded_info || []).map(x => ["session_id", x.id, `Conversation from ${x.date || "an earlier date"}`]), ...s.excluded_cases.map(v => ["case_id", v, "Case"]), ...s.excluded_matters.map(v => ["matter_key", v, "Matter"])];
+  const excluded = [...(d.excluded_info || []).map(x => ["session_id", x.id, `Conversation from ${x.date || "an earlier date"}`]), ...s.excluded_cases.map(v => ["case_id", v, "Case"]), ...s.excluded_matters.map(v => ["matter_key", v, "Matter"]), ...(s.forgotten_terms || []).map(v => ["forgotten", v, "Forgotten topic:"])];
   return (
     <div data-testid="settings-lex-memory" style={card}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>

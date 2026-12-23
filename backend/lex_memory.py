@@ -47,7 +47,7 @@ _TOPICS = {
     "family": "family divorce separation custody child children contact maintenance marriage partner",
     "consumer": "consumer refund purchase bought seller faulty goods service warranty",
     "contract": "contract agreement terms clause breach supplier invoice",
-    "injury": "injury accident negligence claim compensation medical hospital",
+    "injury": "injury accident negligence compensation medical hospital",
     "debt": "debt loan credit bailiff ccj arrears council tax",
     "criminal": "criminal police arrest charge court caution offence",
     "business": "business company director shareholder client commercial",
@@ -77,7 +77,7 @@ async def settings(db, user: dict) -> dict:
     on = s.get("enabled")
     s["available"] = bool(f)
     s["enabled"] = bool(f) and (bool(f.get("default_on")) if on is None else bool(on))
-    for k in ("excluded_sessions", "excluded_cases", "excluded_matters", "blocked_sessions"):
+    for k in ("excluded_sessions", "excluded_cases", "excluded_matters", "blocked_sessions", "noexcerpt_sessions", "forgotten_terms"):
         s[k] = list(s.get(k) or [])
     return s
 
@@ -117,8 +117,10 @@ _EXTRACT_SYS = (
     "lex_recommendation, uncertain. Never upgrade an allegation to established. 'topic' = one of immigration, employment, "
     "housing, family, consumer, contract, injury, debt, criminal, business, other. 'subject' = whose matter or who the "
     "fact is about, e.g. 'account holder', 'wife (Amina)', 'brother', 'landlord (Mr Patel)'. 'matter' = a short stable "
-    "label like 'Deposit dispute — Flat 3, Mill Lane'; reuse an existing label from the list when it is the same matter. "
-    "Return JSON only: {\"facts\":[{\"kind\":..,\"status\":..,\"topic\":..,\"subject\":..,\"matter\":..,\"text\":\"one short sentence, "
+    "label like 'Deposit dispute — Flat 3, Mill Lane'; reuse an existing label from the list only when it is the same person's same dispute — a different person "
+    "(e.g. the account holder's own grievance vs a brother's dismissal) or a different dispute always gets a new label. "
+    "Write 'text' and 'matter' in English even if the conversation is in another language, keeping names as written. "
+    "Return compact JSON only: {\"facts\":[{\"kind\":..,\"status\":..,\"topic\":..,\"subject\":..,\"matter\":..,\"text\":\"one short sentence, "
     "with dates as written\"}]} — at most 8 facts, or {\"facts\":[]}.")
 
 
@@ -138,7 +140,10 @@ async def extract(db, user: dict, session_id: str, case_id: Optional[str], messa
     try:
         raw = await llm(_EXTRACT_SYS, prompt)
         m = re.search(r"\{.*\}", raw or "", re.S)
-        facts = (json.loads(m.group(0)) if m else {}).get("facts") or []
+        try:
+            facts = (json.loads(m.group(0)) if m else {}).get("facts") or []
+        except ValueError:  # output cut off: keep the complete fact objects
+            facts = [json.loads(x) for x in re.findall(r"\{[^{}]*\}", raw or "") if '"text"' in x]
     except Exception:
         log.warning("memory extraction failed", exc_info=False)
         return 0
@@ -149,6 +154,9 @@ async def extract(db, user: dict, session_id: str, case_id: Optional[str], messa
         matter = str(f.get("matter") or "").strip()[:120]
         if not text or text.lower() in have or _key(matter) in s["excluded_matters"]:
             continue
+        words = set(_tok(f"{matter} {text}"))
+        if not force and any(len(set(t.split()) & words) >= max(1, min(2, len(t.split()))) for t in s["forgotten_terms"]):
+            continue  # the customer asked Lex to forget this matter; only "remember this" brings it back
         status = f.get("status") if f.get("status") in STATUSES else "uncertain"
         kind = f.get("kind") if f.get("kind") in KINDS else "other"
         await db.lex_memory.insert_one({
@@ -180,19 +188,27 @@ async def _live_sessions(db, user_id: str, sids: set) -> set:
     return set(rows)
 
 
-async def recall(db, user: dict, session_id: str, message: str, context: str = "") -> tuple:
-    """(prompt block, meta). Empty block when memory is off, nothing relevant, or the question is not about the past."""
+def _names(text: str) -> set:
+    return {w.lower() for w in re.findall(r"\b([A-Z][a-z]{2,})\b", text or "") if w.lower() not in _STOP}
+
+
+async def recall(db, user: dict, session_id: str, message: str, context: str = "", gloss: str = "") -> tuple:
+    """(prompt block, meta). Empty block when memory is off, nothing relevant, or the question is not about the past.
+    gloss = an English rendering of a non-English message, used only for matching."""
     s = await settings(db, user)
     meta = {"used": False, "matters": [], "facts": 0, "excerpts": 0, "ambiguous": False}
     if not s["enabled"]:
         return "", meta
+    message = f"{message} {gloss}".strip() if gloss else message
     q = f"{message} {context[-600:]}"
     intent = bool(_RECALL_RE.search(message or ""))
     qt = _expand(set(_tok(q)))
     people = {p for p in _PEOPLE if re.search(rf"\b{p}\b", (message or "").lower())}
+    names = _names(message)
     if not qt and not people:
         return "", meta
     blocked = set(s["excluded_sessions"]) | set(s["blocked_sessions"])
+    no_excerpt = blocked | set(s["noexcerpt_sessions"])
     recs = [r for r in await records(db, user["id"]) if r["session_id"] != session_id and r["session_id"] not in blocked
             and (r.get("case_id") not in s["excluded_cases"]) and r["matter_key"] not in s["excluded_matters"]]
     live = await _live_sessions(db, user["id"], {r["session_id"] for r in recs if r["session_id"]})
@@ -201,15 +217,25 @@ async def recall(db, user: dict, session_id: str, message: str, context: str = "
     for r in recs:
         words = _expand(set(_tok(f"{r['matter']} {r['text']} {r['subject']}"))) | {r.get("topic") or "other"}
         content = len((qt - set(_PEOPLE)) & words)
-        sc = (content + 2 * sum(1 for p in people if p in r["subject"].lower())) if content else 0
+        named = sum(1 for n in names if n in f"{r['subject']} {r['text']}".lower())
+        sc = (content + 2 * sum(1 for p in people if p in r["subject"].lower()) + 3 * named) if content else 0
         g = by_matter.setdefault(r["matter_key"] or r["id"], {"label": r["matter"] or "Earlier matter", "score": 0, "recs": []})
-        g["score"] += sc
         g["recs"].append((sc, r))
+    for g in by_matter.values():  # the best few facts decide, so a matter with many notes does not crowd out others
+        g["score"] = sum(sorted((x[0] for x in g["recs"]), reverse=True)[:3])
     q_topics = qt & set(_TOPICS)
     for g in by_matter.values():  # a matter from a different area of law is never surfaced for this question
         g_topics = {r.get("topic") or "other" for _, r in g["recs"]}
         if q_topics and not (g_topics & q_topics) and "other" not in g_topics:
             g["score"] = 0
+    if not intent:  # unprompted recall needs the same area of law AND a shared name or matter wording
+        raw = set(_tok(message)) - set(_SYN) - set(_PEOPLE)
+        for g in by_matter.values():
+            g_topics = {r.get("topic") or "other" for _, r in g["recs"]}
+            g_text = " ".join(f"{r['subject']} {r['matter']} {r['text']}" for _, r in g["recs"]).lower()
+            named = {n for n in names if n in g_text}
+            if (q_topics and not (q_topics & g_topics)) or not (named or (q_topics and len(raw & set(_tok(g["label"]))) >= 2)):
+                g["score"] = 0
     ranked = sorted((g for g in by_matter.values() if g["score"] > 0), key=lambda g: -g["score"])
     strong = ranked and ranked[0]["score"] >= 4
     lines = []
@@ -228,7 +254,8 @@ async def recall(db, user: dict, session_id: str, message: str, context: str = "
     excerpts = []
     if intent and not lines:  # conversations from before memory existed: retrieve the original wording, on demand only
         rows = await db.conversations.find(
-            {"user_id": user["id"], "session_id": {"$nin": [session_id, *blocked]}, "deleted_at": {"$in": [None, "", False]}},
+            {"user_id": user["id"], "session_id": {"$nin": [session_id, *no_excerpt]}, "deleted_at": {"$in": [None, "", False]},
+             **({"created_at": {"$gt": s["wiped_at"]}} if s.get("wiped_at") else {})},  # "forget everything" covers old wording too
             {"_id": 0, "session_id": 1, "user_message": 1, "assistant_response": 1, "created_at": 1, "linked_case_id": 1}
         ).sort("created_at", -1).to_list(400)
         scored = []
@@ -237,6 +264,8 @@ async def recall(db, user: dict, session_id: str, message: str, context: str = "
                 continue
             um = decrypt_text(c.get("user_message")) or ""
             content = len((qt - set(_PEOPLE) - set(_TOPICS)) & set(_tok(um))) + (1 if (qt & set(_TOPICS)) & _expand(set(_tok(um))) else 0)
+            if q_topics and not (q_topics & _expand(set(_tok(um)))):
+                continue  # a different area of law
             pm = sum(1 for p in people if re.search(rf"\b{p}\b", um.lower()))
             sc = content + 2 * pm
             if content >= 2 or (pm and content >= 1):  # a relationship word alone never counts as a match
@@ -295,7 +324,9 @@ async def instruction(db, user: dict, session_id: str, message: str) -> tuple:
         return (f"\n\n[Memory: the customer asked not to remember this conversation. It is now excluded from long-term memory"
                 f" ({n} saved notes removed). Confirm briefly; mention that the conversation itself is kept in their history"
                 " unless they also want to delete it.]"), False
-    if _FORGET_ALL.search(m):
+    fa = _FORGET_ALL.search(m)
+    about = re.match(r"\s*(about|regarding|concerning|on|from)\s+(?!me\b)(.+)", m[fa.end():], re.I | re.S) if fa else None
+    if fa and not about:
         n = await delete_all(db, user["id"])
         return (f"\n\n[Memory: all {n} long-term memory notes were deleted at the customer's request. Their conversations, "
                 "cases and documents were NOT deleted. Confirm briefly and ask whether they also want any original "
@@ -308,16 +339,23 @@ async def instruction(db, user: dict, session_id: str, message: str) -> tuple:
                 "conversations are kept unless the customer deletes them. Confirm briefly.]" if keys else
                 "\n\n[Memory: the customer wants a matter excluded but none was recalled recently — ask which matter.]"), False
     fm = _FORGET.search(m)
-    if fm and s["enabled"]:
-        target = set(_tok(fm.group(2) or ""))
+    if (fm or about) and s["enabled"]:
+        target = set(_tok(about.group(2) if about else (fm.group(2) or "")))
         recs = await records(db, user["id"])
         hit = [r for r in recs if target and len(target & set(_tok(f"{r['matter']} {r['text']} {r['subject']}"))) >= max(1, min(2, len(target)))]
         if not target:
             hit = [r for r in recs if r["session_id"] == session_id][:8]
+        keys = {r["matter_key"] for r in hit if r["matter_key"]}
+        hit = [r for r in recs if r in hit or r["matter_key"] in keys]  # forget the whole matter, not just matching lines
         for r in hit:
             await delete_one(db, user["id"], r["id"])
         for sid in {r["session_id"] for r in hit if r["session_id"]}:
             await _push(db, user["id"], "blocked_sessions", sid)  # never resurfaces through original-excerpt retrieval
+        if hit and target:
+            await _push(db, user["id"], "forgotten_terms", " ".join(sorted(target - {"everything", "remember", "know"})))
+        if about and not hit:
+            return ("\n\n[Memory: the customer asked to forget a particular matter but no saved note matched. Nothing was "
+                    "deleted. Ask which matter they mean; do not delete everything.]"), False
         return (f"\n\n[Memory: {len(hit)} matching memory notes were deleted at the customer's request"
                 + (" and those conversations will no longer be searched for memory" if hit else "")
                 + ". If nothing matched, ask what exactly to forget. Ask whether they also want the original conversation "
@@ -351,7 +389,9 @@ async def delete_where(db, user_id: str, q: dict) -> int:
 
 async def delete_all(db, user_id: str) -> int:
     n = (await db.lex_memory.delete_many({"user_id": user_id})).deleted_count
-    await db.deletion_ledger.update_one({"kind": "lex_memory_wipe", "id": user_id}, {"$set": {"at": _now()}}, upsert=True)
+    at = _now()
+    await db.deletion_ledger.update_one({"kind": "lex_memory_wipe", "id": user_id}, {"$set": {"at": at}}, upsert=True)
+    await db.users.update_one({"id": user_id}, {"$set": {"lex_memory.wiped_at": at}})
     return n
 
 
@@ -361,6 +401,9 @@ async def reapply(db) -> dict:
     gone = (await db.lex_memory.delete_many({"id": {"$in": ids}})).deleted_count if ids else 0
     async for w in db.deletion_ledger.find({"kind": "lex_memory_wipe"}, {"id": 1, "at": 1}):
         gone += (await db.lex_memory.delete_many({"user_id": w["id"], "created_at": {"$lte": w["at"]}})).deleted_count
+        await db.users.update_one({"id": w["id"], "$or": [{"lex_memory.wiped_at": {"$exists": False}},
+                                                          {"lex_memory.wiped_at": {"$lt": w["at"]}}]},
+                                  {"$set": {"lex_memory.wiped_at": w["at"]}})
     async for e in db.deletion_ledger.find({"kind": "lex_memory_exclusion"}, {"user_id": 1, "field": 1, "value": 1}):
         await db.users.update_one({"id": e["user_id"]}, {"$addToSet": {f"lex_memory.{e['field']}": e["value"]}})
     orphans = 0

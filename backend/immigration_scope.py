@@ -57,6 +57,12 @@ PROMPT = (
     "describe the general legal position (not 'your position'), do not ask for facts to assess their case, and limit "
     "next steps to reading the decision letter's stated deadline, official guidance and contacting a regulated adviser "
     "urgently.")
+PERSONAL_LIMIT = ("\n\n[UK IMMIGRATION OVERRIDES the strategic review and any remembered facts: describe the alternative "
+                  "routes, exceptions and review or appeal mechanisms only as general information about what the rules and "
+                  "official guidance provide for people in general. Never apply them to this customer's facts — no 'you "
+                  "could/should', no view on whether their salary, history or circumstances meet a requirement, no choice "
+                  "of route, no chances. You may say which general topics to raise with an IAA-regulated adviser.]")
+
 SHORT_RULE = ("\n\nUK IMMIGRATION: give general information only — never assess a customer's own eligibility or chances, "
               "recommend a visa route or strategy, advise on a refusal or appeal, or draft Home Office or tribunal "
               "documents; refer them to an IAA-regulated adviser or solicitor.")

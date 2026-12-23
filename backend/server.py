@@ -2592,7 +2592,7 @@ async def _memory_capture(user: dict, session_id: str, case_id, message: str, an
 
         async def _llm(system: str, prompt: str) -> str:
             chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"mem-{uuid.uuid4()}", system_message=system
-                           ).with_model("anthropic", "claude-haiku-4-5-20251001").with_params(max_tokens=900)
+                           ).with_model("anthropic", "claude-haiku-4-5-20251001").with_params(max_tokens=1600)
             out = await chat.send_message(UserMessage(text=prompt))
             await _record_llm_call(user_id=user["id"], tier=user.get("tier"), provider="anthropic",
                                    model_id="claude-haiku-4-5-20251001", input_text=system + prompt, output_text=out,
@@ -2601,6 +2601,39 @@ async def _memory_capture(user: dict, session_id: str, case_id, message: str, an
         await lex_memory.extract(db, user, session_id, case_id, message, answer, _llm, force=force, recalled=recalled)
     except Exception:
         logger.warning("memory capture failed", exc_info=True)
+
+
+_STRAT = {"at": 0.0, "on": True}
+
+
+async def _strategic_on() -> bool:
+    """B2 strategic review switch (on unless the owner switches it off)."""
+    if time.monotonic() - _STRAT["at"] > 5:
+        doc = await db.app_flags.find_one({"_id": "lex_strategic"}, {"_id": 0, "enabled": 1})
+        _STRAT.update(at=time.monotonic(), on=not (doc and doc.get("enabled") is False))
+    return _STRAT["on"]
+
+
+async def _memory_gloss(user: dict, message: str, guard: bool) -> str:
+    """English rendering of a mainly non-Latin-script message (Arabic, Urdu…) so memory can be matched; '' otherwise."""
+    letters = [c for c in (message or "") if c.isalpha()]
+    if not letters or sum(1 for c in letters if c.isascii()) / len(letters) > 0.6:
+        return ""
+    if not (await lex_memory.settings(db, user))["enabled"] or (guard and restricted_data.screen(message)):
+        return ""
+    try:
+        text = privacy_scrub.redact_text(message) if guard else message
+        sysm = "Translate the user's text into plain English. Output only the translation."
+        chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"memq-{uuid.uuid4()}", system_message=sysm
+                       ).with_model("anthropic", "claude-haiku-4-5-20251001").with_params(max_tokens=200)
+        out = await asyncio.wait_for(chat.send_message(UserMessage(text=text[:600])), 8)
+        await _record_llm_call(user_id=user["id"], tier=user.get("tier"), provider="anthropic",
+                               model_id="claude-haiku-4-5-20251001", input_text=sysm + text[:600], output_text=out,
+                               feature="lex_memory_gloss")
+        return (out or "").strip()[:600]
+    except Exception:
+        logger.warning("memory gloss failed", exc_info=False)
+        return ""
 
 
 class MemorySettingsIn(BaseModel):
@@ -2616,13 +2649,15 @@ class MemoryExcludeIn(BaseModel):
     session_id: Optional[str] = None
     case_id: Optional[str] = None
     matter_key: Optional[str] = None
+    forgotten: Optional[str] = None
     excluded: bool = True
 
 
 @api_router.get("/memory")
 async def memory_list(user: dict = Depends(get_user)):
     s = await lex_memory.settings(db, user)
-    return {"settings": {k: s[k] for k in ("available", "enabled", "excluded_sessions", "excluded_cases", "excluded_matters")},
+    return {"settings": {k: s[k] for k in ("available", "enabled", "excluded_sessions", "excluded_cases", "excluded_matters",
+                                           "forgotten_terms")},
             "items": await lex_memory.records(db, user["id"]) if s["available"] else [],
             "excluded_info": [{"id": sid, "date": ((await db.conversations.find_one({"user_id": user["id"], "session_id": sid},
                                                                                   {"created_at": 1}) or {}).get("created_at") or "")[:10]}
@@ -2657,8 +2692,11 @@ async def memory_edit(rid: str, data: MemoryEditIn, user: dict = Depends(get_use
 
 @api_router.delete("/memory/{rid}")
 async def memory_delete(rid: str, user: dict = Depends(get_user)):
-    if not await lex_memory.delete_one(db, user["id"], rid):
+    doc = await db.lex_memory.find_one({"id": rid, "user_id": user["id"]}, {"source": 1})
+    if not doc or not await lex_memory.delete_one(db, user["id"], rid):
         raise HTTPException(404, "Not found")
+    if (doc.get("source") or {}).get("session_id"):  # the deleted detail must not come back through the old wording
+        await lex_memory._push(db, user["id"], "noexcerpt_sessions", doc["source"]["session_id"])
     return {"ok": True}
 
 
@@ -2670,7 +2708,8 @@ async def memory_delete_all(user: dict = Depends(get_user)):
 @api_router.post("/memory/exclude")
 async def memory_exclude(data: MemoryExcludeIn, user: dict = Depends(get_user)):
     field, value = (("excluded_sessions", data.session_id) if data.session_id else ("excluded_cases", data.case_id)
-                    if data.case_id else ("excluded_matters", data.matter_key) if data.matter_key else (None, None))
+                    if data.case_id else ("excluded_matters", data.matter_key) if data.matter_key else
+                    ("forgotten_terms", data.forgotten) if data.forgotten and not data.excluded else (None, None))
     if not field:
         raise HTTPException(400, "Nothing to exclude")
     if data.excluded:
@@ -2824,8 +2863,11 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
                                             multilingual=await multilingual_enabled())
 
         cross_memory_block, cross_sessions_indexed = await lex_safety.build_cross_memory(db, user, session_id, decrypt_text)
-        _mem_note, _mem_force = await lex_memory.instruction(db, user, session_id, data.message)
-        _mem_block, _mem_meta = await lex_memory.recall(db, user, session_id, data.message)
+        _mem_gloss = await _memory_gloss(user, data.message, _guard)
+        _mem_note, _mem_force = await lex_memory.instruction(db, user, session_id, _mem_gloss or data.message)
+        _mem_block, _mem_meta = ("", {"used": False, "matters": [], "facts": 0, "excerpts": 0, "ambiguous": False}) \
+            if _mem_note and not _mem_force else \
+            await lex_memory.recall(db, user, session_id, data.message, gloss=_mem_gloss)  # nothing is recalled in a forget turn
         if _mem_block and _guard:
             _mem_block = privacy_scrub.redact_text(_mem_block)
         system_msg = base_system_msg + cross_memory_block + _mem_block + _mem_note
@@ -2962,7 +3004,10 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
             provider, model_id, gen_max, gen_extra = lex_phase3.gen(_cfg)
             juris["phase3"] = {"level": _lvl, "wanted": _wanted, "model": model_id, "out": _cfg["out"],
                                "critic": lex_phase3.CRITIC.get(provider) if lex_phase3.wants_critic(_lvl, _hs, _p3) else None}
-            system_msg += lex_phase3.prompt_block(_lvl, _wanted, lex_phase3.strategic(_lvl, _hs, data.message))
+            _strat = lex_phase3.strategic(_lvl, _hs, data.message) and await _strategic_on()
+            system_msg += lex_phase3.prompt_block(_lvl, _wanted, _strat)
+            if juris.get("uk_immigration") and (_strat or _mem_block):
+                system_msg += immigration_scope.PERSONAL_LIMIT
             messages[0] = {"role": "system", "content": system_msg} if messages and messages[0].get("role") == "system" else messages[0]
         juris["rules_text"] = system_msg[-30000:]
         _tm["prep_ms"] = round((time.monotonic() - _t_prep) * 1000)
@@ -3128,8 +3173,9 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
             })
         except Exception:
             logger.exception("Failed to persist streamed conversation — user already saw the response")
-        asyncio.create_task(_memory_capture(user, session_id, data.case_id, _orig_message, full_text, _mem_force, bool(_guard),
-                                            _mem_meta.get("texts") or []))
+        if _mem_force or not _mem_note:  # a forget / don't-remember turn is never itself saved
+            asyncio.create_task(_memory_capture(user, session_id, data.case_id, _orig_message, full_text, _mem_force, bool(_guard),
+                                                _mem_meta.get("texts") or []))
 
         # Final event with metadata that needed the full text to compute
         _done = {'type': 'done', 'connected_session_id': connected_session_id, 'full_text': full_text, 'citations': citations,

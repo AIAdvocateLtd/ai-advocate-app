@@ -125,3 +125,59 @@ def test_delete_all_and_restore(db):
     run(db.lex_memory.insert_many([dict(x) for x in snap]))
     run(M.reapply(db))
     assert run(db.lex_memory.count_documents({"user_id": A})) == 0
+
+
+def test_round2_unprompted_recall_is_strict_and_salvage(db):
+    async def cut(system, prompt):  # model output cut off mid-way: complete facts are still kept
+        return ('{"facts":[{"kind":"matter","status":"customer_stated","topic":"employment","subject":"brother (Daniel)",'
+                '"matter":"Unfair dismissal warehouse","text":"Daniel dismissed from warehouse on 14 June."},{"kind":"da')
+    run(db.conversations.insert_one({"id": str(uuid.uuid4()), "user_id": A, "session_id": "s-r2", "user_message":
+                                     encrypt_text("My brother Daniel was dismissed"), "assistant_response": encrypt_text("ok"),
+                                     "created_at": "2026-06-01T10:00:00+00:00"}))
+    run(db.users.update_one({"id": A}, {"$set": {"lex_memory.enabled": True}}))
+    assert run(M.extract(db, {"id": A}, "s-r2", None, "My brother Daniel was dismissed from the warehouse job", "...", cut)) == 1
+    # an unrelated employment question about the account holder must not surface the brother's matter
+    _, meta = run(M.recall(db, {"id": A}, "s-n1", "I raised a grievance at work. My colleague John Smith saw my manager shouting."))
+    assert not meta["used"]
+    # a different area of law is never surfaced, even when asked about the past
+    _, meta = run(M.recall(db, {"id": A}, "s-n2", "Do you remember my car accident claim from last year?"))
+    assert "Unfair dismissal warehouse" not in meta["matters"] and not meta["excerpts"]
+    # the same named person in the same area of law is recalled without an explicit "remember"
+    _, meta = run(M.recall(db, {"id": A}, "s-n3", "Daniel got a reply from the warehouse employer about his dismissal"))
+    assert meta["used"] and "Unfair dismissal warehouse" in meta["matters"]
+    # an English gloss of an Arabic/Urdu question is used for matching
+    _, meta = run(M.recall(db, {"id": A}, "s-n4", "هل تتذكر مشكلة أخي في العمل؟",
+                           gloss="Do you remember my brother's problem at work?"))
+    assert meta["used"] and "Unfair dismissal warehouse" in meta["matters"]
+
+
+def test_round2_targeted_forget_and_wipe_blocks_old_wording(db):
+    run(db.users.update_one({"id": A}, {"$set": {"lex_memory.enabled": True}}))
+    run(db.conversations.insert_one({"id": str(uuid.uuid4()), "user_id": A, "session_id": "s-dep", "user_message":
+                                     encrypt_text("landlord kept my deposit in Manchester"), "assistant_response": encrypt_text("ok"),
+                                     "created_at": "2026-06-02T10:00:00+00:00"}))
+    run(M.extract(db, {"id": A}, "s-dep", None, "My landlord in Manchester kept my 1200 deposit", "...",
+                  fake([{"kind": "matter", "status": "customer_stated", "topic": "housing", "subject": "account holder",
+                         "matter": "Deposit dispute Manchester", "text": "Landlord kept the 1200 deposit."},
+                       {"kind": "date", "status": "customer_stated", "topic": "housing", "subject": "account holder",
+                         "matter": "Deposit dispute Manchester", "text": "Tenancy ended in November."}])))
+    before = run(db.lex_memory.count_documents({"user_id": A}))
+    note, _ = run(M.instruction(db, {"id": A}, "s-q", "Forget everything you remember about the Manchester deposit"))
+    after = run(db.lex_memory.count_documents({"user_id": A}))
+    assert after == before - 2 and "matching memory notes were deleted" in note  # only that matter, not everything
+    run(M.delete_all(db, A))
+    _, meta = run(M.recall(db, {"id": A}, "s-q2", "Do you remember the deposit my landlord kept in Manchester?"))
+    assert not meta["used"] and not meta["excerpts"]  # old conversations are not searched after "forget everything"
+
+
+def test_round2_forgotten_matter_not_re_extracted(db):
+    run(db.conversations.insert_one({"id": str(uuid.uuid4()), "user_id": A, "session_id": "s-car", "user_message":
+                                     encrypt_text("my car loan dispute in Bristol"), "assistant_response": encrypt_text("ok"),
+                                     "created_at": "2026-06-03T10:00:00+00:00"}))
+    car = fake([{"kind": "matter", "status": "customer_stated", "topic": "debt", "subject": "account holder",
+                 "matter": "Car finance dispute Bristol", "text": "Car finance lender in Bristol is chasing arrears."}])
+    run(M.extract(db, {"id": A}, "s-car", None, "My car finance lender in Bristol is chasing me for arrears", "...", car))
+    note, _ = run(M.instruction(db, {"id": A}, "s-q3", "Please forget about my Bristol car finance"))
+    assert "1 matching memory notes were deleted" in note
+    assert run(M.extract(db, {"id": A}, "s-car2", None, "The Bristol car finance lender wrote again about arrears", "...", car)) == 0
+    assert run(M.extract(db, {"id": A}, "s-car2", None, "Remember this: Bristol car finance", "...", car, force=True)) == 1
