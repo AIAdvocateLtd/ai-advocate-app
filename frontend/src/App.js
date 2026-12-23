@@ -67,6 +67,7 @@ import { IS_HYBRID, LADY_JUSTICE_SRCSET, LADY_JUSTICE_SIZES } from "@/hybrid/con
 import { HybridWelcome } from "@/hybrid/HybridWelcome";
 import { HybridHome } from "@/hybrid/HybridHome";
 import { HybridToolsMenu, accountIcons } from "@/hybrid/HybridToolsMenu";
+import { LexMemorySettings } from "./LexMemorySettings";
 import { HybridCaseCard, HybridCaseNameCard, HybridCasePanel, UsagePreferenceSheet } from "@/hybrid/HybridCase";
 import { hx } from "@/hybrid/strings";
 
@@ -438,6 +439,25 @@ const pdfInline = async ({ title, body, subtitle, meta, filename, signature_data
   if (signer_date) payload.signer_date = signer_date;
   const r = await api.post("/pdf/inline", payload, { responseType: "blob" });
   downloadBlob(r.data, filename || "ai_advocate.pdf");
+};
+
+const docxInline = async ({ title, body, subtitle, filename }) => {
+  const r = await api.post("/export/docx", { title, body, subtitle, filename }, { responseType: "blob" });
+  downloadBlob(r.data, (filename || "ai_advocate").replace(/\.pdf$/, "") .replace(/\.docx$/, "") + ".docx");
+};
+
+// Standard .ics for a reminder; private legal details stay out of the calendar unless the customer adds them.
+const icsForReminder = (r) => {
+  const z = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const due = new Date(r.due_at);
+  const body = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//AI Advocate//Reminders//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
+    `UID:${r.id}@aiadvocate.co.uk`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(due)}`, `DTEND:${z(new Date(due.getTime() + 30 * 60000))}`,
+    `SUMMARY:${r.deadline_label ? "Legal deadline (AI Advocate)" : "Reminder (AI Advocate)"}`,
+    `DESCRIPTION:Open AI Advocate for the details.${r.deadline_label ? " Confirm the exact deadline with the court\\, tribunal or official source." : ""}`,
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:AI Advocate reminder", "TRIGGER:-P1D", "END:VALARM",
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:AI Advocate reminder", "TRIGGER:-PT2H", "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  downloadBlob(new Blob([body], { type: "text/calendar" }), "ai-advocate-reminder.ics");
 };
 
 const pdfForFile = async (fileId, filename) => {
@@ -5153,6 +5173,7 @@ function LetterLibraryModal({ lang, country, onClose }) {
             </div>
 
             <div className="flex gap-2" style={{ marginTop: 12 }}>
+              <button className="btn-ghost" data-testid="letter-docx" onClick={() => docxInline({ title: sel.title, subtitle: form.recipient, body: letter, filename: sel.id })}>Word</button>
               <button className="btn-gold" data-testid="letter-pdf"
                 onClick={() => pdfInline({
                   title: sel.title,
@@ -5412,6 +5433,7 @@ function LegalLetterModal({ lang, country, onClose }) {
             </div>
 
             <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+              <button className="btn-ghost" data-testid="letter-docx-btn" onClick={() => docxInline({ title: form.letter_type || "Legal Letter", subtitle: `From: ${form.your_name} · To: ${form.recipient}`, body: letter, filename: (form.letter_type || "letter").replace(/[^A-Za-z0-9]/g, "_") })}>Word</button>
               <button className="btn-gold" data-testid="letter-pdf-btn" onClick={() => pdfInline({
                 title: form.letter_type || "Legal Letter",
                 subtitle: `From: ${form.your_name} · To: ${form.recipient}`,
@@ -7276,6 +7298,7 @@ function RemindersModal({ lang, onClose }) {
                   Due {due.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" })} · {Math.abs(daysOut)} {daysOut > 0 ? "days left" : "days overdue"}
                 </div>
                 {r.deadline_label && <div data-testid={`rem-deadline-${r.id}`} style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>Legal deadline: {r.deadline_label}</div>}
+                <button className="btn-ghost" onClick={() => icsForReminder(r)} data-testid={`ics-${r.id}`} style={{ marginTop: 8, marginRight: 6, padding: "4px 10px", fontSize: 11 }}>Add to calendar</button>
                 <button className="btn-ghost" onClick={() => markDone(r.id)} data-testid={`done-${r.id}`} style={{ marginTop: 8, padding: "4px 10px", fontSize: 11 }}>
                   ✓ {t(lang, "reminderMarkDone")}
                 </button>
@@ -8229,6 +8252,7 @@ function SettingsModal({ lang, country, user, onClose, onUpdate, setLang, setCou
 
         {/* "Hey Lex" wake word toggle — hidden pre-launch.
             Re-enable when SiriKit Shortcuts arrive in the Capacitor iOS wrap. */}
+        <LexMemorySettings api={api} confirm={aaConfirm} />
         {false && (
         <div data-testid="settings-heylex" style={{ background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: 14, padding: 16, marginBottom: 12 }}>          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -13697,6 +13721,7 @@ function LegalAidDraftTab({ lang, country }) {
         <button className="btn-gold" onClick={downloadPdf} data-testid="la-draft-download" style={{ flex: 1, minWidth: 140, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
           <Download size={14} /> Download PDF
         </button>
+        <button onClick={() => docxInline({ title: `Statement in Support — ${result.form_name}`, body: result.statement_markdown, filename: "statement_in_support" })} data-testid="la-draft-docx" style={{ flex: 1, minWidth: 120, padding: "10px 14px", borderRadius: 8, border: "1px solid var(--line)", background: "transparent", color: "var(--text)", fontSize: 13, cursor: "pointer" }}>Word</button>
         <button onClick={copyText} data-testid="la-draft-copy" style={{ flex: 1, minWidth: 120, padding: "10px 14px", borderRadius: 8, border: "1px solid var(--line)", background: "transparent", color: "var(--text)", fontSize: 13, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
           {copied ? <><Check size={14} /> Copied</> : <>📋 Copy text</>}
         </button>

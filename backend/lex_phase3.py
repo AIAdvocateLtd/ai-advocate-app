@@ -3,6 +3,7 @@ cross-provider critic. Dormant unless app_flags `lex_phase3` is enabled. The fla
 configs (used by the benchmark): {"enabled": true, "levels": {"C": {...}}, "critic": true}."""
 import json
 import logging
+import re
 import time
 import uuid
 from typing import List, Optional
@@ -53,6 +54,8 @@ def level(depth: Optional[str], hs: Optional[dict], juris: dict, case_docs: Opti
         lvl = 3
     if len(message or "") > 1800 and lvl < 2:
         lvl = 2
+    if wants_alternatives(message) or (high and lvl >= 1):  # strategic matters reason at least at the complex level
+        lvl = max(lvl, 2)
     wanted = ORDER[lvl]
     if deep_think:
         return "X", "X"
@@ -96,7 +99,9 @@ COMMON = ("\n\n[Lex reasoning standard: answer the customer's actual question fi
           "legitimate defence the other side may have) only where relevant — do not pad with unrelated possibilities. If "
           "the customer's reading of the law or chosen strategy is wrong or weak, say so plainly and respectfully and give "
           "the realistic alternative. Confidence comes from the sources and facts, not from the jurisdiction: a Scottish "
-          "or Northern Irish question is not uncertain just because it is not English law. Never invent facts, documents "
+          "or Northern Irish question is not uncertain just because it is not English law. Before saying nothing can be done, "
+          "check for exceptions, discretion, review or appeal routes and alternative remedies; if none exist, say so honestly. "
+          "Never invent facts, documents "
           "or citations; use clear [placeholders] in drafts where details are missing. Put a source number [n] on a sentence "
           "only if that numbered source itself names the Act, section or rule the sentence relies on and is for the same UK "
           "nation; otherwise state the Act/section without a number (it is checked separately against legislation.gov.uk).]")
@@ -125,8 +130,40 @@ DEEPER_NOTE = ("\n\n[This matter would benefit from a fuller staged analysis tha
                "without mentioning internal settings or features.]")
 
 
-def prompt_block(lvl: str, wanted: str) -> str:
-    return (COMMON if lvl != "S" else "") + PROMPTS[lvl] + (DEEPER_NOTE if wanted == "X" and lvl != "X" else "")
+_ALT_RE = re.compile(
+    r"\b(other (options?|ways?|routes?)|alternatives?|any(thing)? else (i|we) can|what else can|is there (any|another) way|"
+    r"no (other )?way|impossible|not possible|nothing (i|we) can do|can'?t do anything|every(one|body) (says|said) (no|it'?s not)|"
+    r"(lawyers?|solicitors?|embassy|council|advisers?) (said|told me|says) (no|it'?s not|there'?s nothing)|"
+    r"last resort|options? left|what are my options|stuck)\b", re.I)
+
+
+def wants_alternatives(message: str) -> bool:
+    return bool(_ALT_RE.search(message or ""))
+
+
+STRATEGIC = ("\n\n[Strategic review — do this privately before concluding. Start from the general legal position, then check in "
+             "turn: statutory exceptions and exemptions; transitional provisions; relevant case law; alternative lawful "
+             "procedures or forums; procedural errors and evidential weaknesses or contradictions on either side; "
+             "administrative discretion (who decides, on what published guidance); appeals, administrative review, judicial "
+             "review and complaints routes; human-rights points; alternative remedies; relevant jurisdictional or cross-border "
+             "differences; negotiation and settlement; the other side's options and best arguments; practical limits, costs "
+             "and risks. In the answer, present only the routes that genuinely apply, each labelled as one of: established "
+             "right / discretionary decision / arguable point / uncertain or untested interpretation / practical option to "
+             "confirm with [the official body or a regulated adviser]. Say plainly if an idea is unsuitable or unlawful and "
+             "why. Never invent an exception, authority or procedure; anything you cannot support from law or official "
+             "guidance must be marked unconfirmed. Never suggest deception, concealing material facts or circumventing the "
+             "law. A route that worked for one person is not a general procedure and is never guaranteed. If, after this "
+             "review, no lawful route exists, say so honestly and explain the least-bad options. Do not mention this checklist.]")
+
+
+def strategic(lvl: str, hs: Optional[dict], message: str) -> bool:
+    import high_stakes
+    return lvl in ("C", "X") or high_stakes.is_high(hs) or wants_alternatives(message)
+
+
+def prompt_block(lvl: str, wanted: str, strategic_review: bool = False) -> str:
+    return ((COMMON if lvl != "S" else "") + PROMPTS[lvl] + (DEEPER_NOTE if wanted == "X" and lvl != "X" else "")
+            + (STRATEGIC if strategic_review else ""))
 
 
 def wants_critic(lvl: str, hs: Optional[dict], flag: dict) -> bool:

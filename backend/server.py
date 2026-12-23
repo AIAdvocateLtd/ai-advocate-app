@@ -129,6 +129,7 @@ import lex_output  # noqa: E402
 import lex_phase1  # noqa: E402
 import case_intel  # noqa: E402
 import lex_phase3  # noqa: E402
+import lex_memory  # noqa: E402
 import restricted_data  # noqa: E402
 import safeguarding  # noqa: E402
 
@@ -2580,6 +2581,166 @@ async def _lex_release(draft: str, citations: list, research: dict, risk: str, l
 #   data: {"type":"done","connected_session_id":"...","model":"..."}\n\n
 #
 # The frontend renders tokens as they arrive (typewriter effect, but live).
+async def _memory_capture(user: dict, session_id: str, case_id, message: str, answer: str, force: bool, guard: bool,
+                          recalled: list = ()):
+    """Phase B1: quietly note relevant facts after an answer (one small model call; nothing if memory is off)."""
+    try:
+        if guard and restricted_data.screen(message or ""):
+            return  # Clause 4.6: restricted details are never sent to a provider for memory
+        if guard:
+            message, answer = privacy_scrub.redact_text(message or ""), privacy_scrub.redact_text(answer or "")
+
+        async def _llm(system: str, prompt: str) -> str:
+            chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"mem-{uuid.uuid4()}", system_message=system
+                           ).with_model("anthropic", "claude-haiku-4-5-20251001").with_params(max_tokens=900)
+            out = await chat.send_message(UserMessage(text=prompt))
+            await _record_llm_call(user_id=user["id"], tier=user.get("tier"), provider="anthropic",
+                                   model_id="claude-haiku-4-5-20251001", input_text=system + prompt, output_text=out,
+                                   feature="lex_memory_extract")
+            return out
+        await lex_memory.extract(db, user, session_id, case_id, message, answer, _llm, force=force, recalled=recalled)
+    except Exception:
+        logger.warning("memory capture failed", exc_info=True)
+
+
+class MemorySettingsIn(BaseModel):
+    enabled: bool
+
+
+class MemoryEditIn(BaseModel):
+    text: Optional[str] = None
+    status: Optional[str] = None
+
+
+class MemoryExcludeIn(BaseModel):
+    session_id: Optional[str] = None
+    case_id: Optional[str] = None
+    matter_key: Optional[str] = None
+    excluded: bool = True
+
+
+@api_router.get("/memory")
+async def memory_list(user: dict = Depends(get_user)):
+    s = await lex_memory.settings(db, user)
+    return {"settings": {k: s[k] for k in ("available", "enabled", "excluded_sessions", "excluded_cases", "excluded_matters")},
+            "items": await lex_memory.records(db, user["id"]) if s["available"] else [],
+            "statuses": lex_memory.STATUS_LABEL}
+
+
+@api_router.put("/memory/settings")
+async def memory_settings(data: MemorySettingsIn, user: dict = Depends(get_user)):
+    await db.users.update_one({"id": user["id"]}, {"$set": {"lex_memory.enabled": data.enabled}})
+    return {"enabled": data.enabled}
+
+
+@api_router.patch("/memory/{rid}")
+async def memory_edit(rid: str, data: MemoryEditIn, user: dict = Depends(get_user)):
+    upd = {"updated_at": datetime.now(timezone.utc).isoformat(), "edited": True}
+    if data.text is not None:
+        if not data.text.strip():
+            raise HTTPException(400, "Text cannot be empty — delete the note instead.")
+        upd["text_enc"] = encrypt_text(data.text.strip()[:500])
+    if data.status is not None:
+        if data.status not in lex_memory.STATUSES:
+            raise HTTPException(400, "Unknown status")
+        upd["status"] = data.status
+    r = await db.lex_memory.update_one({"id": rid, "user_id": user["id"]}, {"$set": upd})
+    if not r.matched_count:
+        raise HTTPException(404, "Not found")
+    return {"ok": True}
+
+
+@api_router.delete("/memory/{rid}")
+async def memory_delete(rid: str, user: dict = Depends(get_user)):
+    if not await lex_memory.delete_one(db, user["id"], rid):
+        raise HTTPException(404, "Not found")
+    return {"ok": True}
+
+
+@api_router.delete("/memory")
+async def memory_delete_all(user: dict = Depends(get_user)):
+    return {"deleted": await lex_memory.delete_all(db, user["id"])}
+
+
+@api_router.post("/memory/exclude")
+async def memory_exclude(data: MemoryExcludeIn, user: dict = Depends(get_user)):
+    field, value = (("excluded_sessions", data.session_id) if data.session_id else ("excluded_cases", data.case_id)
+                    if data.case_id else ("excluded_matters", data.matter_key) if data.matter_key else (None, None))
+    if not field:
+        raise HTTPException(400, "Nothing to exclude")
+    if data.excluded:
+        await lex_memory._push(db, user["id"], field, value)
+        key = {"excluded_sessions": "source.session_id", "excluded_cases": "source.case_id", "excluded_matters": "matter_key"}[field]
+        removed = await lex_memory.delete_where(db, user["id"], {key: value})
+        return {"excluded": True, "notes_removed": removed}
+    await db.users.update_one({"id": user["id"]}, {"$pull": {f"lex_memory.{field}": value}})
+    await db.deletion_ledger.delete_one({"kind": "lex_memory_exclusion", "id": f"{user['id']}|{field}|{value}"})
+    return {"excluded": False}
+
+
+@api_router.get("/memory/export")
+async def memory_export(user: dict = Depends(get_user)):
+    from fastapi.responses import JSONResponse
+    body = {"exported_at": datetime.now(timezone.utc).isoformat(), "account": user.get("email"),
+            "settings": await lex_memory.settings(db, user), "memories": await lex_memory.records(db, user["id"])}
+    return JSONResponse(body, headers={"Content-Disposition": 'attachment; filename="lex-memory.json"'})
+
+
+class DocxExportIn(BaseModel):
+    title: str = "Document"
+    subtitle: Optional[str] = ""
+    body: str
+    filename: Optional[str] = "document.docx"
+
+
+@api_router.post("/export/docx")
+async def export_docx(data: DocxExportIn, user: dict = Depends(get_user)):
+    """Editable Word copy of text the customer already has on screen (no AI call)."""
+    import io as _io
+    from docx import Document
+    from docx.shared import Pt
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml.ns import qn
+    from docx.oxml import OxmlElement
+    if len(data.body) > 200_000:
+        raise HTTPException(413, "Document too long")
+    rtl_re = re.compile(r"[\u0590-\u08FF]")
+    doc = Document()
+    doc.styles["Normal"].font.name, doc.styles["Normal"].font.size = "Calibri", Pt(11)
+
+    def _rtl(par, text):
+        if rtl_re.search(text or ""):
+            par.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            par._p.get_or_add_pPr().append(OxmlElement("w:bidi"))
+
+    def _runs(par, text):
+        for i, chunk in enumerate(re.split(r"\*\*", text)):
+            r = par.add_run(chunk)
+            r.bold = bool(i % 2)
+            if rtl_re.search(chunk):
+                r._r.get_or_add_rPr().append(OxmlElement("w:rtl"))
+    h = doc.add_heading(data.title[:200] or "Document", level=1); _rtl(h, data.title)
+    if data.subtitle:
+        p = doc.add_paragraph(); _runs(p, data.subtitle[:400]); _rtl(p, data.subtitle)
+    for line in data.body.replace("\r", "").split("\n"):
+        t = line.rstrip()
+        m = re.match(r"^(#{1,4})\s+(.*)", t)
+        if m:
+            p = doc.add_heading(m.group(2).replace("**", ""), level=min(4, len(m.group(1)) + 1))
+        elif re.match(r"^\s*[-*•]\s+", t):
+            p = doc.add_paragraph(style="List Bullet"); _runs(p, re.sub(r"^\s*[-*•]\s+", "", t))
+        elif re.match(r"^\s*\d+[.)]\s+", t):
+            p = doc.add_paragraph(style="List Number"); _runs(p, re.sub(r"^\s*\d+[.)]\s+", "", t))
+        else:
+            p = doc.add_paragraph(); _runs(p, t)
+        _rtl(p, t)
+    buf = _io.BytesIO(); doc.save(buf)
+    name = re.sub(r"[^A-Za-z0-9_.-]", "_", (data.filename or "document.docx"))[:80]
+    name = name if name.endswith(".docx") else re.sub(r"\.pdf$", "", name) + ".docx"
+    return Response(content=buf.getvalue(), headers={"Content-Disposition": f'attachment; filename="{name}"'},
+                    media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+
+
 @api_router.post("/lex/chat/stream")
 async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
     if data.uk_jurisdiction in UK_JURISDICTIONS and (data.country or "GB") == "GB":
@@ -2658,7 +2819,11 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
                                             multilingual=await multilingual_enabled())
 
         cross_memory_block, cross_sessions_indexed = await lex_safety.build_cross_memory(db, user, session_id, decrypt_text)
-        system_msg = base_system_msg + cross_memory_block
+        _mem_note, _mem_force = await lex_memory.instruction(db, user, session_id, data.message)
+        _mem_block, _mem_meta = await lex_memory.recall(db, user, session_id, data.message)
+        if _mem_block and _guard:
+            _mem_block = privacy_scrub.redact_text(_mem_block)
+        system_msg = base_system_msg + cross_memory_block + _mem_block + _mem_note
 
         # RAG
         citations: List[dict] = []
@@ -2712,7 +2877,9 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
         juris = {"conflict": False}
         try:
             juris = lex_safety.assess_jurisdiction(data.message, _ctx, user.get("jurisdiction"), data.country, data.category)
-            juris["customer_text"] = f"{_ctx}\n{data.message}"
+            juris["customer_text"] = f"{_ctx}\n{data.message}" + (
+                "\n\nPERSONAL MEMORY retrieved from the customer's own earlier conversations (genuine; Lex may say it "
+                "remembers these and only these):\n" + "\n".join(_mem_meta.get("texts") or []) if _mem_meta.get("texts") else "")
             juris["high_stakes"] = _hs
             juris["country"] = data.country
             system_msg = system_msg + juris["block"] + high_stakes.prompt_block(
@@ -2790,7 +2957,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
             provider, model_id, gen_max, gen_extra = lex_phase3.gen(_cfg)
             juris["phase3"] = {"level": _lvl, "wanted": _wanted, "model": model_id, "out": _cfg["out"],
                                "critic": lex_phase3.CRITIC.get(provider) if lex_phase3.wants_critic(_lvl, _hs, _p3) else None}
-            system_msg += lex_phase3.prompt_block(_lvl, _wanted)
+            system_msg += lex_phase3.prompt_block(_lvl, _wanted, lex_phase3.strategic(_lvl, _hs, data.message))
             messages[0] = {"role": "system", "content": system_msg} if messages and messages[0].get("role") == "system" else messages[0]
         juris["rules_text"] = system_msg[-30000:]
         _tm["prep_ms"] = round((time.monotonic() - _t_prep) * 1000)
@@ -2956,12 +3123,15 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
             })
         except Exception:
             logger.exception("Failed to persist streamed conversation — user already saw the response")
+        asyncio.create_task(_memory_capture(user, session_id, data.case_id, _orig_message, full_text, _mem_force, bool(_guard),
+                                            _mem_meta.get("texts") or []))
 
         # Final event with metadata that needed the full text to compute
         _done = {'type': 'done', 'connected_session_id': connected_session_id, 'full_text': full_text, 'citations': citations,
                  'deep_think_auto': deep_think_auto and _dt_used, 'deep_think_used': _dt_used, 'proposed_reminders': _propose_reminders(auto_reminders),
                  'hypothetical': bool(_HYPOTHETICAL_RE.search(data.message or "")),
-                 'jurisdiction_check': bool(juris.get("conflict")), 'home_nation_prompt': _home_nation_prompt(user, juris)}
+                 'jurisdiction_check': bool(juris.get("conflict")), 'home_nation_prompt': _home_nation_prompt(user, juris),
+                 'memory': {k: v for k, v in _mem_meta.items() if k != "texts"}}
         yield f"data: {_json.dumps(_done)}\n\n"
 
     # The answer is produced by a background task, so a dropped connection does not lose a paid answer: it is still
@@ -19509,6 +19679,7 @@ async def startup():
         await db.deletion_ledger.create_index([("kind", 1), ("id", 1)], unique=True)
         await account_erasure.retry_incomplete(db, JWT_SECRET)
         await account_erasure.reconcile_accounts(db, JWT_SECRET)
+        await lex_memory.reapply(db)
     except Exception as e:
         logger.warning(f"Recycle-bin sweep on startup failed: {e}")
     async def _periodic_sweep():
@@ -19517,6 +19688,7 @@ async def startup():
             try:
                 await _recycle_bin_sweeper()
                 await account_erasure.retry_incomplete(db, JWT_SECRET)
+                await lex_memory.reapply(db)
             except Exception as e:
                 logger.warning(f"Periodic recycle-bin sweep failed: {e}")
     _aio.create_task(_periodic_sweep())
