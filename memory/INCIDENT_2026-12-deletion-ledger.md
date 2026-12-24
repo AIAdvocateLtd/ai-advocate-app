@@ -54,3 +54,4 @@ Status: CONTAINED IN PREVIEW. Production containment requires a deployment (awai
   - No linked personal data remains anywhere checked, so the IDs cannot practically be tied to a person by anyone who saw them.
   - This supports "unlikely to result in a risk to individuals". It cannot be ruled out that one belonged to an independent customer.
   - The reporting decision remains with the director. Breach-register entry recommended either way.
+- **24 Dec, director query:** the two `deleted-<id>@ai-advocate.local` addresses are the system-generated placeholders on these two deleted accounts. Every account deletion creates one, not only test accounts. The shared copy held only ID and deletion date. The placeholder is built from the ID alone and adds no information. The assessment above is unchanged.
