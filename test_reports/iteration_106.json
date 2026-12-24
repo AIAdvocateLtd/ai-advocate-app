@@ -1,0 +1,47 @@
+{
+  "summary": "Focused test of 7 changes on preview (2 Lex messages used). PASS: wide chat workspace (1920x1000: card 1000x940; 1366x768: card 986 with 340px panel, no overlap; header and composer visible; messages scroll on their own; no horizontal scroll); tablet 820 and mobile 390 full width with no clipped buttons; RTL in ar-IQ and ur-PK at 390/820/1366 mirrors correctly (the panel moves to the left and does not overlap); the case panel toggle and close work on desktop and the drawer works on tablet; Lex wrote the letter and said to tap 'Letter as Word', with no copy-paste and no 'can't make Word'; the Letter as Word/PDF buttons call /api/export/docx and /api/pdf/inline (no AI call) and download Letter.docx/.pdf; the deadline card goes Add to reminders -> confirm -> '✓ Saved to Reminders' (disabled), the other deadline in the card stays 'Add to reminders', and 'Add to calendar' downloads a valid .ics (DTSTART 20270614T225900Z = 23:59 BST); the memory choice card shows for memB after the $unset, with neither button pressed, and 'Continue without memory' hides it, gives /api/memory enabled=false and choice_needed=false, and it stays hidden after reload; admin 'Recently deleted' shows 46 erased rows as 'Account …xxxxxx · permanently erased … read-only' with 0 buttons and no email, and the API returns 409 for restore and purge of an erased account. FAIL: (1) HIGH: false-positive 'Date check' note. On the deadline question the reply and the card both said 14 June 2027, but flag_conflicts added a note saying the answer 'also mentions Thursday 01 October 2026, Friday 01 January 2027 in connection with a time limit' and telling the user to 'act by whichever date is earlier', which points to a date already in the past. (2) MEDIUM: 'Letter as Word/PDF' leaves out the sender/recipient address block and the signer's name. The exported body was 'Dear [Name], … Yours sincerely,' with nothing after it. (3) Minor layout issues, listed below.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "deadline_calc.flag_conflicts (Lex answer post-processing)", "issue": "Commencement and rule dates in a sentence with a limit word ('for dismissals on or after 1 October 2026 the limit is 6 months…', 'before 1 January 2027 you need 2 years') are treated as conflicting deadlines. Live reply for 'dismissed on 15 December 2026 in England' (session 186d3790-…, qa.memA): the reply and the card both say 14 June 2027, yet the Date check says 01 Oct 2026 / 01 Jan 2027 differ and tells the user to act by the earlier date. This is misleading safety text. Reproduced in test_flag_conflicts_ignores_commencement_dates (conflicts=2, expected 0).", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "GET /api/admin/users/deleted", "issue": "Capped at limit(100), and 46 erased rows now fill almost half of it, so older restorable soft-deleted users can drop off the list (the UI shows 'Recently deleted (100)'). Consider listing erased and restorable rows separately or paging."},
+      {"endpoint": "Lex letter drafting (AI quality)", "issue": "The user gave 'My name is Test Person', but Lex wrote placeholders and said 'I don't have your name'."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "extractLetter (App.js ~446)", "issue": "Stops at the first blank line both ways. Lex writes a blank line between 'Yours sincerely,' and the name, and between the address/date blocks and 'Dear', so the name and the whole address block are dropped. Live Letter.docx contained 'Letter' (title) + 'Dear [Name],' … 'Yours sincerely,' only. Reproduced with node on a sample with this layout. Fix: after the sign-off, skip blank lines and take the next 1-4 non-empty lines until a heading or blank-then-heading. Above the greeting, walk up through blocks separated by single blank lines (address/date/recipient/'By email') until a prose paragraph or heading.", "selector": "[data-testid^=lex-letter-docx-], [data-testid^=lex-letter-pdf-]", "priority": "MEDIUM"},
+      {"component": "hybrid.css .hx-chat-has-panel .modal-card (1024-1179px)", "issue": "max-width min(1000px, 100vw-380px) applies from 1024px, but the panel is only shown inline from 1180px. At 1100px with a linked case the card is only 720px wide and centred, even though no panel is visible (the drawer is closed). Move that rule inside @media (min-width:1180px).", "selector": "[data-testid=lex-chat-modal] .modal-card", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Deadline card after reopening a chat", "issue": "Deadline cards (and so Add to calendar) are not rebuilt when a session is reopened (resumeSessionId hydrates only user/lex messages), so they only appear on the live reply. Possibly by design.", "affected_selectors": ["[data-testid^=deadline-card-]"]}
+    ],
+    "design_issues": [
+      {"screen": "Lex chat (all sizes)", "issues": ["The usage-preference sheet (hybrid-usage-sheet) pops up a few seconds after load, on top of an open Lex chat, and blocks the case toggle and composer until dismissed.", "On tablet the case drawer covers the header toggle; the only way to close it is the X (no backdrop, no tap-outside). Acceptable, but a scrim would help."]},
+      {"screen": "Memory choice card", "issues": ["Neither button is pressed, but 'Turn on memory' has gold text and border while 'Continue without memory' is neutral, so it reads as the recommended option. For a consent choice, consider equal styling."]},
+      {"screen": "Letter.docx", "issues": ["The docx starts with a 'Letter' heading that is not part of the letter."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter106_workspace_letters_erased.py", "/app/test_reports/pytest/iter106.xml"],
+  "action_items": [
+    "HIGH: flag_conflicts: ignore dates that are rule or commencement dates (preceded by 'on or after|from|before|since|after|commencing|in force', or equal to ET_NEW_LIMIT_FROM / qualifying-period dates), and dates on or before the customer's event date. Re-run test_flag_conflicts_ignores_commencement_dates.",
+    "MEDIUM: extractLetter: include the signer's name after a blank line following the sign-off, and the address/date/recipient blocks above 'Dear' that are separated by blank lines. Consider dropping the 'Letter' title heading from the docx.",
+    "LOW: limit '.hx-chat-has-panel .modal-card' max-width to >=1180px.",
+    "LOW: don't show the usage-preference sheet over an open Lex chat.",
+    "LOW: /api/admin/users/deleted: page or split erased and restorable rows (limit 100 is already full)."
+  ],
+  "critical_code_review_comments": [
+    "flag_conflicts: _LIMIT_WORDS includes 'by' and 'before', so almost any sentence with a date matches; it needs a context filter (for example a date after 'on or after' or 'from' is a rule date).",
+    "extractLetter end loop requires lines[stop].trim(), so a blank line right after the sign-off ends the letter. The top loop has the same problem.",
+    "Restore/purge 409 check is correct; the erased-list projection drops email and full_name (verified)."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter106_workspace_letters_erased.py"],
+  "success_rate": {"backend": "83% (5/6 pass, 1 skip; failure = false-positive Date check)", "frontend": "85% (letter export content incomplete; minor 1024-1179 layout)"},
+  "test_credentials": "qa.memA.preview / qa.memB.preview (QaPreview2026!pro), admin@aiadvocate.co.uk / AdminLex2026! all worked",
+  "seed_data_creation": "Created and then cleaned up: case f5db9fc6-… for qa.memA from session A-f2 (soft-deleted via DELETE /api/cases, linked_case_id on A-f2 reset to null); reminder d0d04c1f-… (deleted by id). Two new Lex sessions on qa.memA (75983b1a-… letter, 186d3790-… deadline) remain as chat history. Side effects on test accounts: qa.memA usage-preference sheet was dismissed with 'Skip for now'; qa.memA language was switched to ar-IQ and ur-PK and then restored to en-GB; qa.memB lex_memory was $unset as instructed, then set to enabled=false through the card (before: enabled=true).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=<url> python -m pytest tests/test_iter106_workspace_letters_erased.py --noconftest -p no:xdist -o addopts='' (conftest blocks the preview URL). The memory test skips unless memB has lex_memory unset. UI: POST /api/auth/login in-page (returns access_token), set aa_token + aa_lex_upl_ack + aa_uk_scope_ack + aa_cookie_consent=rejected, reload /app. To open an existing chat with no AI call: window.dispatchEvent(new CustomEvent('aa:continue-case',{detail:{session_id, case_id}})). The usage sheet may pop up; dismiss it with '[data-testid=hybrid-usage-sheet] .hx-opt' last. Language comes from the user profile (hybrid-lang-btn -> lang-xx -> lang-ok-btn), not localStorage. Erased account emails are deleted-<id>@ai-advocate.local.",
+  "rca of the issue": "Date check false positive: flag_conflicts splits the answer into sentences and flags every full date in a sentence matching _LIMIT_WORDS ('limit', 'before', 'by'…) that is not a calculated due date or a date the customer gave. Commencement dates like 1 Oct 2026 (the 6-month rule) and 1 Jan 2027 (the qualifying-period change) appear in such sentences, so they are flagged. Letter export: extractLetter stops at blank lines, but the letter Lex wrote has blank lines between the sign-off and the name and between the address blocks."
+}

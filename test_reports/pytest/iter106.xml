@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="1" tests="7" time="8.684" timestamp="2026-12-24T18:52:57.880415+00:00" hostname="agent-env-99b5bebe-9f08-4692-ba1b-011288199bff"><testcase classname="tests.test_iter106_workspace_letters_erased" name="test_deleted_list_erased_rows_masked" time="5.605" /><testcase classname="tests.test_iter106_workspace_letters_erased" name="test_restore_purge_erased_409[restore]" time="0.208" /><testcase classname="tests.test_iter106_workspace_letters_erased" name="test_restore_purge_erased_409[purge]" time="0.204" /><testcase classname="tests.test_iter106_workspace_letters_erased" name="test_export_docx_and_pdf_inline" time="0.420" /><testcase classname="tests.test_iter106_workspace_letters_erased" name="test_flag_conflicts_date_check" time="1.723" /><testcase classname="tests.test_iter106_workspace_letters_erased" name="test_flag_conflicts_ignores_commencement_dates" time="0.001"><failure message="AssertionError: false-positive Date check:  one day.&#10;  &#10;  For dismissals before 1 January 2027 you need 2 years' service.&#10;  &#10;  Next steps&#10;  &#10;  **Date check — please read before relying on any date:** the answer above also mentions Thursday 01 October 2026, Friday 01 January 2027 in connection with a time limit, which differs from the app's own calculation (ET1 claim: **Monday 14 June 2027**). The app's date follows the rule and commencement date stated in the deadline card. Until it is confirmed, act by whichever date is earlier and check with Acas/LRA, the court or tribunal, or an adviser — especially if any date you gave me might be different.&#10;  &#10;  &#10;assert 2 == 0">def test_flag_conflicts_ignores_commencement_dates():
+        import deadline_calc
+        items = [{"title": "ET1 claim", "due": "2027-06-14"}]
+        ans = ("The time limit ends on 14 June 2027.\n\nFor dismissals on or after 1 October 2026 the limit is 6 months less one day.\n\n"
+               "For dismissals before 1 January 2027 you need 2 years' service.\n\nNext steps")
+        out, rep = deadline_calc.flag_conflicts(ans, items, "I was dismissed on 15 December 2026")
+&gt;       assert rep["conflicts"] == 0, f"false-positive Date check: {out[-600:]}"
+E       AssertionError: false-positive Date check:  one day.
+E         
+E         For dismissals before 1 January 2027 you need 2 years' service.
+E         
+E         Next steps
+E         
+E         **Date check — please read before relying on any date:** the answer above also mentions Thursday 01 October 2026, Friday 01 January 2027 in connection with a time limit, which differs from the app's own calculation (ET1 claim: **Monday 14 June 2027**). The app's date follows the rule and commencement date stated in the deadline card. Until it is confirmed, act by whichever date is earlier and check with Acas/LRA, the court or tribunal, or an adviser — especially if any date you gave me might be different.
+E         
+E         
+E       assert 2 == 0
+
+tests/test_iter106_workspace_letters_erased.py:76: AssertionError</failure></testcase><testcase classname="tests.test_iter106_workspace_letters_erased" name="test_memory_choice_flow" time="0.379"><skipped type="pytest.skip" message="memB already chose (UI test may have chosen)">/app/backend/tests/test_iter106_workspace_letters_erased.py:85: memB already chose (UI test may have chosen)</skipped></testcase></testsuite></testsuites>

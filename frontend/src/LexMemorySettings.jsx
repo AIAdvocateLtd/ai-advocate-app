@@ -91,7 +91,7 @@ export function MemoryChoiceCard({ api, lang, hx }) {
       <div style={{ color: "var(--gold)", fontWeight: 700, fontSize: 14, marginBottom: 6 }}>{hx(lang, "memTitle")}</div>
       <div style={{ ...small, fontSize: 13, lineHeight: 1.55, color: "var(--text)" }}>{hx(lang, "memBody")}</div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
-        <button data-testid="memory-choice-on" style={{ ...b, borderColor: "var(--gold)", color: "var(--gold)" }} onClick={() => pick(true)}>{hx(lang, "memOn")}</button>
+        <button data-testid="memory-choice-on" style={b} onClick={() => pick(true)}>{hx(lang, "memOn")}</button>
         <button data-testid="memory-choice-off" style={b} onClick={() => pick(false)}>{hx(lang, "memOff")}</button>
       </div>
     </div>

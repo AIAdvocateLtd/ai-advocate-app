@@ -2955,6 +2955,8 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
             _tm["deadlines_wait_ms"] = round((time.monotonic() - _t) * 1000)
             juris["deadline_text"] = _dl_block
             juris["deadline_items"] = auto_reminders
+            if juris.get("country", "GB") in ("GB", "UK", None):  # answer and deadline card use the same verified rule
+                system_msg += deadline_calc.et_rule_note(data.message, _juris_nation(juris))
             if auto_reminders and _HYPOTHETICAL_RE.search(data.message or ""):
                 auto_reminders = []
                 _dl_block += _HYPOTHETICAL_NOTE
@@ -17298,13 +17300,12 @@ async def admin_users_delete(data: DeleteUserPayload, admin: dict = Depends(requ
 @api_router.get("/admin/users/deleted")
 async def admin_users_deleted(_: dict = Depends(require_admin)):
     """List soft-deleted users so they can be restored if removed by mistake."""
-    cursor = db.users.find(
-        {"deleted": True},
-        {"_id": 0, "id": 1, "email": 1, "full_name": 1, "deleted_at": 1, "deleted_by": 1,
-         "comp_pro_until": 1, "tier": 1, "deletion": 1},
-    ).sort("deleted_at", -1).limit(100)
+    proj = {"_id": 0, "id": 1, "email": 1, "full_name": 1, "deleted_at": 1, "deleted_by": 1, "comp_pro_until": 1, "tier": 1,
+            "deletion": 1}
+    restorable = await db.users.find({"deleted": True, "deletion": {"$exists": False}}, proj).sort("deleted_at", -1).to_list(100)
+    erased = await db.users.find({"deleted": True, "deletion": {"$exists": True}}, proj).sort("deleted_at", -1).to_list(100)
     items = []
-    async for u in cursor:
+    for u in restorable + erased:  # erased accounts no longer crowd restorable ones off the list
         dl = u.pop("deletion", None) or {}
         if dl or await account_erasure.is_erased(db, u["id"]):  # permanently erased: read-only status, never an email
             items.append({"id": u["id"], "erased": True, "reference": f"Account …{u['id'][-6:]}",

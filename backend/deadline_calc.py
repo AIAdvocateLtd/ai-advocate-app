@@ -755,8 +755,12 @@ def ensure_dates(answer: str, items: list, block: str) -> Tuple[str, dict]:
 
 _FULL_DATE = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?(?: of)? (January|February|March|April|May|June|July|August|September|October|"
                         r"November|December),? (20\d\d)\b", re.I)
-_LIMIT_WORDS = re.compile(r"\b(deadline|time limit|limit|latest|by|before|no later than|protective|safe date|must (?:be )?"
-                          r"(?:start|started|issue|issued|file|filed|lodge|lodged|submit|submitted|appeal|claim))\b", re.I)
+# A date presented as THE time limit: a deadline word shortly before it, and not a rule or commencement date
+_LIMIT_BEFORE = re.compile(r"(deadline|time limit|limit|latest date|ends?|expires?|no later than|protective date|safe date|"
+                           r"\bby|must (?:be )?(?:start|started|issue|issued|file|filed|lodge|lodged|submit|submitted)(?: \w+){0,4} (?:by|on))"
+                           r"[^.\n]{0,45}$", re.I)
+_RULE_BEFORE = re.compile(r"(on or after|on or before the|before|after|from|since|in force|commenc\w*|introduced|changed? on|"
+                          r"applies? (?:to|where|from)|effective)\s*(?:the\s+)?$", re.I)
 
 
 def flag_conflicts(answer: str, items: list, customer_text: str = "") -> Tuple[str, dict]:
@@ -772,16 +776,18 @@ def flag_conflicts(answer: str, items: list, customer_text: str = "") -> Tuple[s
             known.add(datetime.strptime(" ".join(m.groups()), "%d %B %Y").date())
         except ValueError:
             pass
-    odd = []
+    odd, today = [], date.today()
     for sent in re.split(r"(?<=[.!?\n])\s+", answer or ""):
-        if not _LIMIT_WORDS.search(sent):
-            continue
         for m in _FULL_DATE.finditer(sent):
+            pre = re.sub(r"\*+", "", sent[:m.start()])
+            pre = re.sub(r"\b(mon|tues|wednes|thurs|fri|satur|sun)day,?\s*$", "", pre, flags=re.I)
+            if _RULE_BEFORE.search(pre) or not _LIMIT_BEFORE.search(pre):
+                continue
             try:
                 d = datetime.strptime(" ".join(m.groups()), "%d %B %Y").date()
             except ValueError:
                 continue
-            if d not in known and d not in odd:
+            if d >= today and d not in known and d not in odd:
                 odd.append(d)
     if not odd:
         return answer, rep
@@ -802,6 +808,24 @@ _EMP_CTX = re.compile(r"\b(employ\w*|job|work(?:place|ing|ed)?|boss|manager|coll
                       r"acas|employment tribunal|wages?|salary|holiday pay|payslip|contract of employment|HR)\b", re.I)
 _SERIES_Q = re.compile(r"\b(wages?|holiday pay|deduct\w*|not paid|hasn'?t paid|unpaid|underpaid)\b", re.I)
 _CONT_Q = re.compile(r"\b(discriminat\w*|pregnan\w*|maternity|harass\w*|victimis\w*|treated|bullied)\b", re.I)
+
+
+ET_RULE_NOTE = ("\n\n[VERIFIED BY THE APP on legislation.gov.uk — Great Britain employment tribunal time limits: for most claims "
+                "(including unfair dismissal, discrimination and unlawful deductions) the limit is 6 months less one day where "
+                "the relevant date is on or after 1 October 2026 (Employment Rights Act 2025 s.152 and Sch.12, in force under "
+                "SI 2026/954; transitional rule SI 2026/954 reg.4), and 3 months less one day where it is before 1 October 2026. "
+                "For unfair dismissal the relevant date is the effective date of termination. Acas early conciliation must start "
+                "within the limit and can extend it. Northern Ireland is unchanged (3 months, LRA). State this as established law; "
+                "do not say the change is unverified. If the customer has not given the relevant date, ask for it instead of "
+                "giving a date.]")
+
+
+def et_rule_note(message: str, nation: Optional[str]) -> str:
+    """Same verified rule the deadline calculator uses, given to Lex for any GB employment-tribunal question."""
+    if nation == "northern_ireland" or _NON_UK.search(message or "") or not _ET_Q.search(message or "") \
+            or not _EMP_CTX.search(message or ""):
+        return ""
+    return ET_RULE_NOTE
 
 
 def ensure_et_points(answer: str, message: str, nation: Optional[str]) -> Tuple[str, dict]:

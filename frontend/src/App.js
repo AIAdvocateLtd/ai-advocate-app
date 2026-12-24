@@ -445,14 +445,25 @@ const pdfInline = async ({ title, body, subtitle, meta, filename, signature_data
 // The letter inside a Lex reply: from the greeting to the sign-off and the lines after it (name, address).
 const extractLetter = (text) => {
   const lines = (text || "").split("\n");
+  const isHead = (l) => /^\s*(#|---|>|\*\*(Next|Note|Important|What|How|Why|Tips?|Before)\b)/i.test(l);
   const start = lines.findIndex(l => /^\s*(\*\*)?(Dear\s|To whom it may concern)/i.test(l));
   if (start < 0) return null;
   const end = lines.findIndex((l, k) => k > start && /^\s*(\*\*)?(Yours (sincerely|faithfully|truly)|Kind regards|Best regards|Regards)\b/i.test(l));
   if (end < 0) return null;
+  // After the sign-off: skip blank lines, then take the name/title lines (up to 4) until a blank line or heading
   let stop = end + 1;
-  while (stop < lines.length && stop <= end + 6 && lines[stop].trim() && !/^\s*(#|---|\*\*(Next|Note|Important|What)|>)/.test(lines[stop])) stop++;
-  let top = start;  // include the sender/recipient address block and date directly above the greeting
-  while (top > 0 && top >= start - 12 && lines[top - 1].trim() !== "" && !/^\s*(#|---)/.test(lines[top - 1])) top--;
+  while (stop < lines.length && stop <= end + 3 && !lines[stop].trim()) stop++;
+  let taken = 0;
+  while (stop < lines.length && taken < 4 && lines[stop].trim() && !isHead(lines[stop])) { stop++; taken++; }
+  // Above the greeting: address, date and recipient blocks separated by single blank lines, until prose or a heading
+  let top = start;
+  for (let k = start - 1; k >= 0 && k >= start - 20; k--) {
+    const l = lines[k];
+    if (isHead(l)) break;
+    if (!l.trim()) { if (k > 0 && !lines[k - 1].trim()) break; continue; }
+    if (l.trim().length > 90 || /[.!?:]$/.test(l.trim()) && l.trim().split(" ").length > 10) break;  // explanatory prose
+    top = k;
+  }
   const body = lines.slice(top, stop).join("\n").trim();
   return body.split("\n").length >= 4 ? body : null;
 };
@@ -3105,8 +3116,8 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                             {(() => {
                               const letter = extractLetter(pdfBody);
                               if (!letter) return null;
-                              const t = pdfTitle || "Letter";
-                              const fn = `${t.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 60)}`;
+                              const t = pdfTitle || "";
+                              const fn = `${(t || "Letter").replace(/[^A-Za-z0-9]+/g, "_").slice(0, 60)}`;
                               const st = { background: "transparent", border: "1px solid var(--gold)", color: "var(--gold)", borderRadius: 8, padding: "2px 12px", fontSize: 11, cursor: "pointer", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4, minHeight: 26 };
                               return (<>
                                 <button data-testid={`lex-letter-docx-${i}`} style={st} title="Editable Word document containing only the letter"

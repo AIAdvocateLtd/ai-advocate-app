@@ -101,7 +101,7 @@
 .hx-case-h strong { display: block; font-size: 15px; color: #fefdf8; }
 .hx-case-h small { display: block; font-size: 12.5px; color: var(--hx-dim); line-height: 1.4; margin-top: 2px; }
 .hx-panel { position: fixed; top: 0; inset-inline-end: 0; bottom: 0; width: 300px; z-index: 10030; background: #070604; border-inline-start: 1px solid rgba(247,201,72,.2); padding: 18px 16px; overflow-y: auto; display: none; }
-@media (min-width: 1180px) { .hx-panel { display: block; width: 340px; } .hx-chat-has-panel .modal-card { margin-inline-end: 340px; } }
+@media (min-width: 1180px) { .hx-panel { display: block; width: 340px; } .hx-chat-has-panel .modal-card { margin-inline-end: 340px; max-width: min(1000px, calc(100vw - 340px - 40px)); } }
 /* Smaller screens: the case panel opens on demand as a drawer above the chat */
 @media (max-width: 1179px) {
   .hx-drawer-open .hx-panel { display: block; width: min(360px, 92vw); z-index: 10050; box-shadow: -18px 0 40px rgba(0,0,0,.6);
@@ -125,7 +125,6 @@
 /* Desktop and laptop: a wide legal workspace instead of a small pop-up */
 @media (min-width: 1024px) {
   .hx-chat .modal-card { width: 94vw; max-width: 1000px; height: 94vh !important; height: 94dvh !important; max-height: none; }
-  .hx-chat-has-panel .modal-card { max-width: min(1000px, calc(100vw - 340px - 40px)); }
   .hx-chat .bubble-lex { max-width: 100% !important; font-size: 15px !important; line-height: 1.65 !important; padding: 14px 20px !important; }
   .hx-chat .bubble-user { max-width: 72% !important; font-size: 15px !important; line-height: 1.55 !important; }
 }
