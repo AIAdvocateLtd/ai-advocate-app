@@ -42,3 +42,15 @@ Status: CONTAINED IN PREVIEW. Production containment requires a deployment (awai
 - **Art 33 deadline:** notify the ICO within **72 hours of awareness**, i.e. by **about 27 Dec 2026, 12:20 UTC**, unless the breach is "unlikely to result in a risk to individuals".
 - **Recommendation:** likely not notifiable. The data is pseudonymous IDs of already-deleted accounts, it stayed within the controller's own systems and processor, and there was no wrongful erasure. **Record it in the breach register regardless (Art 33(5)).**
 - **Individuals:** no notification to individuals (Art 34) is indicated.
+
+## Update 24 Dec — ownership of the 2 genuine production records (read-only, IDs withheld)
+- **Record A:** deleted 25 Nov 2026. **Record B:** deleted 10 Dec 2026. Both erasures are complete, and both ledger entries were backfilled from the deletion record.
+- **What the deleted accounts still hold:** id, deleted flag and date, deletion status, a placeholder email, and the email-verified flags, including "grandfathered". Grandfathered means the account existed before email verification was introduced, so it is an older account.
+- **What is not held:** class, creation date, plan, complimentary access, sign-in method, admin flag, or any Stripe customer or subscription.
+- **Other collections:** none of the 17 checked collections holds anything linked to either ID. So there are no masked emails, and no usage months or plan to report.
+- **Ownership: cannot be established** for either record, whether founder, internal, Emergent test or independent customer. The erasure removed the identifying information, as designed. No Stripe IDs remain; whether either account ever paid can only be checked in live Stripe for those dates.
+- **Risk assessment (updated):**
+  - The 2 IDs that reached preview and the shared copy are random identifiers of fully erased accounts.
+  - No linked personal data remains anywhere checked, so the IDs cannot practically be tied to a person by anyone who saw them.
+  - This supports "unlikely to result in a risk to individuals". It cannot be ruled out that one belonged to an independent customer.
+  - The reporting decision remains with the director. Breach-register entry recommended either way.
