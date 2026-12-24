@@ -1,0 +1,33 @@
+{
+  "summary": "Focused retest of the iteration_106 fixes on preview. No Lex messages were sent. PASS: (1) Letter export. As qa.memA, in session 75983b1a, the 'Letter as Word' (lex-letter-docx-1) and 'Letter as PDF' clicks sent bodies to /api/export/docx and /api/pdf/inline (both 200). Each body starts with the sender block ([Your full name]/[Your address]/[Your email / phone]), then [Date], the recipient block (Northgate Foods), 'By email and post', 'Dear [Name],' … 'Yours sincerely,' and ends with '[Your full name]'. Lex's guidance before the letter ('I've drafted the letter below…') and after it ('Before you send it', time limits and so on) is not included. The title sent is '' rather than 'Letter'. (2) The memory choice card for memB after the $unset: 'Turn on memory' and 'Continue without memory' have the same computed style (transparent background, same colour, same border, weight 400, 40px tall, no aria-pressed, no focus). (3) Backend: tests/test_iter106_workspace_letters_erased.py gives 7/7 passed, including test_flag_conflicts_ignores_commencement_dates and test_memory_choice_flow. (4) At 1100x800 with a linked case the card is 1000px wide (50 to 1050), not 720, and the panel is hidden. At 1366 the card ends at 1013 and the panel starts at 1026, so they do not overlap. FAIL: (A) HIGH regression in the layout fix. The >=1180px rule '.hx-chat-has-panel .modal-card { max-width: min(1000px, 100vw-380px) }' (hybrid.css line 104) never applies. The later rule '.hx-chat .modal-card { max-width: 1000px }' (line 127) has the same specificity and comes after it, so it wins. The card stays 1000px wide and also has margin-inline-end 340px, so from 1180 to about 1379px it runs off the left edge of the screen: left = -80px at 1180 and -30px at 1280. The 'Lex' title, the left side of every message and the mic button are cut off, and at 1180 the close X sits under the case panel. At 1366 the card is 1000px (left 13px), not 986px. (B) LOW: when the title is empty, /api/export/docx still adds a 'Document' Heading 1 at the top of the Word file (title[:200] or 'Document'). The PDF has no title heading.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/export/docx", "issue": "Empty title falls back to a 'Document' Heading 1 (server.py ~2774), so the letter .docx still starts with an extra heading. Skip the heading when the title is empty."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "hybrid.css line 104 vs line 127", "issue": "The panel max-width rule is overridden by the later '.hx-chat .modal-card{max-width:1000px}' rule in the min-width:1024 media query (same specificity, later in the file). Computed max-width is '1000px' at 1180, 1280 and 1366. The card overflows off the left of the screen between 1180 and about 1379px when a case is linked (left -80px at 1180, -30px at 1280), and the header, the start of each message and the composer are clipped. Fix: raise the specificity (e.g. '.hx-chat.hx-chat-has-panel .modal-card') or move the >=1180 rule below line 127.", "selector": "[data-testid=lex-chat-modal].hx-chat-has-panel .modal-card", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Memory choice card", "issues": ["Both buttons are equal, as intended, but their 1px border rgb(42,34,24) on a near-black background is very faint, so they barely look like buttons. Consider the gold-deep border for both."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter106_workspace_letters_erased.py", "/app/test_reports/pytest/pytest_iter107.xml"],
+  "action_items": [
+    "HIGH: fix the CSS specificity/order so '.hx-chat-has-panel .modal-card' max-width min(1000px, calc(100vw - 380px)) wins at >=1180px. Verify at 1180, 1280 and 1366 that the card left is >= 0 and the card right is <= panel left.",
+    "LOW: /api/export/docx should add no heading when the title is empty (it currently adds 'Document')."
+  ],
+  "critical_code_review_comments": [
+    "The hybrid.css rule at line 104 was moved inside @media (min-width:1180px), but it is defined before the generic min-width:1024 '.hx-chat .modal-card' block, so the cascade cancels it.",
+    "extractLetter now walks up through the address blocks and down past the blank line to the signer name. It works on the real Lex reply."
+  ],
+  "updated_files": ["/app/test_reports/iteration_107.json"],
+  "success_rate": {"backend": "100% (7/7)", "frontend": "75% (3/4 checks; the layout fix regressed between 1180 and 1379px)"},
+  "seed_data_creation": "A temporary case 'TEST_layout case' (id 57a8f047-b463-44f7-8e6e-92a1784253f6) was created for qa.memA to test the linked-case layout. It was hard-deleted by id and had no items. memB's lex_memory was $unset as the briefing asked; test_memory_choice_flow then set a choice again.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "UI login: fetch POST /api/auth/login in the page, set aa_token, aa_lex_upl_ack, aa_uk_scope_ack and aa_cookie_consent=rejected, then reload /app. Open a chat with window.dispatchEvent(new CustomEvent('aa:continue-case',{detail:{session_id, case_id}})). memA has no cases, so create a TEST_ case via POST /api/cases to get hx-chat-has-panel. Dismiss the usage sheet with '[data-testid=hybrid-usage-sheet] .hx-opt' (the last one). Check getComputedStyle(card).maxWidth at 1180, 1280 and 1366."
+}

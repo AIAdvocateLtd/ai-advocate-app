@@ -2771,7 +2771,8 @@ async def export_docx(data: DocxExportIn, user: dict = Depends(get_user)):
             r.bold = bool(i % 2)
             if rtl_re.search(chunk):
                 r._r.get_or_add_rPr().append(OxmlElement("w:rtl"))
-    h = doc.add_heading(data.title[:200] or "Document", level=1); _rtl(h, data.title)
+    if (data.title or "").strip():  # a letter exported on its own has no heading of its own
+        h = doc.add_heading(data.title[:200], level=1); _rtl(h, data.title)
     if data.subtitle:
         p = doc.add_paragraph(); _runs(p, data.subtitle[:400]); _rtl(p, data.subtitle)
     for line in data.body.replace("\r", "").split("\n"):

@@ -85,7 +85,7 @@ export function MemoryChoiceCard({ api, lang, hx }) {
   useEffect(() => { api.get("/memory").then(r => setShow(!!r.data?.settings?.choice_needed)).catch(() => {}); }, [api]);
   if (!show) return null;
   const pick = (enabled) => api.put("/memory/settings", { enabled }).then(() => setShow(false)).catch(() => {});
-  const b = { ...btn, padding: "8px 14px", fontSize: 13, minHeight: 40 };
+  const b = { ...btn, padding: "8px 14px", fontSize: 13, minHeight: 40, borderColor: "var(--gold-deep)" };
   return (
     <div data-testid="memory-choice-card" dir="auto" style={{ ...card, borderColor: "var(--gold-deep)", marginBottom: 4 }}>
       <div style={{ color: "var(--gold)", fontWeight: 700, fontSize: 14, marginBottom: 6 }}>{hx(lang, "memTitle")}</div>

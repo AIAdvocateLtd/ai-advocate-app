@@ -64,3 +64,11 @@ Status: CONTAINED IN PREVIEW. Production containment requires a deployment (awai
   - The storage credential is still shared, so either environment could overwrite the other's object. That would affect availability only: it would be detected as an error and the database stays the master copy. Separate credentials need Emergent.
   - Earlier versions of the shared object may persist at Emergent.
   - The 400-day retention vs backup retention is still unconfirmed. These questions are in the Support draft.
+- **24 Dec, post-deploy (read-only, deployment agent):**
+  - isolation migration ran at 15:59 UTC
+  - 46 records quarantined, 2 live production records intact
+  - sync status ok
+  - legacy object retired (0 entries, confirmed from preview)
+  - production copy unreadable by preview
+  - no sync or retire errors
+- **Still open:** shared storage credential (Emergent), possible old object versions, and backup retention (Support questions). The ICO decision and breach-register entry are for the director. The incident is NOT closed until Emergent confirms these points.
