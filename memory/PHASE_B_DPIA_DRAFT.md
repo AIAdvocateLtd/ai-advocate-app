@@ -29,6 +29,7 @@ Controller: AI Advocate Ltd (company no. 16612244). Date: 23 Dec 2026.
 | Third parties' data (wife, brother, landlord) | 6(1)(f) legitimate interests: the customer's need for help with a matter involving them | 9(2)(f) only where it is part of a legal claim | Legal requirement (LIA needed); minimisation is a recommended safeguard |
 | Arabic/Urdu matching rendering | same as the underlying purpose | same | — |
 
+- **No blanket authority:** none of these bases authorises all memory processing. Each one covers only its own purpose and only what is necessary for it, and each needs its own documented test (necessity for contract, a legitimate interests assessment, or a claim actually in prospect for Art 9(2)(f)).
 - **Not blanket consent:** accepting the Terms is not treated as consent to unrestricted processing.
 - **Not consent for others:** a customer's memory setting is not treated as permission to process other people's data. Third-party processing rests on legitimate interests, with minimisation.
 
