@@ -78,3 +78,22 @@ export function LexMemorySettings({ api, confirm, toast }) {
     </div>
   );
 }
+
+// One-time choice shown in Lex only while memory is offered and the customer has not chosen. Nothing is preselected.
+export function MemoryChoiceCard({ api, lang, hx }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => { api.get("/memory").then(r => setShow(!!r.data?.settings?.choice_needed)).catch(() => {}); }, [api]);
+  if (!show) return null;
+  const pick = (enabled) => api.put("/memory/settings", { enabled }).then(() => setShow(false)).catch(() => {});
+  const b = { ...btn, padding: "8px 14px", fontSize: 13, minHeight: 40 };
+  return (
+    <div data-testid="memory-choice-card" dir="auto" style={{ ...card, borderColor: "var(--gold-deep)", marginBottom: 4 }}>
+      <div style={{ color: "var(--gold)", fontWeight: 700, fontSize: 14, marginBottom: 6 }}>{hx(lang, "memTitle")}</div>
+      <div style={{ ...small, fontSize: 13, lineHeight: 1.55, color: "var(--text)" }}>{hx(lang, "memBody")}</div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+        <button data-testid="memory-choice-on" style={{ ...b, borderColor: "var(--gold)", color: "var(--gold)" }} onClick={() => pick(true)}>{hx(lang, "memOn")}</button>
+        <button data-testid="memory-choice-off" style={b} onClick={() => pick(false)}>{hx(lang, "memOff")}</button>
+      </div>
+    </div>
+  );
+}

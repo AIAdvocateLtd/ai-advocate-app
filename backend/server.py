@@ -1350,7 +1350,13 @@ LEX_PDF_INSTRUCTION = (
     "\n\nPDF REQUESTS: The app can turn your reply into a downloadable PDF. If the user asks for a PDF, a printable "
     "or downloadable version of a letter, document or your answer, write the complete document in your reply, then put "
     "this tag on its own line at the very end: [[PDF: short document title]]. Only add the tag when they ask for a PDF. "
-    "Never say you cannot create PDFs — tell them to tap the Download PDF button under your reply."
+    "Never say you cannot create PDFs — tell them to tap the Download PDF button under your reply.\n"
+    "WORD AND PDF LETTERS: whenever your reply contains a complete letter (from the greeting, e.g. 'Dear …', to the sign-off "
+    "and name), the app automatically shows 'Letter as Word' (editable .docx) and 'Letter as PDF' buttons under your reply, "
+    "which download only the letter, without your guidance. So if the customer asks for a Word document, an editable "
+    "version or a PDF, write the full letter and tell them to tap those buttons. Never say you cannot produce a Word file, "
+    "and never tell them to copy and paste the letter into Word. Put your explanations before or after the letter, "
+    "not inside it."
 )
 
 
@@ -2430,6 +2436,8 @@ async def _lex_finalize(text: str, citations: list, research: dict, risk: str, l
     try:
         out, dates_rep = deadline_calc.ensure_dates(out, (juris or {}).get("deadline_items") or [],
                                                     (juris or {}).get("deadline_text") or "")
+        out, dates_rep["conflicts"] = deadline_calc.flag_conflicts(out, (juris or {}).get("deadline_items") or [],
+                                                                   (juris or {}).get("customer_text") or message)
         if (juris or {}).get("country", "GB") in ("GB", "UK", None):
             out, dates_rep["et_points"] = deadline_calc.ensure_et_points(out, (juris or {}).get("customer_text") or message,
                                                                          _juris_nation(juris))
@@ -2656,8 +2664,8 @@ class MemoryExcludeIn(BaseModel):
 @api_router.get("/memory")
 async def memory_list(user: dict = Depends(get_user)):
     s = await lex_memory.settings(db, user)
-    return {"settings": {k: s[k] for k in ("available", "enabled", "excluded_sessions", "excluded_cases", "excluded_matters",
-                                           "forgotten_terms")},
+    return {"settings": {k: s[k] for k in ("available", "enabled", "choice_needed", "excluded_sessions", "excluded_cases",
+                                           "excluded_matters", "forgotten_terms")},
             "items": await lex_memory.records(db, user["id"]) if s["available"] else [],
             "excluded_info": [{"id": sid, "date": ((await db.conversations.find_one({"user_id": user["id"], "session_id": sid},
                                                                                   {"created_at": 1}) or {}).get("created_at") or "")[:10]}
@@ -17293,10 +17301,26 @@ async def admin_users_deleted(_: dict = Depends(require_admin)):
     cursor = db.users.find(
         {"deleted": True},
         {"_id": 0, "id": 1, "email": 1, "full_name": 1, "deleted_at": 1, "deleted_by": 1,
-         "comp_pro_until": 1, "tier": 1},
+         "comp_pro_until": 1, "tier": 1, "deletion": 1},
     ).sort("deleted_at", -1).limit(100)
-    items = [u async for u in cursor]
+    items = []
+    async for u in cursor:
+        dl = u.pop("deletion", None) or {}
+        if dl or await account_erasure.is_erased(db, u["id"]):  # permanently erased: read-only status, never an email
+            items.append({"id": u["id"], "erased": True, "reference": f"Account …{u['id'][-6:]}",
+                          "requested_at": dl.get("requested_at") or u.get("deleted_at"),
+                          "completed_at": dl.get("completed_at"), "status": dl.get("status") or "complete",
+                          "outstanding": dl.get("failed") or [], "backup_protection": True})
+        else:
+            items.append(u)
     return {"users": items}
+
+
+async def _refuse_if_erased(uid: str) -> None:
+    doc = await db.users.find_one({"id": uid}, {"_id": 0, "deletion": 1})
+    if (doc or {}).get("deletion") or await account_erasure.is_erased(db, uid):
+        raise HTTPException(409, "This account was permanently erased at the customer's request. It cannot be restored or "
+                                 "removed; its deletion-protection record is kept so it cannot return from a backup.")
 
 
 class RestoreUserPayload(BaseModel):
@@ -17314,6 +17338,7 @@ async def admin_users_restore(data: RestoreUserPayload, admin: dict = Depends(re
     )
     if not target:
         raise HTTPException(404, "Deleted user not found.")
+    await _refuse_if_erased(target["id"])
     now_iso = datetime.now(timezone.utc).isoformat()
     await db.users.update_one(
         {"id": target["id"]},
@@ -17345,6 +17370,7 @@ async def admin_users_purge(data: RestoreUserPayload, admin: dict = Depends(requ
     if not target:
         raise HTTPException(404, "Deleted user not found (only soft-deleted users can be purged).")
     uid = target["id"]
+    await _refuse_if_erased(uid)
     now_iso = datetime.now(timezone.utc).isoformat()
 
     # Audit FIRST so we keep a permanent record of the purge.

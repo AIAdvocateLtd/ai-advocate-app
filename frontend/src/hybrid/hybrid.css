@@ -101,7 +101,12 @@
 .hx-case-h strong { display: block; font-size: 15px; color: #fefdf8; }
 .hx-case-h small { display: block; font-size: 12.5px; color: var(--hx-dim); line-height: 1.4; margin-top: 2px; }
 .hx-panel { position: fixed; top: 0; inset-inline-end: 0; bottom: 0; width: 300px; z-index: 10030; background: #070604; border-inline-start: 1px solid rgba(247,201,72,.2); padding: 18px 16px; overflow-y: auto; display: none; }
-@media (min-width: 1180px) { .hx-panel { display: block; } .hx-chat-has-panel .modal-card { margin-inline-end: 300px; } }
+@media (min-width: 1180px) { .hx-panel { display: block; width: 340px; } .hx-chat-has-panel .modal-card { margin-inline-end: 340px; } }
+/* Smaller screens: the case panel opens on demand as a drawer above the chat */
+@media (max-width: 1179px) {
+  .hx-drawer-open .hx-panel { display: block; width: min(360px, 92vw); z-index: 10050; box-shadow: -18px 0 40px rgba(0,0,0,.6);
+    padding-top: calc(18px + env(safe-area-inset-top, 0px)); padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+}
 .hx-panel-row { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid rgba(247,201,72,.08); font-size: 13px; color: #efe9da; }
 .hx-panel-row em { margin-inline-start: auto; font-style: normal; font-size: 12px; color: var(--hx-muted); }
 
@@ -117,6 +122,21 @@
 .hx-chat.modal-bg { background: #030303; }
 .hx-chat .modal-card { background: radial-gradient(80% 30% at 50% 104%, rgba(247,201,72,.14), transparent 70%), #050505; border-color: rgba(247,201,72,.3); }
 @media (max-width: 640px) { .hx-chat .modal-card { height: var(--vvh, 100vh) !important; max-height: none; border-radius: 0; width: 100%; } }
+/* Desktop and laptop: a wide legal workspace instead of a small pop-up */
+@media (min-width: 1024px) {
+  .hx-chat .modal-card { width: 94vw; max-width: 1000px; height: 94vh !important; height: 94dvh !important; max-height: none; }
+  .hx-chat-has-panel .modal-card { max-width: min(1000px, calc(100vw - 340px - 40px)); }
+  .hx-chat .bubble-lex { max-width: 100% !important; font-size: 15px !important; line-height: 1.65 !important; padding: 14px 20px !important; }
+  .hx-chat .bubble-user { max-width: 72% !important; font-size: 15px !important; line-height: 1.55 !important; }
+}
+/* Tablets: use the screen, keep it centred */
+@media (min-width: 641px) and (max-width: 1023px) {
+  .hx-chat .modal-card { width: 96vw; max-width: 96vw; height: 94vh !important; height: 94dvh !important; max-height: none; }
+  .hx-chat .bubble-lex { max-width: 100% !important; line-height: 1.6 !important; }
+}
+.hx-chat .bubble-lex h1, .hx-chat .bubble-lex h2, .hx-chat .bubble-lex h3 { color: #f7c948; }
+.hx-chat .bubble-lex { overflow-wrap: anywhere; }
+.hx-chat [data-testid^="citations-"], .hx-chat [data-testid^="lex-meta-"] { color: #cfc6b0; }
 
 @keyframes hxRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes hxFade { from { opacity: 0; } to { opacity: 1; } }

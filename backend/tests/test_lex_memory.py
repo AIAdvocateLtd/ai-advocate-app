@@ -21,7 +21,7 @@ def db():
     async def setup():
         await d.app_flags.update_one({"_id": "lex_memory"}, {"$set": {"enabled": True, "default_on": True}}, upsert=True)
         for u in (A, B):
-            await d.users.insert_one({"id": u, "email": f"{u}@example.test", "account_class": "test"})
+            await d.users.insert_one({"id": u, "email": f"{u}@example.test", "account_class": "test", "lex_memory": {"enabled": True}})
         for sid, uid, msg in [("s-wife", A, "My wife Amina visa refusal"), ("s-ll1", A, "landlord deposit Flat 3"),
                               ("s-ll2", A, "landlord repairs Flat 9"), ("s-b", B, "my brother employment tribunal")]:
             await d.conversations.insert_one({"id": str(uuid.uuid4()), "user_id": uid, "session_id": sid,
@@ -193,7 +193,7 @@ def test_round2_forgotten_topic_not_in_old_wording(db):
 
 
 def test_pre_feature_conversation_recalled_without_notes(db):
-    run(db.users.update_one({"id": A}, {"$unset": {"lex_memory": ""}}))  # a customer who never used "forget everything"
+    run(db.users.update_one({"id": A}, {"$set": {"lex_memory": {"enabled": True}}}))  # a customer who never used "forget everything"
     run(db.deletion_ledger.delete_many({"kind": "lex_memory_wipe", "id": A}))
     run(db.conversations.insert_one({"id": str(uuid.uuid4()), "user_id": A, "session_id": "s-old", "user_message":
                                      encrypt_text("My employer Acme Logistics cut my holiday pay after I returned from sick leave"),
@@ -203,3 +203,15 @@ def test_pre_feature_conversation_recalled_without_notes(db):
     assert meta["excerpts"] >= 1 and "Acme Logistics" in block
     _, meta = run(M.recall(db, {"id": B}, "s-q6", "Do you remember my holiday pay problem with Acme Logistics?"))
     assert not meta["used"]  # another customer never sees it
+
+
+def test_no_choice_means_memory_off(db):
+    run(db.users.update_one({"id": B}, {"$unset": {"lex_memory": ""}}))
+    s = run(M.settings(db, {"id": B}))
+    assert s["available"] and not s["enabled"] and s["choice_needed"]  # nothing preselected
+    assert run(M.extract(db, {"id": B}, "s-nc", None, "My landlord in Hull kept my deposit of 900", "...",
+                         fake([{"kind": "matter", "status": "customer_stated", "topic": "housing", "subject": "account holder",
+                                "matter": "Deposit Hull", "text": "Landlord kept the 900 deposit."}]))) == 0
+    _, meta = run(M.recall(db, {"id": B}, "s-nc2", "Do you remember my deposit in Hull?"))
+    assert not meta["used"]
+    run(db.users.update_one({"id": B}, {"$set": {"lex_memory.enabled": True}}))

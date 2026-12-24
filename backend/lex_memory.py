@@ -76,7 +76,8 @@ async def settings(db, user: dict) -> dict:
     s = dict(u.get("lex_memory") or {})
     on = s.get("enabled")
     s["available"] = bool(f)
-    s["enabled"] = bool(f) and (bool(f.get("default_on")) if on is None else bool(on))
+    s["enabled"] = bool(f) and on is True  # only the customer's own choice switches memory on; nothing is preselected
+    s["choice_needed"] = bool(f) and on is None
     for k in ("excluded_sessions", "excluded_cases", "excluded_matters", "blocked_sessions", "noexcerpt_sessions", "forgotten_terms"):
         s[k] = list(s.get(k) or [])
     return s

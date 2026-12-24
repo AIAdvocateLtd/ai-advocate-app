@@ -9,7 +9,8 @@ import {
   MessageCircle, Mic, Folder, FileText, Gavel, Globe, Briefcase, Home as HomeIcon,
   Stethoscope, Scale, X, Send, Upload, Languages, LogOut, Check, ArrowLeft, Square, Play,
   Camera, MapPin, Phone, ExternalLink, Settings as SettingsIcon, Star, Building2, Image as ImageIcon,
-  Download, Trash2, Video, Lock, Unlock, ShieldCheck, AlertTriangle, Share2, KeyRound, Fingerprint, Sparkles, Volume2, ChevronDown, Paperclip, FileType, Mail, BarChart3
+  Download, Trash2, Video, Lock, Unlock, ShieldCheck, AlertTriangle, Share2, KeyRound, Fingerprint, Sparkles, Volume2, ChevronDown, Paperclip, FileType, Mail, BarChart3,
+  FolderOpen,
 } from "lucide-react";
 import { STRINGS, t, RTL_LANGS, trServer, setSafetyTranslations } from "@/i18n";
 import FamilyLaw from "@/FamilyLaw";
@@ -67,7 +68,7 @@ import { IS_HYBRID, LADY_JUSTICE_SRCSET, LADY_JUSTICE_SIZES } from "@/hybrid/con
 import { HybridWelcome } from "@/hybrid/HybridWelcome";
 import { HybridHome } from "@/hybrid/HybridHome";
 import { HybridToolsMenu, accountIcons } from "@/hybrid/HybridToolsMenu";
-import { LexMemorySettings } from "./LexMemorySettings";
+import { LexMemorySettings, MemoryChoiceCard } from "./LexMemorySettings";
 import { HybridCaseCard, HybridCaseNameCard, HybridCasePanel, UsagePreferenceSheet } from "@/hybrid/HybridCase";
 import { hx } from "@/hybrid/strings";
 
@@ -439,6 +440,21 @@ const pdfInline = async ({ title, body, subtitle, meta, filename, signature_data
   if (signer_date) payload.signer_date = signer_date;
   const r = await api.post("/pdf/inline", payload, { responseType: "blob" });
   downloadBlob(r.data, filename || "ai_advocate.pdf");
+};
+
+// The letter inside a Lex reply: from the greeting to the sign-off and the lines after it (name, address).
+const extractLetter = (text) => {
+  const lines = (text || "").split("\n");
+  const start = lines.findIndex(l => /^\s*(\*\*)?(Dear\s|To whom it may concern)/i.test(l));
+  if (start < 0) return null;
+  const end = lines.findIndex((l, k) => k > start && /^\s*(\*\*)?(Yours (sincerely|faithfully|truly)|Kind regards|Best regards|Regards)\b/i.test(l));
+  if (end < 0) return null;
+  let stop = end + 1;
+  while (stop < lines.length && stop <= end + 6 && lines[stop].trim() && !/^\s*(#|---|\*\*(Next|Note|Important|What)|>)/.test(lines[stop])) stop++;
+  let top = start;  // include the sender/recipient address block and date directly above the greeting
+  while (top > 0 && top >= start - 12 && lines[top - 1].trim() !== "" && !/^\s*(#|---)/.test(lines[top - 1])) top--;
+  const body = lines.slice(top, stop).join("\n").trim();
+  return body.split("\n").length >= 4 ? body : null;
 };
 
 const docxInline = async ({ title, body, subtitle, filename }) => {
@@ -2077,6 +2093,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
   const [hxCaseDismissed, setHxCaseDismissed] = useState(false);
   const [hxCaseBusy, setHxCaseBusy] = useState(false);
   const [hxPanelClosed, setHxPanelClosed] = useState(false);
+  const [hxDrawer, setHxDrawer] = useState(false);
   const [hxNaming, setHxNaming] = useState(null);
   const [hxRenameTick, setHxRenameTick] = useState(0);
   const [input, setInput] = useState("");
@@ -2667,17 +2684,18 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
     } finally { setBusy(false); }
   };
 
-  const addDeadlineAsReminder = async (dl, idx) => {
+  const addDeadlineAsReminder = async (dl, idx, msgIdx) => {
     const ok = await aaConfirm({ title: "Add this reminder?", confirmLabel: "Yes, add reminder",
       message: `Only add this if it is your real situation, not an example.${dl.deadline_label ? ` Legal deadline: ${dl.deadline_label}.` : ""} ${dl.note || "Check the date on your papers or with an adviser."}` });
     if (!ok) return;
     try {
-      await api.post("/reminders", { title: dl.title, description: dl.note || "", due_at: dl.due_at, kind: dl.kind || "deadline", case_id: caseId || hxCaseId || undefined, session_id: sessionId || undefined,
+      const r = await api.post("/reminders", { title: dl.title, description: dl.note || "", due_at: dl.due_at, kind: dl.kind || "deadline", case_id: caseId || hxCaseId || undefined, session_id: sessionId || undefined,
         deadline_label: dl.deadline_label || undefined, deadline_basis: dl.deadline_basis || undefined, deadline_time_confirmed: dl.deadline_time_confirmed });
-      // Mark this deadline as "added" in the local message
+      aaToast(hx(lang, "reminderSaved"), "success");
+      // Mark only this deadline, in this card, as saved (the saved reminder is kept for the optional calendar file)
       setMessages(ms => ms.map((m, i) => {
-        if (m.role !== "deadlines") return m;
-        const newDls = m.deadlines.map((d, di) => di === idx ? { ...d, _added: true } : d);
+        if (m.role !== "deadlines" || (msgIdx !== undefined && i !== msgIdx)) return m;
+        const newDls = m.deadlines.map((d, di) => di === idx ? { ...d, _added: true, _saved: r.data } : d);
         return { ...m, deadlines: newDls };
       }));
     } catch (e) {
@@ -2701,10 +2719,10 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
 
   sendRef.current = send;  // latest send (current p4/session/state) for the seeded first message
   return (
-    <div className={"modal-bg" + (hybrid ? " hx-chat" : "") + (hybrid && (caseId || hxCaseId) && !hxPanelClosed ? " hx-chat-has-panel" : "")} data-testid="lex-chat-modal">
-      {hybrid && (caseId || hxCaseId) && !hxPanelClosed && (
+    <div className={"modal-bg" + (hybrid ? " hx-chat" : "") + (hybrid && (caseId || hxCaseId) && !hxPanelClosed ? " hx-chat-has-panel" : "") + (hxDrawer ? " hx-drawer-open" : "")} data-testid="lex-chat-modal">
+      {hybrid && (caseId || hxCaseId) && (!hxPanelClosed || hxDrawer) && (
         <HybridCasePanel api={api} lang={lang} caseId={caseId || hxCaseId} refreshKey={`${messages.length}:${hxRenameTick}:${attachedDocs.length}`}
-          onOpenCase={(id) => onOpenCase && onOpenCase(id)} onClose={() => setHxPanelClosed(true)} />
+          onOpenCase={(id) => onOpenCase && onOpenCase(id)} onClose={() => { setHxPanelClosed(true); setHxDrawer(false); }} />
       )}
       {/* ⚖ First-use UPL acknowledgment — UK Legal Services Act 2007 evidence trail */}
       {showUplAck && (
@@ -2747,6 +2765,13 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
             <div className="brand-font gold" style={{ fontSize: 18, letterSpacing: "0.04em" }}>{title || "LEX"}</div>
           </div>
           <div className="flex items-center gap-2">
+            {hybrid && (caseId || hxCaseId) && (
+              <button data-testid="hybrid-case-panel-toggle" aria-label={hx(lang, "caseLabel")} title={hx(lang, "caseLabel")}
+                onClick={() => { if (window.innerWidth >= 1180) setHxPanelClosed(c => !c); else setHxDrawer(d => !d); }}
+                style={{ background: "transparent", border: "1px solid var(--gold-deep)", color: "var(--gold)", borderRadius: 999, padding: "4px 10px", fontSize: 12, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <FolderOpen size={14} /> {hx(lang, "caseLabel")}
+              </button>
+            )}
             {/* 🌍 Per-chat jurisdiction pill — session-level setting alongside Deep Think.
                 Compact flag-only design keeps the header uncluttered; the dropdown
                 still opens downward and shows the full country name + "for this
@@ -2869,6 +2894,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
         </div>
 
         <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+          <MemoryChoiceCard api={api} lang={lang} hx={hx} />
           {/* Legal disclaimer — dismissible, shown once per session */}
           <LexDisclaimerBanner lang={lang} />
           {messages.length === 0 && (
@@ -2906,11 +2932,17 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                       </div>
                       {dl.deadline_basis && <div data-testid={`deadline-basis-${i}-${di}`} style={{ color: "var(--text-muted)", fontSize: 11, marginBottom: 4 }}>{dl.deadline_basis} {dl.reminder_schedule ? `${dl.reminder_schedule}.` : ""}</div>}
                       {dl.note && <div data-testid={`deadline-note-${i}-${di}`} style={{ color: "var(--text-muted)", fontSize: 11, marginBottom: 4 }}>{dl.note}</div>}
-                      <button data-testid={`add-deadline-${i}-${di}`} onClick={() => addDeadlineAsReminder(dl, di)} disabled={dl._added}
+                      <button data-testid={`add-deadline-${i}-${di}`} onClick={() => addDeadlineAsReminder(dl, di, i)} disabled={dl._added}
                         style={{ background: dl._added ? "var(--bg-card)" : "var(--gold)", color: dl._added ? "var(--text-muted)" : "#1a1300",
                                  border: "none", borderRadius: 12, padding: "5px 12px", fontSize: 11, fontWeight: 600, cursor: dl._added ? "default" : "pointer" }}>
-                        {dl._added ? "✓ Added" : t(lang, "addToReminders")}
+                        {dl._added ? hx(lang, "reminderSaved") : t(lang, "addToReminders")}
                       </button>
+                      {dl._added && dl._saved?.id && (
+                        <button data-testid={`deadline-ics-${i}-${di}`} onClick={() => icsForReminder(dl._saved)} title="Optional — downloads a calendar file; no calendar account is connected"
+                          style={{ marginInlineStart: 6, background: "transparent", color: "var(--gold)", border: "1px solid var(--gold)", borderRadius: 12, padding: "4px 12px", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>
+                          {hx(lang, "addCalendar")}
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -3070,6 +3102,19 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                         const pdfBody = parseLexMetadata(noTag).body;
                         return (
                           <>
+                            {(() => {
+                              const letter = extractLetter(pdfBody);
+                              if (!letter) return null;
+                              const t = pdfTitle || "Letter";
+                              const fn = `${t.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 60)}`;
+                              const st = { background: "transparent", border: "1px solid var(--gold)", color: "var(--gold)", borderRadius: 8, padding: "2px 12px", fontSize: 11, cursor: "pointer", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4, minHeight: 26 };
+                              return (<>
+                                <button data-testid={`lex-letter-docx-${i}`} style={st} title="Editable Word document containing only the letter"
+                                  onClick={() => docxInline({ title: t, body: stripLexMarkdown(letter), filename: `${fn}.docx` })}><FileText size={12} /> {hx(lang, "letterWord")}</button>
+                                <button data-testid={`lex-letter-pdf-${i}`} style={st} title="PDF containing only the letter"
+                                  onClick={() => pdfInline({ title: t, body: stripLexMarkdown(letter), filename: `${fn}.pdf` }).catch(() => aaToast("Couldn't create the PDF — try again", "error"))}><Download size={12} /> {hx(lang, "letterPdf")}</button>
+                              </>);
+                            })()}
                             {pdfTitle && (
                               <button data-testid={`lex-pdf-${i}`} onClick={() => pdfInline({ title: pdfTitle, body: stripLexMarkdown(pdfBody), filename: `${pdfTitle.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 60)}.pdf` }).catch(() => aaToast("Couldn't create the PDF — try again", "error"))}
                                 style={{ background: "var(--gold)", border: "1px solid var(--gold)", color: "#1a1300", borderRadius: 8, padding: "2px 12px", fontSize: 11, cursor: "pointer", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4, minHeight: 26 }}>
@@ -11656,7 +11701,15 @@ function CompProAdminCard({ lang }) {
                 <div style={{ fontSize: 11.5, color: "var(--text-muted)", padding: "10px", textAlign: "center", border: "1px dashed var(--line)", borderRadius: 8 }}>
                   No deleted users to restore.
                 </div>
-              ) : deletedUsers.map(d => {
+              ) : deletedUsers.map(d => d.erased ? (
+                  <div key={d.id} data-testid={`erased-user-${d.id}`} style={{ background: "rgba(120,120,120,0.06)", border: "1px dashed var(--line)", borderRadius: 10, padding: 8 }}>
+                    <div style={{ fontSize: 12, color: "var(--text)", fontWeight: 600 }}>{d.reference} · permanently erased</div>
+                    <div style={{ fontSize: 10.5, color: "var(--text-muted)" }}>
+                      Requested {(d.requested_at || "").slice(0, 10) || "—"} · completed {(d.completed_at || "").slice(0, 10) || "—"} · {d.status}
+                      {(d.outstanding || []).length ? ` · outstanding: ${d.outstanding.join(", ")}` : ""} · backup protection on · read-only
+                    </div>
+                  </div>
+                ) : (() => {
                 const stillHasComp = d.comp_pro_until && new Date(d.comp_pro_until) > new Date();
                 return (
                   <div key={d.id} data-testid={`deleted-user-${d.id}`}
@@ -11691,7 +11744,7 @@ function CompProAdminCard({ lang }) {
                     </div>
                   </div>
                 );
-              })}
+              })())}
             </div>
           )}
         </div>

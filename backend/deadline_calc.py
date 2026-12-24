@@ -753,6 +753,49 @@ def ensure_dates(answer: str, items: list, block: str) -> Tuple[str, dict]:
                                                  "an adviser before relying on them):\n" + "\n".join(lines)), rep
 
 
+_FULL_DATE = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?(?: of)? (January|February|March|April|May|June|July|August|September|October|"
+                        r"November|December),? (20\d\d)\b", re.I)
+_LIMIT_WORDS = re.compile(r"\b(deadline|time limit|limit|latest|by|before|no later than|protective|safe date|must (?:be )?"
+                          r"(?:start|started|issue|issued|file|filed|lodge|lodged|submit|submitted|appeal|claim))\b", re.I)
+
+
+def flag_conflicts(answer: str, items: list, customer_text: str = "") -> Tuple[str, dict]:
+    """Any area of law: a date the answer presents as a time limit that differs from the app's own calculation is shown
+    side by side, so the customer never meets two silently conflicting deadlines."""
+    rep = {"conflicts": 0}
+    calc = [i for i in items or [] if i.get("due") and i.get("title")]
+    if not calc:
+        return answer, rep
+    known = {_d(i["due"]) for i in calc}
+    for m in _FULL_DATE.finditer(customer_text or ""):
+        try:
+            known.add(datetime.strptime(" ".join(m.groups()), "%d %B %Y").date())
+        except ValueError:
+            pass
+    odd = []
+    for sent in re.split(r"(?<=[.!?\n])\s+", answer or ""):
+        if not _LIMIT_WORDS.search(sent):
+            continue
+        for m in _FULL_DATE.finditer(sent):
+            try:
+                d = datetime.strptime(" ".join(m.groups()), "%d %B %Y").date()
+            except ValueError:
+                continue
+            if d not in known and d not in odd:
+                odd.append(d)
+    if not odd:
+        return answer, rep
+    rep["conflicts"] = len(odd)
+    import lex_safety
+    calc_txt = "; ".join(f"{i['title']}: **{fmt(_d(i['due']))}**" for i in calc[:3])
+    note = (f"**Date check — please read before relying on any date:** the answer above also mentions "
+            f"{', '.join(fmt(d) for d in odd[:3])} in connection with a time limit, which differs from the app's own "
+            f"calculation ({calc_txt}). The app's date follows the rule and commencement date stated in the deadline card. "
+            "Until it is confirmed, act by whichever date is earlier and check with Acas/LRA, the court or tribunal, or an "
+            "adviser — especially if any date you gave me might be different.")
+    return lex_safety.insert_before_tail(answer, note), rep
+
+
 _ET_Q = re.compile(r"\b(employ\w*|dismiss\w*|sacked|fired|redundan\w*|tribunal|acas|wages?|holiday pay|discriminat\w*|"
                    r"pregnan\w*|maternity|harass\w*|victimis\w*)\b", re.I)
 _EMP_CTX = re.compile(r"\b(employ\w*|job|work(?:place|ing|ed)?|boss|manager|colleague|dismiss\w*|sacked|fired|redundan\w*|"
