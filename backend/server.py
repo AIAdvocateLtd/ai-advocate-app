@@ -2607,10 +2607,10 @@ _STRAT = {"at": 0.0, "on": True}
 
 
 async def _strategic_on() -> bool:
-    """B2 strategic review switch (on unless the owner switches it off)."""
+    """B2 strategic review switch: off until the owner switches it on in the Control Centre."""
     if time.monotonic() - _STRAT["at"] > 5:
         doc = await db.app_flags.find_one({"_id": "lex_strategic"}, {"_id": 0, "enabled": 1})
-        _STRAT.update(at=time.monotonic(), on=not (doc and doc.get("enabled") is False))
+        _STRAT.update(at=time.monotonic(), on=bool(doc and doc.get("enabled") is True))
     return _STRAT["on"]
 
 
@@ -19553,7 +19553,7 @@ async def admin_release_flags(admin: dict = Depends(_check_admin_user)):
     return out
 
 
-AUTO_ACTIVATE_FLAGS = ("phase2_device_media", "lex_strategic")  # verified on Safari/Android engines; voice and extra languages stay held
+AUTO_ACTIVATE_FLAGS = ("phase2_device_media",)  # verified on Safari/Android engines; voice and extra languages stay held
 
 
 @api_router.post("/admin/release-flags")

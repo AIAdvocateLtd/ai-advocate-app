@@ -17,7 +17,7 @@ const ELIGIBLE = [
   { flag: "phase2_text_docs", label: "Phase 2 documents: digital PDF / Word read and privacy-checked on the customer's device" },
   { flag: "multilingual_lex", label: "Wider multilingual Lex (11 screened languages; others stay on hold)" },
   { flag: "phase2_device_media", label: "Phase 2 scans and photographed documents — read on the customer's device, only screened text sent" },
-  { flag: "lex_strategic", label: "Phase B — strategic legal reasoning (lawful alternatives, exceptions, appeals)" },
+  { flag: "lex_strategic", label: "Phase B — strategic legal reasoning (lawful alternatives, exceptions, appeals)", ownerOn: true },
 ];
 const RESTRICTED = [
   { flag: "restricted_data_guard", label: "Privacy screening", why: "Always on — protects sensitive data until Clause 4.6 and the privacy review are complete." },
@@ -55,6 +55,8 @@ export function AdminReleaseFlagsCard({ api, toast, confirm }) {
           <span>{i.label}</span>
           <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <span data-testid={`release-status-${i.flag}`} style={{ color: on(i.flag) ? "var(--gold)" : "var(--text-muted)", fontWeight: 700 }}>{on(i.flag) ? "On" : "Off"}</span>
+            {!on(i.flag) && i.ownerOn && <button data-testid={`release-on-${i.flag}`} disabled={!!busy} style={btn("transparent", "var(--gold)")}
+              onClick={async () => { try { await switchOne(i, true); toast(`${i.label} switched on`); } catch (e) { toast(e?.response?.data?.detail || e.message, "error"); } setBusy(""); }}>Switch on</button>}
             {on(i.flag) && <button data-testid={`release-off-${i.flag}`} disabled={!!busy} style={btn("transparent", "var(--text-muted)")} onClick={() => turnOff(i)}>Emergency off</button>}
           </span>
         </div>
