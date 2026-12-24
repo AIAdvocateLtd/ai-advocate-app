@@ -1780,3 +1780,4 @@ Production redeploy required. All env vars unchanged.
 - New owner switch `app_flags.lex_strategic` (B2 on unless enabled:false).
 - Tests: tests/test_lex_memory.py 13/13; iteration_104 backend 18/18, frontend 100%. Runner: tests/memory_round2.py. Fictional QA accounts qa.memA/qa.memB.preview@aiadvocate.co.uk (QaPreview2026!pro).
 - Production: unchanged; Phase B awaits express approval.
+- 2026-12-23 final review: lex_strategic added to Control Centre emergency-off list (+auto-activate on deploy); pre-feature recall offline test (14/14); DPIA draft memory/PHASE_B_DPIA_DRAFT.md; corrected storage finding (deletion-ledger off-site copy uses Emergent Object Storage; production sync status requested from deployer).

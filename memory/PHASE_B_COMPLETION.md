@@ -71,7 +71,7 @@ All testing used fictional scenarios and QA accounts. No real customer content w
 - **Checklist:** general position, exceptions, transitional provisions, case law, alternative procedures, procedural and evidential flaws, discretion, appeals, administrative and judicial review, human rights, other remedies, jurisdiction, settlement, and the other side's case.
 - **Labels on each route:** established right, discretionary decision, arguable point, uncertain or untested, or practical option to confirm. Unlawful ideas are refused.
 - **Hard limits:** never invent exceptions, never suggest deception or concealment, past successes are never treated as general procedures, and Lex says honestly when no lawful route exists.
-- **Owner switch:** B2 can now be switched off instantly (`lex_strategic` flag) without a release.
+- **Owner switch:** Control Centre → Feature status → "Phase B — strategic legal reasoning" → Emergency off (audited, effective within about 30 s, no redeploy). Verified off/on through the admin endpoint in preview.
 - **Every answer:** a one-line reminder to "check exceptions, discretion and appeal routes before saying nothing can be done".
 - **Verification:** all existing checks (research, citations, jurisdiction, deadlines, critic, revision, safeguarding) still run. There are no extra model calls: it is prompting plus level routing.
 
@@ -164,7 +164,8 @@ A single fictional customer had six matters at once: their wife's visa (backdate
 
 ## 9. File storage [CONFIRMED]
 - **Affected service:** Emergent object storage (Tigris, S3-compatible). Emergent Support says deletion "isn't currently supported"; whether that's temporary isn't documented.
-- **AI Advocate doesn't use it.**
+- **Correction (23 Dec, final review):** AI Advocate uses it for one object only, the off-database copy of the account-deletion ledger (`deletion-ledger/accounts.json`: account IDs and dates, no content), overwritten in place and pruned after 400 days. Customer documents do not use it.
+- **Customer documents don't use it.**
   - Production has no storage setting configured, and 0 records refer to a stored object.
   - Chat uploads, evidence, Vault and case data are all held inside MongoDB (encrypted, deletable, ledger-protected).
   - The optional "case originals" store is off.
@@ -202,3 +203,9 @@ A single fictional customer had six matters at once: their wife's visa (backdate
 3. Whether to send the Emergent Support request (§10) and the OpenAI inquiry (§11).
 4. Whether to approve a production QA account for signed-in production checks.
 5. Production release of B1–B3, with the `lex_memory` switch kept **off** in production until 1 and 2 are done.
+
+
+## Final review additions (23 Dec 2026)
+- Pre-feature recall without notes: offline test added and passing (14/14).
+- DPIA draft: memory/PHASE_B_DPIA_DRAFT.md.
+- Strategic ON vs OFF (4 pairs): input tokens 28,088 vs 25,691; output 10,445 vs 10,461; 10.5 vs 8.5 calls; £0.209 vs £0.202; 84 s vs 87 s.

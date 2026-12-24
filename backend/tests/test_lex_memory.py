@@ -190,3 +190,16 @@ def test_round2_forgotten_topic_not_in_old_wording(db):
     run(db.users.update_one({"id": A}, {"$addToSet": {"lex_memory.forgotten_terms": "bristol gym membership"}}))
     _, meta = run(M.recall(db, {"id": A}, "s-q4", "Do you remember my gym membership contract in Bristol?"))
     assert not meta["excerpts"]
+
+
+def test_pre_feature_conversation_recalled_without_notes(db):
+    run(db.users.update_one({"id": A}, {"$unset": {"lex_memory": ""}}))  # a customer who never used "forget everything"
+    run(db.deletion_ledger.delete_many({"kind": "lex_memory_wipe", "id": A}))
+    run(db.conversations.insert_one({"id": str(uuid.uuid4()), "user_id": A, "session_id": "s-old", "user_message":
+                                     encrypt_text("My employer Acme Logistics cut my holiday pay after I returned from sick leave"),
+                                     "assistant_response": encrypt_text("ok"), "created_at": "2025-03-01T10:00:00+00:00"}))
+    assert run(db.lex_memory.count_documents({"user_id": A, "source.session_id": "s-old"})) == 0
+    block, meta = run(M.recall(db, {"id": A}, "s-q5", "Do you remember my holiday pay problem with Acme Logistics?"))
+    assert meta["excerpts"] >= 1 and "Acme Logistics" in block
+    _, meta = run(M.recall(db, {"id": B}, "s-q6", "Do you remember my holiday pay problem with Acme Logistics?"))
+    assert not meta["used"]  # another customer never sees it

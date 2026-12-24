@@ -19488,7 +19488,7 @@ _RELEASE_FLAGS = {"lex_phase1": {"enabled"}, "lex_phase3": {"enabled", "critic"}
                   "restricted_data_guard": {"enabled"}, "case_intel_phase2": {"enabled"},
                   "family_law": {"enabled"}, "safeguarding": {"enabled"}, "safety_translations": {"enabled"},
                   "multilingual_lex": {"enabled"}, "phase2_text_docs": {"enabled"}, "phase2_device_media": {"enabled"}, "phase2_device_voice": {"enabled"},
-                  "privacy_extra_languages": {"enabled"}}
+                  "privacy_extra_languages": {"enabled"}, "lex_strategic": {"enabled"}}
 
 
 class ReleaseFlag(BaseModel):
@@ -19507,7 +19507,7 @@ async def admin_release_flags(admin: dict = Depends(_check_admin_user)):
     return out
 
 
-AUTO_ACTIVATE_FLAGS = ("phase2_device_media",)  # verified on Safari/Android engines; voice and extra languages stay held
+AUTO_ACTIVATE_FLAGS = ("phase2_device_media", "lex_strategic")  # verified on Safari/Android engines; voice and extra languages stay held
 
 
 @api_router.post("/admin/release-flags")
