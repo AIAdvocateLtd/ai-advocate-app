@@ -55,3 +55,12 @@ Status: CONTAINED IN PREVIEW. Production containment requires a deployment (awai
   - This supports "unlikely to result in a risk to individuals". It cannot be ruled out that one belonged to an independent customer.
   - The reporting decision remains with the director. Breach-register entry recommended either way.
 - **24 Dec, director query:** the two `deleted-<id>@ai-advocate.local` addresses are the system-generated placeholders on these two deleted accounts. Every account deletion creates one, not only test accounts. The shared copy held only ID and deletion date. The placeholder is built from the ID alone and adds no information. The assessment above is unchanged.
+
+## Production containment (24 Dec 2026, release deployed)
+- **Old shared object:** emptied by production at 15:59 UTC. It is marked retired and now holds 0 entries, checked from preview.
+- **Production's own copy:** production now writes its own encrypted, environment-labelled copy. Preview cannot decrypt it (InvalidToken, checked). Preview reads and writes only its own copy.
+- **Cross-environment sync:** none remains.
+- **Remaining limits:**
+  - The storage credential is still shared, so either environment could overwrite the other's object. That would affect availability only: it would be detected as an error and the database stays the master copy. Separate credentials need Emergent.
+  - Earlier versions of the shared object may persist at Emergent.
+  - The 400-day retention vs backup retention is still unconfirmed. These questions are in the Support draft.
