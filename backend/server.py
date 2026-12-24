@@ -11120,6 +11120,46 @@ _LEX_REPLY_Q = {"feature": {"$in": ["lex_chat", "lex_chat_stream"]},
                 "model_requested": {"$in": ["claude-haiku-5-5", "claude-sonnet-5-5", "gpt-5.2", "claude-sonnet-4-5-20250929"]}}
 
 
+_DEV_SITES = ("eval", "phase3-judge", "phase3-probe", "caching-live-check", "test", "probe")
+_SYSTEM_SITES = ("content-", "i18n", "law", "tips", "report", "translat", "watch", "seo", "digest")
+
+
+@api_router.get("/admin/llm-spend/categories")
+async def admin_llm_spend_categories(_: dict = Depends(_check_admin_user), days: int = 30):
+    """Estimated AI spend split into non-overlapping categories that add up to the recorded total (days=0: all time).
+    Deleted accounts use their recorded class where kept; otherwise the spend is 'unknown', never guessed."""
+    match = {"ts": {"$gte": (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()}} if days > 0 else {}
+    rows = await db.llm_usage.aggregate([{"$match": match}, {"$group": {
+        "_id": {"u": "$user_id", "t": "$tier", "f": "$feature", "c": "$call_site"},
+        "gbp": {"$sum": "$cost_gbp"}, "calls": {"$sum": 1}}}]).to_list(200000)
+    uids = list({r["_id"].get("u") for r in rows if r["_id"].get("u") and not str(r["_id"]["u"]).startswith("anon-")})
+    cls = {u["id"]: u.get("account_class") async for u in db.users.find({"id": {"$in": uids}}, {"_id": 0, "id": 1, "account_class": 1})}
+    anon = {}
+    if any(str(r["_id"].get("u") or "").startswith("anon-") for r in rows):
+        async for t in db.users.find({"deleted": True, "account_class": {"$exists": True}}, {"_id": 0, "id": 1, "account_class": 1}):
+            anon[account_erasure.anon_code(t["id"], JWT_SECRET)] = t["account_class"]
+    cats = {}
+    for r in rows:
+        k = r["_id"]; uid, site, feat = k.get("u"), (k.get("c") or "").lower(), (k.get("f") or "")
+        if not uid:
+            cat = ("customer:anonymous visitors (free taster)" if feat == "lex_taster" else
+                   "development and automated testing" if site.startswith(_DEV_SITES) else
+                   "system and automated services" if site.startswith(_SYSTEM_SITES) else "unclassified (no account recorded)")
+        else:
+            c = anon.get(uid) if str(uid).startswith("anon-") else cls.get(uid, "missing")
+            cat = (f"customer:{k.get('t') or 'unknown plan'}" if c == "customer" else
+                   "development and automated testing" if c == "test" else "internal QA and demo" if c in ("internal", "demo") else
+                   "unclassified (deleted account, class not recorded)" if c in (None, "missing") and str(uid).startswith("anon-") else
+                   "unclassified (account no longer exists)" if c == "missing" else "unclassified (unverified or unknown account)")
+        e = cats.setdefault(cat, {"gbp": 0.0, "calls": 0})
+        e["gbp"] += r["gbp"] or 0; e["calls"] += r["calls"]
+    total = sum(e["gbp"] for e in cats.values())
+    return {"days": days, "total_gbp": round(total, 2), "calls": sum(e["calls"] for e in cats.values()),
+            "categories": sorted(({"category": c, "gbp": round(e["gbp"], 2), "calls": e["calls"]} for c, e in cats.items()),
+                                 key=lambda x: -x["gbp"]),
+            "basis": "Estimated provider token costs from the app's own rate table — not Emergent credit usage or invoices."}
+
+
 @api_router.get("/admin/llm-spend")
 async def admin_llm_spend(_: dict = Depends(_check_admin_user), hours: int = 24):
     """Returns total estimated LLM spend (£) over the last N hours, plus the
@@ -15704,6 +15744,12 @@ async def admin_deletion_ledger(user: dict = Depends(require_admin)):
 
 class LedgerReplayIn(BaseModel):
     ids: List[str] = []
+
+
+@api_router.get("/admin/deletion-ledger/status")
+async def admin_deletion_ledger_status(user: dict = Depends(require_admin)):
+    """Environment, last successful sync, counts, status and error type. Never IDs."""
+    return await account_erasure.sync_status(db)
 
 
 @api_router.post("/admin/deletion-ledger/replay")

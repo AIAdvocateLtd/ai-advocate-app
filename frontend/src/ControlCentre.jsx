@@ -1,5 +1,6 @@
 // Business Control Centre: admin-only full-screen workspace. Server enforces admin on every endpoint.
 import React, { useEffect, useState } from "react";
+import { DeletionSyncStatus, AiSpendByCategory } from "./cc/RecordsAndSpend";
 import { createPortal } from "react-dom";
 import { X, LayoutDashboard, Users, CreditCard, TrendingUp, LifeBuoy, SlidersHorizontal } from "lucide-react";
 import { Customers, CustomerSearch, TestAccounts } from "./cc/Customers";
@@ -84,7 +85,7 @@ function AdvancedSettings({ api, toast, S }) {
     <div data-testid="cc-advanced">
       <div style={{ fontSize: 12.5, color: "var(--text-muted)", marginBottom: 12 }}>Configuration, history and audit records for everything that runs automatically. Nothing here needs routine attention.</div>
       <Section title="Feature status" testid="cc-adv-releases">{S.releases}</Section>
-      <Section title="System health, backups and recovery" testid="cc-adv-health"><SecuritySection api={api} /></Section>
+      <Section title="System health, backups and recovery" testid="cc-adv-health"><DeletionSyncStatus api={api} /><SecuritySection api={api} /></Section>
       <Section title="Automation configuration, reports and audit trail" testid="cc-adv-automation"><Automation api={api} toast={toast} /></Section>
       <Section title="Financial safeguards and allowances" testid="cc-adv-safeguards"><Safeguards api={api} /><CustomerSpend api={api} />{S.fairUse}</Section>
       <Section title="Legal compliance and automatic law monitoring" testid="cc-adv-legal"><LegalSection api={api} research={S.research} />{S.lawMonitoring}{S.solicitorBrief}</Section>
@@ -104,7 +105,7 @@ export function ControlCentre({ api, toast, prompt, confirm, slots, onClose }) {
   const body = {
     overview: <Overview api={api} toast={toast} />,
     customers: <><CustomerSearch api={api} toast={toast} />{S.subscribers}{S.compPro}{S.allowances}<Customers api={api} toast={toast} /></>,
-    finance: <>{S.finance}<Billing api={api} toast={toast} confirm={confirm} /><WebhookCheck api={api} /><AiSpending api={api} /></>,
+    finance: <>{S.finance}<Billing api={api} toast={toast} confirm={confirm} /><WebhookCheck api={api} /><AiSpending api={api} /><AiSpendByCategory api={api} /></>,
     marketing: <><Growth api={api} /><UsagePreferences api={api} /><CancellationInsights api={api} />{S.emailPrefs}{S.testimonials}</>,
     support: <><Support api={api} toast={toast} confirm={confirm} suggestions={S.suggestions} /><LegalDrafts api={api} /></>,
     advanced: <AdvancedSettings api={api} toast={toast} S={S} />,

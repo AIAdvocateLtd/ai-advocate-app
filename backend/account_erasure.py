@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+import os
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
@@ -49,8 +50,12 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-LEDGER_KEEP_DAYS = 400  # longer than the longest backup retention (~12 months); then the ID itself is removed
-LEDGER_OBJECT = "deletion-ledger/accounts.json"  # off-database copy (IDs + dates only) that a database restore cannot roll back
+LEDGER_KEEP_DAYS = 400  # longer than the longest backup retention (~12 months, to be confirmed by Emergent); then the ID is removed
+ENV = "preview" if any(".preview.emergentagent.com" in os.environ.get(k, "") for k in ("APP_URL", "FRONTEND_URL")) else "production"
+LEDGER_OBJECT = f"deletion-ledger/{ENV}/accounts.v2.enc"  # one encrypted copy per environment
+LEGACY_OBJECT = "deletion-ledger/accounts.json"  # retired: was shared by preview and production
+SYNC_STATUS_ID = "deletion_ledger_sync"
+_LIVE = {"kind": "account", "quarantined": {"$exists": False}}
 _CHECK_AFTER = ["conversations", "cases", "case_items", "case_documents", "legal_files", "case_memory", "evidence",
                 "lex_uploads", "vault_items", "witness_statements", "live_notes", "lex_chats"]
 
@@ -63,53 +68,130 @@ def _offsite():
         return None
 
 
+async def _fernet(db):
+    """Per-environment key: DELETION_LEDGER_KEY if set, else a random key created in (and only in) this environment's database."""
+    from cryptography.fernet import Fernet
+    k = os.environ.get("DELETION_LEDGER_KEY")
+    if not k:
+        await db.app_settings.update_one({"_id": "deletion_ledger_key"},
+                                         {"$setOnInsert": {"key": Fernet.generate_key().decode(), "env": ENV, "at": _now()}},
+                                         upsert=True)
+        k = (await db.app_settings.find_one({"_id": "deletion_ledger_key"}))["key"]
+    return Fernet(k.encode())
+
+
 async def is_erased(db, uid: str) -> bool:
-    return bool(uid) and await db.deletion_ledger.find_one({"kind": "account", "id": uid}, {"_id": 1}) is not None
+    return bool(uid) and await db.deletion_ledger.find_one({**_LIVE, "id": uid}, {"_id": 1}) is not None
 
 
 async def record_deletion(db, uid: str) -> None:
-    await db.deletion_ledger.update_one({"kind": "account", "id": uid}, {"$setOnInsert": {"at": _now()}}, upsert=True)
+    await db.deletion_ledger.update_one({"kind": "account", "id": uid}, {"$setOnInsert": {"at": _now(), "env": ENV}}, upsert=True)
 
 
-async def sync_offsite(db) -> dict:
-    """Union of the database ledger and the off-database copy, written back to both. IDs and dates only."""
+async def isolate_environment(db) -> dict:
+    """One-off migration after the shared-copy incident. Records imported from the old shared copy that match no account
+    in this environment are quarantined ("Other environment — ignored"), never applied; in preview they are removed."""
+    if await db.app_settings.find_one({"_id": "deletion_ledger_isolated"}):
+        return {"ran": False}
+    q = {"kind": "account", "restored_from": "offsite", "quarantined": {"$exists": False}}  # imported from the old shared copy
+    quarantined = 0
+    async for r in db.deletion_ledger.find(q, {"_id": 0, "id": 1}):
+        if not await db.users.find_one({"id": r["id"]}, {"_id": 1}):
+            await db.deletion_ledger.update_one({"kind": "account", "id": r["id"]}, {"$set": {
+                "quarantined": "other_environment", "quarantine_note": "Other environment — ignored", "quarantined_at": _now()}})
+            quarantined += 1
+    await db.deletion_ledger.update_many({"kind": "account", "env": {"$exists": False}, "quarantined": {"$exists": False}},
+                                         {"$set": {"env": ENV}})
+    removed = 0
+    if ENV == "preview":  # production IDs have no place in preview
+        removed = (await db.deletion_ledger.delete_many({"kind": "account", "quarantined": "other_environment"})).deleted_count
+    elif not await db.app_settings.find_one({"_id": "deletion_ledger_legacy_retired"}):
+        import asyncio
+        import json
+        store = _offsite()
+        if store is not None:  # empty the old shared copy so it no longer holds this environment's IDs
+            try:
+                await asyncio.to_thread(store.put, LEGACY_OBJECT, json.dumps({"accounts": {}, "retired": _now()}).encode())
+                await db.app_settings.insert_one({"_id": "deletion_ledger_legacy_retired", "at": _now()})
+            except Exception as e:
+                logger.warning(f"legacy deletion ledger retire failed: {type(e).__name__}")
+    await db.app_settings.update_one({"_id": "deletion_ledger_isolated"}, {"$set": {
+        "at": _now(), "env": ENV, "quarantined": quarantined, "removed_from_preview": removed}}, upsert=True)
+    return {"ran": True, "quarantined": quarantined, "removed_from_preview": removed}
+
+
+async def _status(db, **kw) -> None:
+    await db.app_settings.update_one({"_id": SYNC_STATUS_ID}, {"$set": {"env": ENV, "last_attempt_at": _now(), **kw}}, upsert=True)
+
+
+async def sync_status(db) -> dict:
+    d = await db.app_settings.find_one({"_id": SYNC_STATUS_ID}, {"_id": 0}) or {}
+    last = d.get("last_success_at")
+    age_h = (datetime.now(timezone.utc) - datetime.fromisoformat(last)).total_seconds() / 3600 if last else None
+    return {"environment": ENV, "last_success_at": last, "last_attempt_at": d.get("last_attempt_at"),
+            "record_count": await db.deletion_ledger.count_documents(_LIVE),
+            "quarantined_count": await db.deletion_ledger.count_documents({"kind": "account", "quarantined": {"$exists": True}}),
+            "status": d.get("status") or "never_run", "error_type": d.get("error_type"),
+            "warning": age_h is None or age_h > 13, "hours_since_success": round(age_h, 1) if age_h is not None else None}
+
+
+async def sync_offsite(db, reset: bool = False) -> dict:
+    """Union of this environment's ledger and its own encrypted off-database copy. IDs and dates only.
+    A copy that fails to decrypt, or is labelled with another environment, is rejected and never imported."""
     import asyncio
     import json
+    from cryptography.fernet import InvalidToken
     cutoff = (datetime.now(timezone.utc) - timedelta(days=LEDGER_KEEP_DAYS)).isoformat()
     await db.deletion_ledger.delete_many({"kind": "account", "at": {"$lt": cutoff}})
-    local = {r["id"]: r.get("at") async for r in db.deletion_ledger.find({"kind": "account"}, {"_id": 0, "id": 1, "at": 1})}
+    local = {r["id"]: r.get("at") async for r in db.deletion_ledger.find(_LIVE, {"_id": 0, "id": 1, "at": 1})}
     store = _offsite()
     if store is None:
+        await _status(db, status="error", error_type="offsite unavailable")
         return {"ok": False, "ids": local, "reason": "offsite unavailable"}
     try:
+        f = await _fernet(db)
         try:
-            remote = json.loads((await asyncio.to_thread(store.get, LEDGER_OBJECT)).decode() or "{}").get("accounts", {})
+            blob = await asyncio.to_thread(store.get, LEDGER_OBJECT)
+            doc = json.loads(f.decrypt(blob).decode())
+            if doc.get("env") != ENV:
+                raise ValueError("copy labelled with another environment")
+            remote = doc.get("accounts", {})
+        except InvalidToken:
+            raise ValueError("copy not written by this environment")
         except Exception as e:
             if "404" not in str(e):
                 raise
+            remote = {}
+        if reset:  # straight after isolation: this environment's own records only
             remote = {}
         kept = {k: v for k, v in remote.items() if (v or "") >= cutoff}
         pruned, remote = len(kept) != len(remote), kept
         merged = {**remote, **local}
         for uid, at in remote.items():
             if uid not in local:
-                await db.deletion_ledger.update_one({"kind": "account", "id": uid}, {"$setOnInsert": {"at": at, "restored_from": "offsite"}}, upsert=True)
-        if pruned or merged.keys() != remote.keys():
-            await asyncio.to_thread(store.put, LEDGER_OBJECT, json.dumps({"accounts": merged, "updated_at": _now()}).encode())
+                await db.deletion_ledger.update_one({"kind": "account", "id": uid}, {"$setOnInsert": {
+                    "at": at, "restored_from": "offsite_v2", "env": ENV}}, upsert=True)
+        if reset or pruned or merged.keys() != remote.keys():
+            payload = json.dumps({"env": ENV, "accounts": merged, "updated_at": _now()}).encode()
+            await asyncio.to_thread(store.put, LEDGER_OBJECT, f.encrypt(payload))
+        await _status(db, status="ok", error_type=None, last_success_at=_now())
         return {"ok": True, "ids": merged}
     except Exception as e:
-        logger.warning(f"deletion ledger offsite sync failed: {type(e).__name__}")
-        return {"ok": False, "ids": local, "reason": type(e).__name__}
+        reason = str(e) if isinstance(e, ValueError) else type(e).__name__
+        logger.warning(f"deletion ledger offsite sync failed: {reason}")
+        await _status(db, status="error", error_type=reason)
+        return {"ok": False, "ids": local, "reason": reason}
 
 
 async def reconcile_accounts(db, secret: str) -> dict:
     """Re-apply every recorded account deletion (run at startup, every 6 hours, and after any database restore)."""
+    iso = await isolate_environment(db)
     cutoff = (datetime.now(timezone.utc) - timedelta(days=LEDGER_KEEP_DAYS)).isoformat()
     async for t in db.users.find({"deletion.status": {"$in": ["complete", "incomplete", "in_progress"]},
                                   "$or": [{"deleted_at": {"$gte": cutoff}}, {"deleted_at": None}]}, {"_id": 0, "id": 1, "deleted_at": 1}):
         await db.deletion_ledger.update_one({"kind": "account", "id": t["id"]},  # erasures made before the ledger existed
-                                            {"$setOnInsert": {"at": t.get("deleted_at") or _now(), "backfilled": True}}, upsert=True)
-    sync = await sync_offsite(db)
+                                            {"$setOnInsert": {"at": t.get("deleted_at") or _now(), "backfilled": True, "env": ENV}}, upsert=True)
+    sync = await sync_offsite(db, reset=iso["ran"])
     redone = 0
     for uid in sync["ids"]:
         u = await db.users.find_one({"id": uid}, {"_id": 0})
@@ -130,6 +212,7 @@ async def reconcile_accounts(db, secret: str) -> dict:
 
 async def erase_user(db, uid: str, email: Optional[str], secret: str, retain: Optional[dict] = None) -> dict:
     """Idempotent: safe to rerun for the same uid until status is complete."""
+    prior = await db.users.find_one({"id": uid}, {"_id": 0, "account_class": 1}) or {}
     await record_deletion(db, uid)
     await db.users.update_one({"id": uid}, {"$set": {"deleted": True, "deletion.status": "in_progress",
                                                      "deletion.started_at": _now()},
@@ -178,6 +261,8 @@ async def erase_user(db, uid: str, email: Optional[str], secret: str, retain: Op
     tomb = {"id": uid, "deleted": True, "deleted_at": _now(), "email": f"deleted-{uid}@ai-advocate.local",
             "deletion": {"status": status, "failed": failed, "completed_at": _now() if not failed else None,
                          "retained": [f"{c}: {why}" for c, _, _, why in ANONYMISE]}}
+    if prior.get("account_class"):  # keeps historical AI-cost reporting accurate (not personal data)
+        tomb["account_class"] = prior["account_class"]
     if retain:
         tomb.update(retain)
     if failed and email:
