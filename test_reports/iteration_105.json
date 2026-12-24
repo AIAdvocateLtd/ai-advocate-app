@@ -1,0 +1,25 @@
+{
+  "summary": "Focused test of 2 new Control Centre cards (preview). Backend: 7/7 live tests pass. Admin gets 200 from GET /api/admin/deletion-ledger/status (environment=preview, status=ok, record_count=46, warning=false, no IDs) and from /api/admin/llm-spend/categories?days=0 and days=30 (categories add up to total within £0.01, calls add up, no duplicate categories). The normal user (qa.memB) gets 401/403 and a signed-out request gets 401/403. UI (1920x1080 + 390x844): admin goes Tools pill -> Settings -> open-control-centre-btn -> Finance & Billing. The AI spending by category card shows 30 days: 5 rows adding up to £55.56 vs Total £55.55. Switching to All time sends days=0 (200) and shows 6 rows adding up to £103.96 = Total £103.96, and the active button moves. Advanced -> System health (a collapsed <details> that must be expanded) shows the Deletion records card: Environment preview, Last successful sync 24 Dec 2026 13:44, Records 46, Status Synchronised (green), no warning, no IDs. No horizontal overflow on desktop or mobile. A normal user does not see open-control-centre-btn in Settings. No data was changed and Lex chat was not run.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Control Centre -> Advanced", "issues": ["Console error 'In HTML, <span> cannot be a child of <option>' comes from the cc-report select in cc/Automation.jsx line ~22 (the <option> with a computed label). It looks like the preview visual-edit span wrapper. It existed before this change and is not caused by the new cards. Low priority: using a template-string label for the option would remove it."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_cc_ledger_spend.py", "/app/test_reports/pytest/cc_ledger_spend.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Each category is rounded on its own while total_gbp is rounded from the raw sum. With N categories, the rows can drift from the Total by up to N x £0.005 (now 1p on 30 days). Acceptable, but if the 2p rule is strict, round the categories and then derive the total from them, or note this in the UI.",
+    "admin_llm_spend_categories uses Depends(_check_admin_user) while deletion-ledger/status uses require_admin. Both block normal users as tested, but the auth dependency is inconsistent.",
+    "The days param is not validated: a negative value acts as all time. That is harmless, but could be limited with Query(ge=0).",
+    "The categories aggregation uses to_list(200000) on the grouped rows. That is fine now, but grows with users x call_sites."
+  ],
+  "updated_files": ["/app/backend/tests/test_cc_ledger_spend.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=<url> python -m pytest tests/test_cc_ledger_spend.py --noconftest -p no:xdist -o addopts=''. The conftest blocks calls to the preview URL. UI on desktop: POST /api/auth/login in-page, set aa_token + aa_lex_upl_ack + aa_uk_scope_ack, reload /app, then hybrid-tools-pill -> hybrid-account-settings -> open-control-centre-btn -> cc-nav-finance / cc-nav-advanced. Advanced sections are <details>, so click '[data-testid=cc-adv-health] > summary' to expand."
+}

@@ -13,10 +13,11 @@ Subject: AI Advocate (job c12aebe9…) — provider keys, caching, backups, dele
    - What is the maximum retention period of production database backups?
    - Can a restore bring back data older than 12 months?
    - Who can trigger a restore, and are we notified?
-8. **Object storage isolation:**
+8. **Object storage isolation (potential incident, 22–24 Dec 2026):**
    - Our preview and production apps both call `/objstore/api/v1/storage/init` with the app's `EMERGENT_LLM_KEY`. Are the buckets/namespaces separate for preview and production deployments of the same job, or shared when the key is the same?
    - Can a preview environment read or overwrite an object written by production?
-   - Can we get a separate credential or namespace per environment?
+   - Can we get a separate credential or namespace per environment, so that neither environment can read or overwrite the other's objects?
+   - We found preview and production sharing one deletion-record object. Can you confirm whether any other party or process could access it?
 9. **Object storage deletion and versions:**
    - Is object deletion planned?
    - When an object is overwritten, are earlier versions retained? If so, for how long, and can they be purged?
