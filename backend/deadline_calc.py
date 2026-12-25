@@ -814,10 +814,24 @@ ET_RULE_NOTE = ("\n\n[VERIFIED BY THE APP on legislation.gov.uk — Great Britai
                 "(including unfair dismissal, discrimination and unlawful deductions) the limit is 6 months less one day where "
                 "the relevant date is on or after 1 October 2026 (Employment Rights Act 2025 s.152 and Sch.12, in force under "
                 "SI 2026/954; transitional rule SI 2026/954 reg.4), and 3 months less one day where it is before 1 October 2026. "
-                "For unfair dismissal the relevant date is the effective date of termination. Acas early conciliation must start "
+                "For unfair dismissal the relevant date is the effective date of termination. Acas guidance gives 3 months less one "
+                "day for problems before 1 October 2026 and 6 months less one day on or after it — a page, snippet or earlier note "
+                "showing only '3 months' describes the earlier rule. Acas early conciliation must start "
                 "within the limit and can extend it. Northern Ireland is unchanged (3 months, LRA). State this as established law; "
-                "do not say the change is unverified. If the customer has not given the relevant date, ask for it instead of "
-                "giving a date.]")
+                "do not say the change, its commencement or its transitional rule is unverified, and do not add caveats such as "
+                "'not reviewed by a lawyer', 'interpretation not independently verified' or 'I worked out the date myself' to "
+                "this rule or to a date the app calculated from it. Keep caveats only for what genuinely remains open: facts the "
+                "customer must confirm (e.g. the effective date of termination), the claim type, and claim-specific exceptions "
+                "(a series of deductions, conduct over a period, a different claim with its own limit). If the customer has not "
+                "given the relevant date, ask for it instead of giving a date.]")
+
+# Rules the app itself has verified (legislation.gov.uk + Acas); claims resting only on them are not treated as unverified.
+VERIFIED_RULES = {
+    "gb_et_time_limits": {
+        "acts": {("employment rights act", "2025")}, "sis": ("2026/954", "2026/1293"), "months": {3, 6},
+        "topic": re.compile(r"time limit|months? less one day|tribunal|\bacas\b|early conciliation|transitional|commencement|"
+                            r"deadline|SI 2026/954|Employment Rights Act 2025", re.I)},
+}
 
 
 def et_rule_note(message: str, nation: Optional[str]) -> str:
@@ -828,7 +842,83 @@ def et_rule_note(message: str, nation: Optional[str]) -> str:
     return ET_RULE_NOTE
 
 
-def ensure_et_points(answer: str, message: str, nation: Optional[str]) -> Tuple[str, dict]:
+def verified_rule_ids(message: str, nation: Optional[str]) -> List[str]:
+    return ["gb_et_time_limits"] if et_rule_note(message, nation) else []
+
+
+def verified_context(rule_ids: List[str], items: list) -> str:
+    """For the reviewing/editing passes: the verified rules and app-calculated dates the draft was written from."""
+    out = ""
+    if "gb_et_time_limits" in (rule_ids or []):
+        out += ("RULES VERIFIED BY THE APP (confirmed current law — do not flag, question or caveat them as unverified; "
+                "findings may still concern facts, claim type or claim-specific exceptions):" + ET_RULE_NOTE + "\n")
+    calc = [i for i in items or [] if i.get("due") and i.get("title")]
+    if calc:
+        out += ("APP-CALCULATED DATES (from the verified rule and the customer's own dates — do not replace them with "
+                "another date): " + "; ".join(f"{i['title']}: {fmt(_d(i['due']))}" for i in calc[:4]) + "\n")
+    return out + ("\n" if out else "")
+
+
+_MONTHS_N = re.compile(r"\b(\d{1,2}|one|two|three|four|five|six|nine|twelve)[- ]months?\b", re.I)
+_WORD_N = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "nine": 9, "twelve": 12}
+
+
+def _rule_refs(text: str, rule: dict) -> Tuple[bool, bool]:
+    """(mentions the rule's own instruments, names any other Act)."""
+    import legal_sources
+    refs = legal_sources.extract_refs(text)
+    own = any(((r.get("act") or "").lower(), str(r.get("year") or "")) in rule["acts"] for r in refs) or \
+        any(si in text for si in rule["sis"])
+    other = any(((r.get("act") or "").lower(), str(r.get("year") or "")) not in rule["acts"] for r in refs)
+    return own, other
+
+
+def claim_rests_on_verified(unit: str, rule_ids: List[str]) -> bool:
+    """A labelled claim citing a verified rule's own instruments, stating only that rule's periods."""
+    months = {int(m) if m.isdigit() else _WORD_N[m.lower()] for m in _MONTHS_N.findall(unit or "")}
+    for rid in rule_ids or []:
+        rule = VERIFIED_RULES.get(rid)
+        if rule and _rule_refs(unit, rule)[0] and months <= rule["months"]:
+            return True
+    return False
+
+
+_HEDGE = re.compile(
+    r"not (?:yet )?(?:been )?reviewed by a lawyer|(?:have|has) not (?:yet )?(?:been )?independently verified|"
+    r"haven'?t independently verified|interpretation (?:has )?not (?:been )?(?:independently )?verified|"
+    r"I worked out (?:the|this) date myself|"
+    r"(?:transitional|commencement) (?:rules?|provisions?|arrangements?) (?:are|is|remain) (?:still )?(?:unconfirmed|uncertain|"
+    r"unclear|unverified|not (?:yet )?(?:confirmed|verified|clear))|"
+    r"(?:transitional|commencement) (?:rules?|provisions?|arrangements?) (?:have|has) not (?:yet )?been (?:confirmed|verified|checked)|"
+    r"(?:transitional|commencement) (?:rules?|provisions?|arrangements?) (?:could|can)(?:not|n't| not) be (?:confirmed|verified|checked)|"
+    r"(?:could not|couldn'?t|cannot|can'?t|was unable to|(?:have|has) not been able to|haven'?t been able to) (?:fully )?"
+    r"(?:verify|confirm|check) (?:the |how the |whether the )?(?:transitional|commencement)", re.I)
+
+
+def drop_verified_hedges(answer: str, rule_ids: List[str]) -> Tuple[str, int]:
+    """Removes sentences casting doubt on a rule the app has verified. Kept: any sentence naming another Act, and lines
+    not about that rule — so genuine uncertainty (facts, other provisions, exceptions) is untouched."""
+    rules = [VERIFIED_RULES[r] for r in rule_ids or [] if r in VERIFIED_RULES]
+    if not rules or not answer:
+        return answer, 0
+    out, n = [], 0
+    for line in answer.split("\n"):
+        if not _HEDGE.search(line) or not any(r["topic"].search(line) for r in rules):
+            out.append(line)
+            continue
+        pre = re.match(r"\s*(?:(?:[-*•]|\d+\.)\s+)?(?:\*\*[^*\n]+\*\*:?\s*)?", line).group(0)
+        kept = []
+        for sent in re.split(r"(?<=[.!?])\s+", line[len(pre):]):
+            if _HEDGE.search(sent) and not any(_rule_refs(sent, r)[1] for r in rules):
+                n += 1
+                continue
+            kept.append(sent)
+        if kept:
+            out.append(pre + " ".join(kept))
+    return "\n".join(out), n
+
+
+def ensure_et_points(answer: str, message: str, nation: Optional[str], calculated: bool = False) -> Tuple[str, dict]:
     """Deterministic completeness check for GB employment-tribunal time limits: adds only the official-source points the
     answer left out (date-of-act rule, series of deductions, continuing conduct). Never adds a calendar date."""
     rep = {"added": []}
@@ -837,7 +927,8 @@ def ensure_et_points(answer: str, message: str, nation: Optional[str]) -> Tuple[
             not re.search(r"\btribunal\b|time limit", answer or "", re.I):
         return answer, rep
     a, pts = answer or "", []
-    if not (re.search(r"\b(6|six) months\b", a, re.I) and re.search(r"\b(3|three) months\b", a, re.I)):
+    six, three = re.search(r"\b(6|six) months\b", a, re.I), re.search(r"\b(3|three) months\b", a, re.I)
+    if not ((six and three) or (calculated and (six or three))):  # an app-calculated date already applies the right limit
         pts.append(("date_of_act", "The limit depends on the date of the act: on or after 1 October 2026 most claims have 6 months "
                     "less one day; before that, 3 months less one day (Employment Rights Act 2025 Sch.12; SI 2026/954)."))
     if _SERIES_Q.search(message) and not re.search(r"last (?:deduction|payment|underpayment)|series of deductions", a, re.I):
@@ -851,8 +942,8 @@ def ensure_et_points(answer: str, message: str, nation: Optional[str]) -> Tuple[
         return answer, rep
     import lex_safety
     rep["added"] = [k for k, _ in pts]
-    return lex_safety.insert_before_tail(answer, "**Time-limit points to check** (official-source rules, not reviewed by a "
-                                                 "lawyer — confirm with Acas or an adviser):\n" +
+    return lex_safety.insert_before_tail(answer, "**Time-limit points that may apply to your claim** (official sources — "
+                                                 "check with Acas or an adviser whether they apply to you):\n" +
                                          "\n".join(f"- {t}" for _, t in pts)), rep
 
 

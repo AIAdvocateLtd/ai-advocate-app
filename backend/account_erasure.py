@@ -207,6 +207,12 @@ async def reconcile_accounts(db, secret: str) -> dict:
             redone += 1
     if redone:
         logger.warning(f"deletion ledger: re-erased {redone} account(s) found after a restore")
+    async for t in db.deletion_ledger.find({"kind": "data_clear", "env": ENV}, {"_id": 0, "id": 1, "at": 1}):
+        for col in [c for c in DELETE_BY_USER_ID if c not in CLEAR_KEEP]:  # content a restore brought back from before a clear
+            try:
+                await db[col].delete_many({"user_id": t["id"], "created_at": {"$lt": t["at"]}})
+            except Exception:
+                pass
     return {"ledger": len(sync["ids"]), "offsite_ok": sync["ok"], "re_erased": redone}
 
 
@@ -270,6 +276,38 @@ async def erase_user(db, uid: str, email: Optional[str], secret: str, retain: Op
     await db.users.replace_one({"id": uid}, tomb)
     await sync_offsite(db)
     return {"status": status, "failed": failed, "removed": removed}
+
+
+# Clear My Data keeps the account working: allowance counters, security log and email preferences stay.
+CLEAR_KEEP = {"usage_counters", "security_events", "email_prefs", "s3_flags"}
+
+
+async def clear_data(db, uid: str) -> dict:
+    """Deletes the customer's own content but keeps the account, plan and billing. Solicitor engagements stay (the firm
+    holds them too); permanent deletion removes those."""
+    failed: List[str] = []
+    removed = {}
+    try:
+        import case_intel
+        ids = [d["id"] for d in await db.case_documents.find({"user_id": uid}, {"_id": 0, "id": 1}).to_list(100000)]
+        await case_intel.shred(db, ids)
+    except Exception as e:
+        logger.warning(f"clear-data step case_documents_shred failed for {uid}: {type(e).__name__}")
+    for col in [c for c in DELETE_BY_USER_ID if c not in CLEAR_KEEP]:
+        try:
+            n = (await db[col].delete_many({"user_id": uid})).deleted_count
+            if n:
+                removed[col] = n
+        except Exception as e:
+            logger.warning(f"clear-data step {col} failed for {uid}: {e!r}")
+            failed.append(col)
+    for col, field in DELETE_OTHER:
+        try:
+            await db[col].delete_many({field: uid})
+        except Exception:
+            failed.append(col)
+    await db.deletion_ledger.update_one({"kind": "data_clear", "id": uid}, {"$set": {"at": _now(), "env": ENV}}, upsert=True)
+    return {"status": "incomplete" if failed else "complete", "failed": failed, "removed": removed}
 
 
 async def retry_incomplete(db, secret: str) -> int:

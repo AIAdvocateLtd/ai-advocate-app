@@ -67,7 +67,13 @@ def _iso(monkeypatch):
 
 
 def delete(u=A):
-    return run(server.gdpr_delete_my_account(user=dict(u)))
+    async def _ok(*a, **k):  # identity check is covered in test_iter108_account_options_rules
+        return None
+    orig, server._fresh_auth = server._fresh_auth, _ok
+    try:
+        return run(server.gdpr_delete_my_account(server.AccountAction(confirm="DELETE"), user=dict(u)))
+    finally:
+        server._fresh_auth = orig
 
 
 # ------------------------------------------------------------------ deletion

@@ -672,6 +672,10 @@ async def get_user(creds: HTTPAuthorizationCredentials = Depends(security), requ
             raise HTTPException(401, "Account has been deleted")
         if not acct.session_valid(payload, user):
             raise HTTPException(401, "Your session has ended. Please sign in again.")
+        if user.get("deactivated_at"):  # deactivation ended every session, so a valid one means the customer signed in again
+            await db.users.update_one({"id": user["id"]}, {"$unset": {"deactivated_at": ""},
+                                                           "$set": {"reactivated_at": datetime.now(timezone.utc).isoformat()}})
+            user.pop("deactivated_at", None)
         _ta = (user.get("topup_active") or {}).get("expires_at")
         if user.get("topup_queue") and (not _ta or _iso_dt(_ta) <= datetime.now(timezone.utc)):
             await _promote_queued_topups(user["id"])
@@ -2429,7 +2433,10 @@ async def _lex_finalize(text: str, citations: list, research: dict, risk: str, l
         return text, {"error": True}
     claims_rep = {}
     try:
-        out, claims_rep = legal_reasoning.verify_claims(out, leg, citations, research.get("sources") or [])
+        out, hedges = deadline_calc.drop_verified_hedges(out, (juris or {}).get("verified_rules") or [])
+        out, claims_rep = legal_reasoning.verify_claims(out, leg, citations, research.get("sources") or [],
+                                                        (juris or {}).get("verified_rules") or [])
+        claims_rep["verified_rule_hedges_removed"] = hedges
     except Exception as e:
         logger.warning(f"claim check failed (answer unchanged): {e!r}")
     dates_rep = {}
@@ -2440,7 +2447,8 @@ async def _lex_finalize(text: str, citations: list, research: dict, risk: str, l
                                                                    (juris or {}).get("customer_text") or message)
         if (juris or {}).get("country", "GB") in ("GB", "UK", None):
             out, dates_rep["et_points"] = deadline_calc.ensure_et_points(out, (juris or {}).get("customer_text") or message,
-                                                                         _juris_nation(juris))
+                                                                         _juris_nation(juris),
+                                                                         bool((juris or {}).get("deadline_items")))
     except Exception as e:
         logger.warning(f"deadline presence check failed (answer unchanged): {e!r}")
     ai_rep = {}
@@ -2553,12 +2561,15 @@ async def _lex_release(draft: str, citations: list, research: dict, risk: str, l
     async def fin(text: str, integrated: bool):
         return await _lex_finalize(text, citations, research, risk, language, message, juris, integrated)
 
+    _sources = deadline_calc.verified_context((juris or {}).get("verified_rules"), (juris or {}).get("deadline_items")) + \
+        lex_phase1.source_list(citations)
+
     async def rev(checked: str, items: list):
         chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"lex-revise-{uuid.uuid4()}",
                        system_message=lex_phase1.revise_prompt(LANG_NAMES.get(language, "English"))
                        ).with_model(provider, model_id).with_params(max_tokens=gen_max, **gen_extra)
         out = await chat.send_message(UserMessage(text=lex_phase1.revise_message(message, checked, items, previous,
-                                                                                lex_phase1.source_list(citations))))
+                                                                                _sources)))
         return None if lex_output.is_blank(out) else out
 
     critic = None
@@ -2566,7 +2577,7 @@ async def _lex_release(draft: str, citations: list, research: dict, risk: str, l
     if _c3.get("critic"):
         async def critic(checked: str) -> list:
             return await lex_phase3.critique(_c3["critic"], message, (juris or {}).get("customer_text", ""),
-                                             lex_phase1.source_list(citations), (juris or {}).get("evidence_text", ""),
+                                             _sources, (juris or {}).get("evidence_text", ""),
                                              checked, EMERGENT_LLM_KEY)
     if _c3:  # Phase 3: the editing pass uses Sonnet with a small reasoning budget (same visible room)
         provider, model_id = "anthropic", "claude-sonnet-5-5"
@@ -2958,6 +2969,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
             juris["deadline_items"] = auto_reminders
             if juris.get("country", "GB") in ("GB", "UK", None):  # answer and deadline card use the same verified rule
                 system_msg += deadline_calc.et_rule_note(data.message, _juris_nation(juris))
+                juris["verified_rules"] = deadline_calc.verified_rule_ids(data.message, _juris_nation(juris))
             if auto_reminders and _HYPOTHETICAL_RE.search(data.message or ""):
                 auto_reminders = []
                 _dl_block += _HYPOTHETICAL_NOTE
@@ -9079,12 +9091,71 @@ async def gdpr_export_email(user: dict = Depends(get_user)):
     return {"ok": True, "email": to_email, "size_kb": total_kb, "filename": html_name}
 
 
+class AccountAction(BaseModel):
+    password: Optional[str] = None
+    email_code: Optional[str] = None
+    confirm: Optional[str] = ""
+
+
+@api_router.get("/users/me/account-options")
+async def account_options(user: dict = Depends(get_user)):
+    """What each account option would do for this customer (billing wording depends on their subscription)."""
+    full = await db.users.find_one({"id": user["id"]}, {"_id": 0, "password_hash": 1})
+    active = bool(user.get("stripe_subscription_id")) and user.get("subscription_status") in ("active", "trialing", "past_due")
+    return {"has_password": bool((full or {}).get("password_hash")), "email": acct.mask_email(user.get("email", "")),
+            "paid_subscription": active, "cancel_at_period_end": bool(user.get("cancel_at_period_end")),
+            "period_end": user.get("subscription_current_period_end"),
+            "reminders": await db.reminders.count_documents({"user_id": user["id"], "deleted_at": {"$in": [None, "", False]}})}
+
+
+@api_router.post("/users/me/clear-data")
+async def clear_my_data(data: AccountAction, user: dict = Depends(get_user)):
+    """Clear My Data: the customer's content is permanently deleted; the account, plan and billing continue."""
+    if (data.confirm or "").strip().upper() != "CLEAR":
+        raise HTTPException(400, "Type CLEAR to confirm.")
+    await _fresh_auth(user, data.password, data.email_code)
+    rep = await account_erasure.clear_data(db, user["id"])
+    prev = (await db.users.find_one({"id": user["id"]}, {"_id": 0, "lex_memory": 1}) or {}).get("lex_memory") or {}
+    await db.users.update_one({"id": user["id"]}, {"$set": {
+        "lex_memory": {k: prev[k] for k in ("enabled", "chosen_at") if k in prev} | {"wiped_at": datetime.now(timezone.utc).isoformat()},
+        "data_cleared_at": datetime.now(timezone.utc).isoformat()}})
+    await acct.log(user["id"], "data_cleared", {"status": rep["status"]})
+    return {"cleared": True, "status": rep["status"], "removed": sum(rep["removed"].values())}
+
+
+@api_router.post("/users/me/deactivate")
+async def deactivate_my_account(data: AccountAction, user: dict = Depends(get_user)):
+    """Deactivate: signed out everywhere, reminder emails stop and any paid plan ends at the close of the period already
+    paid for. Everything is kept; signing in again reactivates the account."""
+    await _fresh_auth(user, data.password, data.email_code)
+    sub_id, billing = user.get("stripe_subscription_id"), "none"
+    if sub_id and user.get("subscription_status") in ("active", "trialing", "past_due"):
+        if user.get("cancel_at_period_end"):
+            billing = "already_ending"
+        else:
+            try:
+                stripe.Subscription.modify(sub_id, cancel_at_period_end=True)
+                billing = "ends_at_period_end"
+            except Exception as e:
+                logger.warning(f"deactivate: could not set cancel_at_period_end: {type(e).__name__}")
+                raise HTTPException(502, "We couldn't stop your subscription renewing just now, so your account has not been "
+                                         "deactivated. Please try again, or contact support@aiadvocate.co.uk.")
+    now = datetime.now(timezone.utc).isoformat()
+    await db.users.update_one({"id": user["id"]}, {"$set": {"deactivated_at": now, **(
+        {"cancel_at_period_end": True} if billing == "ends_at_period_end" else {})}})
+    await acct.revoke_sessions(user["id"], "account_deactivated")
+    return {"deactivated": True, "billing": billing, "period_end": user.get("subscription_current_period_end")}
+
+
 @api_router.delete("/users/me")
-async def gdpr_delete_my_account(user: dict = Depends(get_user)):
+async def gdpr_delete_my_account(data: AccountAction, user: dict = Depends(get_user)):
     """GDPR Article 17 — right to erasure. Apple App Store 5.1.1(v) compliant.
     Permanently deletes ALL user data AND cancels any active Stripe subscription.
     NOTE: Some audit fields (subscription history for tax records — UK 6yr statutory) are kept anonymised.
     """
+    if (data.confirm or "").strip().upper() != "DELETE":
+        raise HTTPException(400, "Type DELETE to confirm.")
+    await _fresh_auth(user, data.password, data.email_code)
     uid = user["id"]
     # 1) Cancel any active Stripe subscription so the user isn't billed after deletion
     sub_id = user.get("stripe_subscription_id")
@@ -9382,7 +9453,7 @@ async def _job_deadline_reminder_emails() -> dict:
         due_now = [d for d in DEADLINE_EMAIL_DAYS if d >= days_left and d not in already]
         if not due_now:
             continue
-        user = await db.users.find_one({"id": rem["user_id"], "deleted": {"$ne": True}},
+        user = await db.users.find_one({"id": rem["user_id"], "deleted": {"$ne": True}, "deactivated_at": None},
                                        {"_id": 0, "email": 1, "full_name": 1, "deadline_emails_enabled": 1})
         if not user or not user.get("email") or user.get("deadline_emails_enabled") is False:
             continue
@@ -9443,7 +9514,7 @@ async def _job_review_request_emails() -> dict:
         if sent >= REVIEW_REQUEST_BATCH:
             break
         user = await db.users.find_one(
-            {"id": row["_id"], "deleted": {"$ne": True}, "email_verified": {"$ne": False},
+            {"id": row["_id"], "deleted": {"$ne": True}, "deactivated_at": None, "email_verified": {"$ne": False},
              "review_request_sent_at": {"$exists": False}},
             {"_id": 0, "id": 1, "email": 1, "full_name": 1})
         if not user or _skip_review_email(user.get("email")):

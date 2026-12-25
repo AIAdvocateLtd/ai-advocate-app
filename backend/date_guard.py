@@ -19,7 +19,9 @@ _SENT = re.compile(r"(?<=[.!?;])\s+|\n")
 EVENTS = {
     "employment_tribunal": {
         "event_date": r"dismiss\w*|sacked|fired|let go|terminat\w*|last day|notice (?:period )?end\w*|discriminat\w*|"
-                      r"harass\w*|underpaid|not paid|wages|redundan\w*|happened|incident|resign\w*",
+                      r"harass\w*|underpaid|not paid|wages|redundan\w*|happened|incident|resign\w*|"
+                      r"(?:employment|job|contract) (?:ended|finished|stopped|was ended)|effective date of termination|\bEDT\b|"
+                      r"left (?:my|the) job|leaving date|finished (?:work|my job)",
         "acas_date": r"\bacas\b|early conciliation|\bconciliat\w*|\blra\b|labour relations agency",
         "certificate_date": r"certificate"},
     "citizenship_after_ilr": {"ilr_date": r"\bilr\b|indefinite leave|settle\w*"},

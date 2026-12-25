@@ -211,7 +211,11 @@ def _guidance_verified(unit: str, by_n: Dict[int, dict], src_by_url: Dict[str, s
     return False
 
 
-def verify_claims(text: str, leg: dict, citations: List[dict], sources: List[dict]) -> Tuple[str, dict]:
+APP_VERIFIED = "Current law (verified by the app on legislation.gov.uk)"
+
+
+def verify_claims(text: str, leg: dict, citations: List[dict], sources: List[dict],
+                  verified_rules: Optional[List[str]] = None) -> Tuple[str, dict]:
     """Each labelled claim is checked on its own: a label is kept only when THAT claim's own Act/section or citation was
     verified — an unrelated check elsewhere in the answer never verifies it. Also removes percentage odds."""
     leg_results = {_key(r): r for r in (leg or {}).get("results", [])}
@@ -224,6 +228,11 @@ def verify_claims(text: str, leg: dict, citations: List[dict], sources: List[dic
             if not rx.search(unit):
                 continue
             if kind == "law":
+                import deadline_calc
+                if verified_rules and deadline_calc.claim_rests_on_verified(unit, verified_rules):
+                    ledger.append({"label": kind, "verified": True, "state": "app_verified", "why": "rule verified by the app"})
+                    out.append(rx.sub(APP_VERIFIED, unit))
+                    break
                 state, why = _law_verified(unit, leg_results, by_n, src_by_url)
                 ok = state == "verified"
                 if state != "unverified":

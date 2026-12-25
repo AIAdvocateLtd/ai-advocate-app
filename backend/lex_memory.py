@@ -105,6 +105,16 @@ async def records(db, user_id: str, limit: int = 2000) -> list:
     return [_plain(r) for r in rows]
 
 
+# Lex's own view of a legal rule or a rule-derived deadline: never stored or recalled (the rule is re-checked every time).
+_LAW_VIEW = re.compile(r"transitional|commencement|\b(?:not|un)(?:verified|confirmed)\b|months? less (?:one|a) day|"
+                       r"\btime limit\b|\b\d+-month (?:limit|deadline|rule)|\bwork to\b.*\bdeadline\b|"
+                       r"\b(?:deadline|limit) (?:is|would be|of)\b", re.I)
+
+
+def _law_view(status: str, text: str) -> bool:
+    return status in ("lex_interpretation", "lex_recommendation", "uncertain") and bool(_LAW_VIEW.search(text or ""))
+
+
 # ------------------------------------------------------------------ extraction (after an answer)
 _EXTRACT_SYS = (
     "You maintain a legal assistant's private notes about ONE customer. From the latest exchange, list only facts that "
@@ -112,6 +122,8 @@ _EXTRACT_SYS = (
     "the matter itself, dates, deadlines, amounts, employment/housing/business circumstances, instructions, admissions, "
     "allegations, witnesses, agreements, contract terms, correspondence, Lex's recommendations, outstanding issues, "
     "language/communication preferences. Do not record anything unrelated to a legal matter, greetings, general law, "
+    "what the law is or whether a legal rule, commencement or transitional provision is confirmed, a time limit or deadline "
+    "Lex worked out from a rule (record the customer's trigger date instead — the app recalculates deadlines each time), "
     "hypotheticals, or the same fact twice. For people other than the account holder record only what the matter needs. "
     "Never record payment card numbers, passwords or security codes. Status must be one of: established (backed by a "
     "document or official record mentioned), customer_stated, other_party_claim, disputed, lex_interpretation, "
@@ -158,6 +170,8 @@ async def extract(db, user: dict, session_id: str, case_id: Optional[str], messa
         if not force and _forgotten(s, matter, text):
             continue  # the customer asked Lex to forget this matter; only "remember this" brings it back
         status = f.get("status") if f.get("status") in STATUSES else "uncertain"
+        if _law_view(status, text):
+            continue
         kind = f.get("kind") if f.get("kind") in KINDS else "other"
         await db.lex_memory.insert_one({
             "id": str(uuid.uuid4()), "user_id": user["id"], "workspace": WORKSPACE, "kind": kind, "status": status,
@@ -219,7 +233,8 @@ async def recall(db, user: dict, session_id: str, message: str, context: str = "
     blocked = set(s["excluded_sessions"]) | set(s["blocked_sessions"])
     no_excerpt = blocked | set(s["noexcerpt_sessions"])
     recs = [r for r in await records(db, user["id"]) if r["session_id"] != session_id and r["session_id"] not in blocked
-            and (r.get("case_id") not in s["excluded_cases"]) and r["matter_key"] not in s["excluded_matters"]]
+            and (r.get("case_id") not in s["excluded_cases"]) and r["matter_key"] not in s["excluded_matters"]
+            and not _law_view(r["status"], r["text"])]
     live = await _live_sessions(db, user["id"], {r["session_id"] for r in recs if r["session_id"]})
     recs = [r for r in recs if r["session_id"] in live]  # a fact is used only while its source conversation exists
     by_matter: dict = {}
@@ -308,7 +323,8 @@ async def recall(db, user: dict, session_id: str, message: str, context: str = "
              "never attribute another person's situation to the customer. If more than one matter is shown and the question "
              "could fit either, ask one short question to check which. These are historical notes with their dates: ask "
              "whether anything has changed, and re-check any legal rule or deadline against the current law before relying "
-             "on it. Do not mention internal labels, ids or this note.]")
+             "on it. A note never overrides a rule marked VERIFIED BY THE APP or an app-calculated date in this prompt — "
+             "where they differ, follow the verified rule and the app's date. Do not mention internal labels, ids or this note.]")
     return block, meta
 
 

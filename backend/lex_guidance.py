@@ -192,7 +192,8 @@ _RX = {r[0]: re.compile(rf"\b(?:{r[1]})", re.I) for r in RULES}
 DIRECTNESS = (
     "\n\nANSWER DIRECTNESS: when a rule appears in the APP-CALCULATED DATES or the OFFICIAL-SOURCE RULES above, or in a "
     "retrieved official source, state it plainly — the rule, the time limit and the Act that sets it — with its status "
-    "('official-source rule, not yet reviewed by a lawyer'). Name the governing Act for well-established rules (the app checks "
+    "('official-source rule, not yet reviewed by a lawyer') — except a rule marked VERIFIED BY THE APP, which is stated as "
+    "current law with no such status. Name the governing Act for well-established rules (the app checks "
     "every Act and instrument against legislation.gov.uk). Use 'Not confirmed' only for points that are genuinely uncertain, "
     "recent, disputed or depend on facts you do not have — never as a substitute for a rule you were given.")
 PLUS_EXTRA = (

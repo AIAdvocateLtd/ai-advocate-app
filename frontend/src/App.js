@@ -69,6 +69,7 @@ import { HybridWelcome } from "@/hybrid/HybridWelcome";
 import { HybridHome } from "@/hybrid/HybridHome";
 import { HybridToolsMenu, accountIcons } from "@/hybrid/HybridToolsMenu";
 import { LexMemorySettings, MemoryChoiceCard } from "./LexMemorySettings";
+import { AccountOptions } from "./AccountOptions";
 import { HybridCaseCard, HybridCaseNameCard, HybridCasePanel, UsagePreferenceSheet } from "@/hybrid/HybridCase";
 import { hx } from "@/hybrid/strings";
 
@@ -16524,8 +16525,6 @@ function LegalDocModal({ kind, lang, onClose }) {
 // ============================== MANAGE MY DATA (GDPR) ==============================
 function ManageDataModal({ lang, onClose, onAccountDeleted }) {
   const [busy, setBusy] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [confirmText, setConfirmText] = useState("");
 
   const exportData = async () => {
     setBusy(true);
@@ -16548,20 +16547,9 @@ function ManageDataModal({ lang, onClose, onAccountDeleted }) {
     }
   };
 
-  const deleteAccount = async () => {
-    if (confirmText !== "DELETE") return;
-    setBusy(true);
-    try {
-      await api.delete("/users/me");
-      localStorage.removeItem("aa_token");
-      onAccountDeleted && onAccountDeleted();
-    } catch (e) { aaToast("Could not delete account. Email support@aiadvocate.co.uk", "error"); }
-    finally { setBusy(false); }
-  };
-
   return (
     <div className="modal-bg" data-testid="manage-data-modal">
-      <div className="modal-card" style={{ padding: 20 }}>
+      <div className="modal-card" data-testid="manage-data-card" style={{ padding: 20, maxHeight: "92vh", overflowY: "auto" }}>
         <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
           <h2 className="brand-font gold" style={{ fontSize: 18 }}>{t(lang, "manageDataTitle")}</h2>
           <button onClick={onClose} data-testid="manage-data-close" style={{ background: "transparent", border: "none", color: "var(--text)", cursor: "pointer" }}><X size={22} /></button>
@@ -16577,31 +16565,7 @@ function ManageDataModal({ lang, onClose, onAccountDeleted }) {
           </button>
         </div>
 
-        <div style={{ background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: 10, padding: 14 }}>
-          <div style={{ color: "#fca5a5", fontSize: 12, fontWeight: 700, marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-            {t(lang, "deleteTitle")}
-          </div>
-          <div style={{ color: "var(--text-dim)", fontSize: 12, lineHeight: 1.5, marginBottom: 10 }}>{t(lang, "deleteBody")}</div>
-          {!confirmDelete ? (
-            <button onClick={() => setConfirmDelete(true)} data-testid="delete-account-init"
-                    style={{ width: "100%", padding: 12, background: "transparent", border: "1px solid #ef4444", borderRadius: 10, color: "#fca5a5", cursor: "pointer", fontWeight: 600 }}>
-              <Trash2 size={14} style={{ display: "inline", marginRight: 6 }} /> {t(lang, "deleteBtn")}
-            </button>
-          ) : (
-            <>
-              <div style={{ color: "#fca5a5", fontSize: 12, marginBottom: 8 }}>{t(lang, "deleteTypeConfirm")}</div>
-              <input className="input" value={confirmText} onChange={(e) => setConfirmText(e.target.value.toUpperCase())}
-                     placeholder="DELETE" data-testid="delete-confirm-input" style={{ marginBottom: 10 }} />
-              <div style={{ display: "flex", gap: 6 }}>
-                <button onClick={() => { setConfirmDelete(false); setConfirmText(""); }} className="btn-ghost" style={{ flex: 1 }}>Cancel</button>
-                <button onClick={deleteAccount} disabled={busy || confirmText !== "DELETE"} data-testid="delete-account-confirm"
-                        style={{ flex: 2, padding: 12, background: confirmText === "DELETE" ? "linear-gradient(135deg,#7f1d1d,#dc2626)" : "rgba(127,29,29,0.3)", color: "#fff", border: "none", borderRadius: 10, fontWeight: 700, cursor: confirmText === "DELETE" ? "pointer" : "not-allowed" }}>
-                  {busy ? <span className="spinner" /> : t(lang, "deleteFinalBtn")}
-                </button>
-              </div>
-            </>
-          )}
-        </div>
+        <AccountOptions lang={lang} api={api} toast={aaToast} onSignedOut={onAccountDeleted} onExport={exportData} />
       </div>
     </div>
   );
