@@ -70,6 +70,10 @@ import { HybridHome } from "@/hybrid/HybridHome";
 import { HybridToolsMenu, accountIcons } from "@/hybrid/HybridToolsMenu";
 import { LexMemorySettings, MemoryChoiceCard } from "./LexMemorySettings";
 import { AccountOptions } from "./AccountOptions";
+import { saveBlob } from "./saveFile";
+import { LegalArchive } from "./LegalArchive";
+import { BusinessSwitch } from "./BusinessSwitch";
+import { VaultTools } from "./VaultTools";
 import { HybridCaseCard, HybridCaseNameCard, HybridCasePanel, UsagePreferenceSheet } from "@/hybrid/HybridCase";
 import { hx } from "@/hybrid/strings";
 
@@ -12776,6 +12780,7 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
           onMic={() => setModal({ type: "chat", title: t(lang, "askLex"), category: "ask_lex", autoMic: true })}
           onSend={(text, files) => setModal({ type: "chat", title: t(lang, "askLex"), category: "ask_lex", _initialSeed: text, _initialFiles: files.length ? files : null })}>
           <div style={{ position: "relative", zIndex: 2, maxWidth: 760, margin: "10px auto 0", padding: "0 16px", width: "100%" }}>
+            <BusinessSwitch lang={lang} api={api} toast={aaToast} />
             <CompGiftBanner user={user} lang={lang} />
             <WinbackGiftBanner user={user} lang={lang} refreshUser={refreshUser} />
           </div>
@@ -14187,9 +14192,11 @@ function VaultModal({ lang, hasTier, onUpsell, onClose }) {
     return () => { alive = false; };
   }, []);
 
+  const [vaultUsage, setVaultUsage] = useState(null);
   const refreshItems = async () => {
     const { data } = await api.get("/vault/items");
     setItems(data.items || []);
+    setVaultUsage(data.usage || null);
   };
 
   // Attempts biometric unlock — verifies the recovered PIN against the server.
@@ -14302,16 +14309,16 @@ function VaultModal({ lang, hasTier, onUpsell, onClose }) {
     } finally { setBusy(false); }
   };
 
+  const decryptItem = async (it) => {
+    const { data } = await api.get(`/vault/items/${it.id}`);
+    // file_b64 came back already server-decrypted by the GET endpoint; this removes the PIN layer on the device.
+    const blob = await VC.decryptBlob(pin, pinSalt, data.file_b64, data.file_iv, data.file_mime);
+    return { blob, name: data.file_name || it.title || "vault-item" };
+  };
   const downloadItem = async (it) => {
     try {
-      const { data } = await api.get(`/vault/items/${it.id}`);
-      // Strip the server's outer "enc:v1:" prefix that decrypt_text removed; here the file_b64 came back already server-decrypted by the GET endpoint.
-      const blob = await VC.decryptBlob(pin, pinSalt, data.file_b64, data.file_iv, data.file_mime);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url; a.download = data.file_name || it.title || "vault-item";
-      document.body.appendChild(a); a.click();
-      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 500);
+      const { blob, name } = await decryptItem(it);
+      await saveBlob(blob, name);
     } catch (e) { aaToast("Could not decrypt file. Wrong PIN?", "error"); }
   };
 
@@ -14448,6 +14455,8 @@ function VaultModal({ lang, hasTier, onUpsell, onClose }) {
               </div>
             )}
 
+            <VaultTools lang={lang} items={items} usage={vaultUsage} decryptItem={decryptItem} confirm={aaConfirm} toast={aaToast}
+                        onRemove={async (it) => { await api.delete(`/vault/items/${it.id}`); await refreshItems(); }} />
             {items.length === 0 ? (
               <div style={{ textAlign: "center", padding: "30px 10px", color: "var(--text-dim)", fontSize: 13 }}>
                 <ShieldCheck size={40} style={{ margin: "0 auto 10px", display: "block", opacity: 0.4 }} />
@@ -16565,6 +16574,7 @@ function ManageDataModal({ lang, onClose, onAccountDeleted }) {
           </button>
         </div>
 
+        <LegalArchive lang={lang} api={api} toast={aaToast} />
         <AccountOptions lang={lang} api={api} toast={aaToast} onSignedOut={onAccountDeleted} onExport={exportData} />
       </div>
     </div>

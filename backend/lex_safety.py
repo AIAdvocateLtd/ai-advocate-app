@@ -13,11 +13,11 @@ def cross_memory_enabled(user: dict) -> bool:
         bool(((user or {}).get("memory_consent") or {}).get("cross_chat") is True)
 
 
-async def build_cross_memory(db, user: dict, session_id: str, decrypt: Callable) -> Tuple[str, List[dict]]:
+async def build_cross_memory(db, user: dict, session_id: str, decrypt: Callable, space_filter: dict = None) -> Tuple[str, List[dict]]:
     if not cross_memory_enabled(user):
         return "", []
     pipeline = [
-        {"$match": {"user_id": user["id"], "session_id": {"$ne": session_id}}},
+        {"$match": {"user_id": user["id"], "session_id": {"$ne": session_id}, **(space_filter or {})}},
         {"$sort": {"created_at": -1}},
         {"$group": {"_id": "$session_id", "first_message": {"$last": "$user_message"},
                     "category": {"$first": "$category"}, "last_at": {"$first": "$created_at"}}},

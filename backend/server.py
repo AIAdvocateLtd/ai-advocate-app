@@ -1,6 +1,7 @@
 """AI Advocate - Backend API"""
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, UploadFile, File, Form, Request, Header
 from fastapi.responses import StreamingResponse, Response, JSONResponse, FileResponse
+from starlette.background import BackgroundTask
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -113,6 +114,7 @@ import official_guidance  # noqa: E402
 import date_guard  # noqa: E402
 import lex_guidance  # noqa: E402
 import deadline_calc  # noqa: E402
+import business  # noqa: E402
 import source_ai_check  # noqa: E402
 from deadline_calc import build_deadlines, deadline_iso, deadline_label, NO_CALC_BLOCK, _HINT_RE as _DEADLINE_CALC_HINT_RE  # noqa: E402
 import legal_sources  # noqa: E402
@@ -2756,17 +2758,13 @@ class DocxExportIn(BaseModel):
     filename: Optional[str] = "document.docx"
 
 
-@api_router.post("/export/docx")
-async def export_docx(data: DocxExportIn, user: dict = Depends(get_user)):
-    """Editable Word copy of text the customer already has on screen (no AI call)."""
+def _docx_bytes(title: str, subtitle: Optional[str], body: str) -> bytes:
     import io as _io
     from docx import Document
     from docx.shared import Pt
     from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.oxml.ns import qn
     from docx.oxml import OxmlElement
-    if len(data.body) > 200_000:
-        raise HTTPException(413, "Document too long")
     rtl_re = re.compile(r"[\u0590-\u08FF]")
     doc = Document()
     doc.styles["Normal"].font.name, doc.styles["Normal"].font.size = "Calibri", Pt(11)
@@ -2782,11 +2780,11 @@ async def export_docx(data: DocxExportIn, user: dict = Depends(get_user)):
             r.bold = bool(i % 2)
             if rtl_re.search(chunk):
                 r._r.get_or_add_rPr().append(OxmlElement("w:rtl"))
-    if (data.title or "").strip():  # a letter exported on its own has no heading of its own
-        h = doc.add_heading(data.title[:200], level=1); _rtl(h, data.title)
-    if data.subtitle:
-        p = doc.add_paragraph(); _runs(p, data.subtitle[:400]); _rtl(p, data.subtitle)
-    for line in data.body.replace("\r", "").split("\n"):
+    if (title or "").strip():  # a letter exported on its own has no heading of its own
+        h = doc.add_heading(title[:200], level=1); _rtl(h, title)
+    if subtitle:
+        p = doc.add_paragraph(); _runs(p, subtitle[:400]); _rtl(p, subtitle)
+    for line in body.replace("\r", "").split("\n"):
         t = line.rstrip()
         m = re.match(r"^(#{1,4})\s+(.*)", t)
         if m:
@@ -2799,9 +2797,18 @@ async def export_docx(data: DocxExportIn, user: dict = Depends(get_user)):
             p = doc.add_paragraph(); _runs(p, t)
         _rtl(p, t)
     buf = _io.BytesIO(); doc.save(buf)
+    return buf.getvalue()
+
+
+@api_router.post("/export/docx")
+async def export_docx(data: DocxExportIn, user: dict = Depends(get_user)):
+    """Editable Word copy of text the customer already has on screen (no AI call)."""
+    if len(data.body) > 200_000:
+        raise HTTPException(413, "Document too long")
+    content = _docx_bytes(data.title, data.subtitle, data.body)
     name = re.sub(r"[^A-Za-z0-9_.-]", "_", (data.filename or "document.docx"))[:80]
     name = name if name.endswith(".docx") else re.sub(r"\.pdf$", "", name) + ".docx"
-    return Response(content=buf.getvalue(), headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    return Response(content=content, headers={"Content-Disposition": f'attachment; filename="{name}"'},
                     media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
 
 
@@ -2882,15 +2889,22 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
                                             manual_language=not data.auto_detect, v2=_p1,
                                             multilingual=await multilingual_enabled())
 
-        cross_memory_block, cross_sessions_indexed = await lex_safety.build_cross_memory(db, user, session_id, decrypt_text)
-        _mem_gloss = await _memory_gloss(user, data.message, _guard)
-        _mem_note, _mem_force = await lex_memory.instruction(db, user, session_id, _mem_gloss or data.message)
+        _space = await business.space_for(db, user)
+        _biz = _space and _space.startswith("biz:")
+        cross_memory_block, cross_sessions_indexed = await lex_safety.build_cross_memory(db, user, session_id, decrypt_text,
+                                                                                         business.space_q(_space))
+        _mem_gloss = "" if _biz else await _memory_gloss(user, data.message, _guard)
+        _mem_note, _mem_force = ("", False) if _biz else \
+            await lex_memory.instruction(db, user, session_id, _mem_gloss or data.message)
         _mem_block, _mem_meta = ("", {"used": False, "matters": [], "facts": 0, "excerpts": 0, "ambiguous": False}) \
-            if _mem_note and not _mem_force else \
-            await lex_memory.recall(db, user, session_id, data.message, gloss=_mem_gloss)  # nothing is recalled in a forget turn
+            if _biz or (_mem_note and not _mem_force) else \
+            await lex_memory.recall(db, user, session_id, data.message, gloss=_mem_gloss,
+                                    conv_filter=business.space_q(_space))  # nothing is recalled in a forget turn
         if _mem_block and _guard:
             _mem_block = privacy_scrub.redact_text(_mem_block)
         system_msg = base_system_msg + cross_memory_block + _mem_block + _mem_note
+        if _biz:  # C1: business context; long-term memory stays personal-only for now
+            system_msg += business.prompt_block(await db.business_profiles.find_one({"id": _space[4:], "user_id": user["id"]}, {"_id": 0}))
 
         # RAG
         citations: List[dict] = []
@@ -3192,11 +3206,12 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
                 "safety_checks": safety_rep,
                 "linked_case_id": data.case_id or None,  # 💬 attach to case (streamed path)
                 "proposed_reminders": _propose_reminders(auto_reminders),  # lets a reconnecting app still offer verified dates
+                **business.space_set(_space),
                 "created_at": datetime.now(timezone.utc).isoformat(),
             })
         except Exception:
             logger.exception("Failed to persist streamed conversation — user already saw the response")
-        if _mem_force or not _mem_note:  # a forget / don't-remember turn is never itself saved
+        if not _biz and (_mem_force or not _mem_note):  # a forget / don't-remember turn is never itself saved
             asyncio.create_task(_memory_capture(user, session_id, data.case_id, _orig_message, full_text, _mem_force, bool(_guard),
                                                 _mem_meta.get("texts") or []))
 
@@ -3486,7 +3501,7 @@ async def get_timeline(user: dict = Depends(get_user)):
 async def list_sessions(user: dict = Depends(get_user)):
     pipeline = [
         {"$match": {"user_id": user["id"],
-                    "deleted_at": {"$in": [None, "", False]}}},
+                    "deleted_at": {"$in": [None, "", False]}, **business.space_q(await business.space_for(db, user))}},
         {"$sort": {"created_at": -1}},
         {"$group": {
             "_id": "$session_id",
@@ -7813,6 +7828,7 @@ async def create_case(data: CaseCreate, user: dict = Depends(get_user)):
         "status": "open", "items_count": 0,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "updated_at": datetime.now(timezone.utc).isoformat(),
+        **business.space_set(await business.space_for(db, user)),
     }
     await db.cases.insert_one(doc)
     doc.pop("_id", None)
@@ -7894,6 +7910,8 @@ async def _ensure_case_for_session(user: dict, session_id: str,
             "created_at": now_iso, "updated_at": now_iso,
             "source": source,                # 'auto' or 'manual' — for analytics
             "linked_session_id": session_id,  # quick deep-link back to the chat
+            **business.space_set((await db.conversations.find_one({"user_id": user["id"], "session_id": session_id},
+                                                                  {"_id": 0, "space": 1}) or {}).get("space")),
         }
         await db.cases.insert_one(case_doc)
 
@@ -8090,7 +8108,7 @@ async def _build_case_context_block(case_id: str, user_id: str, intel: bool = Fa
 
 @api_router.get("/cases")
 async def list_cases(user: dict = Depends(get_user), status: Optional[str] = None):
-    q = {"user_id": user["id"], "deleted_at": {"$in": [None, "", False]}}
+    q = {"user_id": user["id"], "deleted_at": {"$in": [None, "", False]}, **business.space_q(await business.space_for(db, user))}
     if status: q["status"] = status
     out = []
     async for c in db.cases.find(q, {"_id": 0}).sort("updated_at", -1).limit(200):
@@ -8647,7 +8665,10 @@ async def vault_list(user: dict = Depends(get_user)):
         if d.get("notes_enc"):
             d["notes_enc"] = decrypt_text(d["notes_enc"])
         out.append(_vault_doc_to_public(d, include_blob=False))
-    return {"items": out, "count": len(out)}
+    cap = VAULT_ITEM_CAPS.get(user_to_public(user)["tier"], 5)
+    used = sum(int(i.get("file_size_bytes") or 0) for i in out)
+    return {"items": out, "count": len(out), "usage": {"items": len(out), "item_cap": cap, "remaining": max(0, cap - len(out)),
+                                                       "bytes": used, "max_file_bytes": VAULT_MAX_FILE_BYTES}}
 
 
 @api_router.post("/vault/items")
@@ -8757,6 +8778,90 @@ async def feedback_suggest(data: FeatureSuggestion, user: dict = Depends(get_use
 
 
 # ==================== GDPR — right to erasure + data portability ====================
+class ArchiveReq(BaseModel):
+    password: Optional[str] = Field(None, max_length=128)
+
+
+ARCHIVE_VAULT_MAX_BYTES = 250 * 1024 * 1024
+_ARCHIVE_README = """AI Advocate — your legal archive
+Created: {at}
+
+This archive belongs to you. Keep it wherever you choose: your device, iCloud Drive, Google Drive, OneDrive or Dropbox.
+
+  records.html     Everything in one readable page (open in any web browser).
+  records.json     The same records in a machine-readable format, kept for a future restore into AI Advocate.
+  conversations/   Each Lex conversation as an editable Word document.
+  cases/           Each case: summary and items, as a Word document.
+  vault/           Your Legal Vault files, still locked with your Vault PIN (manifest.json lists them).
+                   To get readable copies, open the Vault in AI Advocate and use "Download all".
+{enc}
+Lex provides legal information, not legal advice. Deleting this file does not delete your account; manage your account in
+Settings -> Manage my data.
+"""
+
+
+@api_router.post("/users/me/archive")
+async def legal_archive(data: ArchiveReq, user: dict = Depends(get_user)):
+    """Customer-owned legal archive: one ZIP of everything (optionally AES-256 encrypted with the customer's own password).
+    Nothing is kept by us; no AI call."""
+    import tempfile
+    import pyzipper
+    pw = (data.password or "").strip()
+    if pw and len(pw) < 10:
+        raise HTTPException(400, "Use an archive password of at least 10 characters.")
+    payload = await _build_user_export(user)
+    at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    tmp = tempfile.NamedTemporaryFile(prefix="aa-archive-", suffix=".zip", delete=False)
+    tmp.close()
+    safe = lambda t: re.sub(r"[^A-Za-z0-9 _-]", "", t or "")[:50].strip().replace(" ", "-") or "untitled"
+    kw = {"compression": pyzipper.ZIP_DEFLATED}
+    if pw:
+        kw["encryption"] = pyzipper.WZ_AES
+    with pyzipper.AESZipFile(tmp.name, "w", **kw) as z:
+        if pw:
+            z.setpassword(pw.encode())
+        z.writestr("README.txt", _ARCHIVE_README.format(at=at, enc=(
+            "\nThis archive is encrypted (AES-256). Open it with your archive password in 7-Zip, WinZip, Keka or similar.\n"
+            "We do not keep your password and cannot recover it.\n") if pw else ""))
+        z.writestr("records.html", _render_user_export_html(payload))
+        z.writestr("records.json", json.dumps(payload, ensure_ascii=False, indent=1, default=str))
+        sessions = {}
+        for c in payload.get("conversations") or []:
+            sessions.setdefault(c.get("session_id") or "none", []).append(c)
+        for sid, turns in sessions.items():
+            first = turns[0]
+            body = "\n\n".join(f"## You — {str(t.get('created_at', ''))[:16].replace('T', ' ')}\n{t.get('user_message') or ''}\n\n"
+                                f"## Lex\n{t.get('assistant_response') or ''}" for t in turns)
+            z.writestr(f"conversations/{str(first.get('created_at', ''))[:10]}-{safe((first.get('user_message') or '')[:40])}-{sid[:6]}.docx",
+                       _docx_bytes("Lex conversation", f"Started {str(first.get('created_at', ''))[:10]}", body[:400_000]))
+        items_by_case = {}
+        for it in payload.get("case_items") or []:
+            items_by_case.setdefault(it.get("case_id"), []).append(it)
+        for k in payload.get("cases") or []:
+            body = (k.get("summary") or "") + "\n\n" + "\n".join(
+                f"- **{it.get('title') or it.get('type') or 'Item'}** ({str(it.get('created_at', ''))[:10]}): {it.get('description') or ''}"
+                for it in items_by_case.get(k.get("id"), []))
+            z.writestr(f"cases/{safe(k.get('name'))}-{(k.get('id') or '')[:6]}.docx",
+                       _docx_bytes(k.get("name") or "Case", f"Status: {k.get('status') or ''}", body[:400_000]))
+        manifest, total = [], 0
+        async for v in db.vault_items.find({"user_id": user["id"], "deleted": {"$ne": True}}, {"_id": 0}):
+            size = int(v.get("file_size_bytes") or 0)
+            entry = {"id": v["id"], "title": v.get("title"), "category": v.get("category"), "file_name": v.get("file_name"),
+                     "file_mime": v.get("file_mime"), "file_iv": v.get("file_iv"), "created_at": v.get("created_at")}
+            if total + size <= ARCHIVE_VAULT_MAX_BYTES:
+                z.writestr(f"vault/{v['id']}.enc", decrypt_text(v.get("file_b64")) or "")  # still PIN-encrypted on the device's key
+                total += size
+                entry["included"] = True
+            else:
+                entry["included"] = False  # very large Vault: download the rest from the Vault itself
+            manifest.append(entry)
+        z.writestr("vault/manifest.json", json.dumps(manifest, ensure_ascii=False, indent=1))
+    await acct.log(user["id"], "legal_archive_downloaded", {"encrypted": bool(pw)})
+    fname = f"AI-Advocate-legal-archive-{datetime.now(timezone.utc).strftime('%Y-%m-%d')}.zip"
+    return FileResponse(tmp.name, filename=fname, media_type="application/zip",
+                        background=BackgroundTask(lambda: os.unlink(tmp.name)))
+
+
 @api_router.get("/users/me/export")
 async def gdpr_export_my_data(user: dict = Depends(get_user)):
     """GDPR Article 20 / UK-GDPR — data portability. Returns the user's full data as JSON.
@@ -19633,7 +19738,8 @@ _RELEASE_FLAGS = {"lex_phase1": {"enabled"}, "lex_phase3": {"enabled", "critic"}
                   "restricted_data_guard": {"enabled"}, "case_intel_phase2": {"enabled"},
                   "family_law": {"enabled"}, "safeguarding": {"enabled"}, "safety_translations": {"enabled"},
                   "multilingual_lex": {"enabled"}, "phase2_text_docs": {"enabled"}, "phase2_device_media": {"enabled"}, "phase2_device_voice": {"enabled"},
-                  "privacy_extra_languages": {"enabled"}, "lex_strategic": {"enabled"}}
+                  "privacy_extra_languages": {"enabled"}, "lex_strategic": {"enabled"},
+                  "business_mode": {"enabled"}}
 
 
 class ReleaseFlag(BaseModel):
@@ -19698,6 +19804,7 @@ import control_centre  # noqa: E402
 import email_helper as _email_helper_mod  # noqa: E402
 app.include_router(research_admin.build_router(db, require_admin), prefix="/api")
 app.include_router(email_prefs.build_router(db, get_user, require_admin), prefix="/api")
+app.include_router(business.build_router(db, get_user, encrypt_text, decrypt_text), prefix="/api")
 
 
 async def _cc_cron_auth(request: Request) -> bool:

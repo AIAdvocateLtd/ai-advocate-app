@@ -215,7 +215,8 @@ def _names(text: str) -> set:
     return {w.lower() for w in re.findall(r"\b([A-Z][a-z]{2,})\b", text or "") if w.lower() not in _STOP}
 
 
-async def recall(db, user: dict, session_id: str, message: str, context: str = "", gloss: str = "") -> tuple:
+async def recall(db, user: dict, session_id: str, message: str, context: str = "", gloss: str = "",
+                 conv_filter: Optional[dict] = None) -> tuple:
     """(prompt block, meta). Empty block when memory is off, nothing relevant, or the question is not about the past.
     gloss = an English rendering of a non-English message, used only for matching."""
     s = await settings(db, user)
@@ -279,7 +280,7 @@ async def recall(db, user: dict, session_id: str, message: str, context: str = "
     if intent and not lines:  # conversations from before memory existed: retrieve the original wording, on demand only
         rows = await db.conversations.find(
             {"user_id": user["id"], "session_id": {"$nin": [session_id, *no_excerpt]}, "deleted_at": {"$in": [None, "", False]},
-             **({"created_at": {"$gt": s["wiped_at"]}} if s.get("wiped_at") else {})},  # "forget everything" covers old wording too
+             **({"created_at": {"$gt": s["wiped_at"]}} if s.get("wiped_at") else {}), **(conv_filter or {})},  # "forget everything" covers old wording too
             {"_id": 0, "session_id": 1, "user_message": 1, "assistant_response": 1, "created_at": 1, "linked_case_id": 1}
         ).sort("created_at", -1).to_list(400)
         scored = []
