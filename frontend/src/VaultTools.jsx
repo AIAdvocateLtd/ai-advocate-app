@@ -102,7 +102,7 @@ export function VaultTools({ lang, items, usage, selected, setSelected, categori
     finally { setBusy(false); }
   };
   const bulk = async (path, body, msg) => {
-    try { await api.post(path, body); setSelected(new Set()); await refresh(); toast(msg, "success"); }
+    try { await api.post(path, body); setSelected(new Set()); setBulkCat(""); await refresh(); toast(msg, "success"); }
     catch (e) { toast(e?.response?.data?.detail || "Something went wrong.", "error"); }
   };
   const del = async (ids, afterDownload) => {

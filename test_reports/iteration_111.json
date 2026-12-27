@@ -1,0 +1,30 @@
+{
+  "summary": "Frontend-only test on desktop (1920x1080) plus an iPhone Safari user-agent context, logged in as qa.pro3.preview@aiadvocate.co.uk in Personal mode. Every requested flow passed: (1) Settings > Manage my data shows only clear-option and del-option, with no deact-option. The legal-archive card is there, and del-export-first scrolls it into view. Nothing was deleted or cleared. (2) Vault unlocked with PIN 135790. Picking 3 files at once queued 3 rows. Each row's title defaulted to the filename without its extension and had a category, notes, a progress bar and a status. vault-shared-category changed every queued row, and a single row could still be changed on its own. Upload all marked all 3 as 'saved', then the button went away. The list and usage updated to 3 of 200. (3) Select one, select all and the protect toggle (ticked by default) all work. A short password shows a toast and nothing downloads. With CorrectHorse99 the selected files download as a ZIP with encrypted entries named with the original filenames (TEST_gamma.md, TEST_beta.txt). The remove-after box then appears, and its button stays disabled until vault-confirm-opened is ticked. With protection off, Download all gives a readable ZIP whose 3 files match what was uploaded. (4) Bulk category to Court showed the toast 'Category updated.' and all rows updated. Bulk delete opened a confirm dialog (aa-confirm). Confirming removed all 3 files and usage went back to 0. (5) Reminders: the Add to calendar menu has the Google link (text=Reminder%20(AI%20Advocate)), the Outlook link and the .ics download. The .ics file has the private title SUMMARY:Reminder (AI Advocate). There is no Apple option in the desktop Chrome user agent. With the iPhone user agent the Apple option shows, and clicking it opens /api/calendar/event/<jwt>.ics, which returns 200 text/calendar. The menu says adding to a calendar is optional and that the event is only created once the calendar app confirms it. (6) Lex history: reopening session 382f92a0 (no message sent) brought back its deadline card. After Add to reminders > Yes, the card showed '✓ Saved to Reminders' and an 'Add to calendar' button (deadline-ics-2-0). That saved state was still there after a full reload and reopen, and its Google link used the title 'Legal deadline (AI Advocate)'.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Deadline card / Reminders list – calendar menu", "issues": ["CalendarHandoff is an inline-block span, so when its menu opens it pushes the '✓ Saved to Reminders' label (deadline card) and the '✓ Mark done' button (Reminders list) down to the bottom of the menu. They end up sitting oddly beside it. Make the menu display:block or full-width, or put the sibling buttons on their own row."]},
+      {"screen": "Deadline card after saving", "issues": ["The card header still says 'Nothing has been saved — add a reminder only if this is your real situation.' while one of its deadlines shows '✓ Saved to Reminders'. The header should change once anything is saved."]},
+      {"screen": "Vault bulk bar", "issues": ["After applying a bulk category, the vault-bulk-category select keeps the last value (bulkCat is not reset) while the selection is cleared. Minor.", "Rows for tiny files show '0 KB'. Consider '<1 KB'."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional polish: make the CalendarHandoff menu open as a block or full-width so nearby buttons don't move",
+    "Change the deadline card header text once a deadline from it has been saved",
+    "Reset bulkCat after a bulk category change"
+  ],
+  "critical_code_review_comments": [
+    "App.js session hydrate fetches /reminders with status '' and matches on title|date. A reminder already marked done will still show as 'Saved to Reminders' on the card. That may be intended, but confirm it.",
+    "VaultTools download(): if saveBlob returns false (the user cancels the picker), busy is cleared in finally. That is fine, but no toast tells the user nothing was saved.",
+    "VaultTools select-all checkbox is checked when items is empty (0===0), but the bar is hidden then, so it has no effect."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "100% of requested flows"},
+  "seed_data_creation": "Uploaded 3 TEST_ vault files (949083e3, a091f681, b0b9e951) and bulk-deleted them, so the vault is back to 0. Created reminder TEST_calendar reminder (be04282c) and marked it done. Created reminder 1fc13956 from the deadline card of session 382f92a0 and marked it done. Open reminders are now 0. No Lex messages were sent. Clear and Delete were not run.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login: fetch POST /api/auth/login in the page and store access_token as localStorage aa_token. Also set aa_lex_upl_ack, aa_uk_scope_ack and aa_cookie_consent=rejected. Tools = hybrid-tools-pill (desktop) or hybrid-menu-btn (mobile). Tool tiles: hybrid-tool-vault, hybrid-tool-reminders. Vault PIN is 135790. To reopen a Lex session without sending anything, dispatch window CustomEvent 'aa:continue-case' with detail {session_id}. Wait for hybrid-tools-pill plus about 2s first, then retry if needed. Sessions with deadline cards: 382f92a0-df49-49f7-9c12-32aef39d736e and 052577c8-316a-4741-84d2-4ecb6e3046c6. Add to reminders opens an aa-confirm dialog; the confirm button is aa-confirm-ok. Reminders have no delete endpoint; use done-<id> to clean up. Use add_init_script('window.showSaveFilePicker = undefined') to capture downloads."
+}

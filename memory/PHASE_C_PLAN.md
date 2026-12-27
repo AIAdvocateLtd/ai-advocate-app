@@ -35,7 +35,7 @@
   3. Business jurisdiction default: a business's nation overrides the personal one in business mode.
   4. Business entries in the legal archive.
 
-## C2 — Commercial legal toolkit (reuse first)
+## C2 — Commercial legal toolkit (reuse first) — READY TO START: C1 spaces stamp every tool output, so C2 tools inherit separation automatically
 1. **Contract risk scan (business view):** the existing analyser gains a B2B lens (UCTA, limitation of liability, auto-renewal, termination, IP, late payment).
 2. **Contract library:** reuse analyses + Vault, plus renewal dates to reminders.
 3. **Debt recovery flow:** invoice → Late Payment Act interest/compensation calculator (deterministic, rate table maintained with source) → reminder letter → letter before claim → MCOL/simple-procedure guidance.

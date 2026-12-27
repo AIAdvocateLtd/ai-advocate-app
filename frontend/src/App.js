@@ -2974,7 +2974,9 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
               ) : m.role === "deadlines" ? (
                 <div data-testid={`deadline-card-${i}`} style={{ background: "rgba(220,38,38,0.15)", border: "1px solid #fca5a5", borderRadius: 12, padding: 12, width: "100%", marginTop: 4 }}>
                   <div style={{ color: "#fca5a5", fontWeight: 700, fontSize: 12, marginBottom: 6 }}>⏰ {t(lang, "deadlineFound")}</div>
-                  {m.proposed && <div data-testid={`deadline-proposed-note-${i}`} style={{ color: "var(--text-muted)", fontSize: 11, marginBottom: 8 }}>Worked out from the dates you gave. Nothing has been saved — add a reminder only if this is your real situation.</div>}
+                  {m.proposed && <div data-testid={`deadline-proposed-note-${i}`} style={{ color: "var(--text-muted)", fontSize: 11, marginBottom: 8 }}>{(m.deadlines || []).some(d => d._added)
+                    ? "Worked out from the dates you gave. Saved deadlines are in Settings → Reminders."
+                    : "Worked out from the dates you gave. Nothing has been saved — add a reminder only if this is your real situation."}</div>}
                   {(m.deadlines || []).map((dl, di) => (
                     <div key={di} style={{ marginBottom: 6 }}>
                       <div style={{ color: "var(--text)", fontSize: 13, fontWeight: 600 }}>{dl.title}</div>

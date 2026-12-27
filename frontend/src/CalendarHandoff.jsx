@@ -32,7 +32,7 @@ export function CalendarHandoff({ reminder, api, onDownloadIcs, label, testid })
   };
   const l = links(reminder);
   return (
-    <span style={{ display: "inline-block", position: "relative" }}>
+    <span style={{ display: open ? "block" : "inline-block", position: "relative", width: open ? "100%" : undefined }}>
       <button data-testid={testid} onClick={() => setOpen(o => !o)}
         style={{ marginInlineStart: 6, background: "transparent", color: "var(--gold)", border: "1px solid var(--gold)", borderRadius: 12, padding: "4px 12px", fontSize: 11, fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}>
         <CalendarPlus size={12} /> {label}
