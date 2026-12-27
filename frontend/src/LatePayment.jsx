@@ -46,7 +46,7 @@ export function LatePayment({ lang, api, toast, onClose }) {
       `The app calculated statutory interest under the Late Payment of Commercial Debts (Interest) Act 1998 at ${r.statutory_rate}% a year: ${gbp(r.interest)} to ${ukDate(r.as_of)} ` +
       `(${gbp(r.daily_interest)} a day after that), plus fixed compensation of ${gbp(r.compensation)}. Total now ${gbp(r.total)}. Give 14 days to pay.`;
     onClose();
-    window.dispatchEvent(new CustomEvent("aa:open-lex-with-seed", { detail: { seed, title: "Lex" } }));
+    window.dispatchEvent(new CustomEvent("aa:open-lex-with-seed", { detail: { seed, title: "Lex", prefillOnly: true } }));
   };
   return (
     <div className="modal-bg" data-testid="late-pay-modal" onClick={(e) => e.target === e.currentTarget && onClose()}>

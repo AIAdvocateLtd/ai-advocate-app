@@ -2102,7 +2102,7 @@ const UK_NATIONS = [
 ];
 const ukNation = (j) => (j === "england_wales" ? "england" : ["england", "wales", "scotland", "northern_ireland"].includes(j) ? j : "england");
 
-function LexChat({ lang, country, category, title, onClose, autoMic = false, tier = "free", onSwitchCategory, onSwitchTool, initialSeed = "", resumeSessionId = null, caseId = null, initialFiles = null, hybrid = false, onOpenCase, onChangeLang }) {
+function LexChat({ lang, country, category, title, onClose, autoMic = false, tier = "free", onSwitchCategory, onSwitchTool, initialSeed = "", initialDraft = "", resumeSessionId = null, caseId = null, initialFiles = null, hybrid = false, onOpenCase, onChangeLang }) {
   const [messages, setMessages] = useState([]);
   const [initFilesDone, setInitFilesDone] = useState(!(initialFiles && initialFiles.length));
   const initFilesRef = useRef(false);
@@ -2113,7 +2113,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
   const [hxDrawer, setHxDrawer] = useState(false);
   const [hxNaming, setHxNaming] = useState(null);
   const [hxRenameTick, setHxRenameTick] = useState(0);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(initialDraft || "");  // a prepared draft the customer reviews and sends themselves
   const [busy, setBusy] = useState(false);
   const [lexStatus, setLexStatus] = useState("");
   const streamSid = useRef(null);
@@ -12595,7 +12595,7 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
       const seed = e?.detail?.seed || "";
       const category = e?.detail?.category || "ask_lex";
       const title = e?.detail?.title || "Lex";
-      setModal({ type: "chat", category, title, _initialSeed: seed });
+      setModal(e?.detail?.prefillOnly ? { type: "chat", category, title, _initialDraft: seed } : { type: "chat", category, title, _initialSeed: seed });
     };
     window.addEventListener("aa:open-lex-with-seed", seedHandler);
     // 💬 From CaseFilesModal: continue a case as a Lex chat (resumes the linked
@@ -13054,7 +13054,7 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
           </div>
         </div>
       )}
-      {modal?.type === "chat" && <LexChat lang={lang} country={country} category={modal.category} title={modal.title} autoMic={!!modal.autoMic} initialSeed={modal._initialSeed || ""} resumeSessionId={modal._resumeSession || null} caseId={modal._caseId || null} tier={tier} initialFiles={modal._initialFiles || null} hybrid={IS_HYBRID} onChangeLang={() => setShowLang(true)} onOpenCase={(cid) => setModal({ type: "cases", _openCaseId: cid })} onClose={() => setModal(null)} onSwitchTool={({ tool, doc }) => {
+      {modal?.type === "chat" && <LexChat lang={lang} country={country} category={modal.category} title={modal.title} autoMic={!!modal.autoMic} initialSeed={modal._initialSeed || ""} initialDraft={modal._initialDraft || ""} resumeSessionId={modal._resumeSession || null} caseId={modal._caseId || null} tier={tier} initialFiles={modal._initialFiles || null} hybrid={IS_HYBRID} onChangeLang={() => setShowLang(true)} onOpenCase={(cid) => setModal({ type: "cases", _openCaseId: cid })} onClose={() => setModal(null)} onSwitchTool={({ tool, doc }) => {
         // 🪄 Smart-route: chat detected a letter/contract — jump to the specialist
         // tool, preloading the same doc so the user doesn't re-upload.
         setModal({ type: tool, _initialDoc: doc });

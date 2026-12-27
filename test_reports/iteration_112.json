@@ -1,0 +1,30 @@
+{
+  "summary": "Frontend-only test of the new realistic Lex portrait and Phase C2 Late payment calculator (Business mode), test@advocate.app (Arabic UI). PASS: hybrid home avatar shows /assets/lex-real-320.webp (srcset 320/640) with the realistic man in glasses, dark suit and gold tie. There is a single gold ring: the ::before has a 2px gold border and the hxGlow animation, ::after is none, and the halo and img have no border or box-shadow. The avatar is 170px on desktop (1920x800) and 150px on mobile (390x844). LEX / AI AVATAR labels are present. In the chat view the mic-btn avatar (44px) also uses lex-real-320.webp, and document.images has no lex.jpg or lex-halo.webp on home, business home or chat. Business flow: created 'QA Fictional Ltd', switched to it (page reloaded), and the late-pay-open-btn pill appeared. The calculation for 5000 due 2026-09-30 (today 27 Dec 2026) gave rate '11.75% (3.75% + 8%)', 88 days from 1 October 2026, daily £1.61, interest £141.64, compensation £70.00, total £5,211.64. All 4 source links are present. Switching back to Personal removes the pill. The business profile was removed via biz-remove + aa-confirm-ok. Settings > Manage my data shows only clear-option and del-option, with no Deactivate. ONE BEHAVIOUR MISMATCH: late-pay-draft-btn does not just prefill the chat. It auto-SENDS the seed (LexChat initialSeed calls sendRef.current(initialSeed) after the UPL ack). With this account a 'usage confirmation: 4 units needed, 0 left' modal appeared. I clicked neither OK nor Send, so no AI credit was used.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Late payment -> Draft a payment demand with Lex", "issue": "The brief expects a prefilled message, but the seed is sent automatically. aa:open-lex-with-seed sets modal._initialSeed, and LexChat (App.js ~2438-2446) auto-sends initialSeed once the UPL ack is accepted. This triggers a credit-confirm modal straight away and spends 4 units with no chance to edit. If prefill-only is intended, add a flag (e.g. detail.prefillOnly) that puts the text in the composer instead of sending it.", "affected_selectors": ["[data-testid=late-pay-draft-btn]", "[data-testid=lex-upl-accept]"]}
+    ],
+    "design_issues": [
+      {"screen": "Late payment calculator (Arabic/RTL)", "issues": ["All lp* strings in moreStrings.js are English only. In an Arabic UI the pill and modal show English inside an RTL layout.", "RTL bidi reorders the values: the rate shows as '(8% + 3.75%) 11.75%', days as '(from 1 October 2026) 88', and full stops move to the start of the English notes. Set dir='ltr' or <bdi> on the value spans and notes, or localise the strings."]},
+      {"screen": "Mobile hybrid home 390x844", "issues": ["Minor: the 'Help & support' link under the composer sits on the bright gold wave, so the text has low contrast there."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Decide whether 'Draft a payment demand with Lex' should prefill or auto-send. The brief says prefill, but the code auto-sends and spends credits.",
+    "Add dir=ltr/<bdi> to the late-pay result values and notes, or translate the lp* strings, for RTL languages",
+    "Optional: static mockups in public/proposals/hybrid/*.html still reference lex.jpg/lex-halo.webp. These are not app pages, but update them if they are shown to the director."
+  ],
+  "critical_code_review_comments": [
+    "LatePayment.jsx: the draft seed is built with English text and £ formatting whatever the UI language. This is fine for a UK-law demand, but the Arabic-locale user gets an English prompt that is auto-sent.",
+    "Voice-mode avatar (App.js ~1828) and nav avatar (~12266) were only code-reviewed: both use lex-real-320.webp. They did not render in this flow (voice needs a microphone)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (not requested)", "frontend": "95% (all requested checks pass; draft auto-sends instead of prefilling)"},
+  "seed_data_creation": "Created business profile 'QA Fictional Ltd' (id ea2eed79-aeb4-442e-a76f-0211059ab534) and deleted it via the UI. The account was switched back to Personal mode.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login: POST /api/auth/login returns 'access_token' (not 'token'); set localStorage aa_token + aa_cookie_consent='essential'. A UK-law notice modal appears in Arabic; dismiss it with .modal-bg .btn-gold. The settings path is hybrid-tools-pill -> hybrid-account-settings -> open-manage-data. The confirm dialog uses aa-confirm-ok / aa-confirm-cancel. Do NOT click OK on the credit-confirm modal after late-pay-draft-btn: it sends to the AI."
+}
