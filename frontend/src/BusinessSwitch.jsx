@@ -1,7 +1,8 @@
 // Phase C1 (preview): Personal / Business switch and business profiles. Renders nothing unless Business mode is available.
 import React, { useEffect, useState } from "react";
-import { Briefcase, User, X } from "lucide-react";
+import { Briefcase, User, X, Calculator } from "lucide-react";
 import { ms } from "./moreStrings";
+import { LatePayment } from "./LatePayment";
 
 const EMPTY = { name: "", legal_form: "ltd", nation: "england", sector: "", employees: "1-9", vat_registered: false, company_number: "" };
 const pill = (on) => ({ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 14px", borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: "pointer",
@@ -39,6 +40,7 @@ export function BusinessSwitch({ lang, api, toast, confirm }) {
   const [st, setSt] = useState(null);
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState(null);
+  const [latePay, setLatePay] = useState(false);
   const load = () => api.get("/business/status").then((r) => setSt(r.data)).catch(() => setSt({ available: false }));
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!st || !st.available) return null;
@@ -65,6 +67,12 @@ export function BusinessSwitch({ lang, api, toast, confirm }) {
       <button style={pill(st.mode === "business")} onClick={() => setOpen(true)} data-testid="mode-business-btn">
         <Briefcase size={14} /> {active ? active.name : ms(lang, "bizBusiness")}
       </button>
+      {st.mode === "business" && (
+        <button style={pill(false)} onClick={() => setLatePay(true)} data-testid="late-pay-open-btn">
+          <Calculator size={14} /> {ms(lang, "lpTitle")}
+        </button>
+      )}
+      {latePay && <LatePayment lang={lang} api={api} toast={toast} onClose={() => setLatePay(false)} />}
       {open && (
         <div className="modal-bg" data-testid="business-modal" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
           <div className="modal-card" style={{ padding: 20, maxHeight: "90vh", overflowY: "auto" }}>

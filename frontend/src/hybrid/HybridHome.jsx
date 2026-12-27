@@ -60,7 +60,7 @@ export const HybridHome = ({ lang, user, onMenu, onEmergency, onHelp, onLanguage
       <HybridHeader lang={lang} onMenu={onMenu} onEmergency={onEmergency} onHelp={onHelp} onLanguage={onLanguage} langFlag={langFlag} />
       {children}
       <main className="hx-center">
-        <div className="hx-halo" data-testid="hybrid-lex-avatar"><img src="/assets/lex-halo.webp" alt="Lex" /></div>
+        <div className="hx-halo" data-testid="hybrid-lex-avatar"><img src="/assets/lex-real-320.webp" srcSet="/assets/lex-real-320.webp 320w, /assets/lex-real-640.webp 640w" sizes="170px" alt="Lex, AI legal assistant" /></div>
         <div className="hx-lexname">LEX</div>
         <div className="hx-lexsub">AI AVATAR</div>
         <h1 className="hx-greet hx-serif" data-testid="hybrid-greeting">{hx(lang, greetingKey(), { name: `\u2068${first}\u2069` })}</h1>

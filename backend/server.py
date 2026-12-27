@@ -8,7 +8,7 @@ from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os, logging, uuid, jwt, bcrypt, base64, io, tempfile, re, asyncio, json, time, secrets as _secrets
 from pathlib import Path
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, ValidationError
 from typing import List, Optional, Literal, Tuple
 from datetime import datetime, timezone, timedelta
 
@@ -147,6 +147,7 @@ import support_directory  # noqa: E402
 import phase4  # noqa: E402
 import privacy_scrub  # noqa: E402
 import courtroom  # noqa: E402
+import lex_requests  # noqa: E402
 
 mongo_url = os.environ['MONGO_URL']
 # 🛡️ Resilience config to prevent Sentry NetworkTimeout crashes on transient Atlas hiccups.
@@ -168,6 +169,8 @@ from enc_fields import EncryptedFields  # noqa: E402
 # At-rest encryption of customer-written text; every read through db.<collection> decrypts transparently.
 db.case_items = EncryptedFields(db.case_items, ("title", "preview", "filename"))
 db.sanity_checks = EncryptedFields(db.sanity_checks, ("question", "lex_answer", "user_notes", "firm_response_text", "firm_additional_concerns"))
+for _c in business.SCOPED:  # Business mode (preview): each workspace's records stay in that workspace on every endpoint
+    setattr(db, _c, business.Scoped(getattr(db, _c)))
 
 JWT_SECRET = os.environ['JWT_SECRET']
 EMERGENT_LLM_KEY = os.environ['EMERGENT_LLM_KEY']
@@ -722,6 +725,7 @@ async def get_user(creds: HTTPAuthorizationCredentials = Depends(security), requ
         ai_usage.set_user({"id": user.get("id"), "tier": user_to_public(user).get("tier") or "free"})
         _sp = await business.space_for(db, user)
         business.CURRENT.set(_sp)
+        business.CURRENT_UID.set(user["id"])
         if _sp and _sp.startswith("biz:"):  # business mode: the business's nation decides the law (this request only)
             _bp = await db.business_profiles.find_one({"id": _sp[4:], "user_id": user["id"]}, {"_id": 0, "nation": 1}) or {}
             if _bp.get("nation"):
@@ -2563,6 +2567,28 @@ def _status(text: str) -> str:
     return f"data: {json.dumps({'type': 'status', 'text': text})}\n\n"
 
 
+async def _lex_interrupted(user_id: str, deep_think: bool) -> None:
+    await _refund_lex(user_id, deep_think)  # a request cut off by a restart is never charged
+    await stage3.release(user_id)  # and never leaves the customer locked out of asking again
+    await db.s3_events.find_one_and_delete({"user_id": user_id, "kind": "msg"}, sort=[("at", -1)])  # resending it is not a "duplicate"
+
+
+def _pending_stream(req: dict):
+    async def gen():
+        yield f"data: {json.dumps({'type': 'session', 'session_id': req['session_id'], 'request_id': req['id']})}\n\n"
+        yield f"data: {json.dumps({'type': 'pending', 'status': req['status']})}\n\n"
+    return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache, no-transform"})
+
+
+@api_router.get("/lex/requests/{request_id}")
+async def lex_request_status(request_id: str, user: dict = Depends(get_user)):
+    """pending / completed / failed / interrupted for the customer's own request (no content)."""
+    doc = await lex_requests.status(db, user["id"], request_id, _lex_interrupted)
+    if not doc:
+        raise HTTPException(404, "Not found")
+    return {k: doc.get(k) for k in ("id", "session_id", "status", "refunded", "started_at", "updated_at")}
+
+
 def _hold_stream(message: str = restricted_data.HOLD_MESSAGE):
     async def gen():
         yield f"data: {json.dumps({'type': 'error', 'code': 'lex_incomplete', 'message': message})}\n\n"
@@ -2840,6 +2866,11 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
 
     pub = user_to_public(user)
     tier = pub["tier"]
+    _raw_msg = data.message
+    _fp = lex_requests.fingerprint(user["id"], data.session_id, _raw_msg) if data.session_id else None
+    _dup = await lex_requests.find_active(db, user["id"], _fp) if _fp else None
+    if _dup:  # the same question is already being answered (or just was): reattach, never run or charge it again
+        return _pending_stream(_dup)
 
     # Same auth / paywall / quota checks as /lex/chat
     if data.category in ("court_prep", "employment", "property", "immigration", "medical_negligence"):
@@ -2922,7 +2953,8 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
             _mem_block = privacy_scrub.redact_text(_mem_block)
         system_msg = base_system_msg + cross_memory_block + _mem_block + _mem_note
         if _biz:  # C1: business context; long-term memory stays personal-only for now
-            system_msg += business.prompt_block(await db.business_profiles.find_one({"id": _space[4:], "user_id": user["id"]}, {"_id": 0}))
+            _bpf = await db.business_profiles.find_one({"id": _space[4:], "user_id": user["id"]}, {"_id": 0}) or {}
+            system_msg += business.prompt_block({**_bpf, "name": decrypt_text(_bpf.get("name_enc")) or ""})  # name is stored encrypted
 
         # RAG
         citations: List[dict] = []
@@ -3246,24 +3278,31 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
     _q: asyncio.Queue = asyncio.Queue()
 
     async def _produce():
+        _final = "failed"
         try:
             async for chunk in event_stream():
+                if chunk.startswith('data: {"type": "done"') and '"full_text"' in chunk:
+                    _final = "completed"
                 await _q.put(chunk)
         except Exception:
             logger.exception("Lex stream producer failed")
+            await _refund_lex(user["id"], bool(data.deep_think))
             await _q.put(f"data: {_json.dumps({'type':'error','code':'lex_incomplete','message':lex_output.FAILED_MSG})}\n\n")
         finally:
+            await lex_requests.finish(db, _rid, _final)  # never left "processing"; error paths have already refunded
             await stage3.release(user["id"])
             await _q.put(None)
 
     if not data.session_id:  # known before any work starts, so a dropped stream can always be recovered
         data.session_id = str(uuid.uuid4())
+    _rid = await lex_requests.start(db, user["id"], data.session_id,
+                                    lex_requests.fingerprint(user["id"], data.session_id, _raw_msg), bool(data.deep_think))
     _task = asyncio.create_task(_produce())
     _LEX_TASKS.add(_task)
     _task.add_done_callback(_LEX_TASKS.discard)
 
     async def _released_stream():
-        yield f"data: {_json.dumps({'type': 'session', 'session_id': data.session_id})}\n\n"  # lets the app recover a dropped stream
+        yield f"data: {_json.dumps({'type': 'session', 'session_id': data.session_id, 'request_id': _rid})}\n\n"  # lets the app recover a dropped stream
         while True:
             try:
                 chunk = await asyncio.wait_for(_q.get(), 10)
@@ -8199,6 +8238,9 @@ async def delete_case(case_id: str, user: dict = Depends(get_user)):
 async def delete_case_item(item_id: str, user: dict = Depends(get_user)):
     """Soft-delete a single item within a case (file/photo/recording/letter)."""
     now_iso = datetime.now(timezone.utc).isoformat()
+    _ci = await db.case_items.find_one({"id": item_id, "user_id": user["id"]}, {"_id": 0, "case_id": 1}) or {}
+    if not _ci.get("case_id") or not await db.cases.count_documents({"id": _ci["case_id"], "user_id": user["id"]}, limit=1):
+        raise HTTPException(404, "Item not found")  # the item's case must be in the current workspace
     r = await db.case_items.update_one(
         {"id": item_id, "user_id": user["id"], "deleted_at": {"$in": [None, "", False]}},
         {"$set": {"deleted_at": now_iso}},
@@ -8688,15 +8730,21 @@ async def vault_list(user: dict = Depends(get_user)):
             d["notes_enc"] = decrypt_text(d["notes_enc"])
         out.append(_vault_doc_to_public(d, include_blob=False))
     cap = VAULT_ITEM_CAPS.get(user_to_public(user)["tier"], 5)
-    used = sum(int(i.get("file_size_bytes") or 0) for i in out)
-    return {"items": out, "count": len(out), "usage": {"items": len(out), "item_cap": cap, "remaining": max(0, cap - len(out)),
+    every = await db.vault_items.raw.find({"user_id": user["id"], "deleted": {"$ne": True}},  # allowance covers all workspaces
+                                          {"_id": 0, "file_size_bytes": 1}).to_list(5000)
+    used = sum(int(i.get("file_size_bytes") or 0) for i in every)
+    return {"items": out, "count": len(out), "usage": {"items": len(every), "item_cap": cap, "remaining": max(0, cap - len(every)),
                                                        "bytes": used, "max_file_bytes": VAULT_MAX_FILE_BYTES}}
 
 
 @api_router.post("/vault/items")
-async def vault_add_item(data: VaultItemCreate, user: dict = Depends(get_user)):
+async def vault_add_item(request: Request, user: dict = Depends(get_user)):
     """Store a CLIENT-side encrypted item. Server adds another layer (encrypt_text) on top of
     the already-encrypted blob — defence-in-depth."""
+    try:  # a 12 MB upload is parsed off the event loop (measured: 0.25 s hold-up per upload otherwise)
+        data = await asyncio.to_thread(VaultItemCreate.model_validate_json, await request.body())
+    except ValidationError as e:
+        raise HTTPException(422, e.errors(include_url=False, include_context=False))
     if data.client_id:  # a retried upload that already succeeded returns the stored item
         dup = await db.vault_items.find_one({"user_id": user["id"], "client_id": data.client_id, "deleted": {"$ne": True}},
                                             {"_id": 0, "file_b64": 0})
@@ -8704,7 +8752,7 @@ async def vault_add_item(data: VaultItemCreate, user: dict = Depends(get_user)):
             return _vault_doc_to_public(dup, include_blob=False)
     pub = user_to_public(user)
     cap = VAULT_ITEM_CAPS.get(pub["tier"], 5)
-    current = await db.vault_items.count_documents({"user_id": user["id"], "deleted": {"$ne": True}})
+    current = await db.vault_items.raw.count_documents({"user_id": user["id"], "deleted": {"$ne": True}})  # allowance is account-wide
     if current >= cap:
         raise HTTPException(402, f"Vault limit reached ({current}/{cap}). Upgrade to Pro for unlimited.")
     if data.file_size_bytes > VAULT_MAX_FILE_BYTES:
@@ -8718,7 +8766,7 @@ async def vault_add_item(data: VaultItemCreate, user: dict = Depends(get_user)):
         # Server adds extra encryption layer over what is already client-encrypted
         "notes_enc": encrypt_text(data.notes) if data.notes else None,
         "note_iv": data.note_iv,
-        "file_b64": encrypt_text(data.file_b64),
+        "file_b64": await asyncio.to_thread(encrypt_text, data.file_b64),
         "file_iv": data.file_iv,
         "file_mime": data.file_mime or "application/octet-stream",
         "file_name": data.file_name,
@@ -8864,6 +8912,10 @@ def _sweep_archive_temps(max_age_s: int = 1800) -> int:
     return n
 
 
+_ARCHIVE_SEM = asyncio.Semaphore(1)
+_ARCHIVE_POOL = __import__("concurrent.futures").futures.ThreadPoolExecutor(1, thread_name_prefix="archive")  # one thread: bounded memory
+
+
 @api_router.post("/users/me/archive")
 async def legal_archive(data: ArchiveReq, user: dict = Depends(get_user)):
     """Customer-owned legal archive: one ZIP of everything (optionally AES-256 encrypted with the customer's own password).
@@ -8874,18 +8926,20 @@ async def legal_archive(data: ArchiveReq, user: dict = Depends(get_user)):
     if pw and len(pw) < 10:
         raise HTTPException(400, "Use an archive password of at least 10 characters.")
     _sweep_archive_temps()
-    payload = await _build_user_export(user)
-    at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    tmp = tempfile.NamedTemporaryFile(prefix="aa-archive-", suffix=".zip", delete=False)
-    tmp.close()
-    try:
-        return await _write_archive(tmp.name, payload, pw, at, user)
-    except Exception:
+    async with _ARCHIVE_SEM:  # one archive builds at a time (measured: 3 at once held the server up 0.7s); others queue
+        payload = await _build_user_export(user)
+        at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        tmp = tempfile.NamedTemporaryFile(prefix="aa-archive-", suffix=".zip", delete=False)
+        tmp.close()
         try:
-            os.unlink(tmp.name)  # a failed build never leaves a file behind
-        except OSError:
-            pass
-        raise
+            with business.all_spaces():
+                return await _write_archive(tmp.name, payload, pw, at, user)
+        except BaseException:  # includes a cancelled (disconnected) request
+            try:
+                os.unlink(tmp.name)  # a failed or interrupted build never leaves a file behind
+            except OSError:
+                pass
+            raise
 
 
 def _archive_core(z, payload: dict, pw: str, at: str, safe) -> None:
@@ -8924,14 +8978,15 @@ async def _write_archive(path: str, payload: dict, pw: str, at: str, user: dict)
     with pyzipper.AESZipFile(path, "w", **kw) as z:
         if pw:
             z.setpassword(pw.encode())
-        await asyncio.to_thread(_archive_core, z, payload, pw, at, safe)  # CPU work off the event loop (health checks stay fast)
+        _run = lambda f, *a: asyncio.get_running_loop().run_in_executor(_ARCHIVE_POOL, f, *a)
+        await _run(_archive_core, z, payload, pw, at, safe)  # CPU work off the event loop (health checks stay fast)
         manifest, total = [], 0
         async for v in db.vault_items.find({"user_id": user["id"], "deleted": {"$ne": True}}, {"_id": 0}):
             size = int(v.get("file_size_bytes") or 0)
             entry = {"id": v["id"], "title": v.get("title"), "category": v.get("category"), "file_name": v.get("file_name"),
                      "file_mime": v.get("file_mime"), "file_iv": v.get("file_iv"), "created_at": v.get("created_at")}
             if total + size <= ARCHIVE_VAULT_MAX_BYTES:
-                await asyncio.to_thread(lambda v=v: z.writestr(f"vault/{v['id']}.enc", decrypt_text(v.get("file_b64")) or ""))  # still PIN-locked
+                await _run(lambda v=v: z.writestr(f"vault/{v['id']}.enc", decrypt_text(v.get("file_b64")) or ""))  # still PIN-locked
                 total += size
                 entry["included"] = True
             else:
@@ -8953,6 +9008,11 @@ async def gdpr_export_my_data(user: dict = Depends(get_user)):
 
 
 async def _build_user_export(user: dict) -> dict:
+    with business.all_spaces():  # the customer's archive/export covers every workspace
+        return await _build_user_export_all(user)
+
+
+async def _build_user_export_all(user: dict) -> dict:
     """Shared helper for GDPR export — used by both the direct-download endpoint
     (GET /users/me/export) and the email-me-my-data endpoint
     (POST /users/me/export-email). Returns the full user data as a plain dict."""
@@ -9292,7 +9352,7 @@ async def account_options(user: dict = Depends(get_user)):
     return {"has_password": bool((full or {}).get("password_hash")), "email": acct.mask_email(user.get("email", "")),
             "paid_subscription": active, "cancel_at_period_end": bool(user.get("cancel_at_period_end")),
             "period_end": user.get("subscription_current_period_end"),
-            "reminders": await db.reminders.count_documents({"user_id": user["id"], "deleted_at": {"$in": [None, "", False]}})}
+            "reminders": await db.reminders.raw.count_documents({"user_id": user["id"], "deleted_at": {"$in": [None, "", False]}})}
 
 
 @api_router.post("/users/me/clear-data")
@@ -9301,7 +9361,8 @@ async def clear_my_data(data: AccountAction, user: dict = Depends(get_user)):
     if (data.confirm or "").strip().upper() != "CLEAR":
         raise HTTPException(400, "Type CLEAR to confirm.")
     await _fresh_auth(user, data.password, data.email_code)
-    rep = await account_erasure.clear_data(db, user["id"])
+    with business.all_spaces():  # every workspace, personal and business
+        rep = await account_erasure.clear_data(db, user["id"])
     prev = (await db.users.find_one({"id": user["id"]}, {"_id": 0, "lex_memory": 1}) or {}).get("lex_memory") or {}
     await db.users.update_one({"id": user["id"]}, {"$set": {
         "lex_memory": {k: prev[k] for k in ("enabled", "chosen_at") if k in prev} | {"wiped_at": datetime.now(timezone.utc).isoformat()},
@@ -9355,7 +9416,8 @@ async def gdpr_delete_my_account(data: AccountAction, user: dict = Depends(get_u
             logger.warning(f"Failed to cancel Stripe sub during account deletion: {e}")
             retain = {"stripe_subscription_id": sub_id, "stripe_cancel_failed": True}  # so billing can still be stopped
     # 2) Lock the account, erase personal data everywhere, anonymise records kept for a stated reason
-    rep = await account_erasure.erase_user(db, uid, user.get("email"), JWT_SECRET, retain)
+    with business.all_spaces():
+        rep = await account_erasure.erase_user(db, uid, user.get("email"), JWT_SECRET, retain)
     if rep["status"] != "complete":
         logger.warning(f"Account deletion incomplete for user {uid}: {rep['failed']} (sweeper will retry)")
         return {"deleted": True, "message": "Your account is closed and your data is being deleted. "
@@ -14270,7 +14332,7 @@ Return STRICT JSON only (no markdown):
 
 Be honest, plain, and protective of the user. Flag auto-renewing clauses, one-sided variation rights, broad indemnities, overlong restrictive covenants, hidden fees, foreign-jurisdiction clauses, anything below statutory minimums (e.g. UK minimum wage / holiday).
 If the document is NOT a contract, set contract_type=\"other\" and verdict_one_liner=\"This does not appear to be a contract.\"
-""" + content_guard.RULES
+""" + content_guard.RULES + business.contract_lens()
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"contract-{uuid.uuid4()}", system_message=sysmsg)\
         .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(2800))
     if await immigration_scope.check(extracted_text[:30000], country, strict=True):
@@ -14408,7 +14470,7 @@ Return STRICT JSON only (no markdown):
 
 Be honest, plain, and protective of the user. Flag auto-renewing clauses, one-sided variation rights, broad indemnities, overlong restrictive covenants, hidden fees, foreign-jurisdiction clauses, anything below statutory minimums (e.g. UK minimum wage / holiday).
 If the document is NOT a contract, set contract_type=\"other\" and verdict_one_liner=\"This does not appear to be a contract.\"
-""" + content_guard.RULES
+""" + content_guard.RULES + business.contract_lens()
     chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"contract-{uuid.uuid4()}", system_message=sysmsg)\
         .with_model("anthropic", "claude-sonnet-5-5").with_params(**_tool_params(2800))
     try:
@@ -20037,6 +20099,14 @@ async def _translate_email(lang: str, subject: str, html: str):
 @app.on_event("startup")
 async def startup():
     _sweep_archive_temps(0)  # nothing is mid-download at boot
+    try:
+        _n = await lex_requests.interrupt_all(db, _lex_interrupted)
+        if _n:
+            logger.info(f"lex requests interrupted by restart: {_n} (refunded)")
+        await db.lex_requests.create_index([("user_id", 1), ("fp", 1), ("started_at", -1)])
+        await db.lex_requests.create_index("id", unique=True)
+    except Exception as e:
+        logger.warning(f"lex request recovery: {e!r}")
     async def _loop_watchdog():  # evidence for health-probe failures: logs whenever the event loop is held up
         while True:
             t0 = time.monotonic()
@@ -20045,6 +20115,7 @@ async def startup():
             if lag > 0.8:
                 logger.warning(f"event loop stalled {lag:.1f}s")
     asyncio.create_task(_loop_watchdog())
+    asyncio.create_task(asyncio.to_thread(__import__, "litellm"))  # loaded once at boot, not inside the first customer's question
     async def _encrypt_legacy():
         for col in (db.case_items, db.sanity_checks):
             try:

@@ -68,6 +68,80 @@ def listq() -> dict:
     return space_q(CURRENT.get())
 
 
+CURRENT_UID: ContextVar = ContextVar("aa_space_uid", default=None)
+SCOPED = ("conversations", "cases", "reminders", "legal_files", "vault_items", "contract_analyses")
+
+
+def _scope(flt):
+    """Adds the current workspace to the signed-in customer's own queries (server-side isolation for every endpoint)."""
+    sp, uid = CURRENT.get(), CURRENT_UID.get()
+    if sp and uid and isinstance(flt, dict) and "space" not in flt and flt.get("user_id") == uid:
+        return {**flt, **space_q(sp)}
+    return flt
+
+
+def _tag(doc):
+    sp, uid = CURRENT.get(), CURRENT_UID.get()
+    if sp and uid and isinstance(doc, dict) and "space" not in doc and doc.get("user_id") == uid:
+        return {**doc, "space": sp}
+    return doc
+
+
+class Scoped:
+    """Collection wrapper: reads, updates and deletes of the customer's own records stay inside the current workspace;
+    new records are filed in it. `.raw` is the unscoped collection (account-wide allowances, erasure, full archive)."""
+
+    def __init__(self, col):
+        self.raw = col
+
+    def __getattr__(self, name):
+        return getattr(self.raw, name)
+
+    def find(self, filter=None, *a, **k):
+        return self.raw.find(_scope(filter or {}), *a, **k)
+
+    def aggregate(self, pipeline, *a, **k):
+        p = list(pipeline)
+        if p and "$match" in p[0]:
+            p[0] = {"$match": _scope(p[0]["$match"])}
+        return self.raw.aggregate(p, *a, **k)
+
+    async def distinct(self, key, filter=None, *a, **k):
+        return await self.raw.distinct(key, _scope(filter or {}), *a, **k)
+
+    async def insert_one(self, doc, *a, **k):
+        d = _tag(doc)
+        r = await self.raw.insert_one(d, *a, **k)
+        if d is not doc and isinstance(doc, dict) and "_id" in d:
+            doc["_id"] = d["_id"]
+        return r
+
+    async def insert_many(self, docs, *a, **k):
+        return await self.raw.insert_many([_tag(d) for d in docs], *a, **k)
+
+
+def _scoped_method(name):
+    async def m(self, filter, *a, **k):
+        return await getattr(self.raw, name)(_scope(filter), *a, **k)
+    m.__name__ = name
+    return m
+
+
+for _n in ("find_one", "count_documents", "update_one", "update_many", "replace_one", "delete_one", "delete_many",
+           "find_one_and_update", "find_one_and_delete", "find_one_and_replace"):
+    setattr(Scoped, _n, _scoped_method(_n))
+
+
+class all_spaces:
+    """Account-wide work (Clear My Data, account deletion, full archive/export) sees every workspace."""
+
+    def __enter__(self):
+        self._t = CURRENT.set(None)
+
+    def __exit__(self, *exc):
+        CURRENT.reset(self._t)
+
+
 _FORM_LABEL = {"sole_trader": "sole trader", "partnership": "partnership", "ltd": "private limited company",
                "llp": "limited liability partnership", "cic_charity": "community interest company or charity", "other": "other"}
 
@@ -100,6 +174,21 @@ def prompt_block(profile: dict) -> str:
             "business's details.")
 
 
+def contract_lens() -> str:
+    """C2: in Business mode the existing contract analyser reads the contract from the business's side (B2B lens)."""
+    if not (CURRENT.get() or "").startswith("biz:"):
+        return ""
+    return ("\n\nBUSINESS CONTRACT LENS — the customer is a business reviewing this for its business. Consumer protections "
+            "(Consumer Rights Act 2015) generally do not apply between businesses; assess exclusion and limitation clauses "
+            "against the Unfair Contract Terms Act 1977 reasonableness test (in Scotland, the equivalent UCTA Part II rules). "
+            "Specifically flag: limitation and exclusion of liability (caps, carve-outs for death/personal injury and fraud), "
+            "indemnities, auto-renewal and notice windows (state the renewal or notice date if the contract gives one), "
+            "termination rights on both sides, payment terms and late-payment interest (note when no rate is set, so statutory "
+            "interest under the Late Payment of Commercial Debts (Interest) Act 1998 may apply), IP ownership and licences, "
+            "confidentiality, data protection (UK GDPR controller/processor terms), governing law and jurisdiction, and "
+            "personal guarantees by directors. Put renewal, notice and termination dates in the clauses' plain_english text.")
+
+
 class Profile(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
     legal_form: str = "other"
@@ -108,6 +197,12 @@ class Profile(BaseModel):
     employees: Optional[str] = None
     vat_registered: bool = False
     company_number: Optional[str] = Field(None, max_length=12)
+
+
+class LatePayReq(BaseModel):
+    amount: float = Field(..., gt=0, le=100_000_000)
+    due_date: str
+    contract_rate: bool = False
 
 
 class ModeReq(BaseModel):
@@ -184,6 +279,19 @@ def build_router(db, get_user, encrypt_text, decrypt_text):
         if (user.get("business") or {}).get("profile_id") == pid:
             await db.users.update_one({"id": user["id"]}, {"$set": {"business": {"mode": "personal"}}})
         return {"deleted": bool(res.deleted_count)}
+
+    @r.post("/business/late-payment")
+    async def late_payment_calc(data: LatePayReq, user: dict = Depends(get_user)):
+        """C2: statutory interest + fixed compensation for an unpaid business invoice (deterministic, no AI)."""
+        import late_payment
+        await _need(user)
+        if not (CURRENT.get() or "").startswith("biz:"):
+            raise HTTPException(400, "Switch to one of your businesses to use this calculator.")
+        try:
+            due = datetime.fromisoformat(data.due_date).date()
+            return late_payment.calculate(data.amount, due, datetime.now(timezone.utc).date(), data.contract_rate)
+        except ValueError as e:
+            raise HTTPException(400, str(e) if "Invalid isoformat" not in str(e) else "Enter the payment due date.")
 
     @r.post("/business/mode")
     async def set_mode(data: ModeReq, user: dict = Depends(get_user)):

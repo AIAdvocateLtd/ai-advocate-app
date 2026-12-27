@@ -1,0 +1,157 @@
+{
+ "concurrent": {
+  "wall_secs": 29.9,
+  "health": {
+   "probes": 248,
+   "p50_ms": 7,
+   "p95_ms": 82,
+   "max_ms": 399,
+   "over_1s": 0,
+   "non_200": 0
+  },
+  "memory_mb": {
+   "baseline": 316,
+   "peak": 820,
+   "end": 820
+  },
+  "archive_temp_files": {
+   "peak_during": 2,
+   "after": 0
+  },
+  "results": {
+   "archive_alice_pw": {
+    "status": 200,
+    "mb": 39.7,
+    "secs": 23.41,
+    "aborted": false
+   },
+   "archive_bob_plain": {
+    "status": 200,
+    "mb": 39.7,
+    "secs": 13.06,
+    "aborted": false
+   },
+   "archive_alice_2": {
+    "status": 200,
+    "mb": 39.7,
+    "secs": 8.16,
+    "aborted": false
+   },
+   "archive_bob_aborted": {
+    "status": 200,
+    "mb": 0.1,
+    "secs": 17.5,
+    "aborted": true
+   },
+   "lex_bob_1": {
+    "status": 200,
+    "secs": 7.91,
+    "types": [
+     "session",
+     "meta",
+     "token",
+     "token",
+     "done"
+    ],
+    "session_id": "16c8626c-78c7-499e-b8b4-fb21565ad991",
+    "request_id": "3e72da7c-d0e6-48f4-8a07-2b56faafb8cd",
+    "answer_ok": true,
+    "citations": 1,
+    "deadlines": 1
+   },
+   "lex_carol_dropped": {
+    "dropped": true,
+    "session_id": "39e2db67-38c2-45e2-a7d2-af763c406813",
+    "request_id": "40427107-e674-4553-bb28-1fc151baf379",
+    "secs": 1.8291111050057225
+   },
+   "vault_carol": {
+    "uploaded": 4,
+    "downloaded": 4,
+    "secs": 2.9
+   },
+   "lex_carol_resend": {
+    "status": 200,
+    "secs": 0.03,
+    "types": [
+     "session",
+     "pending"
+    ],
+    "session_id": "39e2db67-38c2-45e2-a7d2-af763c406813",
+    "request_id": "40427107-e674-4553-bb28-1fc151baf379",
+    "answer_ok": false,
+    "citations": 0,
+    "deadlines": 0
+   },
+   "carol_recovery": {
+    "states": [
+     "completed"
+    ],
+    "final": "completed",
+    "refunded": false,
+    "secs": 0.1,
+    "answer_ok": true,
+    "citations": 1,
+    "deadlines": 1
+   },
+   "lex_alice_after": {
+    "status": 200,
+    "secs": 5.35,
+    "types": [
+     "session",
+     "meta",
+     "token",
+     "token",
+     "done"
+    ],
+    "session_id": "d47e6f00-5dfb-433c-9f19-7d3332442f6c",
+    "request_id": "f73a63b5-f7c8-4894-9e87-8409ee382abf",
+    "answer_ok": true,
+    "citations": 1,
+    "deadlines": 0
+   }
+  },
+  "lex_allowance_used": {
+   "alice": 1,
+   "bob": 1,
+   "carol": 1
+  },
+  "lex_runs_recorded": {
+   "alice": 1,
+   "bob": 1,
+   "carol": 1
+  }
+ },
+ "stuck_request": {
+  "status_after_20min": "interrupted",
+  "refunded": true,
+  "other_customer_http": 404
+ },
+ "restart": {
+  "restart_secs": 30.9,
+  "recovery": {
+   "states": [
+    "interrupted"
+   ],
+   "final": "interrupted",
+   "refunded": true,
+   "secs": 0.0,
+   "answer_ok": false,
+   "citations": 0,
+   "deadlines": 0
+  },
+  "allowance": {
+   "before": 1,
+   "while_running": 2,
+   "after_restart": 1,
+   "after_retry": 2
+  },
+  "resend_after_restart": {
+   "status": 200,
+   "answer_ok": true,
+   "secs": 26.86
+  }
+ },
+ "pending_left_anywhere": 0,
+ "temp_archives_left": 0
+}

@@ -524,7 +524,7 @@ const LexAvatar = ({ size = 70, recording = false, onClick }) => (
   <div className={`lex-circle ${recording ? "recording" : ""}`} onClick={onClick}
        style={{ width: size, height: size, padding: 0, overflow: "hidden",
                 background: "#000" }} data-testid="lex-avatar">
-    <img src="/assets/lex.jpg" alt="Lex"
+    <img src="/assets/lex-real-320.webp" alt="Lex"
          style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%",
                   mixBlendMode: "lighten" }} />
   </div>
@@ -1825,7 +1825,7 @@ function VoiceModeOverlay({ lang, country, category, initialText, onClose }) {
           marginBottom: 26,
           animation: phase === "listening" ? "voicePulse 1.6s ease-in-out infinite" : "none",
         }}>
-          <img src="/assets/lex.jpg" alt="Lex" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%", mixBlendMode: "lighten" }} />
+          <img src="/assets/lex-real-320.webp" alt="Lex" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%", mixBlendMode: "lighten" }} />
         </div>
 
         <div data-testid="voice-mode-phase" style={{ fontSize: 14, color: "var(--gold)", letterSpacing: "0.08em", textTransform: "uppercase", fontFamily: "Cinzel, serif", marginBottom: 16 }}>
@@ -2117,6 +2117,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
   const [busy, setBusy] = useState(false);
   const [lexStatus, setLexStatus] = useState("");
   const streamSid = useRef(null);
+  const streamRid = useRef(null);
   const [sessionId, setSessionId] = useState(null);
   const [deepThink, setDeepThink] = useState(false);
   const [dtUsed, setDtUsed] = useState(null); // {used, limit}
@@ -2493,6 +2494,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
     let incomplete = false;
     let started = false;
     streamSid.current = sessionId || null;
+    streamRid.current = null;
     // A dropped connection (iPhone lock/app switch, network change): Lex keeps working on the server; fetch the saved
     // answer for this question without sending it again (no second AI run or charge).
     const recoverSaved = async (sid0) => {
@@ -2501,6 +2503,11 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
       for (let i = 0; i < 72; i++) {  // up to 6 minutes: long research and verification still finish
         await new Promise(r => setTimeout(r, i < 3 ? 3000 : 5000));
         try {
+          if (streamRid.current) {  // the server says whether this request is still running, finished or was cut off
+            const st = (await api.get(`/lex/requests/${streamRid.current}`)).data?.status;
+            if (st === "failed" || st === "interrupted") { setLexStatus(""); return { failed: true }; }
+            if (st === "pending") continue;
+          }
           if (!sid) {
             const ss = (await api.get("/lex/sessions")).data || [];
             sid = (ss.find(x => (x.last_message || "").trim().slice(0, 100) === text.trim().slice(0, 100)) || {}).session_id || null;
@@ -2615,8 +2622,11 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
           if (payload.type === "session") {
             finalMeta = { ...(finalMeta || {}), session_id: payload.session_id };
             streamSid.current = payload.session_id;
+            streamRid.current = payload.request_id || null;
+            if (payload.session_id) setSessionId(payload.session_id);
             continue;
           }
+          if (payload.type === "pending") continue;  // same question already in progress: wait for its saved answer below
           if (payload.type === "meta") {
             finalMeta = payload;
             setSessionId(payload.session_id);
@@ -2652,7 +2662,10 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
       // fetch it from this conversation. Sources are never shown on their own in place of an answer.
       if (!incomplete && !(finalDone && stripMarkers(assembled).trim())) {
         const saved = await recoverSaved(finalMeta?.session_id);
-        if (saved) {
+        if (saved?.failed) {
+          assembled = t(lang, "lexFailedRetry"); incomplete = true;
+          setMessages(ms => ms.map((mm, idx) => idx === lexMsgIndex ? { ...mm, citations: [], interrupted: true } : mm));
+        } else if (saved) {
           assembled = saved.assistant_response;
           finalDone = { ...(finalDone || {}), full_text: saved.assistant_response, citations: saved.citations || [],
                         proposed_reminders: saved.proposed_reminders || [], deep_think_used: !!saved.deep_think_used };
@@ -2700,7 +2713,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
         const saved = await recoverSaved(streamSid.current);
         setMessages(m => {
           const base = m.filter(x => !(x.role === "lex" && x._typing));  // drop the half-streamed bubble
-          if (!saved) return [...base, { role: "lex", content: t(lang, "lexInterrupted"), interrupted: true }];
+          if (!saved || saved.failed) return [...base, { role: "lex", content: t(lang, saved?.failed ? "lexFailedRetry" : "lexInterrupted"), interrupted: true, notice: true }];
           const dl = saved.proposed_reminders || [];
           return [...base, { role: "lex", content: saved.assistant_response, at: saved.created_at, citations: saved.citations || [],
                              model: saved.model_used, deepThink: !!saved.deep_think_used, recovered: true },
@@ -3362,7 +3375,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
             {recording ? (
               <Square size={18} style={{ color: "var(--danger)" }} />
             ) : (
-              <img src="/assets/lex.jpg" alt="Lex"
+              <img src="/assets/lex-real-320.webp" alt="Lex"
                    style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%", mixBlendMode: "lighten" }} />
             )}
           </button>
@@ -12250,7 +12263,7 @@ function BottomNav({ lang, active = "home", onNav, hasAccess, requireSub, badges
           display: "flex", alignItems: "center", justifyContent: "center",
           boxShadow: "0 4px 22px rgba(247,201,72,0.55)",
         }}>
-          <img src="/assets/lex.jpg" alt="Lex" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%", mixBlendMode: "lighten" }} />
+          <img src="/assets/lex-real-320.webp" alt="Lex" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%", mixBlendMode: "lighten" }} />
         </div>
       </div>
       {rightPadded.map((k, i) => renderSlot(k, `R${i}`))}

@@ -97,6 +97,7 @@ export const STRINGS = {
     supportInUK: "In the UK:", supportInEU: "In the EU:",
     supportLocalEmergencyOther: "Contact your local emergency services.",
     lexReconnecting: "Reconnecting… Lex is still working on your answer and it will appear here. You won't be charged twice.",
+    lexFailedRetry: "Lex couldn't finish this answer because our service restarted. Nothing was used from your allowance. Please send your question again.",
     lexInterrupted: "The connection was interrupted. Lex keeps working on your question and saves the answer to this conversation — reopen it shortly. You won't be charged twice.",
     appName: "AI ADVOCATE", tagline: "AI legal assistant in your pocket",
     selectLanguage: "Select Language", ok: "OK",
