@@ -12,7 +12,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 
 load_dotenv("/app/backend/.env")
 load_dotenv("/app/frontend/.env")
-API = os.environ["REACT_APP_BACKEND_URL"].rstrip("/") + "/api"
+API = "http://localhost:8001/api"
 PW = "LedgerTest123!"
 
 
@@ -48,7 +48,8 @@ def test_deleted_account_cannot_come_back_after_restore():
     user, conv, case = _snapshot(uid, email)
     run(_insert(user, conv, case))  # "backup" taken now
     tok = requests.post(f"{API}/auth/login", json={"email": email, "password": PW}, timeout=30).json()["access_token"]
-    r = requests.delete(f"{API}/users/me", headers={"Authorization": f"Bearer {tok}"}, timeout=60)
+    r = requests.delete(f"{API}/users/me", json={"password": PW, "confirm": "DELETE"},
+                        headers={"Authorization": f"Bearer {tok}"}, timeout=60)
     assert r.status_code == 200 and r.json()["deleted"]
 
     async def after_delete():
@@ -89,7 +90,8 @@ def test_restored_account_blocked_before_reconcile():
     user, conv, case = _snapshot(uid, email)
     run(_insert(user, conv, case))
     tok = requests.post(f"{API}/auth/login", json={"email": email, "password": PW}, timeout=30).json()["access_token"]
-    assert requests.delete(f"{API}/users/me", headers={"Authorization": f"Bearer {tok}"}, timeout=60).status_code == 200
+    assert requests.delete(f"{API}/users/me", json={"password": PW, "confirm": "DELETE"},
+                        headers={"Authorization": f"Bearer {tok}"}, timeout=60).status_code == 200
 
     async def restore_user_only():
         db = _db()

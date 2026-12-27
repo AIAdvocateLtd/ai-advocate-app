@@ -805,7 +805,7 @@ def flag_conflicts(answer: str, items: list, customer_text: str = "") -> Tuple[s
 _ET_Q = re.compile(r"\b(employ\w*|dismiss\w*|sacked|fired|redundan\w*|tribunal|acas|wages?|holiday pay|discriminat\w*|"
                    r"pregnan\w*|maternity|harass\w*|victimis\w*)\b", re.I)
 _EMP_CTX = re.compile(r"\b(employ\w*|job|work(?:place|ing|ed)?|boss|manager|colleague|dismiss\w*|sacked|fired|redundan\w*|"
-                      r"acas|employment tribunal|wages?|salary|holiday pay|payslip|contract of employment|HR)\b", re.I)
+                      r"acas|employment tribunal|wages?|salary|holiday pay|payslip|contract of employment|HR|my (?:hours|shifts|rota))\b", re.I)
 _SERIES_Q = re.compile(r"\b(wages?|holiday pay|deduct\w*|not paid|hasn'?t paid|unpaid|underpaid)\b", re.I)
 _CONT_Q = re.compile(r"\b(discriminat\w*|pregnan\w*|maternity|harass\w*|victimis\w*|treated|bullied)\b", re.I)
 

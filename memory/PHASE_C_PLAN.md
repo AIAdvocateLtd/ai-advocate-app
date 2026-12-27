@@ -28,6 +28,7 @@
   - `space` separation of conversations, sessions, cases and auto-created cases.
   - Cross-conversation memory is scoped to the current space; long-term memory stays personal-only.
   - Profiles are included in account erasure.
+- **Done 28 Dec:** separate Vault, documents, letters, contracts and reminders per business; business nation used for the law; detail reads blocked across spaces.
 - **Next:**
   1. Business Legal Vault: Vault items gain a `space` field, shown separately per business.
   2. Space separation for legal_files, contract analyses, letters and reminders.

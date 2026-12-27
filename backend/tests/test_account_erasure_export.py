@@ -205,11 +205,11 @@ def test_large_accounts_flagged_when_truncated(monkeypatch):
     assert "first 3 of 5 conversations" in server._render_user_export_html(p)
 
 
-def test_export_requires_login():
-    from fastapi.testclient import TestClient
-    c = TestClient(server.app)
-    assert c.post("/api/users/me/export-email").status_code in (401, 403)
-    assert c.delete("/api/users/me").status_code in (401, 403)
+def test_export_requires_login():  # over HTTP: TestClient here clashed with the module's Motor event loop
+    import requests
+    assert requests.post("http://localhost:8001/api/users/me/export-email").status_code in (401, 403)
+    assert requests.delete("http://localhost:8001/api/users/me", json={}).status_code in (401, 403)
+    assert requests.post("http://localhost:8001/api/users/me/archive", json={}).status_code in (401, 403)
 
 
 def test_preview_customer_data_untouched():

@@ -710,6 +710,12 @@ async def get_user(creds: HTTPAuthorizationCredentials = Depends(security), requ
                 _ss.set_user({"id": user.get("id"), "email": user.get("email"), "tier": user.get("tier")})
             except Exception: pass
         ai_usage.set_user({"id": user.get("id"), "tier": user_to_public(user).get("tier") or "free"})
+        _sp = await business.space_for(db, user)
+        business.CURRENT.set(_sp)
+        if _sp and _sp.startswith("biz:"):  # business mode: the business's nation decides the law (this request only)
+            _bp = await db.business_profiles.find_one({"id": _sp[4:], "user_id": user["id"]}, {"_id": 0, "nation": 1}) or {}
+            if _bp.get("nation"):
+                user = {**user, "personal_jurisdiction": user.get("jurisdiction"), "jurisdiction": _bp["nation"]}
         return user
     except jwt.ExpiredSignatureError:
         raise HTTPException(401, "Token expired")
@@ -814,7 +820,9 @@ async def set_uk_jurisdiction(data: UKJurisdictionPayload, user: dict = Depends(
 
 
 def user_to_public(u: dict) -> dict:
-    out = {k: v for k, v in u.items() if k not in ("_id", "password_hash")}
+    out = {k: v for k, v in u.items() if k not in ("_id", "password_hash", "personal_jurisdiction")}
+    if "personal_jurisdiction" in u:  # settings always show and save the personal home nation
+        out["jurisdiction"] = u["personal_jurisdiction"]
     # Compute trial status
     trial_end = u.get("trial_end_date")
     if isinstance(trial_end, str):
@@ -3407,7 +3415,7 @@ async def get_timeline(user: dict = Depends(get_user)):
     try:
         cursor = db.conversations.aggregate([
             {"$match": {"user_id": user_id,
-                        "deleted_at": {"$in": [None, "", False]}}},
+                        "deleted_at": {"$in": [None, "", False]}, **business.listq()}},
             {"$sort": {"created_at": 1}},
             {"$group": {
                 "_id": "$session_id",
@@ -3449,7 +3457,7 @@ async def get_timeline(user: dict = Depends(get_user)):
 
     # Reminders / deadlines
     try:
-        async for r in db.reminders.find({"user_id": user_id, "deleted_at": {"$in": [None, "", False]}}, {"_id": 0}).sort("due_at", 1).limit(50):
+        async for r in db.reminders.find({"user_id": user_id, "deleted_at": {"$in": [None, "", False]}, **business.listq()}, {"_id": 0}).sort("due_at", 1).limit(50):
             items.append({
                 "kind": "deadline",
                 "id": r.get("id"),
@@ -3464,7 +3472,7 @@ async def get_timeline(user: dict = Depends(get_user)):
 
     # Vault items (count only — content is client-encrypted)
     try:
-        vault_count = await db.vault_items.count_documents({"user_id": user_id})
+        vault_count = await db.vault_items.count_documents({"user_id": user_id, **business.listq()})
     except Exception:
         vault_count = 0
 
@@ -3528,7 +3536,7 @@ async def list_sessions(user: dict = Depends(get_user)):
 @api_router.get("/lex/sessions/{session_id}")
 async def get_session(session_id: str, user: dict = Depends(get_user)):
     msgs = await db.conversations.find(
-        {"user_id": user["id"], "session_id": session_id},
+        {"user_id": user["id"], "session_id": session_id, **business.listq()},
         {"_id": 0}
     ).sort("created_at", 1).to_list(500)
     for m in msgs:
@@ -5327,14 +5335,14 @@ Output the FULL letter, properly formatted (sender block, date, recipient block,
         "letter": encrypt_text(letter), "language": data.language, "country": data.country,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
-    await db.legal_files.insert_one(rec)
+    await db.legal_files.insert_one({**rec, **business.stamp()})
     return {"id": rec["id"], "title": tpl["title"], "letter": letter}
 
 
 @api_router.get("/letters/mine")
 async def my_letters(user: dict = Depends(get_user)):
     """Every letter Lex has written for this user (Letter Library + Letter Writer)."""
-    q = {"user_id": user["id"], "deleted_at": {"$in": [None, "", False]},
+    q = {"user_id": user["id"], "deleted_at": {"$in": [None, "", False]}, **business.listq(),
          "$or": [{"kind": "letter"}, {"type": {"$in": ["letter", "legal_letter"]}}]}
     out = []
     async for f in db.legal_files.find(q, {"_id": 0}).sort("created_at", -1).limit(200):
@@ -5484,14 +5492,14 @@ async def analyze_contract(
         "language": language,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
-    await db.legal_files.insert_one(doc.copy())
+    await db.legal_files.insert_one({**doc, **business.stamp()})
     doc.pop("_id", None)
     return {"id": doc["id"], "filename": doc["filename"], "analysis": doc["analysis"], "created_at": doc["created_at"]}
 
 @api_router.get("/legal-files")
 async def list_files(user: dict = Depends(get_user)):
     files = await db.legal_files.find(
-        {"user_id": user["id"], "deleted_at": {"$in": [None, "", False]}}, {"_id": 0}
+        {"user_id": user["id"], "deleted_at": {"$in": [None, "", False]}, **business.listq()}, {"_id": 0}
     ).sort("created_at", -1).to_list(100)
     for f in files:
         for k in ("letter", "content"):
@@ -5555,6 +5563,7 @@ Output ONLY the letter (no extra commentary)."""
         await content_guard.record(db, "legal_letter", _dk)
         letter = (letter or "").rstrip() + f"\n\n**Notes for you — not part of the letter**\n- {content_guard.notice(data.language)}"
     await db.legal_files.insert_one({
+        **business.stamp(),
         "id": str(uuid.uuid4()),
         "user_id": user["id"],
         "filename": f"{data.letter_type} - {data.recipient}.txt",
@@ -5639,7 +5648,7 @@ async def analyze_recording(
         "location_accuracy_m": location_accuracy_m,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
-    await db.legal_files.insert_one(rec.copy())
+    await db.legal_files.insert_one({**rec, **business.stamp()})
     rec.pop("_id", None)
     return rec
 
@@ -7073,7 +7082,7 @@ async def analyze_evidence(
         "language": language,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
-    await db.legal_files.insert_one(doc.copy())
+    await db.legal_files.insert_one({**doc, **business.stamp()})
     doc.pop("_id", None)
     return {"id": doc["id"], "filename": doc["filename"], "evidence_type": evidence_type, "analysis": analysis, "created_at": doc["created_at"]}
 
@@ -8118,7 +8127,7 @@ async def list_cases(user: dict = Depends(get_user), status: Optional[str] = Non
 
 @api_router.get("/cases/{case_id}")
 async def get_case(case_id: str, user: dict = Depends(get_user)):
-    c = await db.cases.find_one({"id": case_id, "user_id": user["id"], "deleted_at": {"$in": [None, "", False]}}, {"_id": 0})
+    c = await db.cases.find_one({"id": case_id, "user_id": user["id"], "deleted_at": {"$in": [None, "", False]}, **business.listq()}, {"_id": 0})
     if not c: raise HTTPException(404, "Case not found")
     if "summary" in c: c["summary"] = decrypt_text(c["summary"])
     items = []
@@ -8645,7 +8654,7 @@ async def vault_get_item(item_id: str, user: dict = Depends(get_user)):
     """Fetch full encrypted blob for a specific item (decryption happens client-side).
     Server transparently strips its own outer encryption layer so the client only sees
     its own AES-GCM ciphertext (which only the user's PIN can decrypt)."""
-    d = await db.vault_items.find_one({"id": item_id, "user_id": user["id"], "deleted": {"$ne": True}}, {"_id": 0})
+    d = await db.vault_items.find_one({"id": item_id, "user_id": user["id"], "deleted": {"$ne": True}, **business.listq()}, {"_id": 0})
     if not d:
         raise HTTPException(404, "Item not found")
     if d.get("file_b64"):
@@ -8660,7 +8669,7 @@ async def vault_list(user: dict = Depends(get_user)):
     """List vault items (without the heavy file blob — fetch each item individually for download)."""
     out = []
     async for d in db.vault_items.find(
-        {"user_id": user["id"], "deleted": {"$ne": True}}, {"_id": 0, "file_b64": 0}
+        {"user_id": user["id"], "deleted": {"$ne": True}, **business.listq()}, {"_id": 0, "file_b64": 0}
     ).sort("created_at", -1):
         if d.get("notes_enc"):
             d["notes_enc"] = decrypt_text(d["notes_enc"])
@@ -8699,7 +8708,7 @@ async def vault_add_item(data: VaultItemCreate, user: dict = Depends(get_user)):
         "created_at": datetime.now(timezone.utc).isoformat(),
         "deleted": False,
     }
-    await db.vault_items.insert_one(doc)
+    await db.vault_items.insert_one({**doc, **business.stamp()})
     await db.vault_meta.update_one({"user_id": user["id"]}, {"$inc": {"items_count": 1}})
     doc.pop("_id", None)
     return _vault_doc_to_public(doc, include_blob=False)
@@ -9428,13 +9437,14 @@ async def create_reminder(data: ReminderCreate, user: dict = Depends(get_user)):
                                        "status": "pending"}, {"_id": 0})
     if dup:  # saving the same deadline twice (double tap, repeat processing) keeps one reminder and one set of emails
         return dup
+    doc.update(business.stamp())
     await db.reminders.insert_one(doc)
     doc.pop("_id", None)
     return doc
 
 @api_router.get("/reminders")
 async def list_reminders(user: dict = Depends(get_user), status: Optional[str] = "pending"):
-    q = {"user_id": user["id"]}
+    q = {"user_id": user["id"], **business.listq()}
     if status: q["status"] = status
     out = []
     async for r in db.reminders.find(q, {"_id": 0}).sort("due_at", 1).limit(100):
@@ -9449,7 +9459,7 @@ async def reminders_badge(user: dict = Depends(get_user)):
     cutoff_iso = cutoff.isoformat()
     now_minus_30d = (now - timedelta(days=30)).isoformat()
     q = {
-        "user_id": user["id"],
+        "user_id": user["id"], **business.listq(),
         "status": "pending",
         "due_at": {"$lte": cutoff_iso, "$gte": now_minus_30d},  # due-soon OR recently overdue
     }
@@ -13399,6 +13409,7 @@ async def _doc_finish(parsed: dict, letter_text: Optional[str], research: Option
                 if await db.reminders.find_one({"user_id": user_id, "case_id": case_id, "title": title, "due_at": due}):
                     continue
                 await db.reminders.insert_one({
+                    **business.stamp(),
                     "id": str(uuid.uuid4()), "user_id": user_id, "case_id": case_id,
                     "title": title, "description": dl.get("basis") or "",
                     "due_at": due, "kind": "deadline", "estimate": True,
@@ -14189,6 +14200,7 @@ If the document is NOT a contract, set contract_type=\"other\" and verdict_one_l
                                                                  and not await privacy_scrub.acard_text_in_file(raw_bytes)) else None
         rec_id = str(uuid.uuid4())
         await db.contract_analyses.insert_one({
+            **business.stamp(),
             "id": rec_id, "user_id": user_id,
             "filename": filename or "contract",
             "content_type": content_type or "application/octet-stream",
@@ -14342,6 +14354,7 @@ If the document is NOT a contract, set contract_type=\"other\" and verdict_one_l
                                                            and not await privacy_scrub.acard_text_in_file(raw)) else None
         rec_id = str(uuid.uuid4())
         await db.contract_analyses.insert_one({
+            **business.stamp(),
             "id": rec_id, "user_id": user["id"],
             "filename": file.filename or "contract",
             "content_type": file.content_type or "application/octet-stream",
@@ -14365,7 +14378,7 @@ async def list_contract_analyses(user: dict = Depends(get_user)):
     base64 payload so the list endpoint stays light — fetch the individual
     analysis to get the file bytes."""
     items = await db.contract_analyses.find(
-        {"user_id": user["id"], "deleted_at": {"$in": [None, "", False]}},
+        {"user_id": user["id"], "deleted_at": {"$in": [None, "", False]}, **business.listq()},
         {"_id": 0, "id": 1, "filename": 1, "title": 1, "content_type": 1,
          "analysis.overall_verdict": 1, "analysis.verdict_one_liner": 1,
          "analysis.contract_type": 1, "created_at": 1, "file_size": 1},
@@ -14376,7 +14389,7 @@ async def list_contract_analyses(user: dict = Depends(get_user)):
 @api_router.get("/contract/analyses/{analysis_id}")
 async def get_contract_analysis(analysis_id: str, user: dict = Depends(get_user)):
     rec = await db.contract_analyses.find_one(
-        {"id": analysis_id, "user_id": user["id"], "deleted_at": {"$in": [None, "", False]}},
+        {"id": analysis_id, "user_id": user["id"], "deleted_at": {"$in": [None, "", False]}, **business.listq()},
         {"_id": 0},
     )
     if not rec:
@@ -14488,7 +14501,7 @@ Additional notes from user: {data.additional_notes or '(none)'}
         "contract_type": data.contract_type, "language": data.language, "country": data.country,
         "created_at": now.isoformat(),
     }
-    await db.legal_files.insert_one(doc.copy())
+    await db.legal_files.insert_one({**doc, **business.stamp()})
     doc.pop("_id", None)
     result["file_id"] = doc["id"]
     return result
@@ -15136,7 +15149,7 @@ async def hearing_transcribe(
         "analysis": _json.dumps(analysis, ensure_ascii=False), "case_id": case_id,
         "language": language, "country": country, "created_at": now.isoformat(),
     }
-    await db.legal_files.insert_one(doc.copy())
+    await db.legal_files.insert_one({**doc, **business.stamp()})
     doc.pop("_id", None)
     return {"id": doc["id"], "transcript": transcript or "", "analysis": analysis, "created_at": doc["created_at"]}
 
@@ -18216,6 +18229,7 @@ async def save_legal_file_to_vault(file_id: str, payload: VaultSaveLegalFile, us
     # Insert into vault_items with the client-encrypted payload
     item_id = str(uuid.uuid4())
     await db.vault_items.insert_one({
+        **business.stamp(),
         "id": item_id,
         "user_id": user["id"],
         "label": (payload.label or src.get("filename") or "Saved file")[:200],
@@ -18404,6 +18418,7 @@ async def save_timeline_snapshot(user: dict = Depends(get_user)):
         lines.append(f"• [{it.get('kind','')}] {it.get('title','')}  ({when})")
     content = "\n".join(lines)
     await db.legal_files.insert_one({
+        **business.stamp(),
         "id": snap_id,
         "user_id": user["id"],
         "filename": label + ".txt",

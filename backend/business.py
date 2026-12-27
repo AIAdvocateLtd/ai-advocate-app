@@ -3,6 +3,7 @@ Personal and business information are kept apart by a `space` field on conversat
 missing/"personal" = personal, "biz:<profile_id>" = that business. Users without access keep the original behaviour."""
 import re
 import uuid
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -55,6 +56,18 @@ def space_set(space: Optional[str]) -> dict:
     return {"space": space} if space else {}
 
 
+# The signed-in customer's current space for this request (set by get_user), so every tool files and lists by it.
+CURRENT: ContextVar = ContextVar("aa_space", default=None)
+
+
+def stamp() -> dict:
+    return space_set(CURRENT.get())
+
+
+def listq() -> dict:
+    return space_q(CURRENT.get())
+
+
 _FORM_LABEL = {"sole_trader": "sole trader", "partnership": "partnership", "ltd": "private limited company",
                "llp": "limited liability partnership", "cic_charity": "community interest company or charity", "other": "other"}
 
@@ -72,6 +85,8 @@ def prompt_block(profile: dict) -> str:
             "customer-provided, not verified): " + "; ".join(facts) + ".\n"
             "- Treat this profile as the customer's own business acting in the course of business (do not ask whether it "
             "is a business unless the facts suggest otherwise).\n"
+            "- The profile's nation is the jurisdiction unless the facts point elsewhere: say 'as your business is based in "
+            "<nation>' rather than that you assumed it, and mention when the other party or the work being elsewhere could change it.\n"
             "- Answer from the business's position under the law of its nation. Say which rules differ because the customer "
             "is a business: consumer protections (e.g. Consumer Rights Act 2015) generally do not protect a business buyer; "
             "business-to-business terms are tested under the Unfair Contract Terms Act 1977 and the contract itself; late "

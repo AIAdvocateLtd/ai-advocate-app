@@ -204,7 +204,7 @@ def test_ai_check_skips_low_stakes_and_supported_claims():
 # ---------------------------------------------------------------- wiring
 def test_server_wiring():
     src = open(os.path.join(os.path.dirname(L.__file__), "server.py")).read()
-    assert src.count('juris["deadline_items"] = auto_reminders') == 2
+    assert src.count('juris["deadline_items"] = auto_reminders') == 1  # /lex/chat now reuses the streamed pipeline
     assert "deadline_calc.ensure_dates(" in src and "source_ai_check.run(db" in src and "nation=_juris_nation(juris))" in src
 
 

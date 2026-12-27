@@ -74,3 +74,55 @@ def test_business_separation(qa):
         DB.conversations.delete_many({"session_id": sid})
         requests.post(f"{API}/business/mode", json={"mode": "personal"}, headers=qa)
     assert requests.delete(f"{API}/business/profiles/{p['id']}", headers=qa).json()["deleted"] is True
+
+
+def test_business_tools_separated_and_nation(qa):
+    """Vault, letters/files, reminders, contracts filed by space; business nation used; personal nation unchanged."""
+    uid = DB.users.find_one({"email": "qa.pro3.preview@aiadvocate.co.uk"})["id"]
+    personal_nation = requests.get(f"{API}/auth/me", headers=qa).json().get("jurisdiction")
+    a = requests.post(f"{API}/business/profiles", json={"name": "Fictional A Ltd", "legal_form": "ltd", "nation": "scotland"}, headers=qa).json()
+    b = requests.post(f"{API}/business/profiles", json={"name": "Fictional B LLP", "legal_form": "llp", "nation": "wales"}, headers=qa).json()
+    made = []
+    try:
+        def in_space(pid):
+            requests.post(f"{API}/business/mode", json={"mode": "business", "profile_id": pid} if pid else {"mode": "personal"}, headers=qa)
+        in_space(a["id"])
+        assert requests.get(f"{API}/auth/me", headers=qa).json().get("jurisdiction") == personal_nation  # settings untouched
+        r = requests.post(f"{API}/reminders", json={"title": "A filing", "due_at": "2099-03-01T09:00:00+00:00"}, headers=qa).json()
+        made.append(r["id"])
+        assert DB.reminders.find_one({"id": r["id"]})["space"] == "biz:" + a["id"]
+        DB.vault_items.insert_one({"id": "v-" + a["id"], "user_id": uid, "title": "A doc", "space": "biz:" + a["id"], "created_at": "2099-01-01"})
+        DB.legal_files.insert_one({"id": "f-" + a["id"], "user_id": uid, "kind": "letter", "title": "A letter", "letter": "x",
+                                   "space": "biz:" + a["id"], "created_at": "2099-01-01"})
+        ids = lambda: ({x["id"] for x in requests.get(f"{API}/reminders", headers=qa).json()["reminders"]},
+                       {x["id"] for x in requests.get(f"{API}/vault/items", headers=qa).json()["items"]},
+                       {x["id"] for x in requests.get(f"{API}/legal-files", headers=qa).json()})
+        rem, vault, files = ids()
+        assert r["id"] in rem and "v-" + a["id"] in vault and "f-" + a["id"] in files
+        assert requests.get(f"{API}/vault/items/v-{a['id']}", headers=qa).status_code == 200
+        for pid in (b["id"], None):  # other business and personal: none of A's records, not even by id
+            in_space(pid)
+            rem, vault, files = ids()
+            assert r["id"] not in rem and "v-" + a["id"] not in vault and "f-" + a["id"] not in files
+            assert requests.get(f"{API}/vault/items/v-{a['id']}", headers=qa).status_code == 404
+    finally:
+        DB.reminders.delete_many({"id": {"$in": made}})
+        DB.vault_items.delete_one({"id": "v-" + a["id"]})
+        DB.legal_files.delete_one({"id": "f-" + a["id"]})
+        requests.post(f"{API}/business/mode", json={"mode": "personal"}, headers=qa)
+        for p in (a, b):
+            requests.delete(f"{API}/business/profiles/{p['id']}", headers=qa)
+
+
+def test_business_nation_reaches_lex_jurisdiction():
+    import sys
+    import asyncio
+    sys.path.insert(0, "/app/backend")
+    import business
+    assert "nation: Scotland" in business.prompt_block({"name": "X", "nation": "scotland", "legal_form": "ltd"})
+    business.CURRENT.set("biz:abc")
+    assert business.stamp() == {"space": "biz:abc"} and business.listq() == {"space": "biz:abc"}
+    business.CURRENT.set("personal")
+    assert business.listq() == {"space": {"$in": [None, "personal"]}}
+    business.CURRENT.set(None)
+    assert business.stamp() == {} and business.listq() == {}
