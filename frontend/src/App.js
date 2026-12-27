@@ -12780,7 +12780,7 @@ function Dashboard({ user, lang, country, setLang, setCountry, onLogout, refresh
           onMic={() => setModal({ type: "chat", title: t(lang, "askLex"), category: "ask_lex", autoMic: true })}
           onSend={(text, files) => setModal({ type: "chat", title: t(lang, "askLex"), category: "ask_lex", _initialSeed: text, _initialFiles: files.length ? files : null })}>
           <div style={{ position: "relative", zIndex: 2, maxWidth: 760, margin: "10px auto 0", padding: "0 16px", width: "100%" }}>
-            <BusinessSwitch lang={lang} api={api} toast={aaToast} />
+            <BusinessSwitch lang={lang} api={api} toast={aaToast} confirm={aaConfirm} />
             <CompGiftBanner user={user} lang={lang} />
             <WinbackGiftBanner user={user} lang={lang} refreshUser={refreshUser} />
           </div>
@@ -14464,7 +14464,6 @@ function VaultModal({ lang, hasTier, onUpsell, onClose }) {
               </div>
             ) : (
               <div>
-                <div style={{ color: "var(--text-dim)", fontSize: 11, marginBottom: 8 }}>{items.length} {t(lang, "vaultItemCount")}</div>
                 {items.map(it => (
                   <div key={it.id} data-testid={`vault-item-${it.id}`} style={{ background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: 10, padding: 12, marginBottom: 8 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -17759,7 +17758,7 @@ function App() {
             const detectedCC = (jurisdictionPrompt.detected_country || "").toLowerCase();
             return (
             <div data-testid="jurisdiction-banner" style={{
-              position: "sticky", top: 0, zIndex: 9999,
+              position: "sticky", top: 0, zIndex: 90,
               background: "linear-gradient(135deg, #1a1300 0%, #2a2010 100%)",
               borderBottom: "2px solid #f7c948",
               color: "#f7c948", padding: "12px 16px",

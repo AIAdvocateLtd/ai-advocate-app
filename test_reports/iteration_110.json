@@ -1,0 +1,40 @@
+{
+  "summary": "Frontend-only test of Phase B (Legal archive, Vault storage tools) and Phase C1 Business switch. Logged in as qa.pro3.preview@aiadvocate.co.uk on desktop (1920x1080) and mobile (390x844). All requested flows pass. No Lex messages sent. Clear, Deactivate and Delete were NOT clicked.",
+  "results": {
+    "legal_archive": "PASS - legal-archive card shows in Manage my data, below 'Export your data' and above clear-option, deact-option and del-option. Encryption is ticked by default. The button is disabled when the password is empty or 8 chars and enabled at 12 chars. Unticking hides the password field and enables the button. Encrypted download: POST /api/users/me/archive returned 200 application/zip (1.5MB, 41 entries, all AES-encrypted: README.txt, records.html, records.json, conversations/*.docx). File name AI-Advocate-legal-archive-2026-12-27.zip. Toast 'Your archive has been saved.' appeared and the password was cleared. Unencrypted download: 200 zip, 41 entries, not encrypted. Tested with showSaveFilePicker disabled, so the download used the anchor fallback.",
+    "vault_tools": "PASS - Set PIN 135790 on the QA account. vault-usage showed '0 of 200 items used · 0.0 MB stored · up to 12 MB per file' with a progress bar. vault-download-all is hidden while the vault is empty. Added the TEST_ .txt item and usage went to 1 of 200. Download all (remove-after not ticked) saved AI-Advocate-Vault-2026-12-27.zip containing the correct decrypted text, showed the toast 'Your Vault files have been saved.', and the item stayed in the vault. vault-dl-<id> downloaded TEST_vault_note.txt with the correct text. vault-rm-<id> asked for confirmation and deleted the item; usage went back to 0.",
+    "business_mode": "PASS - business-switch pills render. mode-business-btn opens business-modal with biz-preview-note. Save is disabled while the name is empty. Created 'Fictional Café Ltd' (ltd, Wales, Hospitality) and it was listed as 'Private limited company · Wales'. biz-use reloaded the page; the pill showed 'Fictional Café Ltd', and /api/lex/sessions returned 0 with an empty Case Files list (personal has 37 sessions). mode-personal-btn reloaded the page and the 37 sessions were back. biz-remove: DELETE returned 200, the profile is gone and status is personal with 0 profiles.",
+    "mobile": "PASS - At 390px the business-switch spans 16-374px with no overflow, the business modal is a bottom sheet with no overflow, and the legal-archive card spans 20-370px with no overflow and no horizontal scroll."
+  },
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Business modal", "issues": ["No visible close (X) button; the user can only close it by tapping the backdrop. Other modals (Vault, Case Files) have an X.", "Remove deletes a business profile straight away with no aaConfirm step, unlike Vault delete.", "The Sector input has only a placeholder and no label, unlike the other fields."]},
+      {"screen": "Legal archive (mobile 390px)", "issues": ["The password placeholder 'Archive password (at least 10 characters)' is cut off. Use a shorter placeholder or move the rule into the note text."]},
+      {"screen": "Lex Vault list", "issues": ["Shows '1 items' (wrong plural)."]},
+      {"screen": "Global", "issues": ["The jurisdiction banner ('It looks like you're in United States') sits above open modals and covers the top of the Manage my data modal header on desktop and mobile. This is an existing issue."]}
+    ]
+  },
+  "critical_code_review_comments": [
+    "Privacy: password-protected ZIP (AES) does not encrypt file names. In the encrypted archive, conversation titles (e.g. 'I-rent-a-flat-in-Manchester-My-landlord...docx') can be read without the password. Consider neutral file names inside the encrypted ZIP (conversation-001.docx), or putting everything in an inner zip, or say so in archivePasswordNote.",
+    "VaultTools.all(): any failure, including a failed JSZip import or a save error, shows 'Could not decrypt the files'. That message is misleading when the problem was not decryption.",
+    "BusinessSwitch.remove(): no confirmation step before an irreversible delete.",
+    "LegalArchive: the password is kept when encryption is unticked and ticked again. This is harmless but worth knowing."
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "Optional: use neutral file names inside the encrypted archive so legal matter titles are not visible without the password",
+    "Add a close X and a confirm-on-remove to the business modal",
+    "Shorten the archive password placeholder for mobile",
+    "Fix '1 items' plural in the Vault list"
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped as requested)", "frontend": "100% of requested flows"},
+  "seed_data_creation": "Set Vault PIN 135790 on qa.pro3.preview (fictional QA account). Created a TEST_vault note item (id eebe4b5d-...) and deleted it. Created business profile 'Fictional Café Ltd' (id 48357845-...) and removed it; the account is back in personal mode with 0 profiles. Downloaded 2 archives (no data change).",
+  "test_credentials": "qa.pro3.preview@aiadvocate.co.uk / QaPreview2026!pro (Vault PIN now 135790)",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login: fetch POST /api/auth/login in the page. The response key is access_token (not token); store it as localStorage aa_token, set aa_lex_upl_ack, aa_uk_scope_ack and aa_cookie_consent=rejected, then go to /app. Tools on desktop = hybrid-tools-pill; on mobile = hybrid-menu-btn. Dismiss hybrid-usage-skip if shown. Settings = hybrid-account-settings, Vault = hybrid-tool-vault, Case Files = hybrid-tool-cases. Headless Chrome has showSaveFilePicker; use add_init_script('window.showSaveFilePicker = undefined') to force the anchor download fallback. Session separation was checked with GET /api/lex/sessions (37 personal, 0 business)."
+}

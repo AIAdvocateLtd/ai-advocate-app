@@ -30,8 +30,9 @@ export function LegalArchive({ lang, api, toast }) {
         {ms(lang, "archiveEncrypt")}
       </label>
       {enc && <>
+        <div style={{ color: "var(--text-dim)", fontSize: 11, marginBottom: 4 }}>{ms(lang, "archivePassword")}</div>
         <input className="input" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)}
-               placeholder={ms(lang, "archivePassword")} data-testid="archive-password" style={{ marginBottom: 6 }} />
+               placeholder="••••••••••" aria-label={ms(lang, "archivePassword")} data-testid="archive-password" style={{ marginBottom: 6 }} />
         <div style={{ color: "var(--text-dim)", fontSize: 11, marginBottom: 10 }}>{ms(lang, "archivePasswordNote")}</div>
       </>}
       <button className="btn-gold" onClick={go} disabled={busy || !ok} data-testid="archive-download-btn" style={{ width: "100%" }}>

@@ -8832,7 +8832,8 @@ async def legal_archive(data: ArchiveReq, user: dict = Depends(get_user)):
             first = turns[0]
             body = "\n\n".join(f"## You — {str(t.get('created_at', ''))[:16].replace('T', ' ')}\n{t.get('user_message') or ''}\n\n"
                                 f"## Lex\n{t.get('assistant_response') or ''}" for t in turns)
-            z.writestr(f"conversations/{str(first.get('created_at', ''))[:10]}-{safe((first.get('user_message') or '')[:40])}-{sid[:6]}.docx",
+            z.writestr(f"conversations/{str(first.get('created_at', ''))[:10]}-" + (f"conversation-{sid[:6]}" if pw else  # names stay readable in AES zips
+                       f"{safe((first.get('user_message') or '')[:40])}-{sid[:6]}") + ".docx",
                        _docx_bytes("Lex conversation", f"Started {str(first.get('created_at', ''))[:10]}", body[:400_000]))
         items_by_case = {}
         for it in payload.get("case_items") or []:
@@ -8841,7 +8842,7 @@ async def legal_archive(data: ArchiveReq, user: dict = Depends(get_user)):
             body = (k.get("summary") or "") + "\n\n" + "\n".join(
                 f"- **{it.get('title') or it.get('type') or 'Item'}** ({str(it.get('created_at', ''))[:10]}): {it.get('description') or ''}"
                 for it in items_by_case.get(k.get("id"), []))
-            z.writestr(f"cases/{safe(k.get('name'))}-{(k.get('id') or '')[:6]}.docx",
+            z.writestr(f"cases/{'case' if pw else safe(k.get('name'))}-{(k.get('id') or '')[:6]}.docx",
                        _docx_bytes(k.get("name") or "Case", f"Status: {k.get('status') or ''}", body[:400_000]))
         manifest, total = [], 0
         async for v in db.vault_items.find({"user_id": user["id"], "deleted": {"$ne": True}}, {"_id": 0}):

@@ -1,6 +1,6 @@
 // Phase C1 (preview): Personal / Business switch and business profiles. Renders nothing unless Business mode is available.
 import React, { useEffect, useState } from "react";
-import { Briefcase, User } from "lucide-react";
+import { Briefcase, User, X } from "lucide-react";
 import { ms } from "./moreStrings";
 
 const EMPTY = { name: "", legal_form: "ltd", nation: "england", sector: "", employees: "1-9", vat_registered: false, company_number: "" };
@@ -21,6 +21,7 @@ function ProfileForm({ lang, opts, init, onSave, onCancel }) {
       <div style={{ fontSize: 11, color: "var(--text-dim)" }}>{ms(lang, "bizForm")}</div>{sel("legal_form", opts.legal_forms, "form")}
       <div style={{ fontSize: 11, color: "var(--text-dim)" }}>{ms(lang, "bizNation")}</div>{sel("nation", opts.nations, "nation")}
       <div style={{ fontSize: 11, color: "var(--text-dim)" }}>{ms(lang, "bizEmployees")}</div>{sel("employees", opts.employees)}
+      <div style={{ fontSize: 11, color: "var(--text-dim)" }}>{ms(lang, "bizSector")}</div>
       <input className="input" placeholder={ms(lang, "bizSector")} value={f.sector || ""} onChange={set("sector")} data-testid="biz-sector" style={{ marginBottom: 8 }} />
       <input className="input" placeholder={ms(lang, "bizCompanyNo")} value={f.company_number || ""} onChange={set("company_number")} data-testid="biz-company-number" style={{ marginBottom: 8 }} />
       <label style={{ display: "flex", gap: 8, fontSize: 12, color: "var(--text)", marginBottom: 10 }}>
@@ -34,7 +35,7 @@ function ProfileForm({ lang, opts, init, onSave, onCancel }) {
   );
 }
 
-export function BusinessSwitch({ lang, api, toast }) {
+export function BusinessSwitch({ lang, api, toast, confirm }) {
   const [st, setSt] = useState(null);
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState(null);
@@ -52,7 +53,9 @@ export function BusinessSwitch({ lang, api, toast }) {
       setEdit(null); load();
     } catch (e) { err(e); }
   };
-  const remove = async (p) => { try { await api.delete(`/business/profiles/${p.id}`); load(); } catch (e) { err(e); } };
+  const remove = async (p) => {
+    if (confirm && !(await confirm({ title: `${ms(lang, "bizRemove")} "${p.name}"?`, danger: true }))) return;
+    try { await api.delete(`/business/profiles/${p.id}`); load(); } catch (e) { err(e); } };
   const active = st.profiles.find((p) => p.id === st.profile_id);
   return (
     <div data-testid="business-switch" style={{ display: "flex", justifyContent: "center", gap: 8, margin: "6px 0 4px", flexWrap: "wrap" }}>
@@ -65,7 +68,10 @@ export function BusinessSwitch({ lang, api, toast }) {
       {open && (
         <div className="modal-bg" data-testid="business-modal" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
           <div className="modal-card" style={{ padding: 20, maxHeight: "90vh", overflowY: "auto" }}>
-            <h3 className="brand-font gold" style={{ margin: "0 0 6px" }}>{ms(lang, "bizSwitchTitle")}</h3>
+            <div style={{ display: "flex", alignItems: "center" }}>
+              <h3 className="brand-font gold" style={{ margin: "0 0 6px", flex: 1 }}>{ms(lang, "bizSwitchTitle")}</h3>
+              <button className="btn-ghost" aria-label="Close" onClick={() => setOpen(false)} data-testid="business-modal-close" style={{ padding: 6 }}><X size={16} /></button>
+            </div>
             <div style={{ color: "var(--text-dim)", fontSize: 12, marginBottom: 6 }}>{ms(lang, "bizSwitchIntro")}</div>
             <div style={{ color: "var(--gold)", fontSize: 11, marginBottom: 12 }} data-testid="biz-preview-note">{ms(lang, "bizPreview")}</div>
             {edit ? <ProfileForm lang={lang} opts={st.options} init={edit.id ? edit : null} onSave={save} onCancel={() => setEdit(null)} /> : <>

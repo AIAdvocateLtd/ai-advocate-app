@@ -27,7 +27,7 @@ export function VaultTools({ lang, items, usage, decryptItem, onRemove, confirm,
       if (remove && await confirm({ title: ms(lang, "vaultDownloadAll"), message: ms(lang, "vaultRemoveConfirm"), danger: true })) {
         for (const it of items) await onRemove(it);
       }
-    } catch (e) { toast("Could not decrypt the files. Please unlock the Vault again.", "error"); }
+    } catch (e) { toast("Could not prepare the download. Please unlock the Vault again and retry.", "error"); }
     finally { setBusy(false); }
   };
   return (
