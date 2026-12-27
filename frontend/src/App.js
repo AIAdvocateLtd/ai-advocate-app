@@ -73,6 +73,7 @@ import { AccountOptions } from "./AccountOptions";
 import { saveBlob } from "./saveFile";
 import { LegalArchive } from "./LegalArchive";
 import { BusinessSwitch } from "./BusinessSwitch";
+import { CalendarHandoff } from "./CalendarHandoff";
 import { VaultTools } from "./VaultTools";
 import { HybridCaseCard, HybridCaseNameCard, HybridCasePanel, UsagePreferenceSheet } from "@/hybrid/HybridCase";
 import { hx } from "@/hybrid/strings";
@@ -2115,6 +2116,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [lexStatus, setLexStatus] = useState("");
+  const streamSid = useRef(null);
   const [sessionId, setSessionId] = useState(null);
   const [deepThink, setDeepThink] = useState(false);
   const [dtUsed, setDtUsed] = useState(null); // {used, limit}
@@ -2350,8 +2352,19 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
           role: "lex", content: t.assistant_response, at: t.created_at,
           model: t.model_used, replyLang: t.language, citations: t.citations || [], deepThink: !!t.deep_think_used, deepThinkAuto: !!t.deep_think_auto,
         });
+        // Deadline cards come back with the conversation (same verified dates; nothing is saved without a tap)
+        if (t.assistant_response && (t.proposed_reminders || []).length)
+          hydrated.push({ role: "deadlines", proposed: true, content: "", at: t.created_at, deadlines: t.proposed_reminders });
       }
       setMessages(hydrated);
+      if (hydrated.some(h => h.role === "deadlines")) {  // show which of them are already saved in Reminders
+        api.get("/reminders", { params: { status: "" } }).then(rr => {
+          const saved = rr.data?.reminders || [];
+          const key = (x) => `${(x.title || "").trim()}|${String(x.due_at || "").slice(0, 10)}`;
+          const byKey = new Map(saved.map(x => [key(x), x]));
+          setMessages(ms => ms.map(m => m.role !== "deadlines" ? m : { ...m, deadlines: m.deadlines.map(d => byKey.has(key(d)) ? { ...d, _added: true, _saved: byKey.get(key(d)) } : d) }));
+        }).catch(() => {});
+      }
       setSessionId(resumeSessionId);
       const linkedCase = (turns.find(t => t.linked_case_id) || {}).linked_case_id;
       if (linkedCase && hybrid) setHxCaseId(linkedCase);
@@ -2479,6 +2492,29 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
     let streamed = false;
     let incomplete = false;
     let started = false;
+    streamSid.current = sessionId || null;
+    // A dropped connection (iPhone lock/app switch, network change): Lex keeps working on the server; fetch the saved
+    // answer for this question without sending it again (no second AI run or charge).
+    const recoverSaved = async (sid0) => {
+      setLexStatus(t(lang, "lexReconnecting"));
+      let sid = sid0 || streamSid.current;
+      for (let i = 0; i < 72; i++) {  // up to 6 minutes: long research and verification still finish
+        await new Promise(r => setTimeout(r, i < 3 ? 3000 : 5000));
+        try {
+          if (!sid) {
+            const ss = (await api.get("/lex/sessions")).data || [];
+            sid = (ss.find(x => (x.last_message || "").trim().slice(0, 100) === text.trim().slice(0, 100)) || {}).session_id || null;
+            if (!sid) continue;
+            setSessionId(sid);
+          }
+          const turns = (await api.get(`/lex/sessions/${sid}`)).data || [];
+          const hit = [...turns].reverse().find(x => (x.user_message || "").trim() === text.trim() && (x.assistant_response || "").trim());
+          if (hit) { setLexStatus(""); return hit; }
+        } catch (e) { /* still offline: keep waiting */ }
+      }
+      setLexStatus("");
+      return null;
+    };
     try {
       const token = localStorage.getItem("aa_token");
       const resp = await fetch(`${API}/lex/chat/stream`, {
@@ -2496,7 +2532,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
       if (resp.status >= 400 && resp.status < 500) {  // refused (limits, lock, access): show it, never re-send
         let detail = ""; try { detail = (await resp.json())?.detail || ""; } catch (e) { /* no body */ }
         streamed = true;
-        setMessages(m => [...m, { role: "lex", content: (typeof detail === "string" && trServer(lang, detail)) || "Error: try again" }]);
+        setMessages(m => [...m, { role: "lex", content: (typeof detail === "string" && trServer(lang, detail)) || "Error: try again", notice: true }]);
         return;
       }
       if (!resp.ok || !resp.body) throw new Error(`stream ${resp.status}`);
@@ -2576,6 +2612,11 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
           let payload;
           try { payload = JSON.parse(chunk.slice(5).trim()); } catch { continue; }
 
+          if (payload.type === "session") {
+            finalMeta = { ...(finalMeta || {}), session_id: payload.session_id };
+            streamSid.current = payload.session_id;
+            continue;
+          }
           if (payload.type === "meta") {
             finalMeta = payload;
             setSessionId(payload.session_id);
@@ -2610,15 +2651,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
       // The stream closed before the final answer arrived: Lex keeps working on the server and saves the answer, so
       // fetch it from this conversation. Sources are never shown on their own in place of an answer.
       if (!incomplete && !(finalDone && stripMarkers(assembled).trim())) {
-        const sid = finalMeta?.session_id;
-        let saved = null;
-        for (let i = 0; sid && !saved && i < 36; i++) {
-          await new Promise(r => setTimeout(r, 5000));
-          try {
-            const turns = (await api.get(`/lex/sessions/${sid}`)).data || [];
-            saved = [...turns].reverse().find(x => (x.user_message || "").trim() === text.trim() && (x.assistant_response || "").trim()) || null;
-          } catch (e) { /* keep waiting */ }
-        }
+        const saved = await recoverSaved(finalMeta?.session_id);
         if (saved) {
           assembled = saved.assistant_response;
           finalDone = { ...(finalDone || {}), full_text: saved.assistant_response, citations: saved.citations || [],
@@ -2626,14 +2659,14 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
           setMessages(ms => ms.map((mm, idx) => idx === lexMsgIndex ? { ...mm, citations: saved.citations || [] } : mm));
         } else {
           assembled = t(lang, "lexInterrupted"); incomplete = true;
-          setMessages(ms => ms.map((mm, idx) => idx === lexMsgIndex ? { ...mm, citations: [] } : mm));
+          setMessages(ms => ms.map((mm, idx) => idx === lexMsgIndex ? { ...mm, citations: [], interrupted: true } : mm));
         }
       }
       // Signal the typewriter that no more tokens are coming — it will finish
       // revealing whatever's left then mark the bubble as no longer typing.
       streamDone = true;
       streamed = true;
-      if (incomplete) return;
+      if (incomplete) { setMessages(ms => ms.map((mm, idx) => idx === lexMsgIndex ? { ...mm, notice: true } : mm)); return; }
 
       // Post-stream side effects (smart category, deep-think usage, reminders/deadlines)
       const finalText = stripMarkers(finalDone?.full_text || assembled);
@@ -2663,8 +2696,16 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
       // Streaming failed — fall back to the buffered endpoint with the original
       // typewriter animation. User sees a tiny delay but never a broken chat.
       if (streamed) { setBusy(false); return; }
-      if (started) {  // processing already began: no second run or charge — the answer is saved to this conversation
-        setMessages(m => [...m, { role: "lex", content: t(lang, "lexInterrupted") }]);
+      if (started) {  // processing already began: no second run or charge — wait for the saved answer instead
+        const saved = await recoverSaved(streamSid.current);
+        setMessages(m => {
+          const base = m.filter(x => !(x.role === "lex" && x._typing));  // drop the half-streamed bubble
+          if (!saved) return [...base, { role: "lex", content: t(lang, "lexInterrupted"), interrupted: true }];
+          const dl = saved.proposed_reminders || [];
+          return [...base, { role: "lex", content: saved.assistant_response, at: saved.created_at, citations: saved.citations || [],
+                             model: saved.model_used, deepThink: !!saved.deep_think_used, recovered: true },
+                  ...(dl.length ? [{ role: "deadlines", proposed: true, content: "", at: new Date().toISOString(), deadlines: dl }] : [])];
+        });
         return;
       }
       console.warn("Streaming chat failed, falling back to buffered:", streamErr);
@@ -2695,9 +2736,9 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
         tick();
         // Auto-read-back removed here too — chat replies stay silent by default.
       } catch (e) {
-        setMessages(m => [...m, { role: "lex", content: e?.response?.data?.detail || "Error: try again" }]);
+        setMessages(m => [...m, { role: "lex", content: e?.response?.data?.detail || "Error: try again", notice: true }]);
       }
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setLexStatus(""); }
   };
 
   const addDeadlineAsReminder = async (dl, idx, msgIdx) => {
@@ -2954,10 +2995,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                         {dl._added ? hx(lang, "reminderSaved") : t(lang, "addToReminders")}
                       </button>
                       {dl._added && dl._saved?.id && (
-                        <button data-testid={`deadline-ics-${i}-${di}`} onClick={() => icsForReminder(dl._saved)} title="Optional — downloads a calendar file; no calendar account is connected"
-                          style={{ marginInlineStart: 6, background: "transparent", color: "var(--gold)", border: "1px solid var(--gold)", borderRadius: 12, padding: "4px 12px", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>
-                          {hx(lang, "addCalendar")}
-                        </button>
+                        <CalendarHandoff reminder={dl._saved} api={api} onDownloadIcs={() => icsForReminder(dl._saved)} label={hx(lang, "addCalendar")} testid={`deadline-ics-${i}-${di}`} />
                       )}
                     </div>
                   ))}
@@ -3111,7 +3149,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                       </>
                     );
                   })()}
-                  {m.role === "lex" && !m.held && (
+                  {m.role === "lex" && !m.held && !m.interrupted && !m.notice && (
                     <div style={{ display: "flex", gap: 6, marginTop: 4, flexWrap: "wrap" }}>
                       {(() => {
                         const { body: noTag, pdfTitle } = extractPdfTag(m.content);
@@ -7361,7 +7399,7 @@ function RemindersModal({ lang, onClose }) {
                   Due {due.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" })} · {Math.abs(daysOut)} {daysOut > 0 ? "days left" : "days overdue"}
                 </div>
                 {r.deadline_label && <div data-testid={`rem-deadline-${r.id}`} style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>Legal deadline: {r.deadline_label}</div>}
-                <button className="btn-ghost" onClick={() => icsForReminder(r)} data-testid={`ics-${r.id}`} style={{ marginTop: 8, marginRight: 6, padding: "4px 10px", fontSize: 11 }}>Add to calendar</button>
+                <CalendarHandoff reminder={r} api={api} onDownloadIcs={() => icsForReminder(r)} label="Add to calendar" testid={`ics-${r.id}`} />
                 <button className="btn-ghost" onClick={() => markDone(r.id)} data-testid={`done-${r.id}`} style={{ marginTop: 8, padding: "4px 10px", fontSize: 11 }}>
                   ✓ {t(lang, "reminderMarkDone")}
                 </button>
@@ -14309,6 +14347,15 @@ function VaultModal({ lang, hasTier, onUpsell, onClose }) {
     } finally { setBusy(false); }
   };
 
+  const [vaultSel, setVaultSel] = useState(new Set());
+  const uploadOne = async (file, meta, onProgress) => {  // same encryption as single upload; client_id makes retries safe
+    const { file_b64, file_iv } = await VC.encryptBlob(pin, pinSalt, file);
+    let notesPayload = { notes: null, note_iv: null };
+    if (meta.notes) { const enc = await VC.encryptText(pin, pinSalt, meta.notes); notesPayload = { notes: enc.ct, note_iv: enc.iv }; }
+    await api.post("/vault/items", { title: meta.title || file.name, category: meta.category, ...notesPayload, file_b64, file_iv,
+      file_mime: file.type || "application/octet-stream", file_name: file.name, file_size_bytes: file.size, client_id: meta.client_id },
+      { onUploadProgress: (e) => e.total && onProgress(Math.round((e.loaded / e.total) * 100)) });
+  };
   const decryptItem = async (it) => {
     const { data } = await api.get(`/vault/items/${it.id}`);
     // file_b64 came back already server-decrypted by the GET endpoint; this removes the PIN layer on the device.
@@ -14456,7 +14503,8 @@ function VaultModal({ lang, hasTier, onUpsell, onClose }) {
             )}
 
             <VaultTools lang={lang} items={items} usage={vaultUsage} decryptItem={decryptItem} confirm={aaConfirm} toast={aaToast}
-                        onRemove={async (it) => { await api.delete(`/vault/items/${it.id}`); await refreshItems(); }} />
+                        selected={vaultSel} setSelected={setVaultSel} categories={VAULT_CATEGORIES} uploadOne={uploadOne}
+                        refresh={refreshItems} api={api} />
             {items.length === 0 ? (
               <div style={{ textAlign: "center", padding: "30px 10px", color: "var(--text-dim)", fontSize: 13 }}>
                 <ShieldCheck size={40} style={{ margin: "0 auto 10px", display: "block", opacity: 0.4 }} />
@@ -14467,6 +14515,8 @@ function VaultModal({ lang, hasTier, onUpsell, onClose }) {
                 {items.map(it => (
                   <div key={it.id} data-testid={`vault-item-${it.id}`} style={{ background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: 10, padding: 12, marginBottom: 8 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <input type="checkbox" aria-label={`Select ${it.title}`} checked={vaultSel.has(it.id)} data-testid={`vault-sel-${it.id}`}
+                             onChange={(e) => setVaultSel(cur => { const n = new Set(cur); if (e.target.checked) n.add(it.id); else n.delete(it.id); return n; })} />
                       <div style={{ width: 36, height: 36, borderRadius: 8, background: "rgba(247,201,72,0.12)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                         <Lock size={16} style={{ color: "var(--gold)" }} />
                       </div>
@@ -16574,7 +16624,8 @@ function ManageDataModal({ lang, onClose, onAccountDeleted }) {
         </div>
 
         <LegalArchive lang={lang} api={api} toast={aaToast} />
-        <AccountOptions lang={lang} api={api} toast={aaToast} onSignedOut={onAccountDeleted} onExport={exportData} />
+        <AccountOptions lang={lang} api={api} toast={aaToast} onSignedOut={onAccountDeleted}
+                        onExport={() => document.querySelector('[data-testid="legal-archive"]')?.scrollIntoView({ behavior: "smooth", block: "center" })} />
       </div>
     </div>
   );

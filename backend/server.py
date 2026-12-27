@@ -372,6 +372,16 @@ class VaultItemCreate(BaseModel):
     file_name: Optional[str] = None
     file_size_bytes: int = 0
     note_iv: Optional[str] = None  # if notes are client-encrypted
+    client_id: Optional[str] = Field(None, max_length=64)  # upload retry key: the same file is never stored twice
+
+
+VAULT_CATEGORY_IDS = ("evidence", "contracts", "letters", "id", "witness", "court", "other")
+
+
+class VaultBulk(BaseModel):
+    ids: list[str] = Field(..., min_length=1, max_length=500)
+    category: Optional[str] = None
+
 
 class VaultShareCreate(BaseModel):
     item_ids: list[str]
@@ -1332,7 +1342,7 @@ CONVERSATION MEMORY (CRITICAL):
         "record": "\n\nYou are reviewing a RECORDED LEGAL INTERACTION (police/court transcript). Flag: rights violations, leading questions, things the user should NOT have said, suggested follow-up actions.",
     }
     return _today_uk_line() + base + addons.get(category, "") + immigration_scope.SHORT_RULE + \
-        LEX_PDF_INSTRUCTION + content_guard.RULES
+        LEX_PDF_INSTRUCTION + content_guard.RULES + lex_guidance.ACCURACY_PRINCIPLES
 
 
 # Archived: no longer injected into prompts — these notes are now reviewable "law_note" items (fact_review.LAW_NOTES)
@@ -3246,11 +3256,14 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
             await stage3.release(user["id"])
             await _q.put(None)
 
+    if not data.session_id:  # known before any work starts, so a dropped stream can always be recovered
+        data.session_id = str(uuid.uuid4())
     _task = asyncio.create_task(_produce())
     _LEX_TASKS.add(_task)
     _task.add_done_callback(_LEX_TASKS.discard)
 
     async def _released_stream():
+        yield f"data: {_json.dumps({'type': 'session', 'session_id': data.session_id})}\n\n"  # lets the app recover a dropped stream
         while True:
             try:
                 chunk = await asyncio.wait_for(_q.get(), 10)
@@ -8684,6 +8697,11 @@ async def vault_list(user: dict = Depends(get_user)):
 async def vault_add_item(data: VaultItemCreate, user: dict = Depends(get_user)):
     """Store a CLIENT-side encrypted item. Server adds another layer (encrypt_text) on top of
     the already-encrypted blob — defence-in-depth."""
+    if data.client_id:  # a retried upload that already succeeded returns the stored item
+        dup = await db.vault_items.find_one({"user_id": user["id"], "client_id": data.client_id, "deleted": {"$ne": True}},
+                                            {"_id": 0, "file_b64": 0})
+        if dup:
+            return _vault_doc_to_public(dup, include_blob=False)
     pub = user_to_public(user)
     cap = VAULT_ITEM_CAPS.get(pub["tier"], 5)
     current = await db.vault_items.count_documents({"user_id": user["id"], "deleted": {"$ne": True}})
@@ -8705,6 +8723,7 @@ async def vault_add_item(data: VaultItemCreate, user: dict = Depends(get_user)):
         "file_mime": data.file_mime or "application/octet-stream",
         "file_name": data.file_name,
         "file_size_bytes": int(data.file_size_bytes or 0),
+        "client_id": data.client_id,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "deleted": False,
     }
@@ -8722,6 +8741,25 @@ async def vault_delete_item(item_id: str, user: dict = Depends(get_user)):
         raise HTTPException(404, "Item not found")
     await db.vault_meta.update_one({"user_id": user["id"]}, {"$inc": {"items_count": -1}})
     return {"deleted": True}
+
+
+@api_router.post("/vault/items/bulk-category")
+async def vault_bulk_category(data: VaultBulk, user: dict = Depends(get_user)):
+    if data.category not in VAULT_CATEGORY_IDS:
+        raise HTTPException(400, "Choose a category from the list.")
+    r = await db.vault_items.update_many({"id": {"$in": data.ids}, "user_id": user["id"], "deleted": {"$ne": True},
+                                          **business.listq()}, {"$set": {"category": data.category}})
+    return {"updated": r.modified_count}
+
+
+@api_router.post("/vault/items/bulk-delete")
+async def vault_bulk_delete(data: VaultBulk, user: dict = Depends(get_user)):
+    """Customer-confirmed removal of selected items in the current workspace (cannot be undone, like single delete)."""
+    r = await db.vault_items.delete_many({"id": {"$in": data.ids}, "user_id": user["id"], "deleted": {"$ne": True},
+                                          **business.listq()})
+    if r.deleted_count:
+        await db.vault_meta.update_one({"user_id": user["id"]}, {"$inc": {"items_count": -r.deleted_count}})
+    return {"deleted": r.deleted_count}
 
 
 @api_router.post("/vault/wipe")
@@ -8809,6 +8847,23 @@ Settings -> Manage my data.
 """
 
 
+def _sweep_archive_temps(max_age_s: int = 1800) -> int:
+    """Removes archive temp files left by an interrupted download (normally each is removed as soon as it is sent)."""
+    import glob
+    import tempfile
+    n = 0
+    for f in glob.glob(os.path.join(tempfile.gettempdir(), "aa-archive-*.zip")):
+        try:
+            if time.time() - os.path.getmtime(f) > max_age_s:
+                os.unlink(f)
+                n += 1
+        except OSError:
+            pass
+    if n:
+        logger.info(f"archive temp sweep: removed {n} leftover file(s)")
+    return n
+
+
 @api_router.post("/users/me/archive")
 async def legal_archive(data: ArchiveReq, user: dict = Depends(get_user)):
     """Customer-owned legal archive: one ZIP of everything (optionally AES-256 encrypted with the customer's own password).
@@ -8818,48 +8873,65 @@ async def legal_archive(data: ArchiveReq, user: dict = Depends(get_user)):
     pw = (data.password or "").strip()
     if pw and len(pw) < 10:
         raise HTTPException(400, "Use an archive password of at least 10 characters.")
+    _sweep_archive_temps()
     payload = await _build_user_export(user)
     at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     tmp = tempfile.NamedTemporaryFile(prefix="aa-archive-", suffix=".zip", delete=False)
     tmp.close()
+    try:
+        return await _write_archive(tmp.name, payload, pw, at, user)
+    except Exception:
+        try:
+            os.unlink(tmp.name)  # a failed build never leaves a file behind
+        except OSError:
+            pass
+        raise
+
+
+def _archive_core(z, payload: dict, pw: str, at: str, safe) -> None:
+    z.writestr("README.txt", _ARCHIVE_README.format(at=at, enc=(
+        "\nThis archive is encrypted (AES-256). Open it with your archive password in 7-Zip, WinZip, Keka or similar.\n"
+        "We do not keep your password and cannot recover it.\n") if pw else ""))
+    z.writestr("records.html", _render_user_export_html(payload))
+    z.writestr("records.json", json.dumps(payload, ensure_ascii=False, indent=1, default=str))
+    sessions = {}
+    for c in payload.get("conversations") or []:
+        sessions.setdefault(c.get("session_id") or "none", []).append(c)
+    for sid, turns in sessions.items():
+        first = turns[0]
+        body = "\n\n".join(f"## You — {str(t.get('created_at', ''))[:16].replace('T', ' ')}\n{t.get('user_message') or ''}\n\n"
+                            f"## Lex\n{t.get('assistant_response') or ''}" for t in turns)
+        z.writestr(f"conversations/{str(first.get('created_at', ''))[:10]}-" + (f"conversation-{sid[:6]}" if pw else  # names stay readable in AES zips
+                   f"{safe((first.get('user_message') or '')[:40])}-{sid[:6]}") + ".docx",
+                   _docx_bytes("Lex conversation", f"Started {str(first.get('created_at', ''))[:10]}", body[:400_000]))
+    items_by_case = {}
+    for it in payload.get("case_items") or []:
+        items_by_case.setdefault(it.get("case_id"), []).append(it)
+    for k in payload.get("cases") or []:
+        body = (k.get("summary") or "") + "\n\n" + "\n".join(
+            f"- **{it.get('title') or it.get('type') or 'Item'}** ({str(it.get('created_at', ''))[:10]}): {it.get('description') or ''}"
+            for it in items_by_case.get(k.get("id"), []))
+        z.writestr(f"cases/{'case' if pw else safe(k.get('name'))}-{(k.get('id') or '')[:6]}.docx",
+                   _docx_bytes(k.get("name") or "Case", f"Status: {k.get('status') or ''}", body[:400_000]))
+
+
+async def _write_archive(path: str, payload: dict, pw: str, at: str, user: dict):
+    import pyzipper
     safe = lambda t: re.sub(r"[^A-Za-z0-9 _-]", "", t or "")[:50].strip().replace(" ", "-") or "untitled"
     kw = {"compression": pyzipper.ZIP_DEFLATED}
     if pw:
         kw["encryption"] = pyzipper.WZ_AES
-    with pyzipper.AESZipFile(tmp.name, "w", **kw) as z:
+    with pyzipper.AESZipFile(path, "w", **kw) as z:
         if pw:
             z.setpassword(pw.encode())
-        z.writestr("README.txt", _ARCHIVE_README.format(at=at, enc=(
-            "\nThis archive is encrypted (AES-256). Open it with your archive password in 7-Zip, WinZip, Keka or similar.\n"
-            "We do not keep your password and cannot recover it.\n") if pw else ""))
-        z.writestr("records.html", _render_user_export_html(payload))
-        z.writestr("records.json", json.dumps(payload, ensure_ascii=False, indent=1, default=str))
-        sessions = {}
-        for c in payload.get("conversations") or []:
-            sessions.setdefault(c.get("session_id") or "none", []).append(c)
-        for sid, turns in sessions.items():
-            first = turns[0]
-            body = "\n\n".join(f"## You — {str(t.get('created_at', ''))[:16].replace('T', ' ')}\n{t.get('user_message') or ''}\n\n"
-                                f"## Lex\n{t.get('assistant_response') or ''}" for t in turns)
-            z.writestr(f"conversations/{str(first.get('created_at', ''))[:10]}-" + (f"conversation-{sid[:6]}" if pw else  # names stay readable in AES zips
-                       f"{safe((first.get('user_message') or '')[:40])}-{sid[:6]}") + ".docx",
-                       _docx_bytes("Lex conversation", f"Started {str(first.get('created_at', ''))[:10]}", body[:400_000]))
-        items_by_case = {}
-        for it in payload.get("case_items") or []:
-            items_by_case.setdefault(it.get("case_id"), []).append(it)
-        for k in payload.get("cases") or []:
-            body = (k.get("summary") or "") + "\n\n" + "\n".join(
-                f"- **{it.get('title') or it.get('type') or 'Item'}** ({str(it.get('created_at', ''))[:10]}): {it.get('description') or ''}"
-                for it in items_by_case.get(k.get("id"), []))
-            z.writestr(f"cases/{'case' if pw else safe(k.get('name'))}-{(k.get('id') or '')[:6]}.docx",
-                       _docx_bytes(k.get("name") or "Case", f"Status: {k.get('status') or ''}", body[:400_000]))
+        await asyncio.to_thread(_archive_core, z, payload, pw, at, safe)  # CPU work off the event loop (health checks stay fast)
         manifest, total = [], 0
         async for v in db.vault_items.find({"user_id": user["id"], "deleted": {"$ne": True}}, {"_id": 0}):
             size = int(v.get("file_size_bytes") or 0)
             entry = {"id": v["id"], "title": v.get("title"), "category": v.get("category"), "file_name": v.get("file_name"),
                      "file_mime": v.get("file_mime"), "file_iv": v.get("file_iv"), "created_at": v.get("created_at")}
             if total + size <= ARCHIVE_VAULT_MAX_BYTES:
-                z.writestr(f"vault/{v['id']}.enc", decrypt_text(v.get("file_b64")) or "")  # still PIN-encrypted on the device's key
+                await asyncio.to_thread(lambda v=v: z.writestr(f"vault/{v['id']}.enc", decrypt_text(v.get("file_b64")) or ""))  # still PIN-locked
                 total += size
                 entry["included"] = True
             else:
@@ -8868,8 +8940,8 @@ async def legal_archive(data: ArchiveReq, user: dict = Depends(get_user)):
         z.writestr("vault/manifest.json", json.dumps(manifest, ensure_ascii=False, indent=1))
     await acct.log(user["id"], "legal_archive_downloaded", {"encrypted": bool(pw)})
     fname = f"AI-Advocate-legal-archive-{datetime.now(timezone.utc).strftime('%Y-%m-%d')}.zip"
-    return FileResponse(tmp.name, filename=fname, media_type="application/zip",
-                        background=BackgroundTask(lambda: os.unlink(tmp.name)))
+    return FileResponse(path, filename=fname, media_type="application/zip",
+                        background=BackgroundTask(lambda: os.path.exists(path) and os.unlink(path)))
 
 
 @api_router.get("/users/me/export")
@@ -9450,6 +9522,46 @@ async def list_reminders(user: dict = Depends(get_user), status: Optional[str] =
     async for r in db.reminders.find(q, {"_id": 0}).sort("due_at", 1).limit(100):
         out.append(r)
     return {"reminders": out}
+
+def _reminder_ics(r: dict) -> str:
+    """Privacy-friendly calendar event (no legal details in the title), same content as the app's .ics download."""
+    due = datetime.fromisoformat(str(r["due_at"]).replace("Z", "+00:00"))
+    z = lambda d: d.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    legal = bool(r.get("deadline_label"))
+    return "\r\n".join([
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//AI Advocate//Reminders//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+        "BEGIN:VEVENT", f"UID:{r['id']}@aiadvocate.co.uk", f"DTSTAMP:{z(datetime.now(timezone.utc))}", f"DTSTART:{z(due)}",
+        f"DTEND:{z(due + timedelta(minutes=30))}",
+        f"SUMMARY:{'Legal deadline (AI Advocate)' if legal else 'Reminder (AI Advocate)'}",
+        "DESCRIPTION:Open AI Advocate for the details." + (" Confirm the exact deadline with the court\\, tribunal or official source." if legal else ""),
+        "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:AI Advocate reminder", "TRIGGER:-P1D", "END:VALARM",
+        "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:AI Advocate reminder", "TRIGGER:-PT2H", "END:VALARM",
+        "END:VEVENT", "END:VCALENDAR", ""])
+
+
+@api_router.post("/reminders/{rid}/calendar-link")
+async def reminder_calendar_link(rid: str, user: dict = Depends(get_user)):
+    """Short-lived link that opens straight in the device's calendar (iPhone/iPad/Mac Safari show 'Add to Calendar')."""
+    if not await db.reminders.find_one({"id": rid, "user_id": user["id"]}, {"_id": 1}):
+        raise HTTPException(404, "Reminder not found")
+    tok = jwt.encode({"rid": rid, "sub": user["id"], "kind": "ics", "exp": datetime.now(timezone.utc) + timedelta(minutes=10)},
+                     JWT_SECRET, algorithm="HS256")
+    return {"path": f"/api/calendar/event/{tok}.ics"}
+
+
+@api_router.get("/calendar/event/{tok}.ics")
+async def reminder_calendar_event(tok: str):
+    try:
+        p = jwt.decode(tok, JWT_SECRET, algorithms=["HS256"])
+        assert p.get("kind") == "ics"
+    except Exception:
+        raise HTTPException(404, "This calendar link has expired. Open the reminder in AI Advocate and try again.")
+    r = await db.reminders.find_one({"id": p["rid"], "user_id": p["sub"]}, {"_id": 0})
+    if not r:
+        raise HTTPException(404, "Reminder not found")
+    return Response(_reminder_ics(r), media_type="text/calendar; charset=utf-8",
+                    headers={"Content-Disposition": 'inline; filename="ai-advocate-reminder.ics"', "Cache-Control": "no-store"})
+
 
 @api_router.get("/reminders/badge")
 async def reminders_badge(user: dict = Depends(get_user)):
@@ -19924,6 +20036,15 @@ async def _translate_email(lang: str, subject: str, html: str):
 
 @app.on_event("startup")
 async def startup():
+    _sweep_archive_temps(0)  # nothing is mid-download at boot
+    async def _loop_watchdog():  # evidence for health-probe failures: logs whenever the event loop is held up
+        while True:
+            t0 = time.monotonic()
+            await asyncio.sleep(0.5)
+            lag = time.monotonic() - t0 - 0.5
+            if lag > 0.8:
+                logger.warning(f"event loop stalled {lag:.1f}s")
+    asyncio.create_task(_loop_watchdog())
     async def _encrypt_legacy():
         for col in (db.case_items, db.sanity_checks):
             try:

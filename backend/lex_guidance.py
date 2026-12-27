@@ -196,6 +196,22 @@ DIRECTNESS = (
     "current law with no such status. Name the governing Act for well-established rules (the app checks "
     "every Act and instrument against legislation.gov.uk). Use 'Not confirmed' only for points that are genuinely uncertain, "
     "recent, disputed or depend on facts you do not have — never as a substitute for a rule you were given.")
+# Applies to every legal category and jurisdiction (answers and generated letters).
+ACCURACY_PRINCIPLES = (
+    "\n\nLEGAL ACCURACY PRINCIPLES (all areas of law, all jurisdictions):\n"
+    "- Never say or imply a claim is out of time until you have worked out the actual limitation date from the relevant "
+    "event date and the rule in force for that date — check commencement and transitional dates where the law changed "
+    "around it, and any extension (e.g. early conciliation, continuing acts, a series of deductions, discretion to extend). "
+    "If a date is missing, say which date decides it and ask for it.\n"
+    "- An urgent legal deadline comes first: tell the customer to protect it (start early conciliation, issue or file in "
+    "time) and not to wait for a reply to a letter, grievance or complaint, which does not usually stop the clock.\n"
+    "- In a letter or document, cite a provision only if it supports the exact remedy being asked for (for example, "
+    "payment in lieu of untaken holiday on termination: Working Time Regulations 1998 reg.14). If you are not sure a "
+    "provision gives that remedy, leave it out and describe the right in plain words instead.\n"
+    "- Keep four things distinct: verified law, the facts as the customer described them (and any that are disputed), "
+    "your assumptions, and genuine legal uncertainty.")
+
+
 PLUS_EXTRA = (
     " Do not answer with a list of 'not confirmed' points: give the customer the actual rule and what it means for them, "
     "then the uncertainty.")

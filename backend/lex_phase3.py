@@ -182,6 +182,9 @@ wrong_law (incorrect rule, Act, section, deadline, fee, figure), jurisdiction (w
 (an important legal issue or option not addressed), evidence (facts misread, a contradiction or missing document
 overlooked, a page/document reference wrong), counterargument (the other side's strongest point not dealt with),
 unsupported (a conclusion stated more confidently than the law/evidence allows), procedure (wrong step/forum/order).
+Always check three things: a claim called out of time without the actual limitation date being worked out (including
+commencement/transitional dates and extensions); advice to wait for a reply to a letter or complaint while a legal
+deadline runs; and any provision cited for a remedy it does not give (e.g. holiday pay on termination is WTR 1998 reg.14).
 Do not report style, length, structure, tone or minor wording, and never ask for a rewrite in your preferred style.
 Do not invent law. Agreement with the draft is fine — return [] if it is sound. severity "material" = it would change
 the customer's legal position, a deadline, the forum, or a central conclusion; anything else is "minor".

@@ -93,7 +93,7 @@ export function AccountOptions({ lang, api, toast, onSignedOut, onExport }) {
   return (
     <div data-testid="account-options">
       <div style={{ ...dim, margin: "4px 0 10px" }}>{ax(lang, "chooseIntro")}</div>
-      {Object.entries(OPTS).map(([k, o]) => (
+      {Object.entries(OPTS).filter(([k]) => k !== "deact").map(([k, o]) => (  // Deactivate removed from Settings (owner decision)
         <div key={k} style={box(o.tone)} data-testid={`${k}-option`}>
           <div style={head(o.tone)}>{ax(lang, o.title)}</div>
           <div style={{ ...dim, marginBottom: 10 }}>{ax(lang, o.summary)}</div>
