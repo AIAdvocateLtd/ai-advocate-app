@@ -12,7 +12,7 @@
  * drop the old cache on activate.
  */
 
-const CACHE_VERSION = "aa-v3";
+const CACHE_VERSION = "aa-v4";  // v4: drops caches that pinned an old unhashed bundle / images
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
 const PRECACHE_URLS = [
@@ -74,22 +74,23 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache-first for static assets.
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req)
-        .then((res) => {
-          // Never store the app shell (HTML) in place of a missing image/video, which would break it until caches are cleared
-          if (res && res.status === 200 && res.type === "basic" && !(res.headers.get("content-type") || "").includes("text/html")) {
-            const copy = res.clone();
-            caches.open(STATIC_CACHE).then((c) => c.put(req, copy)).catch(() => null);
-          }
-          return res;
-        })
-        .catch(() => cached);
-    })
-  );
+  // Never store the app shell (HTML) in place of a missing image/video, which would break it until caches are cleared
+  const store = (res) => {
+    if (res && res.status === 200 && res.type === "basic" && !(res.headers.get("content-type") || "").includes("text/html")) {
+      const copy = res.clone();
+      caches.open(STATIC_CACHE).then((c) => c.put(req, copy)).catch(() => null);
+    }
+    return res;
+  };
+
+  // Cache-first only for content-hashed build files (a new release always has new names).
+  if (/\/static\/.+\.[0-9a-f]{8,}\.(chunk\.)?(js|css)$/.test(url.pathname)) {
+    event.respondWith(caches.match(req).then((cached) => cached || fetch(req).then(store)));
+    return;
+  }
+
+  // Everything else (images, icons, unhashed files): network-first so updates always show; cache only when offline.
+  event.respondWith(fetch(req).then(store).catch(() => caches.match(req)));
 });
 
 // Allow the page to trigger an immediate update.
