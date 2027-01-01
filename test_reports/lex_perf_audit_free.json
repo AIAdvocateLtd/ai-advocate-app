@@ -1,0 +1,678 @@
+{
+ "auth_me_ms": 6,
+ "employment": {
+  "first_event": 0.04,
+  "first_status": 0.04,
+  "first_text": 38.16,
+  "done": 38.16,
+  "statuses": [
+   [
+    0.04,
+    "Reviewing your question\u2026"
+   ],
+   [
+    0.05,
+    "Researching applicable legislation\u2026"
+   ],
+   [
+    1.83,
+    "Examining competing legal arguments\u2026"
+   ],
+   [
+    23.14,
+    "Checking legal sources and reviewing your answer\u2026"
+   ],
+   [
+    24.64,
+    "Checking the legal analysis\u2026"
+   ],
+   [
+    30.64,
+    "Verifying your final answer\u2026"
+   ]
+  ],
+  "session": "fc90f51c-7084-4e9f-91d4-8cbae47b7748",
+  "chars": 5819,
+  "level": null,
+  "stages_ms": {
+   "pre_chat": 9,
+   "check_quota_and_increment": 18,
+   "_session_language": 0,
+   "build_cross_memory": 0,
+   "_memory_gloss": 0,
+   "load_recent_history": 2,
+   "build_deadlines": 0,
+   "rag_research": 1358,
+   "_untrusted_chat_context": 0,
+   "check": 415,
+   "_lex_finalize": [
+    15,
+    12
+   ],
+   "critique": 6227,
+   "_lex_release": 15007,
+   "_security_notice": 0
+  },
+  "ai_calls": [
+   {
+    "model": "claude-sonnet-5-5",
+    "via": null,
+    "ms": 21305,
+    "ttft_ms": 7134,
+    "tin": 10742,
+    "tout": 2641,
+    "reasoning": 786
+   },
+   {
+    "model": "gpt-6-sol",
+    "via": null,
+    "ms": 6226,
+    "ttft_ms": null,
+    "tin": 2475,
+    "tout": 730,
+    "reasoning": null
+   }
+  ],
+  "llmchat_sites": [
+   [
+    "discover-c58305ac",
+    "claude-haiku-4-5-20251001",
+    1263
+   ],
+   [
+    "immigration_scope-9a3b32b9",
+    "claude-haiku-4-5-20251001",
+    415
+   ],
+   [
+    "lex-revise",
+    "claude-sonnet-5-5",
+    8728
+   ]
+  ],
+  "external_requests": {
+   "www.legislation.gov.uk": {
+    "n": 1,
+    "max_ms": 86,
+    "sum_ms": 86
+   },
+   "api.tavily.com": {
+    "n": 2,
+    "max_ms": 185,
+    "sum_ms": 365
+   },
+   "publications.europa.eu": {
+    "n": 12,
+    "max_ms": 1322,
+    "sum_ms": 6517
+   },
+   "www.govinfo.gov": {
+    "n": 13,
+    "max_ms": 782,
+    "sum_ms": 3219
+   },
+   "www.flsenate.gov": {
+    "n": 10,
+    "max_ms": 310,
+    "sum_ms": 1237
+   },
+   "www.boe.es": {
+    "n": 59,
+    "max_ms": 1188,
+    "sum_ms": 19220
+   },
+   "tcss.legis.texas.gov": {
+    "n": 3,
+    "max_ms": 616,
+    "sum_ms": 1139
+   },
+   "www.normattiva.it": {
+    "n": 13,
+    "max_ms": 4338,
+    "sum_ms": 20889
+   },
+   "api.sejm.gov.pl": {
+    "n": 18,
+    "max_ms": 2796,
+    "sum_ms": 15017
+   },
+   "www.ecfr.gov": {
+    "n": 2,
+    "max_ms": 92,
+    "sum_ms": 122
+   },
+   "www.gesetze-im-internet.de": {
+    "n": 1,
+    "max_ms": 4065,
+    "sum_ms": 4065
+   },
+   "testphase.rechtsinformationen.bund.de": {
+    "n": 23,
+    "max_ms": 1485,
+    "sum_ms": 18195
+   }
+  },
+  "cost_gbp": 0.094,
+  "usage_sites": [
+   [
+    "legal_research",
+    "search-basic",
+    0,
+    0,
+    206,
+    0.0063
+   ],
+   [
+    "legal_research",
+    "search-basic",
+    0,
+    0,
+    200,
+    0.0063
+   ],
+   [
+    "discover",
+    "claude-haiku-4-5-20251001",
+    575,
+    156,
+    1263,
+    0.001204
+   ],
+   [
+    "global_research_discovery",
+    "claude-haiku-4-5-20251001",
+    698,
+    187,
+    1263,
+    0.001451
+   ],
+   [
+    "immigration_scope",
+    "claude-haiku-4-5-20251001",
+    253,
+    4,
+    415,
+    0.000245
+   ],
+   [
+    "lex_stream",
+    "claude-sonnet-5-5",
+    10742,
+    2641,
+    21307,
+    0.042039
+   ],
+   [
+    "lex-critic",
+    "gpt-6-sol",
+    2475,
+    730,
+    6226,
+    0.01078
+   ],
+   [
+    "lex-revise",
+    "claude-sonnet-5-5",
+    5374,
+    1854,
+    8728,
+    0.02572
+   ]
+  ]
+ },
+ "consumer": {
+  "first_event": 0.02,
+  "first_status": 0.02,
+  "first_text": 10.13,
+  "done": 10.13,
+  "statuses": [
+   [
+    0.02,
+    "Reviewing your question\u2026"
+   ],
+   [
+    0.03,
+    "Researching applicable legislation\u2026"
+   ],
+   [
+    0.94,
+    "Reading the legal sources found and preparing your answer\u2026"
+   ],
+   [
+    10.11,
+    "Checking legal sources and reviewing your answer\u2026"
+   ]
+  ],
+  "session": "63a4f900-92c4-467d-ac74-2858725fd968",
+  "chars": 3720,
+  "level": null,
+  "stages_ms": {
+   "pre_chat": 5,
+   "check_quota_and_increment": 6,
+   "_session_language": 0,
+   "build_cross_memory": 0,
+   "_memory_gloss": 0,
+   "load_recent_history": 2,
+   "rag_research": 187,
+   "_untrusted_chat_context": 0,
+   "check": 345,
+   "build_deadlines": 903,
+   "_lex_finalize": 9,
+   "_lex_release": 17,
+   "_security_notice": 0
+  },
+  "ai_calls": [
+   {
+    "model": "claude-sonnet-5-5",
+    "via": null,
+    "ms": 9166,
+    "ttft_ms": 517,
+    "tin": 7617,
+    "tout": 1106,
+    "reasoning": 0
+   }
+  ],
+  "llmchat_sites": [
+   [
+    "immigration_scope-d87b44c0",
+    "claude-haiku-4-5-20251001",
+    345
+   ],
+   [
+    "deadline-633e0d10",
+    "claude-haiku-4-5-20251001",
+    902
+   ]
+  ],
+  "external_requests": {
+   "api.tavily.com": {
+    "n": 1,
+    "max_ms": 134,
+    "sum_ms": 134
+   },
+   "testphase.rechtsinformationen.bund.de": {
+    "n": 5,
+    "max_ms": 837,
+    "sum_ms": 3194
+   },
+   "www.normattiva.it": {
+    "n": 7,
+    "max_ms": 2298,
+    "sum_ms": 8051
+   }
+  },
+  "cost_gbp": 0.0312,
+  "usage_sites": [
+   [
+    "legal_research",
+    "search-basic",
+    0,
+    0,
+    176,
+    0.0063
+   ],
+   [
+    "immigration_scope",
+    "claude-haiku-4-5-20251001",
+    257,
+    4,
+    345,
+    0.000249
+   ],
+   [
+    "deadline",
+    "claude-haiku-4-5-20251001",
+    1338,
+    79,
+    901,
+    0.001552
+   ],
+   [
+    "lex_stream",
+    "claude-sonnet-5-5",
+    7617,
+    1106,
+    9167,
+    0.023063
+   ]
+  ]
+ },
+ "strategic": {
+  "first_event": 0.02,
+  "first_status": 0.02,
+  "first_text": 66.83,
+  "done": 66.83,
+  "statuses": [
+   [
+    0.02,
+    "Reviewing your question\u2026"
+   ],
+   [
+    0.03,
+    "Researching applicable legislation\u2026"
+   ],
+   [
+    2.75,
+    "Examining competing legal arguments\u2026"
+   ],
+   [
+    35.36,
+    "Checking legal sources and reviewing your answer\u2026"
+   ],
+   [
+    36.76,
+    "Checking the legal analysis\u2026"
+   ],
+   [
+    44.27,
+    "Verifying your final answer\u2026"
+   ]
+  ],
+  "session": "f5ad040b-8685-4f8e-9576-6a4d27ff13f8",
+  "chars": 7726,
+  "level": null,
+  "stages_ms": {
+   "pre_chat": 4,
+   "check_quota_and_increment": 8,
+   "_session_language": 0,
+   "build_cross_memory": 0,
+   "_memory_gloss": 0,
+   "load_recent_history": 2,
+   "rag_research": 163,
+   "_untrusted_chat_context": 0,
+   "check": 476,
+   "build_deadlines": 2709,
+   "_lex_finalize": [
+    192,
+    12,
+    12
+   ],
+   "critique": 7722,
+   "_lex_release": 31564,
+   "_security_notice": 0
+  },
+  "ai_calls": [
+   {
+    "model": "claude-sonnet-5-5",
+    "via": null,
+    "ms": 32516,
+    "ttft_ms": 13261,
+    "tin": 9104,
+    "tout": 3922,
+    "reasoning": 1517
+   },
+   {
+    "model": "gpt-6-sol",
+    "via": null,
+    "ms": 7722,
+    "ttft_ms": null,
+    "tin": 2503,
+    "tout": 874,
+    "reasoning": null
+   }
+  ],
+  "llmchat_sites": [
+   [
+    "immigration_scope-4e1e8c24",
+    "claude-haiku-4-5-20251001",
+    476
+   ],
+   [
+    "deadline-e1fab069",
+    "claude-haiku-4-5-20251001",
+    2709
+   ],
+   [
+    "lex-revise",
+    "claude-sonnet-5-5",
+    12244
+   ],
+   [
+    "lex-revise",
+    "claude-sonnet-5-5",
+    11353
+   ]
+  ],
+  "external_requests": {
+   "api.tavily.com": {
+    "n": 1,
+    "max_ms": 112,
+    "sum_ms": 112
+   },
+   "www.legislation.gov.uk": {
+    "n": 4,
+    "max_ms": 152,
+    "sum_ms": 477
+   }
+  },
+  "cost_gbp": 0.1324,
+  "usage_sites": [
+   [
+    "legal_research",
+    "search-basic",
+    0,
+    0,
+    151,
+    0.0063
+   ],
+   [
+    "immigration_scope",
+    "claude-haiku-4-5-20251001",
+    302,
+    4,
+    475,
+    0.000289
+   ],
+   [
+    "deadline",
+    "claude-haiku-4-5-20251001",
+    1383,
+    178,
+    2708,
+    0.002028
+   ],
+   [
+    "lex_stream",
+    "claude-sonnet-5-5",
+    9104,
+    3922,
+    32517,
+    0.050446
+   ],
+   [
+    "lex-critic",
+    "gpt-6-sol",
+    2503,
+    874,
+    7722,
+    0.012096
+   ],
+   [
+    "lex-revise",
+    "claude-sonnet-5-5",
+    5483,
+    2562,
+    12244,
+    0.032141
+   ],
+   [
+    "lex-revise",
+    "claude-sonnet-5-5",
+    3901,
+    2536,
+    11353,
+    0.029144
+   ]
+  ]
+ },
+ "multidoc": {
+  "first_event": 0.02,
+  "first_status": 0.03,
+  "first_text": 30.11,
+  "done": 30.11,
+  "statuses": [
+   [
+    0.03,
+    "Reviewing your question\u2026"
+   ],
+   [
+    0.03,
+    "Researching applicable legislation\u2026"
+   ],
+   [
+    1.73,
+    "Examining competing legal arguments\u2026"
+   ],
+   [
+    16.44,
+    "Checking legal sources and reviewing your answer\u2026"
+   ],
+   [
+    17.93,
+    "Checking the legal analysis\u2026"
+   ],
+   [
+    23.94,
+    "Verifying your final answer\u2026"
+   ]
+  ],
+  "session": "8613885d-aaed-4da5-b33b-a22416409b01",
+  "chars": 4606,
+  "level": null,
+  "stages_ms": {
+   "pre_chat": 6,
+   "check_quota_and_increment": 8,
+   "_session_language": 0,
+   "build_cross_memory": 0,
+   "_memory_gloss": 0,
+   "load_recent_history": 3,
+   "build_deadlines": 0,
+   "rag_research": 1343,
+   "_untrusted_chat_context": 0,
+   "check": 348,
+   "_lex_finalize": [
+    11,
+    140
+   ],
+   "critique": 6307,
+   "_lex_release": 13672,
+   "_security_notice": 0
+  },
+  "ai_calls": [
+   {
+    "model": "claude-sonnet-5-5",
+    "via": null,
+    "ms": 14702,
+    "ttft_ms": 4148,
+    "tin": 10752,
+    "tout": 1848,
+    "reasoning": 427
+   },
+   {
+    "model": "gpt-6-sol",
+    "via": null,
+    "ms": 6307,
+    "ttft_ms": null,
+    "tin": 2166,
+    "tout": 724,
+    "reasoning": null
+   }
+  ],
+  "llmchat_sites": [
+   [
+    "discover-d0f1ce83",
+    "claude-haiku-4-5-20251001",
+    1198
+   ],
+   [
+    "immigration_scope-037d852c",
+    "claude-haiku-4-5-20251001",
+    348
+   ],
+   [
+    "lex-revise",
+    "claude-sonnet-5-5",
+    7195
+   ]
+  ],
+  "external_requests": {
+   "api.tavily.com": {
+    "n": 2,
+    "max_ms": 1305,
+    "sum_ms": 2467
+   },
+   "www.legislation.gov.uk": {
+    "n": 2,
+    "max_ms": 106,
+    "sum_ms": 192
+   }
+  },
+  "cost_gbp": 0.0821,
+  "usage_sites": [
+   [
+    "legal_research",
+    "search-basic",
+    0,
+    0,
+    1184,
+    0.0063
+   ],
+   [
+    "discover",
+    "claude-haiku-4-5-20251001",
+    574,
+    150,
+    1198,
+    0.001177
+   ],
+   [
+    "global_research_discovery",
+    "claude-haiku-4-5-20251001",
+    703,
+    176,
+    1199,
+    0.001407
+   ],
+   [
+    "legal_research",
+    "search-basic",
+    0,
+    0,
+    1328,
+    0.0063
+   ],
+   [
+    "immigration_scope",
+    "claude-haiku-4-5-20251001",
+    252,
+    4,
+    347,
+    0.000244
+   ],
+   [
+    "lex_stream",
+    "claude-sonnet-5-5",
+    10752,
+    1848,
+    14704,
+    0.035078
+   ],
+   [
+    "lex-critic",
+    "gpt-6-sol",
+    2166,
+    724,
+    6307,
+    0.010183
+   ],
+   [
+    "lex-revise",
+    "claude-sonnet-5-5",
+    4684,
+    1503,
+    7195,
+    0.021423
+   ]
+  ]
+ }
+}
