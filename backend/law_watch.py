@@ -202,6 +202,7 @@ async def overview(db) -> dict:
             "retry_pending": bool(last.get("failed")) and not last.get("final", True),
             "awaiting_review": await db.law_update_proposals.count_documents({"status": "awaiting_review"}),
             "pending_amendments": await db.law_watch_records.count_documents({"pending_effects.0": {"$exists": True}}),
+            "incident": {k: v for k, v in (await db.law_watch_settings.find_one({"_id": "incident"}) or {}).items() if k != "_id"} or None,
             "changed_by": sched.get("changed_by"), "changed_at": sched.get("changed_at")}
 
 
@@ -247,6 +248,9 @@ async def scheduled_run(db, run_id: str, fetch=None, notify=None) -> dict:
         out = {"day": day, "result": "error", "error": type(e).__name__, "failed": len(scope_items(sc)), "proposed": 0, "saved": 0,
                "failed_keys": [item_key(it) for it in scope_items(sc)]}
     out.update(retries=0, final=not out["failed_keys"], last_attempt_at=_now().isoformat())  # outages: retried before anyone is told
+    inc = await db.law_watch_settings.find_one({"_id": "incident"}) or {}
+    if inc.get("open") and rep and not set(inc.get("keys") or []) & {i["key"] for i in rep["items"] if i["result"] != "checked"}:
+        await close_incident(db, sorted(inc["keys"]), _now(), notify)
     await db.law_watch_audit.update_one({"_id": f"daily:{day}"}, {"$set": out})
     await db.law_watch_settings.update_one({"_id": "schedule"}, {"$set": {"last_run": {**out, "at": _now().isoformat()}}}, upsert=True)
     # A genuine change (professional review) or a permanent problem (e.g. provision not found) needs the owner now;
@@ -299,20 +303,113 @@ async def retry_failed(db, fetch=None, notify=None, now: Optional[datetime] = No
                                              "action": "retry_recovered", "day": day, "attempt": n, "keys": recovered})
     out = {"day": day, "attempt": n, "recovered": len(recovered), "still_failed": len(still), "final": final,
            "proposed": len(rep["proposed_updates"]) if rep else 0}
+    if final and still:
+        out["incident_new"] = await open_incident(db, still, rep, now)
     if notify:
         try:
-            if final and still:
-                bad = "".join(f"<li>{escape_html(i['key'])} — {escape_html(str(i['result']).replace('_', ' '))}</li>" for i in still)
-                await notify(f"AI Advocate law tracker: {len(still)} check(s) still failing after {n + 1} attempts",
-                             f"<p>Daily check {day}: these watched provisions could not be checked on legislation.gov.uk after the "
-                             f"06:00 run and {n} automatic retr{'y' if n == 1 else 'ies'} (each with repeat attempts):</p><ul>{bad}</ul>"
-                             "<p>Lex keeps the last verified record and tells customers the latest check is unconfirmed. "
-                             "The next automatic check is tomorrow at 6:00am.</p>")
+            if final and still and out.get("incident_new"):  # one email per incident; the same unresolved outage is not re-sent
+                await notify(*incident_email(day, n, still, rep, db_last=await _last_verified(db, [i["key"] for i in still])))
             if out["proposed"]:
                 await notify(*alert_email({"day": day, "result": "checked", "failed": 0, "proposed": out["proposed"]}, rep, []))
         except Exception:
             pass
     return out
+
+
+RECOVERY_STEPS = (timedelta(hours=1), timedelta(hours=2), timedelta(hours=4), timedelta(hours=6))  # then every 6 hours
+
+
+async def _last_verified(db, keys: List[str]) -> dict:
+    return {d["key"]: d.get("last_checked") async for d in db.law_watch_records.find({"key": {"$in": keys}}, {"key": 1, "last_checked": 1})}
+
+
+def incident_email(day: str, n: int, still: List[dict], rep: Optional[dict], db_last: dict) -> Tuple[str, str]:
+    s = (rep or {}).get("summary") or {}
+    site = bool(s.get("source_outage")) or (len(still) > 3 and len({(i.get("error") or "").replace("not requested: ", "") for i in still}) == 1)
+    reason = (still[0].get("error") or "source unavailable").replace("not requested: ", "") if still else ""
+    bad = "".join(f"<li>{escape_html(i['key'])} — last verified {escape_html((db_last.get(i['key']) or 'never')[:16].replace('T', ' '))} UTC</li>"
+                  for i in still)
+    head = (f"<p><b>Cause: legislation.gov.uk itself was unavailable</b> ({escape_html(reason)}) — one site-wide outage, not "
+            f"{len(still)} separate problems. After the first request failed, the other provisions were not requested.</p>") if site else \
+        "<p>These provisions could not be checked (individual failures):</p>"
+    return (f"AI Advocate law tracker: {len(still)} check(s) still failing after {n + 1} attempts",
+            f"<p>Daily check {day}, after the 06:00 run and {n} automatic retr{'y' if n == 1 else 'ies'}.</p>{head}<ul>{bad}</ul>"
+            "<p>Nothing was changed: every provision keeps its last verified record, and Lex tells customers the latest "
+            "check is unconfirmed. AI Advocate keeps re-checking automatically (after 1, 2, 4, then every 6 hours) and will "
+            "email you once when they are verified again. You will not get repeat emails about this same outage.</p>")
+
+
+async def open_incident(db, still: List[dict], rep: Optional[dict], now: datetime) -> bool:
+    """Records (or extends) the open incident. True only when this is a NEW incident (so the owner is emailed once)."""
+    keys = sorted(i["key"] for i in still)
+    s = (rep or {}).get("summary") or {}
+    cur = await db.law_watch_settings.find_one({"_id": "incident"}) or {}
+    if cur.get("open"):
+        await db.law_watch_settings.update_one({"_id": "incident"}, {"$set": {"keys": sorted(set(cur["keys"]) | set(keys)),
+                                                                             "last_attempt_at": now.isoformat()}})
+        return False
+    await db.law_watch_settings.update_one({"_id": "incident"}, {"$set": {
+        "open": True, "opened_at": now.isoformat(), "keys": keys, "attempts": 0, "last_attempt_at": now.isoformat(),
+        "next_at": (now + RECOVERY_STEPS[0]).isoformat(), "site_wide": bool(s.get("source_outage")),
+        "reason": (still[0].get("error") or "").replace("not requested: ", "") if still else ""}}, upsert=True)
+    await db.law_watch_audit.insert_one({"_id": str(uuid.uuid4()), "at": now.isoformat(), "actor": "scheduler",
+                                         "action": "source_incident_opened", "keys": keys})
+    return True
+
+
+async def close_incident(db, verified: List[str], now: datetime, notify=None) -> None:
+    cur = await db.law_watch_settings.find_one_and_update({"_id": "incident", "open": True}, {"$set": {
+        "open": False, "closed_at": now.isoformat(), "recovered_keys": verified}})
+    if not cur:
+        return
+    fix = {"failed": 0, "failed_keys": [], "result": "checked", "final": True, "recovered_at": now.isoformat()}
+    await db.law_watch_settings.update_one({"_id": "schedule"}, {"$set": {f"last_run.{k}": v for k, v in fix.items()}})
+    await db.law_watch_audit.update_one({"_id": f"daily:{_london_day()}", "result": {"$ne": "started"}},
+                                        {"$set": {**fix, "at": now.isoformat()}})  # today's record now shows a completed check
+    await db.law_watch_audit.insert_one({"_id": str(uuid.uuid4()), "at": now.isoformat(), "actor": "scheduler",
+                                         "action": "source_incident_resolved", "keys": verified, "opened_at": cur.get("opened_at")})
+    if notify:
+        try:
+            rows = "".join(f"<li>{escape_html(k)}</li>" for k in verified)
+            await notify(f"AI Advocate law tracker: all {len(verified)} provision(s) verified again",
+                         f"<p>legislation.gov.uk is available again. The provisions that could not be checked since "
+                         f"{escape_html(cur.get('opened_at', '')[:16].replace('T', ' '))} UTC have now been verified on the official "
+                         f"source:</p><ul>{rows}</ul><p>Any genuine change found is in the professional review queue as usual.</p>")
+        except Exception:
+            pass
+
+
+async def recovery_check(db, fetch=None, notify=None, now: Optional[datetime] = None) -> dict:
+    """Hourly: while an incident is open, re-checks its provisions with growing gaps (1h, 2h, 4h, then 6h) instead of waiting
+    for tomorrow's 06:00 run. Closes the incident and emails once when everything is verified again."""
+    now = now or _now()
+    cur = await db.law_watch_settings.find_one({"_id": "incident"}) or {}
+    if not cur.get("open") or await stopped(db):
+        return {"skipped": "no_incident"}
+    if now.isoformat() < cur.get("next_at", ""):
+        return {"skipped": "too_soon", "next_at": cur.get("next_at")}
+    n = cur.get("attempts", 0) + 1
+    gap = RECOVERY_STEPS[min(n, len(RECOVERY_STEPS) - 1)]
+    claim = await db.law_watch_settings.update_one({"_id": "incident", "open": True, "attempts": cur.get("attempts", 0)},
+                                                   {"$set": {"attempts": n, "last_attempt_at": now.isoformat(),
+                                                             "next_at": (now + gap).isoformat()}})
+    if not claim.modified_count:
+        return {"skipped": "already_running"}
+    items = [it for it in scope_items(SCOPES[SCHEDULE_SCOPE]) if item_key(it) in set(cur["keys"])]
+    rep = await run_check(db, fetch, dry_run=False, scheduled=True, items=items, feeds=False, facts=False,
+                          actor="scheduler-recovery", scope=SCHEDULE_SCOPE)
+    still = [i["key"] for i in rep["items"] if i["result"] != "checked"]
+    if still:
+        await db.law_watch_settings.update_one({"_id": "incident"}, {"$set": {"keys": still,
+                                                                             "reason": next((i.get("error") for i in rep["items"] if i["result"] != "checked"), "")}})
+        return {"attempt": n, "still_failed": len(still), "next_at": (now + gap).isoformat()}
+    await close_incident(db, sorted(cur["keys"]), now, notify)
+    if rep["proposed_updates"] and notify:
+        try:
+            await notify(*alert_email({"day": _london_day(), "result": "checked", "failed": 0, "proposed": len(rep["proposed_updates"])}, rep, []))
+        except Exception:
+            pass
+    return {"attempt": n, "recovered": len(cur["keys"]), "still_failed": 0}
 
 
 def escape_html(s: str) -> str:
@@ -401,11 +498,18 @@ def jurisdiction_for(country: Optional[str], nation: Optional[str]) -> Optional[
     return NATION_TO_JURIS.get(nation or "", "uk")
 
 
-FETCH_BACKOFF = (3, 10)  # seconds before the 2nd and 3rd attempt
+FETCH_BACKOFF = (3, 10)  # seconds before the 2nd and 3rd attempt (plus jitter)
+RETRY_AFTER_CAP = 30
+
+
+def _maintenance(code: int, body: str) -> bool:
+    return code == 503 and "maintenance" in (body or "").lower()
 
 
 async def _fetch(url: str) -> Tuple[int, str]:
-    """Up to 3 polite attempts; only timeouts, connection errors, 429 and 5xx (temporary) are retried."""
+    """Up to 3 polite attempts; only timeouts, connection errors, 429 and 5xx (temporary) are retried, honouring
+    Retry-After. A site-wide maintenance page is not retried. Non-200 bodies are returned (first 300 chars) for diagnosis."""
+    import random
     async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=5.0), headers=L.UA, follow_redirects=True) as c:
         for attempt, wait in enumerate((*FETCH_BACKOFF, None)):
             try:
@@ -414,9 +518,28 @@ async def _fetch(url: str) -> Tuple[int, str]:
                 if wait is None:
                     raise
             else:
-                if not (r.status_code == 429 or r.status_code >= 500) or wait is None:
-                    return r.status_code, (r.text if r.status_code == 200 else "")
-            await asyncio.sleep(wait)
+                body = r.text if r.status_code == 200 else r.text[:300]
+                if not (r.status_code == 429 or r.status_code >= 500) or wait is None or _maintenance(r.status_code, body):
+                    return r.status_code, body
+                ra = r.headers.get("retry-after", "")
+                wait = min(int(ra), RETRY_AFTER_CAP) if ra.isdigit() else wait
+            await asyncio.sleep(wait + random.uniform(0, 1.5))
+
+
+def failure_reason(code: int, body: str, exc: str = "") -> str:
+    """Plain cause of a failed official-source request (never treated as a legal change)."""
+    if exc:
+        return {"ConnectTimeout": "connection timed out", "ReadTimeout": "response timed out", "ConnectError": "could not connect",
+                "TimeoutException": "timed out"}.get(exc, f"network error ({exc})")
+    if _maintenance(code, body):
+        return "legislation.gov.uk under scheduled maintenance (HTTP 503)"
+    if code == 429:
+        return "rate limited (HTTP 429)"
+    if code >= 500:
+        return f"official site error (HTTP {code})"
+    if code == 200:
+        return "incomplete or unexpected response"
+    return f"HTTP {code}"
 
 
 def item_key(it: dict) -> str:
@@ -581,13 +704,12 @@ async def check_item(it: dict, fetch, prev: Optional[dict], today: date) -> dict
     try:
         code, body = await fetch(f"{url}/data.xml")
     except Exception as e:
-        code, body = 0, ""
-        err = type(e).__name__
+        code, body, err = 0, "", failure_reason(0, "", type(e).__name__)
     else:
-        err = f"HTTP {code}" if code not in (200, 404) else ""
-    if code == 200 and "<Legislation" not in body:
-        code, err = 0, "incomplete or unexpected response"
-    if code not in (200, 404):
+        err = failure_reason(code, body) if code not in (200, 404) else ""
+    if code == 200 and ("<Legislation" not in body or "</Legislation>" not in body):  # error page or cut-off document
+        code, err = 0, failure_reason(200, body)
+    if code not in (200, 404):  # a failed request is never read as an amendment: the verified record is kept
         return {"key": key, "result": "source_unavailable", "error": err, "changes": [], "record": None}
     rec = parse_meta(body, it, today) if code == 200 else {"status": "not_found"}
     if rec["status"] == "not_found":
@@ -758,9 +880,12 @@ async def _write(db, results: List[dict], prevs: List[Optional[dict]], new_leg: 
     await ensure_indexes(db)
     for res, prev in zip(results, prevs):
         key, rec = res["key"], res["record"]
-        if res["result"] == "source_unavailable" and prev:
-            await db.law_watch_records.update_one({"key": key}, {"$set": {"last_check_failed_at": now}})
+        if res["result"] == "source_unavailable" and prev:  # the verified record itself is never touched
+            await db.law_watch_records.update_one({"key": key}, {"$set": {
+                "last_check_failed_at": now, "last_attempt": {"at": now, "outcome": "failed", "reason": res.get("error")}}})
             continue
+        if res["result"] == "checked" and prev:
+            await db.law_watch_records.update_one({"key": key}, {"$set": {"last_attempt": {"at": now, "outcome": "verified"}}})
         if res["result"] == "not_found" and prev:
             await db.law_watch_records.update_one({"key": key}, {"$set": {"last_checked": now},
                                                                   "$addToSet": {"anomalies": "provision no longer found"}})
@@ -770,7 +895,7 @@ async def _write(db, results: List[dict], prevs: List[Optional[dict]], new_leg: 
             continue
         if prev:
             await db.law_watch_history.update_many({"key": key, "superseded_at": None}, {"$set": {"superseded_at": now}})
-        rec.update(last_checked=now, version_id=res["version_id"], previous_version_id=(prev or {}).get("version_id"),
+        rec.update(last_checked=now, last_attempt={"at": now, "outcome": "verified"}, version_id=res["version_id"], previous_version_id=(prev or {}).get("version_id"),
                    previous_text_hash=(prev or {}).get("text_hash"), last_change={"at": now, "types": res["changes"]})
         await db.law_watch_history.update_one({"_id": res["version_id"]}, {"$setOnInsert": {
             **{k: rec[k] for k in ("key", "title", "url", "status", "extent", "text_hash", "version_date", "version_start_date",
@@ -809,7 +934,18 @@ async def run_check(db, fetch=None, dry_run: bool = True, confirm: Optional[str]
     async def one(it, prev):
         async with sem:
             return await check_item(it, fetch, prev, today)
-    results = list(await asyncio.gather(*[one(it, p) for it, p in zip(its, prevs)]))
+    # One probe first: if the official site itself is down, the other provisions are not requested (one incident, not 17)
+    first = next((i for i, k in enumerate(keys) if k), None)
+    probe = await one(its[first], prevs[first]) if first is not None and len(its) > 3 else None
+    outage = bool(probe and probe["result"] == "source_unavailable")
+    if outage:
+        results = [probe if i == first else
+                   ({"key": k, "result": "source_unavailable", "error": f"not requested: {probe['error']}", "changes": [], "record": None}
+                    if k else await check_item(it, fetch, p, today)) for i, (it, p, k) in enumerate(zip(its, prevs, keys))]
+    else:
+        rest = [(i, it, p) for i, (it, p) in enumerate(zip(its, prevs)) if i != (first if probe else None)]
+        done = dict(zip([i for i, _, _ in rest], await asyncio.gather(*[one(it, p) for _, it, p in rest])))
+        results = [probe if probe and i == first else done[i] for i in range(len(its))]
     for res, prev in zip(results, prevs):
         if res["result"] != "checked":
             continue
@@ -840,7 +976,8 @@ async def run_check(db, fetch=None, dry_run: bool = True, confirm: Optional[str]
                "not_found": sum(r["result"] == "not_found" for r in results),
                "rejected": sum(r["result"] in ("unsupported_jurisdiction", "unsupported_type", "invalid_identifier") for r in results),
                "new_legislation": sum(len(f.get("new") or []) for f in new_leg),
-               "fact_sources_checked": len(fact_checks), "fact_sources_confirmed": sum(f["A_metadata"]["verified"] for f in fact_checks)}
+               "fact_sources_checked": len(fact_checks), "fact_sources_confirmed": sum(f["A_metadata"]["verified"] for f in fact_checks),
+               "source_outage": outage, "outage_reason": probe["error"] if outage else None}
     saved = [r["key"] for r in results if r.get("write") == "new_version"] if wrote else []
     proposed = []
     for r in results:
@@ -933,3 +1070,14 @@ async def annotate(db, leg: dict, country: Optional[str], nation: Optional[str],
     if lines:
         lines.append("These notes come from official source records only — they are not a legal interpretation.")
     return lines
+
+
+async def stored_record(db, act: str, year: str, section: str) -> Optional[dict]:
+    """The tracker's last verified record of exactly this provision (title + year + section), for Lex when the official
+    site is unreachable. Matching is on the official title, never a guess."""
+    async for rec in db.law_watch_records.find({"year": str(year), "key": {"$regex": rf"/(?:section|article|regulation)/{re.escape(str(section))}$"}},
+                                               {"_id": 0}):
+        if L._title_match(f"{act} {year}", rec.get("title") or "") in ("exact", "short"):
+            return rec
+    return None
+

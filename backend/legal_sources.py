@@ -45,10 +45,47 @@ def _put(key, val, ttl):
     return val
 
 
+STORED_LOOKUP = None  # set by the server: async (act, year, section) -> last verified law-tracker record, or None
+STORED_MAX_AGE_DAYS = 30  # an older record is not offered as "last verified"
+_OUTAGE = {"until": 0.0, "reason": ""}  # brief pause after the official site fails, so answers don't each wait on it
+
+
 async def _fetch(url: str) -> Tuple[int, str]:
-    async with httpx.AsyncClient(timeout=4.0, headers=UA, follow_redirects=True) as c:
-        r = await c.get(url)
-        return r.status_code, (r.text if r.status_code == 200 else "")
+    leg = url.startswith(LEG)
+    if leg and _OUTAGE["until"] > time.monotonic():
+        raise RuntimeError(f"legislation.gov.uk unavailable ({_OUTAGE['reason']})")
+    try:
+        async with httpx.AsyncClient(timeout=4.0, headers=UA, follow_redirects=True) as c:
+            r = await c.get(url)
+    except (httpx.TimeoutException, httpx.TransportError) as e:
+        if leg:
+            _OUTAGE.update(until=time.monotonic() + 60, reason=type(e).__name__)
+        raise
+    if leg and (r.status_code == 429 or r.status_code >= 500):
+        _OUTAGE.update(until=time.monotonic() + 60, reason=f"HTTP {r.status_code}")
+    return r.status_code, (r.text if r.status_code == 200 else "")
+
+
+async def _stored(ref: dict, nation: Optional[str]) -> Optional[dict]:
+    """When the official site can't be reached: the law tracker's last VERIFIED record of this exact provision, clearly
+    labelled with its verification date. Never presented as checked today."""
+    if not STORED_LOOKUP or not ref.get("section"):
+        return None
+    try:
+        rec = await STORED_LOOKUP(ref["act"], ref["year"], ref["section"])
+    except Exception:
+        return None
+    if not rec or not rec.get("last_checked") or rec.get("conflicts") or rec.get("anomalies") or \
+            not ((rec.get("verification") or {}).get("A_metadata") or {}).get("verified"):
+        return None
+    from datetime import datetime, timezone
+    if (datetime.now(timezone.utc) - datetime.fromisoformat(rec["last_checked"])).days > STORED_MAX_AGE_DAYS:
+        return None
+    letter, ext = EXTENT.get(nation or ""), (rec.get("extent") or "").replace("N.I.", "N").split("+")
+    return {**ref, "verdict": "wrong_jurisdiction" if letter and rec.get("extent") and letter not in ext else "last_verified",
+            "url": rec["url"], "official_title": rec.get("title"), "extent": rec.get("extent", ""), "detail": "",
+            "stored_status": rec.get("status"), "verified_at": rec["last_checked"][:10], "from_store": True,
+            "pending_changes": bool(rec.get("pending_effects"))}
 
 
 def _norm_title(t: str) -> str:
@@ -356,7 +393,7 @@ async def check_ref(ref: dict, nation: Optional[str]) -> dict:
         return {**res, "verdict": verdict}
     except Exception as e:
         logger.info(f"legislation check failed for {ref.get('label')}: {e!r}")
-        return res
+        return await _stored(ref, nation) or res
 
 
 async def check_refs(refs: List[dict], nation: Optional[str]) -> List[dict]:
@@ -381,6 +418,11 @@ def _note_line(r: dict, nation: Optional[str]) -> Optional[str]:
                               f"(legislation.gov.uk extent: {r.get('extent')}).",
         "changes_pending": f"legislation.gov.uk lists changes to {lab} that are not yet shown in its text — check the latest position.",
         "lookup_failed": f"{lab} could not be checked against legislation.gov.uk just now — treat it as unverified.",
+        "last_verified": f"legislation.gov.uk could not be reached just now, so {lab} is shown from AI Advocate's record of the "
+                         f"official source as last verified on {r.get('verified_at')} (then: {_STATUS_WORDS.get(r.get('stored_status'), r.get('stored_status'))}"
+                         + (f"; extent: {extent_words(r.get('extent'))}" if extent_words(r.get("extent")) else "")
+                         + (", with recorded changes not yet in its text" if r.get("pending_changes") else "")
+                         + "). Its current status has not been re-confirmed today — treat it as unconfirmed.",
     }.get(v)
 
 
@@ -404,6 +446,11 @@ async def check_answer(text: str, nation: Optional[str], citations: List[dict], 
             if not document and r["verdict"] in BAD and r["anchor"] in out and \
                     f"{r['anchor']} [⚠ see legislation check]" not in out:
                 out = out.replace(r["anchor"], f"{r['anchor']} [⚠ see legislation check]", 1)
+        if r["verdict"] == "last_verified" and r.get("url") and not any((c.get("url") or "").rstrip("/") == r["url"] for c in citations):
+            citations.append({"n": next_n, "title": f"{r['label']} — legislation.gov.uk (official record as last verified "
+                              f"{r['verified_at']} — not re-confirmed today; does not confirm Lex's interpretation)",
+                              "url": r["url"], "source": "legislation", "claim_check": "last_verified"})
+            next_n += 1
         if r["verdict"] in ("in_force", "changes_pending") and r.get("url") and \
                 not any((c.get("url") or "").rstrip("/") == r["url"] for c in citations):
             citations.append({"n": next_n, "title": f"{r['label']} — legislation.gov.uk (status checked only: exists and in force"
@@ -442,7 +489,7 @@ async def check_answer(text: str, nation: Optional[str], citations: List[dict], 
     if lines:
         head = "Notes for you — not part of the letter" if document else "Legislation check (legislation.gov.uk)"
         block = f"\n\n**{head}:**\n" + "\n".join(f"- {ln}" for ln in lines) + f"\n_{OGL}_"
-        if any(r["verdict"] in BAD | {"lookup_failed"} for r in results + si_results) or "Find Case Law" in block:
+        if any(r["verdict"] in BAD | {"lookup_failed", "last_verified"} for r in results + si_results) or "Find Case Law" in block:
             out = re.sub(r"\[CONFIDENCE:\s*HIGH\]", "[CONFIDENCE: MEDIUM]", out)
         if document:
             out = out.rstrip() + "\n\n-----" + block

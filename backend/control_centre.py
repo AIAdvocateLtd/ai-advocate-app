@@ -361,6 +361,9 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
                 "last_successful_check": last_ok, "last_failures": ov.get("last_failures", 0),
                 "awaiting_review": len(pending), "overdue_reviews": overdue, "outstanding_amendments": ov.get("pending_amendments", 0),
                 "system_error": bool(ov.get("last_run") and ov["last_run"].get("result") == "error"),
+                "source_incident": ({k: (ov["incident"] or {}).get(k) for k in ("open", "opened_at", "reason", "site_wide", "attempts",
+                                                                                "next_at", "closed_at")} | {"provisions": len((ov["incident"] or {}).get("keys") or [])})
+                if ov.get("incident") else None,
                 "scope_note": f"{ov['records']} selected UK provisions — not comprehensive UK legal coverage."}
 
     async def ai_summary() -> dict:
@@ -574,6 +577,9 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
                                   f"{lw['still_failed']} provision(s)", key=f"lawretry:{lw['day']}")
             if lw.get("attempt"):
                 await audit("law-watch-retry", f"attempt {lw['attempt']}: {lw['recovered']} recovered, {lw['still_failed']} still failing")
+            rc = await law_watch.recovery_check(db, notify=_notify)  # open outage: re-checked every few hours, not just tomorrow
+            if rc.get("attempt"):
+                await audit("law-watch-recovery", f"attempt {rc['attempt']}: {rc.get('recovered', 0)} verified again, {rc['still_failed']} still failing")
         except Exception as e:
             await audit("law-watch-retry", "same-morning law monitoring retry", "failed", type(e).__name__)
         s = await report_settings()

@@ -460,7 +460,7 @@ def verify_citations(text: str, citations: List[dict], sources: List[dict], cust
             citations.append({"n": next_n, **landmark_cases.citation(e)})
             next_n += 1
     for c in citations or []:
-        if c.get("claim_check") == "status_checked":
+        if c.get("claim_check") in ("status_checked", "last_verified"):
             continue
         if c.get("source") == "official_site_search":  # search extract from an official site: never shown as checked
             c["claim_check"] = "unchecked"

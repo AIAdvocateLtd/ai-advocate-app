@@ -54,6 +54,14 @@ export function LawCompact({ law }) {
       <div className="cc-row"><span>Changes awaiting professional review</span><span>{law.awaiting_review}{law.overdue_reviews ? ` (${law.overdue_reviews} overdue)` : ""}</span></div>
       <div className="cc-row"><span>Outstanding amendments</span><span>{law.outstanding_amendments}</span></div>
       <div className="cc-row"><span>System errors</span><span>{law.system_error ? "Yes" : "None"}</span></div>
+      {law.source_incident && (
+        <div className="cc-row" data-testid="cc-law-source"><span>Official source (legislation.gov.uk)</span>
+          <span style={{ textAlign: "right", color: law.source_incident.open ? "#fbbf24" : "#86efac" }}>
+            {law.source_incident.open
+              ? `Unavailable since ${fmtDate(law.source_incident.opened_at, true)}${law.source_incident.reason ? ` — ${law.source_incident.reason}` : ""}. ${law.source_incident.provisions} provision(s) on last verified record; next automatic re-check ${fmtDate(law.source_incident.next_at, true)}`
+              : `Available — last outage resolved ${fmtDate(law.source_incident.closed_at, true)}`}
+          </span></div>
+      )}
       <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 6 }}>{law.scope_note}</div>
     </Card>
   );

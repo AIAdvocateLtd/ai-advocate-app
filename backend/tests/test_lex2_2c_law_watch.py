@@ -203,6 +203,8 @@ def test_unavailable_or_incomplete_source_keeps_previous_record(resp):
     assert item(rep)["result"] == "source_unavailable" and rep["summary"]["unavailable"] == 1
     after = run(TDB.law_watch_records.find_one({}, {"_id": 0}))
     after.pop("last_check_failed_at", None)  # the failed attempt is noted; the verified record itself is unchanged
+    assert after.pop("last_attempt")["outcome"] == "failed"
+    before.pop("last_attempt", None)
     assert after == before
 
 
@@ -261,7 +263,7 @@ def test_nine_watchlist_init_with_one_timeout_writes_only_verified():
     src = Src(pages)
     rep = check(src, items=W.WATCHLIST)
     assert rep["summary"]["first_recorded"] == 8 and rep["summary"]["unavailable"] == 1, (rep["summary"], [(i["key"], i["result"]) for i in rep["items"]])
-    assert next(i for i in rep["items"] if i["key"] == "ukpga/1989/41/section/1")["error"] == "ReadTimeout"
+    assert next(i for i in rep["items"] if i["key"] == "ukpga/1989/41/section/1")["error"] == "response timed out"
     assert run(TDB.law_watch_records.count_documents({})) == 8
     assert not run(TDB.law_watch_records.find_one({"key": "ukpga/1989/41/section/1"}))
     assert src.calls.count(f"{W.LEG}/ukpga/1989/41/section/1/data.xml") == 2  # once per run (dry + write), never retried

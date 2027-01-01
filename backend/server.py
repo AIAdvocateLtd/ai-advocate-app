@@ -20099,6 +20099,7 @@ async def _translate_email(lang: str, subject: str, html: str):
 @app.on_event("startup")
 async def startup():
     _sweep_archive_temps(0)  # nothing is mid-download at boot
+    legal_sources.STORED_LOOKUP = lambda act, year, sec: law_watch.stored_record(db, act, year, sec)  # outage fallback (labelled)
     try:
         _n = await lex_requests.interrupt_all(db, _lex_interrupted)
         if _n:
