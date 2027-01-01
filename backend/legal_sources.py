@@ -71,7 +71,7 @@ async def store_get(key: str) -> Optional[dict]:
     return _put(key, d["info"], STATUS_TTL)
 
 
-async def store_put(key: str, url: str, title: str, info: dict) -> None:
+async def store_put(key: str, url: str, title: str, info: dict, effects: Optional[list] = None) -> None:
     if STORE_DB is None or info.get("status") not in ("in_force", "not_in_force", "repealed", "partly_repealed"):
         return
     from datetime import datetime, timezone
@@ -82,6 +82,8 @@ async def store_put(key: str, url: str, title: str, info: dict) -> None:
     changed = bool(prev) and any((prev.get("info") or {}).get(k) != info.get(k) for k in keep)
     doc = {"url": url, "title": title, "info": {k: info.get(k) for k in (*keep, "truncated")}, "freshness": f,
            "verified_at": now, "last_attempt": {"at": now, "outcome": "verified"}, "source": "legislation.gov.uk"}
+    if effects is not None:
+        doc["effects"] = effects
     upd = {"$set": doc, "$setOnInsert": {"first_verified_at": now}}
     if changed:  # version history: the previously verified record is kept, never silently replaced
         upd["$push"] = {"versions": {"$each": [{**prev["info"], "superseded_at": now}], "$slice": -10}}
@@ -90,6 +92,56 @@ async def store_put(key: str, url: str, title: str, info: dict) -> None:
 
 
 STORE_STATS = {"hits": 0, "writes": 0}
+
+
+def _is_fresh(d: Optional[dict]) -> bool:
+    from datetime import datetime, timezone, timedelta
+    if not d or not d.get("verified_at"):
+        return False
+    age = datetime.now(timezone.utc) - datetime.fromisoformat(d["verified_at"])
+    return age <= timedelta(hours=FRESH_HOURS[d.get("freshness", "volatile")])
+
+
+async def provision(act_id: str, section: str) -> Optional[dict]:
+    """Official record of one provision for the customer's lookup panel (no AI). Re-confirmed on legislation.gov.uk
+    when the stored copy is outside its freshness window; a failed attempt never replaces the stored record."""
+    if STORE_DB is None:
+        return None
+    key = f"sec:{act_id}:{section}"
+    d = await STORE_DB.legislation_store.find_one({"_id": key}, {"_id": 0})
+    checked_now = False
+    if not (_is_fresh(d) and "effects" in d):
+        url = f"{LEG}/{act_id}/section/{section}"
+        try:
+            code, body = await _fetch(url + "/data.xml")
+            if code == 200 and "</Legislation>" in body:
+                info = parse_section(body, section)
+                if info["status"] == "not_found":
+                    return d and {**d, "checked_now": False}
+                import law_watch
+                t = re.search(r"<dc:title>(.*?)</dc:title>", body, re.S)
+                await store_put(key, url, " ".join(t.group(1).split()) if t else (d or {}).get("title", ""), info,
+                                effects=law_watch._effects(body, "section", section))
+                d, checked_now = await STORE_DB.legislation_store.find_one({"_id": key}, {"_id": 0}), True
+            elif d:
+                await STORE_DB.legislation_store.update_one({"_id": key}, {"$set": {"last_attempt": {
+                    "at": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime()), "outcome": f"HTTP {code}"}}})
+        except Exception as e:
+            logger.info(f"provision lookup failed for {key}: {e!r}")
+            if d:
+                await STORE_DB.legislation_store.update_one({"_id": key}, {"$set": {"last_attempt": {
+                    "at": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime()), "outcome": "unreachable"}}})
+    if not d:  # the law tracker's last verified record of exactly this provision, labelled with its date
+        rec = await STORE_DB.law_watch_records.find_one({"key": f"{act_id}/section/{section}"}, {"_id": 0})
+        if rec and rec.get("last_checked") and not rec.get("conflicts") and not rec.get("anomalies") and \
+                ((rec.get("verification") or {}).get("A_metadata") or {}).get("verified"):
+            return {"title": rec.get("title") or "", "url": rec.get("url") or f"{LEG}/{act_id}/section/{section}",
+                    "info": {"status": rec.get("status"), "extent": rec.get("extent"), "text": rec.get("wording_excerpt") or "",
+                             "truncated": True, "version_date": rec.get("version_date") or "",
+                             "pending_changes": bool(rec.get("pending_effects"))},
+                    "effects": rec.get("pending_effects") or [], "verified_at": rec["last_checked"],
+                    "last_attempt": rec.get("last_attempt"), "source": "law_tracker", "checked_now": False, "fresh": False}
+    return d and {**d, "checked_now": checked_now, "fresh": _is_fresh(d)}
 
 STORED_LOOKUP = None  # set by the server: async (act, year, section) -> last verified law-tracker record, or None
 STORED_MAX_AGE_DAYS = 7  # older is not offered as "last verified" (2 days for changing / not-in-force provisions)

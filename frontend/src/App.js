@@ -75,6 +75,7 @@ import { LegalArchive } from "./LegalArchive";
 import { BusinessSwitch } from "./BusinessSwitch";
 import { CalendarHandoff } from "./CalendarHandoff";
 import { VaultTools } from "./VaultTools";
+import { LegislationLookup } from "./LegislationLookup";
 import { HybridCaseCard, HybridCaseNameCard, HybridCasePanel, UsagePreferenceSheet } from "@/hybrid/HybridCase";
 import { hx } from "@/hybrid/strings";
 
@@ -3085,7 +3086,8 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                               📜 Sources cited above — tap to verify
                             </div>
                             {m.citations.map((c) => (
-                              <a key={c.n} href={c.url} target="_blank" rel="noopener noreferrer"
+                              <div key={c.n}>
+                              <a href={c.url} target="_blank" rel="noopener noreferrer"
                                  data-testid={`citation-row-${i}-${c.n}`}
                                  style={{
                                    color: "var(--gold-soft)", fontSize: 11, textDecoration: "none",
@@ -3102,6 +3104,10 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                                 <span dir="auto" style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", unicodeBidi: "isolate" }}>{c.title}</span>
                                 <ExternalLink size={10} style={{ opacity: 0.65, flexShrink: 0 }} />
                               </a>
+                              {c.source === "legislation" && /^https:\/\/www\.legislation\.gov\.uk\/[a-z]{2,6}\/\d{4}\/\d+\/section\//.test(c.url || "") && (
+                                <LegislationLookup api={api} url={c.url} lang={lang} id={`leg-lookup-${i}-${c.n}`} />
+                              )}
+                              </div>
                             ))}
                           </div>
                         )}

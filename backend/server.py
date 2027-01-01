@@ -2692,6 +2692,41 @@ async def _memory_capture(user: dict, session_id: str, case_id, message: str, an
 _SPEED = {"at": 0.0, "doc": None}
 
 
+_LEG_URL_RE = re.compile(r"https://www\.legislation\.gov\.uk/([a-z]{2,6}/\d{4}/\d{1,5})/section/(\d{1,4}[A-Z]{0,3})/?")
+_LEG_VIEWS: dict = {}
+
+
+@api_router.get("/legislation/provision")
+async def legislation_provision(url: str, user: dict = Depends(get_user)):
+    """Official wording and status of a provision Lex cited (from the verified public store). No AI call, no allowance."""
+    m = _LEG_URL_RE.fullmatch((url or "").strip())
+    if not m:
+        raise HTTPException(400, "Only legislation.gov.uk section links can be opened here.")
+    now = time.monotonic()
+    hits = [t for t in _LEG_VIEWS.get(user["id"], []) if now - t < 60]
+    if len(hits) >= 30:
+        raise HTTPException(429, "Too many lookups in a minute — please wait a moment.")
+    _LEG_VIEWS[user["id"]] = hits + [now]
+    d = await legal_sources.provision(m.group(1), m.group(2))
+    if not d:
+        raise HTTPException(404, "AI Advocate has no verified official record of this provision yet — open the official source link instead.")
+    info, effects = d.get("info") or {}, d.get("effects")
+    status = info.get("status")
+    comm = law_watch.commencement({"status": status, "pending_effects": effects or []}) if effects is not None else None
+    return {"title": d.get("title") or "", "section": m.group(2), "url": d.get("url") or url,
+            "text": info.get("text") or "", "truncated": bool(info.get("truncated")),
+            "status": status, "status_words": legal_sources._STATUS_WORDS.get(status, status or "unknown"),
+            "extent": info.get("extent") or "", "extent_words": legal_sources.extent_words(info.get("extent") or ""),
+            "version_date": info.get("version_date") or "", "pending_changes": bool(info.get("pending_changes")),
+            "commencement": comm,
+            "outstanding_changes": [{"type": e.get("type"), "by": e.get("by"), "by_provisions": e.get("by_provisions"),
+                                     "in_force_dates": e.get("in_force_dates") or [], "prospective": bool(e.get("prospective"))}
+                                    for e in (effects or [])][:10],
+            "effects_known": effects is not None,
+            "verified_at": d.get("verified_at"), "checked_now": bool(d.get("checked_now")), "fresh": bool(d.get("fresh")),
+            "last_attempt": d.get("last_attempt"), "licence": legal_sources.OGL}
+
+
 async def _speed(key: str) -> bool:
     """Lex speed programme switches (app_flags lex_speed: enabled + per-change keys). Absent = original behaviour."""
     if time.monotonic() - _SPEED["at"] > 5:
@@ -2702,7 +2737,7 @@ async def _speed(key: str) -> bool:
     return bool(d.get("enabled") and d.get(key, False))  # quality-sensitive: off unless explicitly accepted
 
 
-_SPEED_SAFE = ("parallel", "live_status", "fast_path")
+_SPEED_SAFE = ("parallel", "live_status", "fast_path", "everyday")  # everyday: blind benchmark 2027-01-01 (NI kept on Opus)
 
 
 _FAST_RE = re.compile(r"^\s*(hi|hello|hey|good (morning|afternoon|evening)|thanks?( you)?( so much| very much)?|thank you|cheers|ok(ay)?|great|"
@@ -2939,10 +2974,18 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
     deep_think_auto = False
     _router_v2 = await _speed("router_v2") and bool(await lex_phase3.settings(db))  # level() decides for every plan
     _auto_dt_task = None
-    if (not data.deep_think) and tier in ("pro", "yearly", "trial_pro") and not _router_v2 and \
+    # Everyday model (preview switch): a "complex" verdict raises the reasoning level to C (Sonnet, deeper reasoning)
+    # instead of switching to Opus; Opus stays for manual Deep Think and the deterministic X rules. Plan-neutral for
+    # paid plans; Free only with everyday_free (it changes how many shared units a Free question uses).
+    _ev_task = None
+    if (not data.deep_think) and not _router_v2 and await _speed("everyday") and await lex_phase3.settings(db) and \
+            await lex_phase1.enabled(db) and (tier in ("pro", "yearly", "trial_pro", "plus") or
+                                              (tier == "free" and await _speed("everyday_free"))):
+        _ev_task = asyncio.create_task(should_auto_deep_think(data.message))
+    if _ev_task is None and (not data.deep_think) and tier in ("pro", "yearly", "trial_pro") and not _router_v2 and \
             await _speed("parallel") and await lex_phase3.settings(db) and await lex_phase1.enabled(db):
         _auto_dt_task = asyncio.create_task(should_auto_deep_think(data.message))  # decided alongside research, same rule
-    elif (not data.deep_think) and tier in ("pro", "yearly", "trial_pro") and not _router_v2:
+    elif _ev_task is None and (not data.deep_think) and tier in ("pro", "yearly", "trial_pro") and not _router_v2:
         try:
             if await should_auto_deep_think(data.message):
                 q = await get_quota_remaining(user["id"], tier, "deep_think", "monthly")
@@ -3128,6 +3171,26 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
         if _p3:  # Phase 3 (preview flag): route by task, not by subscription tier
             _lvl, _wanted = lex_phase3.level(juris.get("depth"), _hs, juris, research.get("case_docs"), bool(data.deep_think),
                                              bool(auto_reminders), data.message)
+            _ev_free_up = False
+            if _ev_task:
+                try:
+                    _ev_complex = bool(await _ev_task)
+                except Exception as e:
+                    _ev_complex = False
+                    logging.warning(f"everyday router failed: {e!r}")
+                _scan_ni = lex_safety._scan(juris.get("customer_text") or data.message)
+                _ev_ni = _ev_complex and ("northern_ireland" in (_scan_ni["lives"] | _scan_ni["matter"] | _scan_ni["mention"])
+                                          or _juris_nation(juris) == "northern_ireland" or user.get("jurisdiction") == "northern_ireland")
+                if _ev_ni and tier in ("pro", "yearly", "trial_pro"):  # benchmark: Opus clearly better on NI law — unchanged there
+                    _qdt = await get_quota_remaining(user["id"], tier, "deep_think", "monthly")
+                    if (_qdt is None or _qdt > 0) and (await check_quota_and_increment(user["id"], tier, "deep_think", "monthly"))[0]:
+                        data.deep_think, deep_think_auto, _lvl, _wanted = True, True, "X", "X"
+                if _ev_complex and _wanted in ("S", "M"):
+                    if tier == "free":  # everyday_free: deeper reasoning, charged at the level shown to the customer as before
+                        _ev_free_up = True
+                    else:
+                        _lvl, _wanted = "C", "C"
+                juris["everyday"] = {"complex": _ev_complex, "ni_deep": bool(_ev_ni and _lvl == "X")}
             if _wanted == "X" and _lvl != "X" and tier in ("pro", "yearly", "trial_pro"):  # auto Deep Think within quota
                 _ok_dt, _, _ = await check_quota_and_increment(user["id"], tier, "deep_think", "monthly")
                 if _ok_dt:
@@ -3153,6 +3216,8 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
                     yield f"data: {_json.dumps({'type':'error','code':'lex_incomplete','message':_msg})}\n\n"
                     yield f"data: {_json.dumps({'type':'done'})}\n\n"
                     return
+            if _ev_free_up and _lvl in ("S", "M"):
+                _lvl = "C"
             _cfg = lex_phase3.config(_lvl, _p3)
             provider, model_id, gen_max, gen_extra = lex_phase3.gen(_cfg)
             juris["phase3"] = {"level": _lvl, "wanted": _wanted, "model": model_id, "out": _cfg["out"],
@@ -3316,7 +3381,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
             if isinstance(safety_rep, dict):  # measured end to end (not a sum of stage medians)
                 _tot = round((time.monotonic() - _t_req) * 1000)
                 safety_rep.setdefault("pipeline", {}).update(total_ms=_tot, first_visible_ms=_tm.get("first_visible_ms") or _tot,
-                                                             fast_path=bool(_fast), router_v2=bool(_router_v2))
+                                                             fast_path=bool(_fast), router_v2=bool(_router_v2), everyday=juris.get("everyday"))
             await db.conversations.insert_one({
                 "id": str(uuid.uuid4()),
                 "user_id": user["id"],

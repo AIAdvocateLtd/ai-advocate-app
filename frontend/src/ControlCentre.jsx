@@ -25,14 +25,16 @@ function LexPerf({ p }) {
     ["Typical answer time", `${sec(p.total_s.median)} (95%: ${sec(p.total_s.p95)})`], ["Time before text appears", sec(p.first_visible_s.median)],
     ["Slow answers (over 40 s)", pc(p.slow_share)], ["Writing / review / edit", `${sec(p.draft_s)} / ${sec(p.review_s)} / ${sec(p.edit_s)}`],
     ["Legal research", sec(p.research_s)], ["Reviewed · rewritten · targeted fixes", `${pc(p.reviewed_share)} · ${pc(p.rewrite_share)} · ${pc(p.patched_share)}`],
-    ["Deep model (Opus) share", pc(p.deep_model_share)], ["Requests completed / interrupted / failed",
+    ["Deep model (Opus) share", pc(p.deep_model_share)], ["Deeper reasoning on the everyday model", pc(p.everyday_share)],
+    ["Requests completed / interrupted / failed",
       `${p.requests.completed || 0} / ${p.requests.interrupted || 0} / ${p.requests.failed || 0}`],
-    ["AI cost per answer (all AI use ÷ answers, estimate)", `£${p.cost_per_answer_gbp}`],
+    ["Lex AI cost per answer (writing, review, edit — estimate)", `£${p.cost_per_answer_gbp}`],
   ];
   return (
     <Card title={`Lex speed & cost · ${p.answers} answers (${p.measured} timed end to end)`}>
       <div data-testid="cc-lex-performance">
-        {rows.map(([k, v]) => <div className="cc-row" key={k}><span>{k}</span><span>{v}</span></div>)}
+        {rows.map(([k, v], j) => <div className="cc-row" key={k} data-testid={`cc-lex-perf-row-${j}`}><span>{k}</span><span>{v}</span></div>)}
+        <div className="cc-note" style={{ fontSize: 11, opacity: 0.7, marginTop: 6 }}>Customer answers only (test, demo and internal accounts excluded). Aggregates only — no conversation content.</div>
       </div>
     </Card>
   );

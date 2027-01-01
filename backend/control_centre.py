@@ -353,7 +353,9 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
 
     async def perf_summary(start) -> dict:
         """Lex speed and cost, aggregated only (no conversation content)."""
-        docs = await db.conversations.find({"created_at": {"$gte": start.isoformat()}, "safety_checks.pipeline": {"$exists": True}},
+        excl = [u["id"] for u in await db.users.find({"account_class": {"$in": ["test", "demo", "internal"]}}, {"_id": 0, "id": 1}).to_list(50000)]
+        docs = await db.conversations.find({"created_at": {"$gte": start.isoformat()}, "safety_checks.pipeline": {"$exists": True},
+                                            "user_id": {"$nin": excl}},
                                            {"_id": 0, "safety_checks.pipeline": 1, "safety_checks.phase3": 1, "model_used": 1}
                                            ).to_list(5000)
         pl = [d["safety_checks"]["pipeline"] for d in docs]
@@ -368,6 +370,7 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
             {"$match": {"ts": {"$gte": start.isoformat()}, "status": "ok"}},
             {"$group": {"_id": "$call_site", "n": {"$sum": 1}, "gbp": {"$sum": "$cost_gbp"}, "ms": {"$avg": "$latency_ms"}}}])]
         by = {c["_id"] or "other": c for c in cost}
+        lex_gbp = sum(c["gbp"] or 0 for c in cost if str(c["_id"] or "").startswith(("lex", "deepthink", "immigration")))
         n = len(pl) or 1
         return {"answers": len(pl), "measured": len(tot),
                 "total_s": {"median": pct("total_ms", .5), "p95": pct("total_ms", .95)},
@@ -380,7 +383,8 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
                 "patched_share": round(sum(1 for p in pl if p.get("patch_edits")) / n, 2),
                 "deep_model_share": round(sum(1 for d in docs if "opus" in str(d.get("model_used"))) / n, 2),
                 "requests": reqs, "ai_cost_gbp": round(sum(c["gbp"] or 0 for c in cost), 2),
-                "cost_per_answer_gbp": round(sum(c["gbp"] or 0 for c in cost) / n, 3),
+                "cost_per_answer_gbp": round(lex_gbp / n, 3),
+                "everyday_share": round(sum(1 for p in pl if (p.get("everyday") or {}).get("complex")) / n, 2),
                 "provider_latency_s": {k: round((v["ms"] or 0) / 1000, 1) for k, v in by.items()
                                        if k in ("lex_stream", "lex-critic", "lex-revise", "lex-patch")}}
 

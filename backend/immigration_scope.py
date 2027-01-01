@@ -255,11 +255,15 @@ async def _ask(system: str, text: str, feature: str) -> Optional[str]:
         return None
 
 
+_SMALLTALK = re.compile(r"(hi|hello|hey|good (morning|afternoon|evening)|thanks?( you)?( so much| very much)?|thank you|cheers|"
+                        r"ok(ay)?|great|brilliant|perfect|bye|goodbye)[\s,!.]*(lex)?[\s!.]*", re.I)
+
+
 async def check(text: str, country: Optional[str], category: Optional[str] = None, strict: bool = False) -> bool:
     """True if UK immigration safeguards apply. Keyword hit is final; otherwise the AI meaning check decides."""
     if (case_related(text, country) if strict else applies(text, country, category)):
         return True
-    if not (text or "").strip():
+    if not (text or "").strip() or _SMALLTALK.fullmatch((text or "").strip()):  # a bare greeting/thanks has no topic
         return False
     v = await _ask(_STRICT if strict else _TOPIC, f"Customer country setting: {country or 'GB'}\n---\n{(text or '')[:3000]}",
                    "immigration_scope_check")

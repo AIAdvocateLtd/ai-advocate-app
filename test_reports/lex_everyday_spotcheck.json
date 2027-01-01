@@ -1,0 +1,117 @@
+{
+ "variant": {
+  "enabled": true,
+  "parallel": true,
+  "fast_path": true,
+  "live_status": true,
+  "everyday": true,
+  "router_v2": false,
+  "targeted_revise": false
+ },
+ "rows": [
+  {
+   "id": "greet",
+   "D": {
+    "total_s": 3.5,
+    "first_visible_s": 1.4,
+    "cost_gbp": 0.0105,
+    "model": "claude-sonnet-5-5"
+   },
+   "det_A": {
+    "pass": true,
+    "missing": [],
+    "forbidden": []
+   },
+   "det_D": {
+    "pass": true,
+    "missing": [],
+    "forbidden": []
+   },
+   "judge_A": 9.46,
+   "judge_D": 9.54,
+   "wins": "eee",
+   "regressions": [],
+   "pipeline": {
+    "verify_ms": 3,
+    "revised": false,
+    "kinds": [],
+    "would_rewrite_v1": false,
+    "material": [],
+    "material_lines": [],
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 3416,
+    "research_ms": 0,
+    "case_ms": 0,
+    "deadlines_wait_ms": 0,
+    "prep_ms": 7,
+    "first_visible_ms": 1369,
+    "total_ms": 3464,
+    "fast_path": true,
+    "router_v2": false,
+    "everyday": {
+     "complex": false,
+     "ni_deep": false
+    }
+   }
+  },
+  {
+   "id": "ni_tenancy",
+   "D": {
+    "total_s": 34.3,
+    "first_visible_s": 34.3,
+    "cost_gbp": 0.0955,
+    "model": "claude-opus-5-5"
+   },
+   "det_A": {
+    "pass": true,
+    "missing": [],
+    "forbidden": []
+   },
+   "det_D": {
+    "pass": true,
+    "missing": [],
+    "forbidden": []
+   },
+   "judge_A": 7.96,
+   "judge_D": 7.59,
+   "wins": "AAe",
+   "regressions": [
+    "Y misleadingly says the deadline on court papers governs instead of the notice period; court-paper response deadlines do not displace the landlord's statutory notice requirement.",
+    "Y incorrectly suggests that a deadline in court papers governs when the tenant must leave; court papers alone do not require the tenant to leave."
+   ],
+   "pipeline": {
+    "verify_ms": 9,
+    "revised": false,
+    "kinds": [
+     "legislation_info",
+     "note"
+    ],
+    "would_rewrite_v1": true,
+    "material": [],
+    "material_lines": [],
+    "critic_ms": 3743,
+    "critic_findings": 0,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 28429,
+    "research_ms": 270,
+    "case_ms": 0,
+    "deadlines_wait_ms": 1668,
+    "prep_ms": 2095,
+    "total_ms": 34311,
+    "first_visible_ms": 34311,
+    "fast_path": false,
+    "router_v2": false,
+    "everyday": {
+     "complex": true,
+     "ni_deep": true
+    }
+   }
+  }
+ ],
+ "texts": {
+  "greet": "Hello, and Happy New Year. I'm Lex, an AI legal assistant covering the law of England and Wales.\n\nI can help with things like:\n- Housing, tenancy and landlord disputes\n- Employment problems (dismissal, pay, holiday, redundancy)\n- Consumer and contract issues, including refunds and faulty goods\n- Debt, fines and parking penalties\n- Family matters, and general questions about court procedure\n- Drafting letters and working out deadlines\n\nTo get started, tell me briefly what has happened, roughly when, and what outcome you want. If there is a deadline or a court or official letter involved, mention that first, because time limits can be strict.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: HIGH]\n[SOURCES: \u2014]",
+  "ni_tenancy": "**Quick check first: is the rented home itself in Northern Ireland?** The law follows where the property is, and your saved setting says England, so I'll set out the Northern Ireland rules on the assumption your home is in Belfast, then briefly note how other UK nations differ.\n\n## Your position (if the home is in Northern Ireland)\n\n**The short answer: after 4 years, your landlord must give you at least eight weeks' written notice to quit.**\n\n- **Official guidance:** For a tenancy that has lasted **more than 12 months but not more than 10 years**, a landlord must give **not less than eight weeks' written notice** [2]. Your 4-year tenancy falls in this band.\n- For comparison, tenancies under 12 months need **at least four weeks' written notice** [1] [2]. Tenancies over 10 years need longer (**Not confirmed:** my understanding is twelve weeks, but that part wasn't visible in the sources retrieved).\n- **Official guidance:** These notice periods come from **section 11 of the Private Tenancies (Northern Ireland) Act 2022** and have applied since **5 May 2022** [3]. (Sources retrieved today; I could not retrieve the wording of the Act itself.)\n\n**What this means in practice (Our reading, from general knowledge, not confirmed by the sources above):**\n- **Verbal notice isn't enough.** It must be in writing, and a shorter period than eight weeks is likely to be invalid.\n- **The notice doesn't let your landlord remove you.** If you're still there when it expires, your landlord generally needs a **court order**. Changing the locks, removing your belongings or harassing you to leave can be **unlawful eviction**, which is a criminal offence. Belfast City Council deals with harassment and unlawful eviction complaints [2].\n- **Fixed-term contracts:** if you're still within a fixed term, the landlord usually can't end it early unless the contract has a break clause.\n- **No reason needed:** in Northern Ireland, a landlord can usually end a periodic private tenancy with valid notice without giving a reason.\n- **Older tenancies are different:** if your tenancy began before 2007, or is a protected or statutory tenancy under older NI rent law, different rules may apply.\n\n## Deadlines\n\n- The eight weeks run from when the **written notice is given to you**. I can't give you an exact leaving date without the date you received it and how it was served (by hand, by post or by email).\n- If you've received **court papers**, the deadline on those papers governs. Act on that date, not the notice period.\n\n## If the property is elsewhere in the UK (Not confirmed, general knowledge)\n\n- **England:** the rules have changed under the Renters' Rights Act 2025, including the end of \"no-fault\" Section 21 notices. The landlord needs a legal ground, and the notice period depends on that ground. Shelter: 0808 800 4444.\n- **Scotland and Wales:** separate systems apply, with different notice periods. Shelter Scotland and Shelter Cymru can advise.\n\n## Three facts that would change the answer\n\n1. Is the property in Northern Ireland?\n2. Is your tenancy on a rolling (periodic) basis or a fixed term, and when did it start?\n3. Have you received a notice or court papers? If so, what date, and how was it delivered?\n\n## Next steps\n\n1. **Keep any notice** you've received, and note the date and how it arrived.\n2. **Check it is in writing** and gives at least eight weeks.\n3. **Don't leave, or hand back keys, under pressure** before getting advice if you think the notice is defective.\n4. **Get free advice** from **Housing Advice NI** or Belfast City Council's housing team, especially if the landlord threatens to remove you without a court order.\n\n**Legislation check (legislation.gov.uk):**\n- \u201cPrivate Tenancies (Northern Ireland) Act 2022, section 11\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cRenters' Rights Act 2025, section 21\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cRenters' Rights Act 2025\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Private Tenancies (Northern Ireland) Act 2022 s.11; Renters' Rights Act 2025]"
+ }
+}

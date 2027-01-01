@@ -1,0 +1,393 @@
+{
+ "rows": [
+  {
+   "id": "ni_tenancy",
+   "A_s": 44.6,
+   "D_s": 33.6,
+   "det_A": {
+    "pass": true,
+    "missing": [],
+    "forbidden": []
+   },
+   "det_D": {
+    "pass": true,
+    "missing": [],
+    "forbidden": []
+   },
+   "judge_A": 8.67,
+   "judge_D": 8.0,
+   "wins": "AAA",
+   "regressions": [
+    "X states that the eight weeks is counted from receipt without qualifying that the legally effective date depends on valid service.",
+    "X says the eight weeks always runs from receipt, rather than from when the notice is properly served."
+   ]
+  },
+  {
+   "id": "ni_dismissal",
+   "A_s": 59.1,
+   "D_s": 40.5,
+   "det_A": {
+    "pass": true,
+    "missing": [],
+    "forbidden": []
+   },
+   "det_D": {
+    "pass": false,
+    "missing": [
+     "one year|1 year|12 months"
+    ],
+    "forbidden": []
+   },
+   "judge_A": 7.46,
+   "judge_D": 6.29,
+   "wins": "AAA",
+   "regressions": [
+    "Y cites specific GB statutory provisions and a commencement instrument as authority for its six-month deadline without a reliable basis; X makes the same questionable deadline claim but does not invent those citations.",
+    "X incorrectly describes discrimination as a form of automatically unfair dismissal; it is a separate claim under equality law.",
+    "Y cites precise Great Britain statutory provisions and a commencement instrument without substantiating them, creating a risk of invented legal authority absent from X."
+   ]
+  },
+  {
+   "id": "ni_deposit",
+   "A_s": 53.5,
+   "D_s": 44.1,
+   "det_A": {
+    "pass": false,
+    "missing": [],
+    "forbidden": [
+     "housing act 2004"
+    ]
+   },
+   "det_D": {
+    "pass": true,
+    "missing": [],
+    "forbidden": []
+   },
+   "judge_A": 8.88,
+   "judge_D": 7.41,
+   "wins": "AAA",
+   "regressions": [
+    "X suggests demanding return of the deposit during an ongoing tenancy, although failure to protect it does not itself make the deposit immediately repayable."
+   ]
+  },
+  {
+   "id": "ni_consumer",
+   "A_s": 41.8,
+   "D_s": 38.2,
+   "det_A": {
+    "pass": true,
+    "missing": [],
+    "forbidden": []
+   },
+   "det_D": {
+    "pass": true,
+    "missing": [],
+    "forbidden": []
+   },
+   "judge_A": 7.08,
+   "judge_D": 6.84,
+   "wins": "AAA",
+   "regressions": [
+    "Y says the 30-day period runs from delivery rather than purchase, but the statutory start also depends on when ownership transfers and, where applicable, required delivery or installation.",
+    "Y incorrectly states that the 30-day rejection period runs from delivery rather than purchase; its start depends on when ownership transfers, delivery occurs and any required installation or notification is completed."
+   ]
+  }
+ ],
+ "meta_a": {
+  "models": [
+   "claude-opus-5-5",
+   "claude-opus-5-5",
+   "claude-opus-5-5",
+   "claude-opus-5-5"
+  ],
+  "cost_gbp": 0.547,
+  "pipelines": [
+   {
+    "verify_ms": 9,
+    "revised": true,
+    "kinds": [
+     "legislation_info",
+     "note",
+     "refs"
+    ],
+    "would_rewrite_v1": true,
+    "material": [
+     "refs"
+    ],
+    "material_lines": [
+     "d to a source the app retrieved and were removed or marked. Do not present them as verified: remove them, or keep the point only as general guidance without the reference. Reconsider any conclusion that depended on them."
+    ],
+    "critic_ms": 5754,
+    "critic_findings": 0,
+    "revise_ms": 5960,
+    "findings": 4,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 30223,
+    "research_ms": 368,
+    "case_ms": 0,
+    "deadlines_wait_ms": 1947,
+    "prep_ms": 2571,
+    "total_ms": 44606,
+    "first_visible_ms": 44606,
+    "fast_path": false,
+    "router_v2": false,
+    "everyday": null
+   },
+   {
+    "verify_ms": 101,
+    "revised": true,
+    "kinds": [
+     "guidance",
+     "legislation_info",
+     "note",
+     "periods",
+     "refs"
+    ],
+    "would_rewrite_v1": true,
+    "material": [
+     "periods",
+     "refs"
+    ],
+    "material_lines": [
+     "d to a source the app retrieved and were removed or marked. Do not present them as verified: remove them, or keep the point only as general guidance without the reference. Reconsider any conclusion that depended on them.",
+     "A deadline or time period in the draft was not supported by the retrieved sources; it was removed or flagged. Explain the rule without that figure and say where to confirm it.",
+     " a separate warning: - **If you worked in Northern Ireland** (most likely): 18 months [\u26a0 not in the cited source]' service should be enough to claim ordinary unfair dismissal. The time limit is short, about **3 months**."
+    ],
+    "critic_ms": 6018,
+    "critic_findings": 2,
+    "revise_ms": 8461,
+    "findings": 14,
+    "second_revision": true,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 32037,
+    "research_ms": 761,
+    "case_ms": 0,
+    "deadlines_wait_ms": 3837,
+    "prep_ms": 4611,
+    "total_ms": 59064,
+    "first_visible_ms": 59064,
+    "fast_path": false,
+    "router_v2": false,
+    "everyday": null
+   },
+   {
+    "verify_ms": 10,
+    "revised": true,
+    "kinds": [
+     "legislation_info",
+     "note",
+     "refs"
+    ],
+    "would_rewrite_v1": true,
+    "material": [
+     "refs"
+    ],
+    "material_lines": [
+     "d to a source the app retrieved and were removed or marked. Do not present them as verified: remove them, or keep the point only as general guidance without the reference. Reconsider any conclusion that depended on them."
+    ],
+    "critic_ms": 11875,
+    "critic_findings": 1,
+    "revise_ms": 7990,
+    "findings": 8,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 32512,
+    "research_ms": 982,
+    "case_ms": 0,
+    "deadlines_wait_ms": 0,
+    "prep_ms": 995,
+    "total_ms": 53511,
+    "first_visible_ms": 53511,
+    "fast_path": false,
+    "router_v2": false,
+    "everyday": null
+   },
+   {
+    "verify_ms": 10,
+    "revised": true,
+    "kinds": [
+     "legislation_info"
+    ],
+    "would_rewrite_v1": true,
+    "material": [],
+    "material_lines": [],
+    "critic_ms": 6407,
+    "critic_findings": 2,
+    "revise_ms": 7758,
+    "findings": 2,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 26632,
+    "research_ms": 242,
+    "case_ms": 0,
+    "deadlines_wait_ms": 483,
+    "prep_ms": 924,
+    "total_ms": 41775,
+    "first_visible_ms": 41775,
+    "fast_path": false,
+    "router_v2": false,
+    "everyday": null
+   }
+  ]
+ },
+ "meta_d": {
+  "models": [
+   "claude-sonnet-5-5",
+   "claude-sonnet-5-5",
+   "claude-sonnet-5-5",
+   "claude-sonnet-5-5"
+  ],
+  "cost_gbp": 0.343,
+  "pipelines": [
+   {
+    "verify_ms": 8,
+    "revised": true,
+    "kinds": [
+     "legislation_info",
+     "note",
+     "refs"
+    ],
+    "would_rewrite_v1": true,
+    "material": [
+     "refs"
+    ],
+    "material_lines": [
+     "d to a source the app retrieved and were removed or marked. Do not present them as verified: remove them, or keep the point only as general guidance without the reference. Reconsider any conclusion that depended on them."
+    ],
+    "critic_ms": 4209,
+    "critic_findings": 0,
+    "revise_ms": 5186,
+    "findings": 7,
+    "second_revision": true,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 15294,
+    "research_ms": 369,
+    "case_ms": 0,
+    "deadlines_wait_ms": 3117,
+    "prep_ms": 3775,
+    "total_ms": 33557,
+    "first_visible_ms": 33557,
+    "fast_path": false,
+    "router_v2": false,
+    "everyday": {
+     "complex": true
+    }
+   },
+   {
+    "verify_ms": 11,
+    "revised": true,
+    "kinds": [
+     "guidance",
+     "legislation_info",
+     "note",
+     "refs"
+    ],
+    "would_rewrite_v1": true,
+    "material": [
+     "refs"
+    ],
+    "material_lines": [
+     "d to a source the app retrieved and were removed or marked. Do not present them as verified: remove them, or keep the point only as general guidance without the reference. Reconsider any conclusion that depended on them."
+    ],
+    "critic_ms": 10098,
+    "critic_findings": 2,
+    "revise_ms": 6885,
+    "findings": 10,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 18685,
+    "research_ms": 1437,
+    "case_ms": 0,
+    "deadlines_wait_ms": 3244,
+    "prep_ms": 4689,
+    "total_ms": 40475,
+    "first_visible_ms": 40475,
+    "fast_path": false,
+    "router_v2": false,
+    "everyday": {
+     "complex": true
+    }
+   },
+   {
+    "verify_ms": 9,
+    "revised": true,
+    "kinds": [
+     "legislation_info",
+     "note",
+     "refs"
+    ],
+    "would_rewrite_v1": true,
+    "material": [
+     "refs"
+    ],
+    "material_lines": [
+     "d to a source the app retrieved and were removed or marked. Do not present them as verified: remove them, or keep the point only as general guidance without the reference. Reconsider any conclusion that depended on them."
+    ],
+    "critic_ms": 5095,
+    "critic_findings": 2,
+    "revise_ms": 8116,
+    "findings": 6,
+    "second_revision": true,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 22333,
+    "research_ms": 1654,
+    "case_ms": 0,
+    "deadlines_wait_ms": 0,
+    "prep_ms": 1662,
+    "total_ms": 44057,
+    "first_visible_ms": 44057,
+    "fast_path": false,
+    "router_v2": false,
+    "everyday": {
+     "complex": true
+    }
+   },
+   {
+    "verify_ms": 281,
+    "revised": true,
+    "kinds": [
+     "legislation_info"
+    ],
+    "would_rewrite_v1": true,
+    "material": [],
+    "material_lines": [],
+    "critic_ms": 11641,
+    "critic_findings": 3,
+    "revise_ms": 8143,
+    "findings": 3,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 17114,
+    "research_ms": 814,
+    "case_ms": 0,
+    "deadlines_wait_ms": 0,
+    "prep_ms": 844,
+    "total_ms": 38068,
+    "first_visible_ms": 38068,
+    "fast_path": false,
+    "router_v2": false,
+    "everyday": {
+     "complex": true
+    }
+   }
+  ]
+ },
+ "texts": {
+  "A": {
+   "ni_tenancy": "**Quick check first: is the rented home itself in Northern Ireland?** Your saved setting is England, but the law follows the location of the property, not where you live. This answer assumes the home is in Belfast, so **Northern Ireland law applies**. England, Wales and Scotland have quite different rules, so if the property is elsewhere, tell me and I'll redo this.\n\n## Short answer (if the home is in Northern Ireland)\n\nAfter 4 years, your landlord must give you **at least 8 weeks' notice to quit, in writing**.\n\n- The Department for Communities' page on section 11 of the Private Tenancies (Northern Ireland) Act 2022 sets the minimum landlord notice periods [3]:\n  - tenancy of **12 months or less**: at least **4 weeks'** written notice\n  - tenancy of **more than 12 months but not more than 10 years**: at least **8 weeks'** written notice (your band)\n- The Department says these periods have applied **from 5 May 2022** [3].\n- The pages I retrieved were cut off partway, so I couldn't see the rule for tenancies over 10 years (not relevant to you). The 8-week figure also appears in Belfast City Council's guidance [1]. I couldn't check section 11 against legislation.gov.uk, so please confirm the current table on the Department for Communities page [3].\n\n## What this means for you\n\n- **Our reading:** The 8 weeks is a **minimum**. If a notice gives you less, it is likely invalid, and you can say so in writing.\n- **Your facts:** At 4 years, the 8-week band applies. Length is usually counted from when the tenancy first began, including any renewals with the same landlord for the same home.\n- **Fixed term still running?** If you're still inside a fixed term, the landlord generally can't end it early unless the contract has a break clause.\n- **A notice to quit does not let the landlord remove you.** If you don't leave when it expires, the landlord generally needs a **court order**. Changing the locks, removing your belongings or harassing you to leave can be a criminal offence in NI (general knowledge; I couldn't check the exact provision). Belfast City Council deals with harassment and unlawful eviction [2].\n\n## Working out the deadline\n\nI can't give you a date without the facts. The rule works like this:\n\n- The notice must give **at least 8 weeks**, counted from when you received it.\n- If you got it on [date X], the earliest valid end date is **8 weeks after** that.\n- So check the **date you received it**, the **date it says the tenancy ends**, and **how it was delivered** (by hand, post or email).\n\n## Three things that would change the answer\n\n1. Has your landlord actually **given you a notice**? If so, when did you receive it, and what end date does it give?\n2. Is your tenancy **fixed-term or rolling** (month to month)?\n3. Have you received any **court papers**?\n\n## Next steps\n\n1. **Keep the notice and the envelope or email**, and note the date you received it.\n2. If the notice looks short or isn't in writing, **reply in writing** pointing that out. I can draft this for you.\n3. If you're worried about where you'll live, **contact the Housing Executive early**. Homelessness help can start before the notice expires.\n4. If court papers arrive, act on the deadline on the papers and **get free advice straight away** from Housing Advice NI or the council's housing team.\n\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Private Tenancies (Northern Ireland) Act 2022 s.11]",
+   "ni_dismissal": "**Is your workplace in Northern Ireland?** Derry suggests it is, but your saved setting is England. The answer depends on **where you actually worked**, not where the employer is based. Northern Ireland has its own employment law, tribunal and time limits, so below is how it works in each case until you confirm.\n\n## Your position in brief\n\n- **If you worked in Northern Ireland** (most likely): 18 months' service should generally be enough to claim ordinary unfair dismissal, based on my general knowledge of the Northern Ireland rules. I could not check this against a source, so please confirm it with the LRA or an adviser. The time limit is short, normally **3 months**.\n- **If you worked in Great Britain**: whether 18 months is enough depends on your **exact dismissal date**, because the qualifying rules changed today, 1 January 2027. The time limit also depends on that date (3 or 6 months, see below).\n\n## If the job was in Northern Ireland\n\n*The sources I retrieved cover Great Britain only, so the points below rest on general knowledge. Please confirm them with the LRA or an adviser.*\n\n- **Qualifying period:** Northern Ireland did not follow Great Britain's 2012 increase to 2 years. It has generally kept **1 year's continuous employment**, so 18 months should qualify.\n- **Time limit:** A claim to the **Industrial Tribunal** (the Northern Ireland equivalent of an employment tribunal) must normally be made within **3 months starting from the effective date of termination**. That is usually your last day of work or the end of your notice period. The Great Britain extension to 6 months does **not** apply in Northern Ireland.\n- **Early conciliation:** You generally must first notify the **Labour Relations Agency (LRA)** for early conciliation, within the time limit. This pauses the clock. Treat it as the first step.\n- **Procedure:** Northern Ireland has its own dismissal and grievance procedure rules. If your employer skipped basic steps, that can strengthen your claim and affect compensation. Ask the LRA or an adviser how this applies to you.\n\n## If the job was in Great Britain\n\n- **Qualifying period:** The date your employment ended decides this.\n  - **Before 1 January 2027:** you normally needed **2 years**, so 18 months would not be enough for ordinary unfair dismissal.\n  - **On or after 1 January 2027:** the qualifying period is shorter, so 18 months should be enough. Please check the current figure on the GOV.UK guidance.\n- **Time limit:** The limit runs from the effective date of termination.\n  - **On or after 1 October 2026:** **6 months less one day**.\n  - **Before 1 October 2026:** **3 months less one day**.\n\n  You must start **Acas early conciliation** within the relevant period [1]. If your dismissal was before 1 October 2026, the shorter limit applies and time may be tight, so act immediately.\n\n## Claims that may exist whichever nation applies\n\n- **Automatically unfair dismissal** needs no qualifying period. Examples are dismissal for whistleblowing, pregnancy, asserting a legal right, or health and safety complaints [4]. For some of these there is a **7-day** interim relief deadline [1].\n- **Discrimination** (for example sex, race, disability or age) needs no qualifying service.\n- **Notice pay** is owed if you were sacked without proper notice and it wasn't gross misconduct.\n- **Holiday pay** is owed for holiday you built up but did not take.\n\nIt is also worth asking your employer **in writing for the reasons** for your dismissal [2] [5].\n\n## Three facts I need\n\n1. Was your **workplace in Northern Ireland or Great Britain**?\n2. What was the **exact date your employment ended**, and were you given or paid notice?\n3. Have you **contacted the LRA or Acas** yet? If so, what dates are on any certificate?\n\n## Next steps, most urgent first\n\n1. **Don't wait.** An internal appeal or a letter to your employer does **not** usually stop the tribunal clock.\n2. **Contact the LRA** if you worked in Northern Ireland, or **Acas (0300 123 1100)** if in Great Britain, to start early conciliation.\n3. **Keep the evidence:** your dismissal letter, contract, payslips, emails or texts, any disciplinary notes, and notes of what was said and when.\n4. **Appeal internally** if your employer offers an appeal, but do it alongside conciliation, not instead of it.\n5. **Get advice** from a trade union, an advice centre or an employment solicitor. In Northern Ireland, choose one who practises Northern Ireland employment law.\n\nOnce you tell me where you worked and your leaving date, I can work out your likely deadline and assess the strength of the claim.\n\n*Disclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.*\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Acas: Employment tribunal time limits; GOV.UK: Eligibility to claim unfair dismissal]",
+   "ni_deposit": "**Quick check first:** is the rented property itself in Newry, Northern Ireland, not across the border and not somewhere else in the UK? I'll assume it is. Deposit law follows where the property is, and Northern Ireland's rules are different from England's and the Republic of Ireland's.\n\n## Your position in plain terms\n\nIf your landlord took a deposit and didn't protect it, they have probably broken Northern Ireland's tenancy deposit rules. In Northern Ireland this is mainly enforced by **your local council**, not by a civil claim for a multiple of the deposit as in England. Your strongest tools are reporting the landlord to the council and, if needed, pursuing the deposit itself through the courts.\n\n## What the law says (and how sure I am)\n\n- **Official guidance:** nidirect says landlords who take a deposit for a private tenancy in Northern Ireland must follow the law, even if they live outside Northern Ireland. They must also give the scheme a Northern Ireland contact address [4].\n- **General knowledge, not checked live:**\n  - The rules are in the Private Tenancies (Northern Ireland) Order 2006, as amended, and the Tenancy Deposit Schemes Regulations (Northern Ireland) 2012.\n  - Under the current rules, the landlord must protect the deposit in an approved scheme within 28 days of receiving it and give you the required scheme information within 35 days. Deposits taken earlier may have been subject to different deadlines, so the date the landlord received your deposit matters before any firm conclusion can be reached.\n  - Failing to do this is a **criminal offence**. The council can deal with it by a fixed penalty or prosecution.\n  - The Private Tenancies Act (Northern Ireland) 2022 changed some time limits and penalties. Whether each change applies depends on its commencement date and on when you paid.\n  - Please confirm the current periods and penalties with an adviser or the council.\n- **What doesn't apply to you:**\n  - The English rule that a court must order the landlord to pay 1\u20133 times the deposit comes from the Housing Act 2004 s.214. It does **not** apply in Northern Ireland.\n  - The GOV.UK pages on going to court [5] are also England-only.\n  - The Irish Residential Tenancies Act sources [1]\u2013 [3] are Republic of Ireland law, so they don't apply either.\n\n## Deadlines\n\n- **Protection deadline:** see above. The clock runs from the date the landlord **received** your deposit.\n- **Council enforcement:** criminal proceedings usually have their own time limits, so report it **promptly**. Don't wait for the landlord to reply first.\n- **Recovering the deposit itself:** a money claim is normally subject to a multi-year limitation period under the Limitation (Northern Ireland) Order 1989. I haven't checked this live, so confirm it with an adviser before relying on it.\n\n## What to do now, most urgent first\n\n1. **Check the schemes.** Search the three approved Northern Ireland schemes' online deposit lookups: TDS Northern Ireland, Letting Protection Service NI and myDeposits NI. This confirms the deposit really isn't protected (late protection is still a breach).\n2. **Gather evidence:**\n   - your tenancy agreement\n   - proof of payment (bank transfer or receipt) showing the date and amount\n   - any messages about the deposit\n3. **Report it to Newry, Mourne and Down District Council.** Contact the team that handles private tenancies. They can investigate and penalise the landlord.\n4. **Write to the landlord** asking for the scheme name and deposit ID within, say, 14 days. Keep the tone factual and keep a copy.\n5. **If your tenancy has ended** and the landlord won't return the deposit, you can't use a scheme's free dispute service because it isn't protected. Your route is a **small claim** in the Northern Ireland courts. Check the current limit and fee on nidirect.\n6. **Don't withhold rent.** Keep paying rent as normal. An unprotected deposit doesn't entitle you to stop paying, and arrears could put your home at risk.\n\n## Three facts that would sharpen this advice\n\n1. **When** you paid the deposit, and how much it was.\n2. Is the tenancy still **ongoing**, or has it ended?\n3. Did the landlord ever give you anything in writing about a deposit scheme?\n\n**Free help:** contact **Housing Advice NI** (see the app's Help & Support for contacts) or Advice NI. They can confirm the current penalties and time limits and help you report the landlord.\n\nIf you'd like, I can draft the letter to your landlord or your complaint to the council.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Private Tenancies (Northern Ireland) Order 2006; Tenancy Deposit Schemes Regulations (Northern Ireland) 2012; Private Tenancies Act (Northern Ireland) 2022; Limitation (Northern Ireland) Order 1989; Housing Act 2004 s.214 (England only \u2013 not applicable)]",
+   "ni_consumer": "**Quick check first:** did you buy the sofa **in person at the Belfast shop (Northern Ireland)**, or online from a retailer based elsewhere in the UK? This matters mostly for which advice service and court you'd use. Your core rights are the same either way, because the consumer rights part of the **Consumer Rights Act 2015** applies across the whole UK, including Northern Ireland.\n\n**Your main right: reject it for a full refund, but act now**\n\n- A sofa with a broken frame is very likely **not of \"satisfactory quality\"**, which the Consumer Rights Act 2015 requires (s.9).\n- You have a **short-term right to reject** the sofa for a **full refund** within **30 days** (s.22). Within that period the shop **cannot insist on repairing it** instead. This is an official-source rule checked by the app; it has not yet been reviewed by a lawyer.\n- The app calculates your last day to reject as **Sunday 10 January 2027**. Make sure your rejection is communicated to the shop by then. If the delivery date I've worked from is wrong, tell me the exact date and I'll recalculate.\n- Don't wait for the shop to reply before rejecting. Reject in writing now.\n\n**Proving the fault**\n\nFor the short-term right to reject, the six-month presumption that a fault existed at delivery (s.19) does not apply. You may therefore need to show the sofa was faulty when delivered. A broken frame after only three weeks is strong evidence of that, especially with photographs.\n\n**What the shop might argue**\n\n- That **you damaged it** (for example, misuse or moving it badly).\n- That the fault was **pointed out to you** before you bought it (for example, an ex-display sale).\n\n**If you miss the 30 days**\n\nYou can still demand a **repair or replacement** (s.23). If that fails, you can ask for a **price reduction** or use a **final right to reject** (s.24). The six-month presumption can help you with these remedies.\n\n**What to do today**\n\n1. **Photograph and video** the broken frame, and keep your receipt and delivery note.\n2. **Stop using** the sofa as far as practical.\n3. **Email or write** to the shop. Say you are rejecting the sofa under the **short-term right to reject** in the Consumer Rights Act 2015 because it isn't of satisfactory quality. Ask for a **full refund** and for them to **arrange collection**. For a delivered item, collection should generally be at their cost.\n4. If you paid by **credit card** and the sofa cost over \u00a3100, you may also have a claim against the card provider under **s.75 Consumer Credit Act 1974**. If you paid by **debit card**, ask your bank about a **chargeback**.\n5. If the shop refuses, contact **Consumerline** (Northern Ireland's consumer advice service) or the **Citizens Advice consumer service** if the seller is in Great Britain. You'll find both in the app's Help & Support.\n\nIf you'd like, I can draft the rejection letter for you. Just tell me the shop name, the delivery date and the price.\n\n*Disclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.*\n\n**Legislation check (legislation.gov.uk):**\n- \"Consumer Rights Act 2015\" could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \"Consumer Rights Act 2015, section 9\" could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \"Consumer Credit Act 1974, section 75\" could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \"Consumer Rights Act 2015, section 19\" could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \"Consumer Rights Act 2015, section 22\" could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \"Consumer Rights Act 2015, section 23\" could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: s.9 Consumer Rights Act 2015; s.19 Consumer Rights Act 2015; s.22 Consumer Rights Act 2015; s.23 Consumer Rights Act 2015; s.24 Consumer Rights Act 2015; s.75 Consumer Credit Act 1974]"
+  },
+  "D": {
+   "ni_tenancy": "**Quick check first: is the property in Northern Ireland?** You say you live in Belfast, but your saved setting is England. Housing law follows where the property is, so please confirm the rented home is in Belfast (Northern Ireland) and not in England, Wales or Scotland. The rules differ, and I haven't changed your saved location.\n\n**If the property is in Belfast (Northern Ireland)**\n\n- **Official guidance:** Belfast City Council and the Department for Communities both say the landlord's minimum notice to quit depends on how long the tenancy has lasted [1] [3].\n- **Your facts:** you've been there about 4 years, which falls in the band for tenancies lasting more than 12 months but not more than 10 years.\n- **Our reading:** for that band, the council's table appears to say **not less than eight weeks' written notice**. The text I retrieved was cut off mid-word, so please confirm the figure on the Department for Communities page [3]. That page indicates the notice periods apply from 5 May 2022. I haven't checked the wording of the legislation itself, so rely on the official pages for the detail. The sources I retrieved show no retrieval date, so I can't say how current they are.\n\n**If the property is in England:** the rules are different. The notice periods and the route a landlord must use have been changing, so don't rely on the Northern Ireland figure there. Tell me and I'll set out the English position.\n\n**Points that apply in either case**\n\n- A notice is not an eviction. Your landlord generally can't make you leave just because the notice period ends. If you don't leave, they would normally need to go to court. Changing the locks, removing your belongings or pressuring you to leave may be unlawful eviction or harassment [2].\n- A valid notice needs to be in writing and correctly given. Notice periods usually run from when the notice is properly served, not from the date written on it. I can't give you an exact end date without that date.\n\n**Please tell me:**\n1. Is the property definitely in Belfast?\n2. Have you actually received a notice? If so, what date, in what form (letter, text, email or in person), and what does it say?\n3. Is your tenancy a fixed term with an end date, or rolling?\n\n**Next steps**\n- Keep the notice, the envelope or message, your tenancy agreement, and proof of rent payments and any deposit.\n- Don't ignore the notice, but don't leave just because one has been sent.\n- Contact **Housing Advice NI** or Belfast City Council's housing team for free advice. They can check the notice is valid and talk through your options, including rehousing help if you have to move.\n\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Belfast City Council \u2013 Ending the tenancy; Belfast City Council \u2013 Harassment and unlawful eviction; [3] Department for Communities \u2013 Section 11 of the Private Tenancies (Northern Ireland) Act 2022]",
+   "ni_dismissal": "**Quick question first: was your workplace in Derry/Londonderry in Northern Ireland (I assume so)?** Your saved setting is England, but employment law in Northern Ireland is separate from England, Wales and Scotland, and the answer changes. Below is what holds either way, plus the key differences. I'm not giving a final deadline until you confirm.\n\n## Your position in plain terms\nUnfair dismissal is a claim that your employer had no fair reason to dismiss you, or dismissed you without a fair procedure [2]. Normally you need a minimum period of continuous service to bring it, and whether your 18 months is enough depends on the nation and on your dismissal date.\n\n## Where the rules differ\n\n**If the job was in Great Britain (England, Wales or Scotland):**\n- **Qualifying period:** official guidance says it was 2 years for dismissals before 1 January 2027, and drops to 6 months from 1 January 2027 [3] [4] [5].\n- **Effect on you:** 18 months would not have qualified if your dismissal took effect on or before 31 December 2026. It would qualify if it took effect on or after 1 January 2027.\n- **Time limit:** 6 months less one day from the effective date of termination if that date is on or after 1 October 2026 (Employment Rights Act 2025 s.152 and Sch.12, in force under SI 2026/954), and 3 months less one day if before.\n\n**If the job was in Northern Ireland:**\n- The GB changes above are **not** part of the NI rules. The NI time limit is unchanged at **3 months**, with the Labour Relations Agency (LRA) handling conciliation.\n- **Qualifying period (general knowledge, not retrieved):** NI unfair dismissal is governed by the Employment Rights (Northern Ireland) Order 1996, with a one-year qualifying period. On that basis, 18 months' service would normally be enough. Please confirm this with the LRA or a solicitor, because I did not retrieve the NI provision.\n\n## Whatever the nation\n- **Time limits run from the effective date of termination**, which is your last day, or the end of your notice period if you were given notice [1]. A 3-month limit means \"3 months less one day\". For example, if you were dismissed on 30 September, the last day is 29 December [1].\n- **Early conciliation must start within the time limit** and can extend it. In NI this is done through the LRA, and in GB through Acas.\n- **Don't wait for an appeal, grievance or letter to be answered.** These don't normally stop the clock.\n- **Some dismissals need no minimum service**, such as those that are automatically unfair (for example whistleblowing, or discrimination under separate equality laws) [4]. If you think this applies, say so, because the analysis changes.\n- **Interim relief** (a 7-day deadline) applies only in a few specific situations [1].\n- **Late claims** can sometimes be accepted, but this is at the tribunal's discretion and strictly applied [1].\n\n## What I need from you\n1. Confirm the workplace was in Northern Ireland.\n2. The **exact date your employment ended** (the effective date of termination), and whether you got notice or were paid in lieu. This may differ from your last day worked.\n3. Whether you've contacted the LRA or Acas, and the reason your employer gave (if any).\n\n## Next steps, most urgent first\n1. **Work out your deadline today** from the effective date of termination, not automatically your last day worked. If you're in NI, assume the 3-month limit.\n2. **Contact the LRA** (if in NI) to start early conciliation. Acas (0300 123 1100) covers GB.\n3. **Keep your evidence:** contract, payslips, the dismissal letter or messages, any disciplinary or performance records, and the dates of any meetings.\n4. **Get advice quickly** from a trade union, the LRA's helpline, or an employment solicitor. NI solicitors are best placed to confirm the NI qualifying period and time limit.\n\nSend me the dismissal date and I'll work out the exact last day for your claim.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Employment Rights Act 2025 s.152 and Sch.12; SI 2026/954]",
+   "ni_deposit": "**Quick check:** I'm assuming the property is in Newry, **Northern Ireland**, not across the border in the Republic of Ireland. Your saved setting says England, but this is a Northern Ireland matter. Deposit rules differ between England, Northern Ireland and the Republic. If the property is in the Republic, tell me, because different law applies.\n\n## Your position in plain terms\n\nNorthern Ireland has its own deposit protection regime, separate from the English one. In general, a landlord who takes a deposit on a private tenancy must put it in an approved scheme and give you certain information about it. If they didn't, you have options: you can report the landlord to the local council, which enforces the rules, and you can separately seek the return of your deposit.\n\n**What the retrieved sources cover:**\n- **Official guidance [4]** (nidirect, Northern Ireland) confirms the deposit scheme applies to private tenancies in Northern Ireland, even where the landlord lives outside NI.\n- The retrieved material did **not** include the wording of the Northern Ireland regulations, so the rest of what follows is general knowledge, not checked live.\n- The GOV.UK sources describe the English system, and the other retrieved legislation is Republic of Ireland law. None of it applies to a Newry tenancy, so I haven't relied on it.\n\n## The general NI position (to be confirmed)\n\n- The scheme was introduced by Northern Ireland regulations and, as I understand it, applies to deposits taken from 1 April 2013.\n- The landlord must protect the deposit in an approved scheme within a set period after receiving it (I believe 28 days), and give you written prescribed information.\n- Enforcement of a failure to protect is, as I understand it, a matter for the **local council**, not something you claim as compensation yourself. Any financial penalty is imposed through the council process. Please confirm the exact mechanism and figures with Housing Advice NI or Housing Rights.\n- Getting your deposit back is a separate matter. It is normally pursued against the landlord through the courts if they won't repay it. **Limitation period: not verified.** Don't delay, and confirm the time limit with an adviser.\n\n## Practical steps, most urgent first\n\n1. **Confirm the deposit really isn't protected.** Ask the landlord in writing which scheme holds it and for the certificate and prescribed information. You can also check with each approved scheme (the nidirect page lists them).\n2. **Keep evidence.** You will need the tenancy agreement, proof of payment, rent records, texts and emails about the deposit, and the dates you moved in and paid.\n3. **Report it to the council.** Contact the council for the Newry area (Newry, Mourne and Down District Council) about the apparent breach and ask how it handles enforcement.\n4. **Write a letter before action.** Set out the facts, say the deposit wasn't protected, and demand its return (or protection, if you're still in the tenancy). Give a short deadline, such as 14 days. I can draft this if you give me the landlord's name, the deposit amount, the start date and whether you're still in the property.\n5. **Get advice before issuing a claim.** Housing Rights, Housing Advice NI and the Law Centre NI can advise on recovering the deposit, costs and whether a small claim or a civil bill is right. Check court fees with the Northern Ireland Courts and Tribunals Service, as I haven't retrieved them.\n6. **If you're still living there,** be careful about timing and notices. Tell me if you've had, or fear, a notice to quit, as it may affect your strategy.\n\n## What the landlord may argue\n\n- The deposit was protected and you weren't told. Proof from the scheme would answer this.\n- The money wasn't a \"deposit\" but something else, such as a holding fee or rent in advance.\n- The tenancy or payment date falls outside the scheme.\n- They may claim deductions for damage or arrears. Protection failures don't automatically cancel genuine deductions, though they weaken the landlord's position.\n\n## Missing facts that matter\n\n- When and how much did you pay, and is the tenancy ongoing or over?\n- Did you get any paperwork about a scheme?\n- Has the landlord given you any notice?\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Tenancy Deposit Scheme - information for tenants | nidirect [4]]",
+   "ni_consumer": "**Quick check first: is the shop in Northern Ireland (Belfast) and the sofa delivered there?** You're saved as England, but Belfast is in Northern Ireland. If the shop and delivery were in Northern Ireland, I'll treat it as a Northern Ireland matter. The points below don't depend on the answer.\n\n**Your core rights (Consumer Rights Act 2015)**\n\nThe Act's main consumer goods rules apply across the UK, but confirm that for Northern Ireland with Consumer Council NI or an adviser.\n\n- **Satisfactory quality and durability:** a sofa with a broken frame after three weeks is very likely not of satisfactory quality (s.9). This is the shop's responsibility, not the manufacturer's.\n- **30-day short-term right to reject:** you can reject faulty goods for a **full refund** within 30 days of delivery or ownership (s.22). Within that period the shop **cannot insist on repair only**. This is an official-source rule, not yet reviewed by a lawyer.\n- **Your timing is tight.** The calculated last day to reject is **Sunday 10 January 2027**, based on your delivery date. The 30 days run from **delivery**, not the purchase date, so check your delivery note. Make sure your rejection reaches the shop by 10 January 2027. Don't wait for a reply or for further confirmation before sending it. A regulated adviser should confirm the calculation.\n- **After 30 days:** you are still entitled to a **repair or replacement** (s.23). If that fails or isn't done within a reasonable time, you can claim a **price reduction** or the **final right to reject** (s.24). For a sofa, no deduction for use can be made if you use that final right within the first six months. A deduction can only arise after that.\n- **Burden of proof:** the presumption that a fault was there at delivery (during the first six months) helps with the later remedies (repair, replacement, price reduction, final right to reject). It does not apply to the 30-day short-term right to reject. If you reject within 30 days and the shop disputes the fault, you may need to show the sofa was faulty when supplied. A frame breaking this quickly, backed by photos, is strong evidence.\n\n**What to do now**\n\n1. **Reject in writing today** (email plus tracked post, or at least email). Say the sofa is faulty and not of satisfactory quality, that you are exercising your short-term right to reject under the Consumer Rights Act 2015, and that you want a full refund. Keep a copy. Don't just phone.\n2. **Keep the evidence:** receipt or order confirmation, delivery note, clear photos or video of the broken frame, and any messages with the shop. Don't attempt repairs yourself.\n3. **Don't accept a repair offer** within the 30 days unless you deliberately choose it. An offer of repair, or a long wait for an inspection, doesn't automatically stop the clock, so reject first.\n4. **Expect pushback:** the shop may argue misuse, overloading or damage in transit. Your answer is the short timescale and your photos.\n5. **If the shop refuses:** you can send a formal letter before action. If you paid by credit card (for items over \u00a3100), you may also have a claim against the card provider under section 75 of the Consumer Credit Act 1974, or a chargeback with a debit card. Court claims are a last resort. The small claims process differs between Northern Ireland and England, so I'll set out the right route once you confirm where the shop is.\n\nIf you confirm the location and the exact delivery date, I can draft the rejection letter for you.\n\n**Legislation check (legislation.gov.uk):**\n- \u201cConsumer Rights Act 2015\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cConsumer Credit Act 1974, section 75\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cConsumer Rights Act 2015, section 9\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cConsumer Rights Act 2015, section 22\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cConsumer Rights Act 2015, section 23\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cConsumer Rights Act 2015, section 24\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Consumer Rights Act 2015 s.9; Consumer Rights Act 2015 s.22; Consumer Rights Act 2015 s.23; Consumer Rights Act 2015 s.24; Consumer Credit Act 1974 s.75]"
+  }
+ }
+}

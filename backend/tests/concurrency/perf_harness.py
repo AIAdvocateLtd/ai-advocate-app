@@ -114,6 +114,24 @@ for mod, name in ((server, "rag_research"), (server, "build_deadlines"), (server
                   (immigration_scope, "check"), (server, "check_quota_and_increment")):
     timed(mod, name)
 
+if os.environ.get("REVIEW_LOG"):  # reviewer-validation study only (fictional benchmark questions): checked draft, findings, final
+    import lex_phase1  # noqa: E402
+    _orig_release = lex_phase1.release
+
+    async def _release(raw, finalize, revise, critic=None, **k):
+        cap = {}
+
+        async def _critic(checked):
+            cap["checked"] = checked
+            cap["review"] = await critic(checked)
+            return cap["review"]
+        out = await _orig_release(raw, finalize, revise, _critic if critic else None, **k)
+        if cap:
+            with open(os.environ["REVIEW_LOG"], "a") as f:
+                f.write(json.dumps({**cap, "final": out[0], "revised": (out[1].get("pipeline") or {}).get("revised")}) + "\n")
+        return out
+    lex_phase1.release = _release
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(server.app, host="127.0.0.1", port=int(os.environ.get("HARNESS_PORT", "8766")), workers=1, log_level="warning")

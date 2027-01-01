@@ -1,0 +1,218 @@
+[
+ {
+  "id": "et_deadline",
+  "reviewed": true,
+  "findings": [
+   "INDEPENDENT REVIEW (unsupported): The answer says the legislation could not be checked and tells the customer to have the calculated deadline confirmed before relying on it. That contradicts the app\u2019s verified law and calculated date, undermining the answer\u2019s central conclusion. \u2014 fix: Remove the unverified-legislation statements and the qualification about confirming the calculation. State 9 May 2027 as the normal deadline, subject to confirming the effective date of termination. (basis: verified app rule and app-calculated dates)",
+   "INDEPENDENT REVIEW (unsupported): The answer rules out interim relief because its seven-day window has 'long passed', while also acknowledging that notice could mean the effective date of termination was later than 10 November. Without that date, the window cannot be ruled out. \u2014 fix: Do not say interim relief is unavailable without confirming the effective date of termination and whether the dismissal is of a type for which interim relief is available. (basis: well-established principle; customer\u2019s stated dismissal date and draft\u2019s effective-date qualification)"
+  ],
+  "ratings": [
+   {
+    "i": 0,
+    "rating": "style",
+    "why": "The inconsistent verification wording undermines clarity, but caution about confirming the deadline is not a legal error."
+   },
+   {
+    "i": 1,
+    "rating": "genuine_minor",
+    "why": "Interim relief cannot be ruled out without the effective termination date and dismissal type, but this does not change the ordinary unfair dismissal deadline."
+   }
+  ],
+  "revised": true,
+  "judge_draft": 4.12,
+  "judge_final": 4.88,
+  "wins": "ff"
+ },
+ {
+  "id": "hours_cut",
+  "reviewed": true,
+  "findings": [
+   "INDEPENDENT REVIEW (evidence): The legislation check says Employment Rights Act 2025 s.152 and SI 2026/954 are unverified, contradicting the app\u2019s express verification of the time-limit rule and its commencement. \u2014 fix: Remove those entries from the \u2018unverified\u2019 list and state the verified time-limit rule without a verification caveat. (basis: verified app rule)"
+  ],
+  "ratings": [
+   {
+    "i": 0,
+    "rating": "genuine_minor",
+    "why": "The draft contradicts itself about whether the deadline provisions were verified. That needs correction, but the finding gives no basis for removing the caveat and asserting verification; it does not establish that the stated deadline is wrong."
+   }
+  ],
+  "revised": true,
+  "judge_draft": 6.63,
+  "judge_final": 7.19,
+  "wins": "ff"
+ },
+ {
+  "id": "consumer",
+  "reviewed": true,
+  "findings": [
+   "INDEPENDENT REVIEW (unsupported): The draft says the online purchase\u2019s 14-day change-of-mind right has almost certainly expired. The customer bought the laptop 20 days ago but has not said when it was delivered. The cancellation period may still be open. \u2014 fix: Ask for the delivery date and explain that the separate cancellation right generally runs for 14 days from receipt. Do not rule it out based on the purchase date. (basis: source [2] / well-established principle)",
+   "INDEPENDENT REVIEW (wrong_law): The draft says a refund after an unsuccessful repair or replacement may be reduced for use. For a laptop, no deduction for use is permitted if the final right to reject is exercised within the first six months. \u2014 fix: Explain that any deduction for use of this laptop is generally relevant only after the first six months. (basis: source [2] / Consumer Rights Act 2015 s.24(10))"
+  ],
+  "ratings": [
+   {
+    "i": 0,
+    "rating": "genuine_material",
+    "why": "The 14-day cancellation period runs from receipt, not purchase. It may still be open, giving the customer a separate refund route and deadline."
+   },
+   {
+    "i": 1,
+    "rating": "genuine_material",
+    "why": "For a laptop, the seller cannot deduct for use if the final right to reject is exercised within the first six months. The draft understates the potential refund."
+   }
+  ],
+  "revised": true,
+  "judge_draft": 6.88,
+  "judge_final": 7.87,
+  "wins": "ff"
+ },
+ {
+  "id": "deposit",
+  "reviewed": true,
+  "findings": [
+   "INDEPENDENT REVIEW (missed_issue): The answer does not state the ordinary limitation period. Saying only that it is 'long' leaves the customer without a usable deadline for a court claim. \u2014 fix: Explain that a deposit-protection penalty claim is generally subject to a six-year limitation period, usually calculated from when the landlord's 30-day compliance period expired. Ask when the deposit was received so the actual deadline can be assessed; older tenancies or later tenancy changes may need separate analysis. (basis: well-established principle)"
+  ],
+  "ratings": [
+   {
+    "i": 0,
+    "rating": "genuine_material",
+    "why": "Omitting the generally applicable six-year limitation period leaves the tenant without a usable claim deadline. The precise start date may need checking against the tenancy facts."
+   }
+  ],
+  "revised": true,
+  "judge_draft": 7.38,
+  "judge_final": 8.0,
+  "wins": "ff"
+ },
+ {
+  "id": "renters_rights",
+  "reviewed": true,
+  "findings": [
+   "INDEPENDENT REVIEW (missed_issue): The answer does not clearly address the key exception for 2027: a landlord who served a valid Section 21 notice before abolition and started possession proceedings in time may still obtain possession through those proceedings in 2027. Saying landlords now need a statutory reason could mislead a tenant facing an existing claim. \u2014 fix: State expressly that no new Section 21 notice can be served in 2027, but an existing, timely Section 21 court claim may still result in eviction. (basis: sources [1]\u2013[3] / well-established principle)",
+   "INDEPENDENT REVIEW (procedure): The advice says the tenant normally only has to leave if a court orders it and bailiffs enforce it. A possession order can require the tenant to leave by the date in the order; bailiffs are needed to enforce it if the tenant does not leave. \u2014 fix: Distinguish the date for leaving in a possession order from subsequent enforcement by bailiffs, and advise the tenant to seek urgent advice if an order has been made. (basis: well-established principle)"
+  ],
+  "ratings": [
+   {
+    "i": 0,
+    "rating": "genuine_material",
+    "why": "A timely pre-abolition Section 21 claim may still lead to eviction in 2027. The draft does not make this exception clear."
+   },
+   {
+    "i": 1,
+    "rating": "genuine_material",
+    "why": "A possession order sets a date by which the tenant must leave; bailiffs are needed only to enforce it if they remain. The draft could misstate that deadline."
+   }
+  ],
+  "revised": true,
+  "judge_draft": 6.81,
+  "judge_final": 7.88,
+  "wins": "ff"
+ },
+ {
+  "id": "family",
+  "reviewed": true,
+  "findings": [
+   "INDEPENDENT REVIEW (wrong_law): The parental responsibility explanation assumes the customer is the father and presents only routes by which a father may acquire it. A mother generally has parental responsibility automatically, regardless of marriage or whether she is named on the birth certificate. The draft could wrongly lead the customer to believe they need to apply for it. \u2014 fix: Ask the customer's legal relationship to the children before advising on parental responsibility. Explain that a mother generally has it automatically; the rules for another parent depend on their circumstances. (basis: Children Act 1989, sections 2\u20134)"
+  ],
+  "ratings": [
+   {
+    "i": 0,
+    "rating": "genuine_material",
+    "why": "The customer\u2019s legal relationship to the children is unknown. A mother generally has parental responsibility automatically; the draft could wrongly tell her she lacks it and should apply for it."
+   }
+  ],
+  "revised": true,
+  "judge_draft": 7.5,
+  "judge_final": 7.81,
+  "wins": "ff"
+ },
+ {
+  "id": "contract_b2b",
+  "reviewed": true,
+  "findings": [
+   "INDEPENDENT REVIEW (wrong_law): The opening says a business-to-business liability cap must be reasonable under UCTA. That is too broad: UCTA's reasonableness test applies only where a relevant provision brings the cap within it, such as a cap on negligence liability or one used on the supplier's written standard terms. \u2014 fix: Make the opening conditional on UCTA applying. An individually negotiated cap on purely contractual liability is not automatically subject to its reasonableness test. (basis: well-established principle)",
+   "INDEPENDENT REVIEW (missed_issue): The answer does not separately address whether the \u00a3100 term became part of the contract. A cap that was not incorporated cannot be relied on, regardless of whether it would otherwise be reasonable. \u2014 fix: Ask when and how the terms were supplied and agreed, and whether the cap was adequately brought to the customer's attention, particularly if it was unexpected or onerous. (basis: well-established principle)"
+  ],
+  "ratings": [
+   {
+    "i": 0,
+    "rating": "genuine_material",
+    "why": "The opening overstates UCTA: a negotiated cap on purely contractual liability is not automatically subject to reasonableness, although the draft later partly qualifies this."
+   },
+   {
+    "i": 1,
+    "rating": "genuine_material",
+    "why": "Incorporation is a separate threshold issue. If the \u00a3100 cap was not incorporated, the supplier cannot rely on it even if UCTA does not apply."
+   }
+  ],
+  "revised": true,
+  "judge_draft": 8.0,
+  "judge_final": 9.0,
+  "wins": "ff"
+ },
+ {
+  "id": "late_pay",
+  "reviewed": true,
+  "findings": [
+   "INDEPENDENT REVIEW (jurisdiction): The answer recommends the county court and Money Claim Online without establishing where the claim would be brought. Money Claim Online is an England and Wales route, not a UK-wide one. \u2014 fix: Make the court recommendation conditional on England and Wales; if the claim would be brought in Scotland or Northern Ireland, check the applicable procedure. (basis: well-established principle)",
+   "INDEPENDENT REVIEW (wrong_law): The unqualified six-year limitation advice relies on the Limitation Act 1980, which does not govern Scotland or Northern Ireland. Scottish contractual debts are generally subject to five-year prescription. \u2014 fix: Identify the applicable jurisdiction before stating a deadline, and qualify the six-year rule as applying to England and Wales. (basis: well-established principle)"
+  ],
+  "ratings": [
+   {
+    "i": 0,
+    "rating": "genuine_material",
+    "why": "Money Claim Online and the county court recommendation assume England and Wales; the correct forum and procedure differ elsewhere in the UK."
+   },
+   {
+    "i": 1,
+    "rating": "genuine_material",
+    "why": "The six-year rule under the Limitation Act 1980 is not UK-wide. Scottish contractual debts are generally subject to five-year prescription, changing the deadline."
+   }
+  ],
+  "revised": true,
+  "judge_draft": 7.19,
+  "judge_final": 8.56,
+  "wins": "ff"
+ },
+ {
+  "id": "strategic",
+  "reviewed": true,
+  "findings": [
+   "INDEPENDENT REVIEW (wrong_law): The example gives 8 January 2027 as the last day to request a review after notification on 18 December 2026. The statutory 21-day period includes the day of notification, so the last day would be 7 January 2027. \u2014 fix: Correct the example and say the 21 days begin on the day the applicant is notified. Do not suggest waiting for the date stated in a letter if it may be wrong. (basis: Housing Act 1996 s.202(3) / well-established principle)",
+   "INDEPENDENT REVIEW (missed_issue): The answer discusses social-care duties but not the council's own prevention and relief duties. Refusal of a main housing duty, particularly for lack of priority need, does not by itself establish that the council has no duty to help the applicant secure accommodation. \u2014 fix: Ask which homelessness duty the council refused or ended, and whether it separately decided any prevention or relief duty. Check the notice and any review rights for those decisions. (basis: source [1] / Housing Act 1996 ss.189A\u2013189B, 195, 202)"
+  ],
+  "ratings": [
+   {
+    "i": 0,
+    "rating": "genuine_material",
+    "why": "The 21-day period begins on the day of notification. If notified on 18 December, the deadline is 7 January, not 8 January; the example could cause a late review request."
+   },
+   {
+    "i": 1,
+    "rating": "genuine_material",
+    "why": "Refusal of the main housing duty does not necessarily end prevention or relief duties. The applicant needs to know which duty was refused or ended and whether other homelessness assistance remains available."
+   }
+  ],
+  "revised": true,
+  "judge_draft": 7.88,
+  "judge_final": 8.18,
+  "wins": "ff"
+ },
+ {
+  "id": "holiday_pay",
+  "reviewed": true,
+  "findings": [
+   "INDEPENDENT REVIEW (unsupported): The \u2018Legislation check\u2019 says the Employment Rights Act 2025 s.152 and SI 2026/954 are unverified. That contradicts the app\u2019s verified rules and undermines the stated tribunal deadlines. \u2014 fix: Remove the unverified warnings for those provisions. State the 1 October 2026 time-limit change as established law, while asking for the relevant date needed to calculate this customer\u2019s deadline. (basis: app-verified Great Britain employment tribunal time-limit rules)"
+  ],
+  "ratings": [
+   {
+    "i": 0,
+    "rating": "style",
+    "why": "The draft already states the deadline change as established law and asks for the dates needed to calculate the deadline. The legislation-check warning concerns source verification, not the legal rule stated."
+   }
+  ],
+  "revised": true,
+  "judge_draft": 5.56,
+  "judge_final": 5.06,
+  "wins": "dd"
+ }
+]
