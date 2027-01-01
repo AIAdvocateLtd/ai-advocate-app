@@ -934,18 +934,25 @@ async def run_check(db, fetch=None, dry_run: bool = True, confirm: Optional[str]
     async def one(it, prev):
         async with sem:
             return await check_item(it, fetch, prev, today)
-    # One probe first: if the official site itself is down, the other provisions are not requested (one incident, not 17)
-    first = next((i for i, k in enumerate(keys) if k), None)
-    probe = await one(its[first], prevs[first]) if first is not None and len(its) > 3 else None
-    outage = bool(probe and probe["result"] == "source_unavailable")
+    # Probe first: only when TWO different provisions both fail is it a site-wide outage (the rest are then not requested).
+    # One failing provision alone is an individual failure and everything else is checked normally.
+    valid = [i for i, k in enumerate(keys) if k]
+    probed = {}
+    if len(its) > 3 and len(valid) >= 2:
+        for i in valid[:2]:
+            probed[i] = await one(its[i], prevs[i])
+            if probed[i]["result"] != "source_unavailable":
+                break
+    outage = len(probed) == 2 and all(r["result"] == "source_unavailable" for r in probed.values())
     if outage:
-        results = [probe if i == first else
-                   ({"key": k, "result": "source_unavailable", "error": f"not requested: {probe['error']}", "changes": [], "record": None}
+        why = probed[valid[1]]["error"]
+        results = [probed.get(i) or
+                   ({"key": k, "result": "source_unavailable", "error": f"not requested: {why}", "changes": [], "record": None}
                     if k else await check_item(it, fetch, p, today)) for i, (it, p, k) in enumerate(zip(its, prevs, keys))]
     else:
-        rest = [(i, it, p) for i, (it, p) in enumerate(zip(its, prevs)) if i != (first if probe else None)]
+        rest = [(i, it, p) for i, (it, p) in enumerate(zip(its, prevs)) if i not in probed]
         done = dict(zip([i for i, _, _ in rest], await asyncio.gather(*[one(it, p) for _, it, p in rest])))
-        results = [probe if probe and i == first else done[i] for i in range(len(its))]
+        results = [probed.get(i) or done[i] for i in range(len(its))]
     for res, prev in zip(results, prevs):
         if res["result"] != "checked":
             continue
@@ -977,7 +984,7 @@ async def run_check(db, fetch=None, dry_run: bool = True, confirm: Optional[str]
                "rejected": sum(r["result"] in ("unsupported_jurisdiction", "unsupported_type", "invalid_identifier") for r in results),
                "new_legislation": sum(len(f.get("new") or []) for f in new_leg),
                "fact_sources_checked": len(fact_checks), "fact_sources_confirmed": sum(f["A_metadata"]["verified"] for f in fact_checks),
-               "source_outage": outage, "outage_reason": probe["error"] if outage else None}
+               "source_outage": outage, "outage_reason": probed[valid[1]]["error"] if outage else None}
     saved = [r["key"] for r in results if r.get("write") == "new_version"] if wrote else []
     proposed = []
     for r in results:

@@ -40,11 +40,12 @@ class Site:
 
     def __init__(self, mode="ok", texts=None, overrides=None):
         self.mode, self.calls, self.texts, self.overrides = mode, [], texts or {}, overrides or {}
+        self.down = set()
 
     async def __call__(self, url):
         self.calls.append(url)
         key = url.replace(f"{L.LEG}/", "").replace("/data.xml", "")
-        if self.mode == "maintenance":
+        if self.mode == "maintenance" or key in self.down:
             return 503, "Site is currently undergoing scheduled maintenance. Please check back soon"
         if self.mode == "timeout":
             raise httpx.ReadTimeout("slow")
@@ -105,7 +106,7 @@ def test_site_outage_one_probe_no_overwrite(db):
     before = {r["key"]: r for r in run(loop, d.law_watch_records.find({}, {"_id": 0}).to_list(50))}
     site = Site("maintenance")
     rep = run(loop, W.run_check(d, site, dry_run=False, scheduled=True, items=ALL, feeds=False, facts=False, today=TODAY))
-    assert len(site.calls) == 1, "only one polite probe while the site is down"
+    assert len(site.calls) == 2, "two polite probes while the site is down, not 17"
     assert rep["summary"]["unavailable"] == 17 and rep["summary"]["source_outage"] and rep["summary"]["to_write"] == 0
     assert "scheduled maintenance" in rep["summary"]["outage_reason"]
     after = {r["key"]: r for r in run(loop, d.law_watch_records.find({}, {"_id": 0}).to_list(50))}
@@ -282,3 +283,35 @@ def test_lex_live_check_pauses_after_site_failure(monkeypatch):
         _run(L._fetch(f"{L.LEG}/ukpga/1996/18/section/95/data.xml"))
     assert n["c"] == 1
     L._OUTAGE.update(until=0.0, reason="")
+
+
+@pytest.mark.parametrize("which", [0, 1, 5])
+def test_single_provision_failure_is_not_a_site_outage(db, which):
+    """Whichever provision fails (including the first probe), the other 16 are still checked and verified."""
+    d, loop = db
+    baseline(d, loop)
+    site = Site()
+    site.down = {W.item_key(ALL[which])}
+    rep = run(loop, W.run_check(d, site, dry_run=False, scheduled=True, items=ALL, feeds=False, facts=False, today=TODAY))
+    assert not rep["summary"]["source_outage"] and rep["summary"]["unavailable"] == 1 and rep["summary"]["checked"] == 16
+    assert len(site.calls) == 17
+    bad = [i for i in rep["items"] if i["result"] != "checked"]
+    assert [i["key"] for i in bad] == [W.item_key(ALL[which])] and "not requested" not in bad[0]["error"]
+    assert W.incident_email("2027-01-01", 2, bad, rep, {})[1].count("individual failures") == 1
+
+
+def test_stale_or_failed_record_never_fresh_or_confident(monkeypatch):
+    """A stored record older than 30 days is not offered; a recent one is labelled with its date, never 'checked today',
+    never HIGH confidence, and the deadline/reasoning layer treats it as unverified."""
+    for days, verdict in ((29, "last_verified"), (31, "lookup_failed")):
+        _down(monkeypatch, _stored_rec(days_old=days))
+        cites = []
+        out, rep = _run(L.check_answer(ANSWER, "england", cites))
+        assert rep["verdicts"] == [verdict] and "[CONFIDENCE: HIGH]" not in out
+        assert not any("status checked only: exists and in force" in c["title"] for c in cites)
+        if verdict == "last_verified":
+            assert "has not been re-confirmed today" in out and "last verified on" in out
+    rec = {**_stored_rec(), "identifier": "ukpga/1996/18", "provision": "section 94", "last_check_failed_at": "2027-01-01T10:04:28+00:00",
+           "last_checked": "2026-12-31T06:04:32+00:00"}
+    note = W.notes_for(rec, [], TODAY)[0]
+    assert "could not be completed" in note and "unconfirmed" in note and "2026-12-31" in note
