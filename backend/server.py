@@ -2740,7 +2740,7 @@ async def _speed(key: str) -> bool:
     return bool(d.get("enabled") and d.get(key, False))  # quality-sensitive: off unless explicitly accepted
 
 
-_SPEED_SAFE = ("parallel", "live_status", "fast_path", "everyday")  # everyday: blind benchmark 2027-01-01 (NI kept on Opus)
+_SPEED_SAFE = ("parallel", "live_status", "fast_path", "everyday", "everyday_free")  # blind benchmark 2027-01-01; Free approved 2027-01-01
 
 
 _FAST_RE = re.compile(r"^\s*(hi|hello|hey|good (morning|afternoon|evening)|thanks?( you)?( so much| very much)?|thank you|cheers|ok(ay)?|great|"
@@ -3189,11 +3189,13 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
                     if (_qdt is None or _qdt > 0) and (await check_quota_and_increment(user["id"], tier, "deep_think", "monthly"))[0]:
                         data.deep_think, deep_think_auto, _lvl, _wanted = True, True, "X", "X"
                 if _ev_complex and _wanted in ("S", "M"):
-                    if tier == "free":  # everyday_free: deeper reasoning, charged at the level shown to the customer as before
-                        _ev_free_up = True
+                    if tier == "free":  # everyday_free: deeper reasoning, charged at the level shown to the customer as before;
+                        # stops once 60% of the Free cost backstop is used so the 30 units stay usable all month
+                        _p4s = await phase4.settings()
+                        _ev_free_up = await phase4._cost_this_month(user) < 0.6 * float(_p4s["free_cost_cap_gbp"])
                     else:
                         _lvl, _wanted = "C", "C"
-                juris["everyday"] = {"complex": _ev_complex, "ni_deep": bool(_ev_ni and _lvl == "X")}
+                juris["everyday"] = {"complex": _ev_complex, "ni_deep": bool(_ev_ni and _lvl == "X"), "free_up": _ev_free_up}
             if _wanted == "X" and _lvl != "X" and tier in ("pro", "yearly", "trial_pro"):  # auto Deep Think within quota
                 _ok_dt, _, _ = await check_quota_and_increment(user["id"], tier, "deep_think", "monthly")
                 if _ok_dt:

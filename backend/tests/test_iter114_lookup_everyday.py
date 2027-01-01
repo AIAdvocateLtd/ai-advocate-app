@@ -90,17 +90,17 @@ def test_lookup_endpoint_rejects_non_official_urls():
     assert re  # noqa
 
 
-def test_everyday_on_by_default_free_extension_off_and_switchable():
+def test_everyday_and_free_extension_on_by_default_and_switchable():
     import server
     run = lambda k: asyncio.new_event_loop().run_until_complete(server._speed(k))
     try:
         server._SPEED.update(at=10**12, doc=None)
-        assert run("everyday") is True and run("everyday_free") is False and run("router_v2") is False and run("targeted_revise") is False
+        assert run("everyday") is True and run("everyday_free") is True and run("router_v2") is False and run("targeted_revise") is False
         server._SPEED["doc"] = {"enabled": True, "everyday": False}
         assert run("everyday") is False and run("parallel") is True
         server._SPEED["doc"] = {"enabled": False}
         assert run("everyday") is False and run("parallel") is False
-        server._SPEED["doc"] = {"enabled": True, "everyday_free": True}
-        assert run("everyday_free") is True
+        server._SPEED["doc"] = {"enabled": True, "everyday_free": False}
+        assert run("everyday_free") is False and run("everyday") is True
     finally:
         server._SPEED.update(at=0, doc=None)

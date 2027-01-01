@@ -1,0 +1,33 @@
+{
+ "guard": {
+  "total_s": 20.2,
+  "pipeline_level_keys": {
+   "revised": true,
+   "everyday": {
+    "complex": true,
+    "ni_deep": false,
+    "free_up": false
+   }
+  }
+ },
+ "answer": {
+  "total_s": 39.6,
+  "model": "claude-sonnet-5-5",
+  "units_used": 2,
+  "phase3": null,
+  "everyday": {
+   "complex": true,
+   "ni_deep": false,
+   "free_up": false
+  },
+  "cost_gbp": 0.1454
+ },
+ "units_exhausted": {
+  "text": "",
+  "new_lex_calls": 0
+ },
+ "cost_backstop": {
+  "text": "",
+  "new_lex_calls": 0
+ }
+}
