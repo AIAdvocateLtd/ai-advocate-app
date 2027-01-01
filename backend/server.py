@@ -2618,6 +2618,25 @@ async def _lex_release(draft: str, citations: list, research: dict, risk: str, l
                                                                                 _sources)))
         return None if lex_output.is_blank(out) else out
 
+    if await _speed("targeted_revise"):
+        _full_rev = rev
+
+        async def rev(checked: str, items: list):  # noqa: F811 — targeted corrections first, whole rewrite only if needed
+            chat = LlmChat(api_key=EMERGENT_LLM_KEY, session_id=f"lex-patch-{uuid.uuid4()}",
+                           system_message=lex_phase1.PATCH_PROMPT).with_model("anthropic", "claude-sonnet-5-5") \
+                .with_params(max_tokens=3000)
+            try:
+                raw = await chat.send_message(UserMessage(text=lex_phase1.revise_message(message, checked, items, previous, _sources)))
+                out = lex_phase1.apply_patch(checked, raw)
+            except Exception as e:
+                logger.warning(f"targeted correction failed, using full edit: {e!r}")
+                out = None
+            if out is None:
+                _patch_stats["full"] += 1
+                return await _full_rev(checked, items)
+            _patch_stats["patched"] += 1
+            return out
+
     critic = None
     _c3 = (juris or {}).get("phase3") or {}
     if _c3.get("critic"):
@@ -2629,7 +2648,9 @@ async def _lex_release(draft: str, citations: list, research: dict, risk: str, l
         provider, model_id = "anthropic", "claude-sonnet-5-5"
         gen_max, gen_extra = lex_phase3.gen({"provider": provider, "model": model_id, "think": lex_phase3.REVISE_THINK,
                                              "out": _c3.get("out") or 4000})[2:]
+    _patch_stats = {"patched": 0, "full": 0}
     out, rep = await lex_phase1.release(draft, fin, rev, critic, targeted=bool(_c3), on_stage=on_stage)
+    rep.setdefault("pipeline", {}).update(patch_edits=_patch_stats["patched"], full_rewrites=_patch_stats["full"])
     if _c3:
         rep["phase3"] = {"level": _c3.get("level"), "wanted": _c3.get("wanted"), "model": _c3.get("model"),
                          "critic": bool(_c3.get("critic"))}
@@ -2666,6 +2687,31 @@ async def _memory_capture(user: dict, session_id: str, case_id, message: str, an
         await lex_memory.extract(db, user, session_id, case_id, message, answer, _llm, force=force, recalled=recalled)
     except Exception:
         logger.warning("memory capture failed", exc_info=True)
+
+
+_SPEED = {"at": 0.0, "doc": None}
+
+
+async def _speed(key: str) -> bool:
+    """Lex speed programme switches (app_flags lex_speed: enabled + per-change keys). Absent = original behaviour."""
+    if time.monotonic() - _SPEED["at"] > 5:
+        _SPEED.update(at=time.monotonic(), doc=await db.app_flags.find_one({"_id": "lex_speed"}, {"_id": 0}))
+    d = _SPEED["doc"] or {}
+    if key in _SPEED_SAFE:  # benchmarked without quality change: on unless switched off (enabled false / key false)
+        return d.get("enabled", True) is not False and d.get(key, True) is not False
+    return bool(d.get("enabled") and d.get(key, False))  # quality-sensitive: off unless explicitly accepted
+
+
+_SPEED_SAFE = ("parallel", "live_status", "fast_path")
+
+
+_FAST_RE = re.compile(r"^\s*(hi|hello|hey|good (morning|afternoon|evening)|thanks?( you)?( so much| very much)?|thank you|cheers|ok(ay)?|great|"
+                      r"brilliant|perfect|bye|goodbye)[\s,!.]*(lex)?[\s!.]*$", re.I)
+
+
+def _fast_chat(message: str) -> bool:
+    """Pure greeting / thanks with nothing legal in it: safe to show as it is written."""
+    return bool(_FAST_RE.match(message or ""))
 
 
 _STRAT = {"at": 0.0, "on": True}
@@ -2867,6 +2913,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
     pub = user_to_public(user)
     tier = pub["tier"]
     _raw_msg = data.message
+    _t_req0 = time.monotonic()  # end-to-end timing starts when the request arrives
     _fp = lex_requests.fingerprint(user["id"], data.session_id, _raw_msg) if data.session_id else None
     _dup = await lex_requests.find_active(db, user["id"], _fp) if _fp else None
     if _dup:  # the same question is already being answered (or just was): reattach, never run or charge it again
@@ -2890,7 +2937,12 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
 
     # 🧠 Smart auto-router — mirrors /lex/chat behaviour on the streaming path.
     deep_think_auto = False
-    if (not data.deep_think) and tier in ("pro", "yearly", "trial_pro"):
+    _router_v2 = await _speed("router_v2") and bool(await lex_phase3.settings(db))  # level() decides for every plan
+    _auto_dt_task = None
+    if (not data.deep_think) and tier in ("pro", "yearly", "trial_pro") and not _router_v2 and \
+            await _speed("parallel") and await lex_phase3.settings(db) and await lex_phase1.enabled(db):
+        _auto_dt_task = asyncio.create_task(should_auto_deep_think(data.message))  # decided alongside research, same rule
+    elif (not data.deep_think) and tier in ("pro", "yearly", "trial_pro") and not _router_v2:
         try:
             if await should_auto_deep_think(data.message):
                 q = await get_quota_remaining(user["id"], tier, "deep_think", "monthly")
@@ -2931,6 +2983,7 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
         session_id = data.session_id or str(uuid.uuid4())
         _p1 = await lex_phase1.enabled(db)
         _tm = {}
+        _t_req = _t_req0
         _t_prep = time.monotonic()
         if _p1:
             yield _status("Reviewing your question…")
@@ -2963,9 +3016,11 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
         if _guard:  # restricted-data guard (preview): other personal details never reach AI/search providers
             history_ex = [{**ex, "user": privacy_scrub.redact_text(ex.get("user") or "")} for ex in history_ex]
         _ctx = lex_phase1.customer_context(history_ex) if _p1 else "\n".join(ex["user"] for ex in history_ex[-3:])
-        _dl_task = None
+        _dl_task = _imm_task = None
         try:
             _pre = lex_safety.assess_jurisdiction(data.message, _ctx, user.get("jurisdiction"), data.country, data.category)
+            if await _speed("parallel") and not _mem_meta.get("texts"):  # same text as the later check: run it alongside research
+                _imm_task = asyncio.create_task(immigration_scope.check(f"{_ctx}\n{data.message}", data.country, data.category))
             if _p1:  # deadline extraction runs alongside research instead of after it
                 _dl_task = asyncio.create_task(build_deadlines(data.message, _ctx, EMERGENT_LLM_KEY, _pre["deadline_jurisdiction"]))
                 if _looks_like_legal_question(data.message):
@@ -3015,7 +3070,8 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
             juris["country"] = data.country
             system_msg = system_msg + juris["block"] + high_stakes.prompt_block(
                 _hs, bool(_juris_nation(juris) or user.get("jurisdiction")), data.country)
-            juris["uk_immigration"] = await immigration_scope.check(juris["customer_text"], data.country, data.category)
+            juris["uk_immigration"] = await (_imm_task if _imm_task and juris["customer_text"] == f"{_ctx}\n{data.message}"
+                                             else immigration_scope.check(juris["customer_text"], data.country, data.category))
             if juris["uk_immigration"]:
                 system_msg += immigration_scope.PROMPT
             _evidence = bool(data.doc_ids or data.case_id)
@@ -3059,6 +3115,16 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
             system_msg += restricted_data.PLACEHOLDER_PROMPT
         messages = [{"role": "system", "content": system_msg}] + chat_memory.to_messages(history_ex)
         _p3 = await lex_phase3.settings(db) if _p1 else None
+        if _p3 and _auto_dt_task:  # same auto Deep Think rule and quota as before, just not waited for up front
+            try:
+                if await _auto_dt_task:
+                    _qdt = await get_quota_remaining(user["id"], tier, "deep_think", "monthly")
+                    if _qdt is None or _qdt > 0:
+                        _ok_a, _, _ = await check_quota_and_increment(user["id"], tier, "deep_think", "monthly")
+                        if _ok_a:
+                            data.deep_think, deep_think_auto = True, True
+            except Exception as e:
+                logging.warning(f"auto-deep-think (parallel) failed: {e!r}")
         if _p3:  # Phase 3 (preview flag): route by task, not by subscription tier
             _lvl, _wanted = lex_phase3.level(juris.get("depth"), _hs, juris, research.get("case_docs"), bool(data.deep_think),
                                              bool(auto_reminders), data.message)
@@ -3107,6 +3173,8 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
             yield _status("Examining competing legal arguments…" if _lv in ("C", "X") else lex_phase1.status_text('draft', bool(citations)))
 
         full_text_parts: List[str] = []
+        _fast = _p1 and _fast_chat(data.message) and await _speed("fast_path") and not history_omitted
+        _live_status, _last_prog = await _speed("live_status"), time.monotonic()
         _stream_usage: dict = {}
         _stream_recorded = False
         _need_fallback = False
@@ -3145,8 +3213,13 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
                         full_text_parts.append(token)
                         # Stream the raw token. We strip [CONNECTED_TO:...] from the *final* assembled
                         # text, not per-chunk, so the marker is never visible to the user mid-stream.
-                        if not _p1:  # Phase 1: nothing is shown until the answer has been verified
+                        if not _p1 or _fast:  # Phase 1: nothing is shown until verified (a pure greeting/thanks may show live)
+                            if _tm.get("first_visible_ms") is None:
+                                _tm["first_visible_ms"] = round((time.monotonic() - _t_req) * 1000)
                             yield f"data: {_json.dumps({'type':'token','text':token})}\n\n"
+                        elif _live_status and time.monotonic() - _last_prog > 3:  # real progress: words written so far
+                            _last_prog = time.monotonic()
+                            yield _status(f"Writing your answer… {len(''.join(full_text_parts).split())} words so far")
                 except Exception:
                     continue
         except Exception:
@@ -3240,6 +3313,10 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
 
         # Persist the conversation (sensitive content encrypted at rest)
         try:
+            if isinstance(safety_rep, dict):  # measured end to end (not a sum of stage medians)
+                _tot = round((time.monotonic() - _t_req) * 1000)
+                safety_rep.setdefault("pipeline", {}).update(total_ms=_tot, first_visible_ms=_tm.get("first_visible_ms") or _tot,
+                                                             fast_path=bool(_fast), router_v2=bool(_router_v2))
             await db.conversations.insert_one({
                 "id": str(uuid.uuid4()),
                 "user_id": user["id"],
@@ -20099,6 +20176,7 @@ async def _translate_email(lang: str, subject: str, html: str):
 @app.on_event("startup")
 async def startup():
     _sweep_archive_temps(0)  # nothing is mid-download at boot
+    legal_sources.STORE_DB = db  # verified public legislation store (no customer data)
     legal_sources.STORED_LOOKUP = lambda act, year, sec: law_watch.stored_record(db, act, year, sec)  # outage fallback (labelled)
     try:
         _n = await lex_requests.interrupt_all(db, _lex_interrupted)
@@ -20156,9 +20234,13 @@ async def startup():
     import eu_law
     import national_law
     import global_law
-    asyncio.create_task(eu_law.prewarm())  # free official EU texts into the 7-day cache
     national_law.set_db(db)
-    asyncio.create_task(national_law.prewarm())  # free official national texts into the 7-day cache
+
+    async def _prewarm_later():  # after a restart, reconnecting customers go first; then one cache refresh at a time
+        await asyncio.sleep(90)
+        await eu_law.prewarm()  # free official EU texts into the 7-day cache
+        await national_law.prewarm()  # free official national texts into the 7-day cache
+    asyncio.create_task(_prewarm_later())
     try:
         await global_law.ensure_indexes(db)
     except Exception:

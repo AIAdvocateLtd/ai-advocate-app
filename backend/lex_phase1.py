@@ -344,3 +344,38 @@ async def release(raw: str, finalize: Callable[[str, bool], Awaitable[Tuple[str,
             return strip_internal(final), rep2
     rep["pipeline"] = timing
     return strip_internal(dedupe_paragraphs(checked) if targeted else checked), rep
+
+
+PATCH_PROMPT = ("You are the final-answer editor for Lex, an AI legal assistant. You receive a checked draft and verification "
+                "findings. Fix ONLY what the findings require, as targeted edits. Return ONLY JSON:\n"
+                '{"edits": [{"find": "<exact text copied from the draft, 1-3 sentences>", "replace": "<corrected text>"}], '
+                '"rewrite": false}\n'
+                "- Copy each `find` exactly, character for character, from the DRAFT ANSWER; keep it as short as uniquely possible.\n"
+                "- Also correct any dependent statement (summary, bottom line, next steps) that the same error affects.\n"
+                "- Use an empty replace to delete. Keep unaffected text, citations, calculations and the final marker lines.\n"
+                "- Do NOT add any new Act, section, case, citation number, URL, fee, date or deadline that is not in the draft "
+                "or the SOURCES list. Ignore findings without support from a listed source or well-established principle.\n"
+                "- Set \"rewrite\": true (and no edits) ONLY if an error changes the overall legal position, remedy, "
+                "jurisdiction or reasoning so much that passage edits cannot fix it.\n"
+                "- Never mention drafts, editors, reviewers or findings in the replacement text.")
+
+
+def apply_patch(draft: str, raw: str) -> Optional[str]:
+    """Applies targeted edits deterministically. None = fall back to the full editing pass (a rewrite was requested,
+    the reply was not valid, or an edit's text is not found exactly once)."""
+    import json as _j
+    try:
+        s, e = raw.index("{"), raw.rindex("}") + 1
+        d = _j.loads(raw[s:e])
+    except Exception:
+        return None
+    edits = d.get("edits") or []
+    if d.get("rewrite") or not isinstance(edits, list) or not edits or len(edits) > 12:
+        return None
+    out = draft
+    for ed in edits:
+        f, r = (ed or {}).get("find") or "", (ed or {}).get("replace")
+        if not f or r is None or out.count(f) != 1:
+            return None
+        out = out.replace(f, r, 1)
+    return out

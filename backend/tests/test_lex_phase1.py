@@ -257,7 +257,7 @@ def test_phase1_stream_shows_only_the_verified_answer(monkeypatch):
                "employees.\n\n[CONFIDENCE: MEDIUM]")
     ev, seen = _phase1_stream(monkeypatch, MIXED, revised)
     types = [e["type"] for e in ev]
-    assert [t for t in types if t != "status"] == ["meta", "done"]  # no unverified tokens are ever sent
+    assert [t for t in types if t not in ("status", "session")] == ["meta", "done"]  # no unverified tokens are ever sent
     st = [e["text"] for e in ev if e["type"] == "status"]
     assert st and st[-1] == "Checking legal sources and reviewing your answer…"
     final = ev[-1]["full_text"]
@@ -269,7 +269,7 @@ def test_phase1_stream_shows_only_the_verified_answer(monkeypatch):
 def test_phase1_stream_without_findings_has_no_revision(monkeypatch):
     clean = "Check your tenancy agreement and keep copies of every message.\n\n[CONFIDENCE: MEDIUM]"
     ev, seen = _phase1_stream(monkeypatch, clean, "SHOULD NOT BE USED")
-    assert [e["type"] for e in ev if e["type"] != "status"] == ["meta", "done"] and "SHOULD NOT BE USED" not in ev[-1]["full_text"]
+    assert [e["type"] for e in ev if e["type"] not in ("status", "session")] == ["meta", "done"] and "SHOULD NOT BE USED" not in ev[-1]["full_text"]
     assert "VERIFICATION FINDINGS" not in (seen.get("prompt") or "")
 
 

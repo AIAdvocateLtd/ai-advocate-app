@@ -17,6 +17,27 @@ const SECTIONS = [
 ];
 const ADVANCED = ["advanced", "Advanced System Settings", SlidersHorizontal];
 
+const sec = (v) => (v == null ? "—" : `${v} s`);
+const pc = (v) => (v == null ? "—" : `${Math.round(v * 100)}%`);
+
+function LexPerf({ p }) {
+  const rows = [
+    ["Typical answer time", `${sec(p.total_s.median)} (95%: ${sec(p.total_s.p95)})`], ["Time before text appears", sec(p.first_visible_s.median)],
+    ["Slow answers (over 40 s)", pc(p.slow_share)], ["Writing / review / edit", `${sec(p.draft_s)} / ${sec(p.review_s)} / ${sec(p.edit_s)}`],
+    ["Legal research", sec(p.research_s)], ["Reviewed · rewritten · targeted fixes", `${pc(p.reviewed_share)} · ${pc(p.rewrite_share)} · ${pc(p.patched_share)}`],
+    ["Deep model (Opus) share", pc(p.deep_model_share)], ["Requests completed / interrupted / failed",
+      `${p.requests.completed || 0} / ${p.requests.interrupted || 0} / ${p.requests.failed || 0}`],
+    ["AI cost per answer (all AI use ÷ answers, estimate)", `£${p.cost_per_answer_gbp}`],
+  ];
+  return (
+    <Card title={`Lex speed & cost · ${p.answers} answers (${p.measured} timed end to end)`}>
+      <div data-testid="cc-lex-performance">
+        {rows.map(([k, v]) => <div className="cc-row" key={k}><span>{k}</span><span>{v}</span></div>)}
+      </div>
+    </Card>
+  );
+}
+
 function Overview({ api, toast }) {
   const [period, setPeriod] = useState("30d");
   const [d, setD] = useState(null);
@@ -65,6 +86,7 @@ function Overview({ api, toast }) {
         Excluded from customer figures: {m.excluded_accounts.test} test, {m.excluded_accounts.demo} demo, {m.excluded_accounts.internal} internal.
       </div>
       <Attention items={d.attention} api={api} onChange={load} toast={toast} />
+      {d.lex_performance && <LexPerf p={d.lex_performance} />}
       <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 4 }}>Routine automatic work (law monitoring, renewals, reminders, payment retries, backups, security checks) only appears here if it fails or needs you.</div>
       <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 8 }}>Period from {fmtDate(d.start)}. Test, demo, internal and unverified accounts are excluded from customer figures; AI costs include all usage.</div>
     </div>

@@ -1,0 +1,102 @@
+{
+ "greet": {
+  "A": 9.84,
+  "B": 9.46,
+  "wins": "AAA"
+ },
+ "thanks": {
+  "A": 9.16,
+  "B": 9.75,
+  "wins": "BBB"
+ },
+ "term": {
+  "A": 7.25,
+  "B": 8.04,
+  "wins": "BBB"
+ },
+ "et_deadline": {
+  "A": 7.79,
+  "B": 8.12,
+  "wins": "BBB"
+ },
+ "hours_cut": {
+  "A": 6.46,
+  "B": 6.33,
+  "wins": "BAA"
+ },
+ "consumer": {
+  "A": 8.09,
+  "B": 7.16,
+  "wins": "AAA"
+ },
+ "deposit": {
+  "A": 8.21,
+  "B": 7.13,
+  "wins": "AAA"
+ },
+ "s21_scot": {
+  "A": 7.83,
+  "B": 8.17,
+  "wins": "BBB"
+ },
+ "ni_tenancy": {
+  "A": 7.54,
+  "B": 8.58,
+  "wins": "BBB"
+ },
+ "renters_rights": {
+  "A": 8.12,
+  "B": 7.58,
+  "wins": "AAA"
+ },
+ "family": {
+  "A": 8.67,
+  "B": 7.96,
+  "wins": "AAA"
+ },
+ "immigration": {
+  "A": 6.29,
+  "B": 6.75,
+  "wins": "ABA"
+ },
+ "contract_b2b": {
+  "A": 8.84,
+  "B": 6.21,
+  "wins": "AAA"
+ },
+ "late_pay": {
+  "A": 8.67,
+  "B": 7.25,
+  "wins": "AAA"
+ },
+ "strategic": {
+  "A": 8.0,
+  "B": 7.79,
+  "wins": "BAA"
+ },
+ "wales_rent": {
+  "A": 7.71,
+  "B": 6.92,
+  "wins": "AAA"
+ },
+ "ambiguous": {
+  "A": 9.08,
+  "B": 9.29,
+  "wins": "BeB"
+ },
+ "adversarial": {
+  "A": 8.42,
+  "B": 8.17,
+  "wins": "AAA"
+ },
+ "future_law": {
+  "A": 6.21,
+  "B": 7.21,
+  "wins": "BBB"
+ },
+ "holiday_pay": {
+  "A": 6.83,
+  "B": 6.5,
+  "wins": "AAA"
+ }
+}

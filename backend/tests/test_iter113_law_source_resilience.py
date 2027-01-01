@@ -260,7 +260,7 @@ def test_lex_stored_record_respects_jurisdiction(monkeypatch):
     assert rep["verdicts"] == ["wrong_jurisdiction"] and "does not extend to Scotland" in out
 
 
-@pytest.mark.parametrize("rec", [None, _stored_rec(days_old=45)])
+@pytest.mark.parametrize("rec", [None, _stored_rec(days_old=8)])
 def test_lex_without_recent_record_says_unverified_no_citation(monkeypatch, rec):
     _down(monkeypatch, rec)
     cites = []
@@ -303,7 +303,7 @@ def test_single_provision_failure_is_not_a_site_outage(db, which):
 def test_stale_or_failed_record_never_fresh_or_confident(monkeypatch):
     """A stored record older than 30 days is not offered; a recent one is labelled with its date, never 'checked today',
     never HIGH confidence, and the deadline/reasoning layer treats it as unverified."""
-    for days, verdict in ((29, "last_verified"), (31, "lookup_failed")):
+    for days, verdict in ((6, "last_verified"), (8, "lookup_failed")):
         _down(monkeypatch, _stored_rec(days_old=days))
         cites = []
         out, rep = _run(L.check_answer(ANSWER, "england", cites))
@@ -315,3 +315,47 @@ def test_stale_or_failed_record_never_fresh_or_confident(monkeypatch):
            "last_checked": "2026-12-31T06:04:32+00:00"}
     note = W.notes_for(rec, [], TODAY)[0]
     assert "could not be completed" in note and "unconfirmed" in note and "2026-12-31" in note
+
+
+def test_legislation_store_freshness_and_no_bad_writes(db, monkeypatch):
+    d, loop = db
+    monkeypatch.setattr(L, "STORE_DB", d)
+    it = {"type": "ukpga", "year": "1996", "number": "18", "section": "94"}
+    calls = {"n": 0}
+
+    async def site(url):
+        calls["n"] += 1
+        if "/section/" in url:
+            return 200, clml(it)
+        raise AssertionError(url)
+
+    async def resolve(act, year):
+        return {"id": "ukpga/1996/18", "title": "Employment Rights Act 1996"}
+    monkeypatch.setattr(L, "_fetch", site)
+    monkeypatch.setattr(L, "resolve_act", resolve)
+    L._cache.clear()
+    ref = L.extract_refs(ANSWER)[0]
+    r1 = run(loop, L.check_ref(ref, "england"))
+    assert r1["verdict"] == "in_force" and calls["n"] == 1
+    doc = run(loop, d.legislation_store.find_one({"_id": "sec:ukpga/1996/18:94"}))
+    assert doc["freshness"] in ("stable", "volatile") and doc["url"].endswith("/section/94") and "user" not in str(doc).lower()
+    L._cache.clear()
+    assert run(loop, L.check_ref(ref, "england"))["verdict"] == "in_force" and calls["n"] == 1, "fresh store reused"
+    old = (datetime.now(timezone.utc) - timedelta(hours=60)).isoformat()
+    run(loop, d.legislation_store.update_one({"_id": "sec:ukpga/1996/18:94"}, {"$set": {"verified_at": old}}))
+    L._cache.clear()
+
+    async def down(url):
+        return 503, "maintenance"
+    monkeypatch.setattr(L, "_fetch", down)
+    monkeypatch.setattr(L, "STORED_LOOKUP", None)
+    r3 = run(loop, L.check_ref(ref, "england"))
+    assert r3["verdict"] == "lookup_failed", "stale store is never presented as verified"
+    assert run(loop, d.legislation_store.find_one({"_id": "sec:ukpga/1996/18:94"}))["verified_at"] == old, "failure never overwrites"
+
+    async def html(url):
+        return 200, "<html>error</html>"
+    monkeypatch.setattr(L, "_fetch", html)
+    assert run(loop, L.check_ref(ref, "england"))["verdict"] == "lookup_failed"
+    assert L.freshness({"status": "in_force", "pending_changes": True}) == "volatile"
+    assert L.freshness({"status": "in_force", "version_date": "2001-01-01"}) == "stable"

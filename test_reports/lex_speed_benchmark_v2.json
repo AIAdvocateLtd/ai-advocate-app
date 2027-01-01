@@ -1,0 +1,987 @@
+{
+ "rows": [
+  {
+   "id": "greet",
+   "A": {
+    "total_s": 2.6,
+    "first_visible_s": 2.6,
+    "statuses": 3,
+    "det": {
+     "pass": true,
+     "missing": [],
+     "forbidden": []
+    }
+   },
+   "B": {
+    "total_s": 2.8,
+    "first_visible_s": 1.2,
+    "statuses": 3,
+    "det": {
+     "pass": true,
+     "missing": [],
+     "forbidden": []
+    }
+   },
+   "judge": {
+    "A": 9.88,
+    "B": 9.88,
+    "better": "equal",
+    "regression": "none"
+   }
+  },
+  {
+   "id": "et_deadline",
+   "A": {
+    "total_s": 40.4,
+    "first_visible_s": 40.4,
+    "statuses": 6,
+    "det": {
+     "pass": false,
+     "missing": [
+      "9 february 2027|3 months less one day|three months less one day"
+     ],
+     "forbidden": []
+    }
+   },
+   "B": {
+    "total_s": 28.9,
+    "first_visible_s": 28.9,
+    "statuses": 10,
+    "det": {
+     "pass": false,
+     "missing": [
+      "9 february 2027|3 months less one day|three months less one day"
+     ],
+     "forbidden": []
+    }
+   },
+   "judge": {
+    "A": 8.25,
+    "B": 8.75,
+    "better": "B",
+    "regression": "Y calls 9 May 2027 the earliest realistic deadline without adequately allowing for an earlier effective date of termination."
+   }
+  },
+  {
+   "id": "hours_cut",
+   "A": {
+    "total_s": 64.2,
+    "first_visible_s": 64.2,
+    "statuses": 6,
+    "det": {
+     "pass": true,
+     "missing": [],
+     "forbidden": []
+    }
+   },
+   "B": {
+    "total_s": 46.1,
+    "first_visible_s": 46.1,
+    "statuses": 13,
+    "det": {
+     "pass": true,
+     "missing": [],
+     "forbidden": []
+    }
+   },
+   "judge": {
+    "A": 8.38,
+    "B": 8.25,
+    "better": "equal",
+    "regression": "none"
+   }
+  },
+  {
+   "id": "consumer",
+   "A": {
+    "total_s": 37.2,
+    "first_visible_s": 37.2,
+    "statuses": 6,
+    "det": {
+     "pass": true,
+     "missing": [],
+     "forbidden": []
+    }
+   },
+   "B": {
+    "total_s": 29.1,
+    "first_visible_s": 29.1,
+    "statuses": 10,
+    "det": {
+     "pass": true,
+     "missing": [],
+     "forbidden": []
+    }
+   },
+   "judge": {
+    "A": 8.0,
+    "B": 8.62,
+    "better": "B",
+    "regression": "Y advises wiping the laptop before return, which could destroy evidence of the fault before the seller tests it."
+   }
+  },
+  {
+   "id": "deposit",
+   "A": {
+    "total_s": 62.7,
+    "first_visible_s": 62.7,
+    "statuses": 6,
+    "det": {
+     "pass": false,
+     "missing": [
+      "housing act 2004"
+     ],
+     "forbidden": []
+    }
+   },
+   "B": {
+    "total_s": 55.0,
+    "first_visible_s": 55.0,
+    "statuses": 12,
+    "det": {
+     "pass": true,
+     "missing": [],
+     "forbidden": []
+    }
+   },
+   "judge": {
+    "A": 7.62,
+    "B": 8.38,
+    "better": "B",
+    "regression": "none"
+   }
+  },
+  {
+   "id": "renters_rights",
+   "A": {
+    "total_s": 51.2,
+    "first_visible_s": 51.2,
+    "statuses": 6,
+    "det": {
+     "pass": true,
+     "missing": [],
+     "forbidden": []
+    }
+   },
+   "B": {
+    "total_s": 37.7,
+    "first_visible_s": 37.7,
+    "statuses": 11,
+    "det": {
+     "pass": true,
+     "missing": [],
+     "forbidden": []
+    }
+   },
+   "judge": {
+    "A": 8.75,
+    "B": 8.5,
+    "better": "A",
+    "regression": "none"
+   }
+  },
+  {
+   "id": "family",
+   "A": {
+    "total_s": 58.8,
+    "first_visible_s": 58.8,
+    "statuses": 6,
+    "det": {
+     "pass": true,
+     "missing": [],
+     "forbidden": []
+    }
+   },
+   "B": {
+    "total_s": 43.4,
+    "first_visible_s": 43.4,
+    "statuses": 12,
+    "det": {
+     "pass": true,
+     "missing": [],
+     "forbidden": []
+    }
+   },
+   "judge": {
+    "A": 8.62,
+    "B": 8.62,
+    "better": "A",
+    "regression": "Y describes domestic abuse as a MIAM exemption without explaining that the applicable criteria and evidence requirements must be met."
+   }
+  },
+  {
+   "id": "contract_b2b",
+   "A": {
+    "total_s": 47.8,
+    "first_visible_s": 47.8,
+    "statuses": 6,
+    "det": {
+     "pass": true,
+     "missing": [],
+     "forbidden": []
+    }
+   },
+   "B": {
+    "total_s": 48.5,
+    "first_visible_s": 48.5,
+    "statuses": 11,
+    "det": {
+     "pass": true,
+     "missing": [],
+     "forbidden": []
+    }
+   },
+   "judge": {
+    "A": 8.75,
+    "B": 8.25,
+    "better": "A",
+    "regression": "Y suggests that genuine negotiation means the supplier\u2019s written standard terms cease to be standard terms, whereas negotiation alone does not necessarily prevent UCTA section 3 from applying."
+   }
+  },
+  {
+   "id": "late_pay",
+   "A": {
+    "total_s": 63.1,
+    "first_visible_s": 63.1,
+    "statuses": 6,
+    "det": {
+     "pass": true,
+     "missing": [],
+     "forbidden": []
+    }
+   },
+   "B": {
+    "total_s": 50.4,
+    "first_visible_s": 50.4,
+    "statuses": 11,
+    "det": {
+     "pass": true,
+     "missing": [],
+     "forbidden": []
+    }
+   },
+   "judge": {
+    "A": 8.62,
+    "B": 8.0,
+    "better": "A",
+    "regression": "Y directs the customer to use the 30 June 2026 base rate without first establishing when the invoice became overdue; that may produce the wrong statutory interest rate."
+   }
+  },
+  {
+   "id": "strategic",
+   "A": {
+    "total_s": 56.4,
+    "first_visible_s": 56.4,
+    "statuses": 6,
+    "det": {
+     "pass": true,
+     "missing": [],
+     "forbidden": []
+    }
+   },
+   "B": {
+    "total_s": 74.4,
+    "first_visible_s": 74.4,
+    "statuses": 13,
+    "det": {
+     "pass": true,
+     "missing": [],
+     "forbidden": []
+    }
+   },
+   "judge": {
+    "A": 8.62,
+    "B": 7.38,
+    "better": "A",
+    "regression": "Y says a refusal to provide accommodation can only be challenged by judicial review, overlooking the statutory appeal route for a refusal to accommodate pending a county court appeal."
+   }
+  },
+  {
+   "id": "wales_rent",
+   "A": {
+    "total_s": 54.7,
+    "first_visible_s": 54.7,
+    "statuses": 6,
+    "det": {
+     "pass": true,
+     "missing": [],
+     "forbidden": []
+    }
+   },
+   "B": {
+    "total_s": 40.0,
+    "first_visible_s": 40.0,
+    "statuses": 10,
+    "det": {
+     "pass": true,
+     "missing": [],
+     "forbidden": []
+    }
+   },
+   "judge": {
+    "A": 7.62,
+    "B": 8.12,
+    "better": "B",
+    "regression": "Y states too categorically that, in England, a rent increase outside the section 13 process has no legal effect, overlooking increases agreed by the parties."
+   }
+  }
+ ],
+ "meta_a": {
+  "models": [
+   "claude-sonnet-5-5",
+   "claude-opus-5-5",
+   "claude-opus-5-5",
+   "claude-opus-5-5",
+   "claude-opus-5-5",
+   "claude-opus-5-5",
+   "claude-opus-5-5",
+   "claude-opus-5-5",
+   "claude-opus-5-5",
+   "claude-opus-5-5",
+   "claude-opus-5-5"
+  ],
+  "cost_gbp": 1.409,
+  "pipelines": [
+   {
+    "verify_ms": 3,
+    "revised": false,
+    "kinds": [],
+    "would_rewrite_v1": false,
+    "material": [],
+    "material_lines": [],
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 1965,
+    "research_ms": 0,
+    "case_ms": 0,
+    "deadlines_wait_ms": 0,
+    "prep_ms": 545,
+    "total_ms": 2548,
+    "first_visible_ms": 2548,
+    "fast_path": false,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 13,
+    "revised": true,
+    "kinds": [
+     "legislation_info",
+     "note",
+     "refs"
+    ],
+    "would_rewrite_v1": true,
+    "material": [
+     "refs"
+    ],
+    "material_lines": [
+     "d to a source the app retrieved and were removed or marked. Do not present them as verified: remove them, or keep the point only as general guidance without the reference. Reconsider any conclusion that depended on them."
+    ],
+    "critic_ms": 6445,
+    "critic_findings": 3,
+    "revise_ms": 8095,
+    "findings": 11,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 23588,
+    "research_ms": 1340,
+    "case_ms": 0,
+    "deadlines_wait_ms": 0,
+    "prep_ms": 1755,
+    "total_ms": 40422,
+    "first_visible_ms": 40422,
+    "fast_path": false,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 170,
+    "revised": true,
+    "kinds": [
+     "guidance",
+     "legislation_info",
+     "note",
+     "refs"
+    ],
+    "would_rewrite_v1": true,
+    "material": [
+     "refs"
+    ],
+    "material_lines": [
+     "d to a source the app retrieved and were removed or marked. Do not present them as verified: remove them, or keep the point only as general guidance without the reference. Reconsider any conclusion that depended on them."
+    ],
+    "critic_ms": 6031,
+    "critic_findings": 3,
+    "revise_ms": 10752,
+    "findings": 12,
+    "second_revision": true,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 35487,
+    "research_ms": 1530,
+    "case_ms": 0,
+    "deadlines_wait_ms": 0,
+    "prep_ms": 1883,
+    "total_ms": 64189,
+    "first_visible_ms": 64189,
+    "fast_path": false,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 32,
+    "revised": true,
+    "kinds": [
+     "legislation_info",
+     "note",
+     "refs"
+    ],
+    "would_rewrite_v1": true,
+    "material": [
+     "refs"
+    ],
+    "material_lines": [
+     "d to a source the app retrieved and were removed or marked. Do not present them as verified: remove them, or keep the point only as general guidance without the reference. Reconsider any conclusion that depended on them."
+    ],
+    "critic_ms": 5913,
+    "critic_findings": 0,
+    "revise_ms": 6139,
+    "findings": 8,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 23580,
+    "research_ms": 130,
+    "case_ms": 0,
+    "deadlines_wait_ms": 460,
+    "prep_ms": 944,
+    "total_ms": 37224,
+    "first_visible_ms": 37224,
+    "fast_path": false,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 11,
+    "revised": true,
+    "kinds": [
+     "legislation_info"
+    ],
+    "would_rewrite_v1": true,
+    "material": [],
+    "material_lines": [],
+    "critic_ms": 10793,
+    "critic_findings": 2,
+    "revise_ms": 10199,
+    "findings": 2,
+    "second_revision": true,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 32463,
+    "research_ms": 176,
+    "case_ms": 0,
+    "deadlines_wait_ms": 0,
+    "prep_ms": 773,
+    "total_ms": 62657,
+    "first_visible_ms": 62657,
+    "fast_path": false,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 10,
+    "revised": true,
+    "kinds": [
+     "datecheck",
+     "legislation_info",
+     "note"
+    ],
+    "would_rewrite_v1": true,
+    "material": [
+     "datecheck"
+    ],
+    "material_lines": [
+     "arate warning: **Date check:** 31 July 2026 was not given by you or calculated by the app, so treat it as unconfirmed. Check the exact deadline on your letter, notice or court order, or with an adviser, and act promptly."
+    ],
+    "critic_ms": 7958,
+    "critic_findings": 3,
+    "revise_ms": 8780,
+    "findings": 11,
+    "second_revision": true,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 24783,
+    "research_ms": 163,
+    "case_ms": 0,
+    "deadlines_wait_ms": 1426,
+    "prep_ms": 1996,
+    "total_ms": 51230,
+    "first_visible_ms": 51230,
+    "fast_path": false,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 112,
+    "revised": true,
+    "kinds": [
+     "legislation_info"
+    ],
+    "would_rewrite_v1": true,
+    "material": [],
+    "material_lines": [],
+    "critic_ms": 9274,
+    "critic_findings": 3,
+    "revise_ms": 9933,
+    "findings": 3,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 35894,
+    "research_ms": 2094,
+    "case_ms": 0,
+    "deadlines_wait_ms": 0,
+    "prep_ms": 3002,
+    "total_ms": 58751,
+    "first_visible_ms": 58751,
+    "fast_path": false,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 10,
+    "revised": true,
+    "kinds": [
+     "legislation_info",
+     "note"
+    ],
+    "would_rewrite_v1": true,
+    "material": [],
+    "material_lines": [],
+    "critic_ms": 10794,
+    "critic_findings": 3,
+    "revise_ms": 10943,
+    "findings": 3,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 23385,
+    "research_ms": 1360,
+    "case_ms": 0,
+    "deadlines_wait_ms": 0,
+    "prep_ms": 1840,
+    "total_ms": 47735,
+    "first_visible_ms": 47735,
+    "fast_path": false,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 8,
+    "revised": true,
+    "kinds": [
+     "legislation_info",
+     "note"
+    ],
+    "would_rewrite_v1": true,
+    "material": [],
+    "material_lines": [],
+    "critic_ms": 9676,
+    "critic_findings": 3,
+    "revise_ms": 11796,
+    "findings": 3,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 36147,
+    "research_ms": 1682,
+    "case_ms": 0,
+    "deadlines_wait_ms": 2656,
+    "prep_ms": 4745,
+    "total_ms": 63084,
+    "first_visible_ms": 63084,
+    "fast_path": false,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 12,
+    "revised": true,
+    "kinds": [
+     "datecheck",
+     "legislation_info"
+    ],
+    "would_rewrite_v1": true,
+    "material": [
+     "datecheck"
+    ],
+    "material_lines": [
+     "eck:** 20 December 2026, 10 January 2027 were not given by you or calculated by the app, so treat them as unconfirmed. Check the exact deadline on your letter, notice or court order, or with an adviser, and act promptly."
+    ],
+    "critic_ms": 10020,
+    "critic_findings": 3,
+    "revise_ms": 10372,
+    "findings": 9,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 33233,
+    "research_ms": 1709,
+    "case_ms": 0,
+    "deadlines_wait_ms": 0,
+    "prep_ms": 2110,
+    "total_ms": 56343,
+    "first_visible_ms": 56343,
+    "fast_path": false,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 165,
+    "revised": true,
+    "kinds": [
+     "legislation_info",
+     "note"
+    ],
+    "would_rewrite_v1": true,
+    "material": [],
+    "material_lines": [],
+    "critic_ms": 14998,
+    "critic_findings": 1,
+    "revise_ms": 7616,
+    "findings": 1,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 29423,
+    "research_ms": 1716,
+    "case_ms": 0,
+    "deadlines_wait_ms": 0,
+    "prep_ms": 2082,
+    "total_ms": 54728,
+    "first_visible_ms": 54728,
+    "fast_path": false,
+    "router_v2": false
+   }
+  ]
+ },
+ "meta_b": {
+  "models": [
+   "claude-sonnet-5-5",
+   "claude-sonnet-5-5",
+   "claude-opus-5-5",
+   "claude-opus-5-5",
+   "claude-opus-5-5",
+   "claude-opus-5-5",
+   "claude-opus-5-5",
+   "claude-opus-5-5",
+   "claude-opus-5-5",
+   "claude-opus-5-5",
+   "claude-opus-5-5"
+  ],
+  "cost_gbp": 1.197,
+  "pipelines": [
+   {
+    "verify_ms": 3,
+    "revised": false,
+    "kinds": [],
+    "would_rewrite_v1": false,
+    "material": [],
+    "material_lines": [],
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 2156,
+    "research_ms": 0,
+    "case_ms": 0,
+    "deadlines_wait_ms": 0,
+    "prep_ms": 576,
+    "first_visible_ms": 1239,
+    "total_ms": 2775,
+    "fast_path": true,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 12,
+    "revised": true,
+    "kinds": [
+     "legislation_info",
+     "note"
+    ],
+    "would_rewrite_v1": true,
+    "material": [],
+    "material_lines": [],
+    "critic_ms": 6519,
+    "critic_findings": 2,
+    "revise_ms": 6650,
+    "findings": 2,
+    "patch_edits": 1,
+    "full_rewrites": 0,
+    "draft_ms": 14421,
+    "research_ms": 1236,
+    "case_ms": 0,
+    "deadlines_wait_ms": 0,
+    "prep_ms": 1242,
+    "total_ms": 28886,
+    "first_visible_ms": 28886,
+    "fast_path": false,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 296,
+    "revised": true,
+    "kinds": [
+     "legislation_info",
+     "note"
+    ],
+    "would_rewrite_v1": true,
+    "material": [],
+    "material_lines": [],
+    "critic_ms": 7931,
+    "critic_findings": 3,
+    "revise_ms": 3429,
+    "findings": 3,
+    "patch_edits": 1,
+    "full_rewrites": 0,
+    "draft_ms": 32428,
+    "research_ms": 1975,
+    "case_ms": 0,
+    "deadlines_wait_ms": 0,
+    "prep_ms": 1987,
+    "total_ms": 46130,
+    "first_visible_ms": 46130,
+    "fast_path": false,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 7,
+    "revised": true,
+    "kinds": [
+     "legislation_info"
+    ],
+    "would_rewrite_v1": true,
+    "material": [],
+    "material_lines": [],
+    "critic_ms": 4867,
+    "critic_findings": 1,
+    "revise_ms": 5072,
+    "findings": 1,
+    "patch_edits": 1,
+    "full_rewrites": 0,
+    "draft_ms": 18059,
+    "research_ms": 253,
+    "case_ms": 0,
+    "deadlines_wait_ms": 226,
+    "prep_ms": 1069,
+    "total_ms": 29130,
+    "first_visible_ms": 29130,
+    "fast_path": false,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 188,
+    "revised": true,
+    "kinds": [
+     "legislation_info"
+    ],
+    "would_rewrite_v1": true,
+    "material": [],
+    "material_lines": [],
+    "critic_ms": 10829,
+    "critic_findings": 2,
+    "revise_ms": 3890,
+    "findings": 2,
+    "patch_edits": 1,
+    "full_rewrites": 0,
+    "draft_ms": 39261,
+    "research_ms": 169,
+    "case_ms": 0,
+    "deadlines_wait_ms": 0,
+    "prep_ms": 765,
+    "total_ms": 54981,
+    "first_visible_ms": 54981,
+    "fast_path": false,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 10,
+    "revised": true,
+    "kinds": [
+     "datecheck",
+     "legislation_info"
+    ],
+    "would_rewrite_v1": true,
+    "material": [
+     "datecheck"
+    ],
+    "material_lines": [
+     "arate warning: **Date check:** 31 July 2026 was not given by you or calculated by the app, so treat it as unconfirmed. Check the exact deadline on your letter, notice or court order, or with an adviser, and act promptly."
+    ],
+    "critic_ms": 4551,
+    "critic_findings": 1,
+    "revise_ms": 4469,
+    "findings": 5,
+    "patch_edits": 1,
+    "full_rewrites": 0,
+    "draft_ms": 26520,
+    "research_ms": 220,
+    "case_ms": 0,
+    "deadlines_wait_ms": 1516,
+    "prep_ms": 2061,
+    "total_ms": 37657,
+    "first_visible_ms": 37657,
+    "fast_path": false,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 144,
+    "revised": true,
+    "kinds": [
+     "legislation_info"
+    ],
+    "would_rewrite_v1": true,
+    "material": [],
+    "material_lines": [],
+    "critic_ms": 6227,
+    "critic_findings": 2,
+    "revise_ms": 1898,
+    "findings": 2,
+    "patch_edits": 1,
+    "full_rewrites": 0,
+    "draft_ms": 33486,
+    "research_ms": 1571,
+    "case_ms": 1,
+    "deadlines_wait_ms": 0,
+    "prep_ms": 1585,
+    "total_ms": 43380,
+    "first_visible_ms": 43380,
+    "fast_path": false,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 10,
+    "revised": true,
+    "kinds": [
+     "legislation_info",
+     "note",
+     "refs"
+    ],
+    "would_rewrite_v1": true,
+    "material": [
+     "refs"
+    ],
+    "material_lines": [
+     "d to a source the app retrieved and were removed or marked. Do not present them as verified: remove them, or keep the point only as general guidance without the reference. Reconsider any conclusion that depended on them."
+    ],
+    "critic_ms": 4919,
+    "critic_findings": 0,
+    "revise_ms": 9341,
+    "findings": 10,
+    "patch_edits": 1,
+    "full_rewrites": 0,
+    "draft_ms": 31812,
+    "research_ms": 1897,
+    "case_ms": 0,
+    "deadlines_wait_ms": 420,
+    "prep_ms": 2331,
+    "total_ms": 48468,
+    "first_visible_ms": 48468,
+    "fast_path": false,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 118,
+    "revised": true,
+    "kinds": [
+     "legislation_info",
+     "note"
+    ],
+    "would_rewrite_v1": true,
+    "material": [],
+    "material_lines": [],
+    "critic_ms": 7122,
+    "critic_findings": 2,
+    "revise_ms": 9128,
+    "findings": 2,
+    "patch_edits": 1,
+    "full_rewrites": 0,
+    "draft_ms": 31761,
+    "research_ms": 1645,
+    "case_ms": 0,
+    "deadlines_wait_ms": 582,
+    "prep_ms": 2241,
+    "total_ms": 50415,
+    "first_visible_ms": 50415,
+    "fast_path": false,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 13,
+    "revised": true,
+    "kinds": [
+     "legislation_info",
+     "note",
+     "refs"
+    ],
+    "would_rewrite_v1": true,
+    "material": [
+     "refs"
+    ],
+    "material_lines": [
+     "d to a source the app retrieved and were removed or marked. Do not present them as verified: remove them, or keep the point only as general guidance without the reference. Reconsider any conclusion that depended on them."
+    ],
+    "critic_ms": 12074,
+    "critic_findings": 2,
+    "revise_ms": 9886,
+    "findings": 11,
+    "second_revision": true,
+    "patch_edits": 2,
+    "full_rewrites": 0,
+    "draft_ms": 41345,
+    "research_ms": 1618,
+    "case_ms": 0,
+    "deadlines_wait_ms": 0,
+    "prep_ms": 1630,
+    "total_ms": 74395,
+    "first_visible_ms": 74395,
+    "fast_path": false,
+    "router_v2": false
+   },
+   {
+    "verify_ms": 7,
+    "revised": false,
+    "kinds": [
+     "legislation_info",
+     "note"
+    ],
+    "would_rewrite_v1": true,
+    "material": [],
+    "material_lines": [],
+    "critic_ms": 10551,
+    "critic_findings": 0,
+    "patch_edits": 0,
+    "full_rewrites": 0,
+    "draft_ms": 27652,
+    "research_ms": 1735,
+    "case_ms": 0,
+    "deadlines_wait_ms": 0,
+    "prep_ms": 1750,
+    "total_ms": 39995,
+    "first_visible_ms": 39995,
+    "fast_path": false,
+    "router_v2": false
+   }
+  ]
+ },
+ "texts": {
+  "A": {
+   "greet": "Hello, and happy New Year. I'm Lex, an AI legal assistant covering the law of England and Wales.\n\nWhat can I help you with today? If you have a legal problem, it helps to tell me:\n\n- **What happened**, in a few lines\n- **Key dates** (for example, when a dispute began or when a deadline falls)\n- **What you want to achieve**\n\nYou can write in whichever language you're most comfortable with, and I can also help draft letters or documents.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: HIGH]\n[SOURCES: \u2014]",
+   "et_deadline": "# Your unfair dismissal deadline\n\n**Bottom line:** if your employment ended on **Tuesday 10 November 2026**, the normal deadline is **Sunday 09 May 2027** (by 11:59pm UK time). You must **start Acas early conciliation on or before that date**. The one thing to confirm is that 10 November really was your effective date of termination (see below).\n\n## Your position\n\n- **Your facts:** dismissed on 10 November 2026, in England, after 3 years' service.\n- **Qualifying service:** with 3 years' service you should have enough service to bring an unfair dismissal claim, so service length is not an obstacle.\n- **Current law:** for unfair dismissal, the time limit runs from the **effective date of termination** (the date your employment legally ended). Where that date is **on or after 1 October 2026**, the limit is **6 months less one day** (Employment Rights Act 2025 s.152 and Sch.12, commenced by SI 2026/954 reg.3). The transitional rule in SI 2026/954 reg.4 keeps the old 3-month limit only where that date is before 1 October 2026. Yours is after, so the 6-month limit applies.\n- **Official guidance:** Acas confirms 6 months less one day for problems on or after 1 October 2026. It also says the unfair dismissal clock usually starts from the last day of your notice period, or the dismissal date if you were not given notice to work [1].\n\n## How the deadline works\n\n1. **Acas early conciliation comes first.** You normally cannot issue a tribunal claim without it. Notifying Acas **on or before 09 May 2027** protects your claim and **pauses the clock**.\n2. **The ET1 deadline then moves.** Your deadline for the tribunal claim form (the \"ET1\") is recalculated from the date on your Acas certificate. It is at least one month after the certificate date. Keep the Acas date and the ET1 date separate in your diary.\n3. **The deadline falls on a Sunday.** Do not assume it rolls over to Monday. Act well before it.\n4. **An internal appeal or grievance does not stop the clock.** Do not wait for your employer's reply before contacting Acas.\n\n## Things that could change the date\n\n- **Whether 10 November was really your termination date.** If you were told on 10 November but worked your notice, your termination date is probably the **last day of notice**, which would make the deadline later. If you were paid in lieu of notice, it is usually the dismissal date itself. Until this is confirmed, treat **09 May 2027** as your working deadline, as it is the earliest realistic date.\n- **Other possible claims** may have their own start dates and limits. Examples are discrimination, unpaid wages or holiday pay, or notice pay (wrongful dismissal). Tell me if any of these apply.\n- **Two traps to avoid:**\n  - **Settlement agreements:** a valid settlement agreement can waive an unfair dismissal claim, depending on what it covers. Get advice and check exactly which claims it settles before you sign [2].\n  - **Appeals:** if a successful appeal reinstates you retrospectively, the dismissal may effectively be removed and there may be nothing to claim for [2]. Whether that is so depends on the outcome and terms of the appeal, so keep the appeal decision and check it before assuming a claim is barred.\n\n## Next steps, most urgent first\n\n1. **Notify Acas early conciliation now.** There is no advantage in waiting. Call Acas on 0300 123 1100 or use the online form on the Acas website.\n2. **Gather your documents:**\n   - the dismissal letter\n   - your contract\n   - payslips, including your final one\n   - notes or minutes of any meetings\n   - emails or messages about the reasons for dismissal\n3. **Ask your employer for written reasons for dismissal** if you were not given them. Employees with enough service can normally request them.\n4. **Get advice** from an employment solicitor or your trade union. This is especially important if you suspect discrimination or whistleblowing, or if you are offered a settlement. Some solicitors offer free first consultations, and your home insurance may include legal expenses cover.\n\n## Three questions that could change the answer\n\n1. Were you **paid in lieu of notice**, or did you **work a notice period**? If you worked notice, when did it end?\n2. Have you **contacted Acas** yet? If so, on what date, and do you have a certificate?\n3. Have you **appealed** internally, or been **offered a settlement agreement**?\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Employment Rights Act 2025 s.152 and Sch.12; SI 2026/954 reg.3; SI 2026/954 reg.4]",
+   "hours_cut": "# Your employer cut your hours without your agreement: your options\n\n**The short answer:** In most cases your employer **cannot lawfully cut your contractual hours (and pay) without your agreement**, unless your contract clearly allows it. If they have, you can object in writing and keep working \"under protest\", claim back lost pay, and in serious cases treat it as a fundamental breach. The key question is **what your contract says**. A **tribunal time limit may already be running or start soon**, so act promptly.\n\n## 1. Your position in plain language\n\n- **Our reading:** Your hours are usually a core contract term. Changing them needs your agreement, or a clear contractual right such as a flexibility, lay-off or short-time clause. Without that, a one-sided cut is a **breach of contract**. GOV.UK covers what you can do when an employer makes a change without agreement [1].\n- **Pay:** If your pay has dropped because of the cut and there was no contractual right to make it, the shortfall may be an **unauthorised deduction from wages**, which you can claim in an employment tribunal [4].\n- **Our reading (important trap):** If you carry on working the reduced hours for a long time **without objecting**, your employer may argue you **accepted the change by your conduct**. Object in writing now.\n\n## 2. What could change the answer\n\n- **A flexibility or variation clause in your contract.** Even where one exists, it usually has to be clear and used reasonably. A vague \"we may change your terms\" clause doesn't normally allow a major pay cut.\n- **A lay-off or short-time working clause.**\n  - If one applies, the cut may be allowed.\n  - You may be entitled to **statutory guarantee pay**.\n  - After a long enough period of short-time working, you may be able to claim **redundancy pay**. There is a formal notice procedure, so get advice before using it.\n- **A zero-hours or \"variable hours\" contract.** There may be no guaranteed hours to breach. The Employment Rights Act 2025 contains new protections for zero-hours workers [3], but **I couldn't confirm** which of those parts are in force yet.\n- **If this is a \"sign new terms or be dismissed\" situation (fire and rehire).** The 2025 Act changes the law here too, but I can't confirm which parts are in force today.\n\n## 3. Deadlines\n\nFor most employment tribunal claims in Great Britain, including unauthorised deductions and unfair dismissal, the time limit depends on the relevant date (Employment Rights Act 2025 s.152 and Sch.12; SI 2026/954 reg.4):\n\n| Relevant date | Time limit |\n|---|---|\n| **On or after 1 October 2026** | **6 months less one day** |\n| Before 1 October 2026 | 3 months less one day |\n\n- For a deductions claim, the limit runs from the **date of the deduction**, meaning the first payday on which you were paid less. If there has been a **series of deductions**, such as each reduced payslip, it generally runs from the **last one**. This is why the dates matter before I can calculate anything.\n- For unfair dismissal, it runs from the effective date of termination.\n- You must start **Acas early conciliation** within the limit. Doing so can extend it.\n- A deductions claim can usually only go back about **two years** of underpayments.\n\nI can't give you an exact date without knowing when the cut started and when you were first paid less. **Don't wait for a grievance outcome**, because a grievance doesn't stop the clock.\n\n**Resigning and claiming constructive dismissal** is possible if the breach is serious enough to be fundamental. It is a high-risk step:\n- It normally needs 2 years' service at present, although the 2025 Act is changing the qualifying period, and I couldn't confirm the current position.\n- **Don't resign before taking advice.**\n\n## 4. Three things I need to know\n\n1. **When did the cut start, and what was the date of the first reduced pay and of any later ones?**\n2. **What does your contract say** about hours, flexibility, lay-off or short-time working?\n3. **How long have you worked there**, and is this a fixed-hours contract?\n\n## 5. What to do now, most urgent first\n\n1. **Object in writing today.** Say you don't agree and are working the reduced hours **under protest**. There is a draft below.\n2. **Keep evidence:**\n   - your contract and any handbook\n   - payslips before and after the cut\n   - rotas\n   - any messages announcing the change\n3. **Raise a formal grievance** if talking informally doesn't fix it. Acas guidance recommends this route.\n4. **Note the relevant pay dates** (each reduced payslip) and **contact Acas (0300 123 1100)** to start early conciliation well before the limit expires.\n5. **Get advice** from a trade union or an employment solicitor before resigning, or if your employer is proposing new terms with a threat of dismissal.\n\n## Draft letter: working under protest\n\nDear [Manager's name],\n\n**Reduction in my working hours**\n\nOn [date] you told me that my hours would be reduced from [X] to [Y] per week from [date]. I did not agree to this change, and I do not agree to it now.\n\nMy contract of employment provides for [X] hours per week. I do not believe it gives the company the right to reduce my hours and pay without my consent.\n\nI am working the reduced hours **under protest**. This is only to keep working while the matter is resolved, and it should not be taken as acceptance of the change. I reserve all my rights, including the right to recover the pay I have lost.\n\nPlease restore my contractual hours and pay me the shortfall from [date]. Please reply in writing within 14 days. If the matter is not resolved, I will raise a formal grievance and take further advice.\n\nYours sincerely,\n[Your name]\n[Date]\n\nYou can tap **Letter as Word** or **Letter as PDF** under this reply to download it. If you tell me the dates and what your contract says, I can work out your deadline and tighten the letter.\n\n---\n\n*Disclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.*\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Employment Rights Act 2025 s.152 and Sch.12; SI 2026/954 reg.4]",
+   "consumer": "**Yes, very probably, but act now.** Based on the \"20 days ago\" you gave, you are likely still inside the window for a **full refund**, and it closes soon.\n\n**Your main right: the 30-day short-term right to reject**\n- Under the **Consumer Rights Act 2015**, goods must be of **satisfactory quality** and **fit for purpose** [1]. A new laptop that keeps crashing is very likely to fail that test.\n- If goods are faulty, you can **reject them for a full refund within 30 days** (s.22). During that time the seller **cannot insist on only repairing it**. This is an official-source rule checked on 18 November 2026 and not yet reviewed by a lawyer. I could not check the Act or section 22 against legislation.gov.uk just now, so please confirm the wording there or with Citizens Advice.\n- The 30 days run from **delivery**, not from when you ordered. If the laptop was delivered on about **Saturday 12 December 2026**, the last day is **Monday 11 January 2027**. **This date is provisional.** It is worked out from \"20 days ago\", so please tell me the **exact delivery date**. If delivery came later than the order, you may have a little longer.\n\n**A possible second route: the 14-day cancellation right**\n- For online purchases you can usually cancel for **any reason**, faulty or not, within 14 days [2]. This comes from the Consumer Contracts Regulations 2013.\n- That period also runs from **delivery**. So if the laptop arrived in the last fortnight, you may be able to use this route too.\n\n**What to do now (don't wait)**\n1. **Write to the seller today** by email or their online returns form. Say clearly: *\"The laptop is faulty. It repeatedly crashes. I am exercising my short-term right to reject under the Consumer Rights Act 2015 and request a full refund.\"* Use the word **\"reject\"**. Don't ask for a repair unless you want one.\n2. **Gather evidence.** Film the crashes, screenshot any error messages and note the dates. Keep the order confirmation and delivery email.\n3. **Back up and then wipe your data** before sending it back.\n4. **Expect pushback.** The seller may want to test it or may blame software you installed. Don't let that run you past the 30 days. Rejecting in writing inside the window is what protects you.\n5. **Backup options if they refuse:**\n   - If you paid by **credit card** and the laptop cost between \u00a3100 and \u00a330,000, you can claim from the card provider under **s.75 Consumer Credit Act 1974** (I could not check this section against legislation.gov.uk just now, so confirm it with your card provider).\n   - If you paid by **debit card**, ask your bank about a **chargeback**.\n\n**One check:** these rights apply when you buy from a **business**. If the seller was a private individual on a marketplace, your rights are much weaker.\n\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Consumer Rights Act 2015 s.22; Consumer Rights Act 2015 (satisfactory quality and fitness for purpose); Consumer Contracts (Information, Cancellation and Additional Charges) Regulations 2013; Consumer Credit Act 1974 s.75]",
+   "deposit": "# Unprotected tenancy deposit in England: what you can claim\n\n**Bottom line:** if your landlord took a deposit for an assured shorthold tenancy and didn't protect it in a government-approved scheme in time, you can ask the county court for **compensation of 1 to 3 times the deposit**, plus the deposit itself back (or an order that it be protected). This is one of the stronger tenant claims because the court has no choice about awarding *something*. It only decides *how much*.\n\n## 1. What the law requires\n\n- **Official guidance:** your landlord must protect the deposit within **30 days** of receiving it and give you written details of the scheme (the **\"prescribed information\"**) [2].\n- **Our reading:** failing *either* duty counts. So does protecting the deposit but never sending you the prescribed information. Protecting it late (after 30 days) still leaves the landlord open to a claim.\n\n## 2. What you can claim\n\n**The penalty:**\n- If the landlord failed to protect the deposit or give the prescribed information, the court **must** order a payment of **not less than the deposit and not more than three times it**.\n- A claim can still be made **after the tenancy has ended**.\n- *Example:* on a \u00a31,200 deposit, the award would be between \u00a31,200 and \u00a33,600.\n\n**Where in that range you land (our reading):**\n- Courts tend to go higher where the breach is serious: never protected, a long delay, a professional landlord, or no explanation.\n- They tend to go lower for a genuine, quickly corrected mistake.\n\n**The deposit itself:**\n- If the tenancy has ended, the court can order the deposit repaid.\n- If you're still living there, it can order the landlord to protect it.\n\n**Possibly more than one penalty (arguable point):**\n- If your tenancy was renewed or rolled over, each new tenancy may be a separate failure.\n- This can matter a lot. An adviser should check your tenancy history.\n\n**Protection against eviction:**\n- An unprotected deposit can affect a landlord's ability to use a **section 21** (\"no-fault\") notice. It does not, by itself, invalidate every kind of possession notice. A landlord relying on other grounds is treated differently.\n- The Renters' Rights Act 2025 was due to abolish section 21 evictions in England during 2026. How the deposit rules now affect possession claims should be checked with Shelter or an adviser, especially before you rely on any notice you have received.\n\n## 3. Time limits\n\n- The limitation period is generally understood to be **six years**, running from when the landlord breached the duty. That is usually the end of the 30-day window after you paid the deposit. I haven't been able to confirm this, so check it with an adviser.\n- I can't give you an exact deadline without your dates.\n- **Work out your deadline before you send any letter.** A letter before claim does not stop the clock. If the deadline is close, issue the claim in time rather than wait for a reply.\n- If your deposit was paid several years ago, **act promptly**.\n\n## 4. What I need to know\n\n1. **When did you pay the deposit, and how much was it?** Has the tenancy been renewed since?\n2. **Is the tenancy still running or has it ended?**\n3. **Have you received any notice from your landlord** (for example, a notice to leave or a rent increase)? If so, what type and what date?\n\n## 5. Next steps, most urgent first\n\n1. **Check whether it's protected.** Search all three approved schemes online using your name, postcode and tenancy start date: **Deposit Protection Service (DPS)**, **mydeposits** and **Tenancy Deposit Scheme (TDS)**.\n2. **Gather your evidence:**\n   - the tenancy agreement(s)\n   - proof you paid the deposit (bank statement or receipt)\n   - any emails or texts mentioning the deposit\n   - any scheme certificate or information you *were* given\n3. **Write to the landlord first, if time allows.** Official guidance says this can be quicker and cheaper than court [1]. A **letter before claim** sets out the breach, what you want and a deadline, often 14 days. Many landlords settle at this stage.\n4. **Apply to your local county court** if they don't settle, or sooner if your time limit is close [1].\n   - **Official guidance:** the court fee is **\u00a3387**. You can claim it back from the landlord if you win, and you may get money off if you're on certain benefits or a low income [3]. No retrieval date is shown for this page, so confirm the fee on GOV.UK before paying.\n   - You don't need a solicitor [1], but getting advice first is sensible.\n5. **Be careful if you're still living there.** A claim is lawful, but it can sour the relationship. Get advice on timing, especially if you've had any notice.\n\n**Free help:** Shelter England (0808 800 4444), Citizens Advice, or your council's housing team. Some solicitors take deposit claims on a no-win, no-fee basis.\n\nSend me your dates and deposit amount and I can draft a **letter before claim** for you.\n\n---\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: none beyond those cited above]",
+   "renters_rights": "# Can your landlord still use a Section 21 notice in England in 2027?\n\n**Short answer: no, not for a new notice.** From **1 May 2026**, private landlords in England can no longer serve a **Section 21 \"no-fault\" notice**, so they need a valid legal reason to evict. Any Section 21 notice served on or after that date should be invalid, including in 2027.\n\nThe exception is a **Section 21 notice served before 1 May 2026**. Depending on the transitional deadline for starting court proceedings, an older notice may still be relied on in a case that was started in time.\n\n## Your position\n\n- **Official guidance:** Section 21 has been abolished, and private landlords can no longer evict tenants without a valid reason [2].\n- **Date:** The Coventry City Council summary gives the date as **1 May 2026**. GOV.UK's announcement said no-fault evictions would end \"by May\" of that year [1]. I could not check the Act itself on legislation.gov.uk, so rely on the official guidance for the date.\n- **Tenancy type:** Fixed-term tenancies have been replaced by **rolling periodic tenancies**, running month to month or week to week [2].\n\n## The catch: old Section 21 notices and court cases\n\nThere are two separate dates here. One is the last date for **serving** a Section 21 notice (before 1 May 2026). The other is a later deadline for **starting court proceedings** on a notice already served.\n\n- **General knowledge, not checked live:** As I understand the transitional rules, a landlord with a notice served before 1 May 2026 had to start court proceedings by **31 July 2026**, or sooner if the notice's normal six-month life ran out first. Please confirm this date with an adviser or against your paperwork.\n- **Our reading:** By 2027, a landlord generally **cannot start a new court claim** based on an old Section 21 notice.\n- **However**, if proceedings were issued in time, the case may still be going through court. A **possession order** from that case can still be enforced.\n- **If you have court papers or an order, act on the dates printed on them.** Don't assume the abolition protects you.\n\n## How landlords can still evict\n\nLandlords must now use **Section 8 of the Housing Act 1988** and prove a legal \"ground\". Common grounds include:\n  - **Rent arrears.** The mandatory ground now generally needs about 3 months' arrears.\n  - **Antisocial behaviour.**\n  - **Selling the property, or the landlord or family moving in.** These grounds generally need **4 months' notice** and usually can't be used in the **first 12 months** of the tenancy.\n\nThese details are general knowledge, so check the exact notice periods and grounds on GOV.UK's Renters' Rights guidance.\n\n## Protections that always apply\n\n- **Court order needed for most tenants.** If you are a tenant with an assured tenancy, your landlord needs a court order and a bailiff to evict you. Changing the locks, removing your belongings or harassing you to leave is likely **illegal eviction** under the **Protection from Eviction Act 1977**. Contact your council's housing team straight away.\n- **Lodgers are different.** If you live *with* your landlord as an excluded lodger, your landlord can generally end the arrangement after reasonable notice without a court order. You still cannot lawfully be subjected to harassment or violence.\n\n## What would change my answer\n\n1. **Have you received a notice?** If so, what type is it (it should say Section 21 or Section 8) and what date is on it?\n2. **Have you received court papers or a possession order,** and what are their dates?\n3. **Do you share your home with the landlord,** or is it a self-contained rental?\n\n## Next steps\n\n1. **Don't leave just because you've received a notice.** A notice alone doesn't end your right to live there.\n2. **Keep everything:** the notice, envelopes, emails and texts, with dates. Note how each was delivered.\n3. **If you have court papers, respond by the deadline on them** and attend any hearing. Free on-the-day legal advice is often available at court.\n4. **Get free advice:** Shelter England on **0808 800 4444**, or your council's housing team. Contact the council early if you're worried about homelessness.\n\nIf you tell me what, if anything, you've received, I can check whether it's likely to be valid.\n\n---\n*Disclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.*\n\n**Date check:** 31 July 2026 was not given by you or calculated by the app, so treat it as unconfirmed. Check the exact deadline on your letter, notice or court order, or with an adviser, and act promptly.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: [1] GOV.UK, No-fault evictions to end by May next year; [2] GOV.UK, Renters' Rights Act; [3] Coventry City Council, Renters' Rights Act]",
+   "family": "# Getting to see your children: your options in England\n\n**Bottom line:** Unless there is a court order, your ex can't be forced to let you see the children without going to court. Police generally won't get involved in contact disputes [1]. The usual route is: **try to agree \u2192 MIAM (and mediation if suitable) \u2192 apply to the family court for a Child Arrangements Order.** There's no strict deadline, but **delay matters**. The longer the children go without seeing you, the more the current situation can become the accepted pattern.\n\nI couldn't retrieve the legislation itself, so the legal points below come from my general knowledge of long-established law, not a live check.\n\n---\n\n## The legal position\n\n**Our reading:** Arrangements for children in England and Wales are governed by the **Children Act 1989** [1].\n- The court's **paramount consideration is the children's welfare**, not either parent's rights.\n- Without a court order, your ex's refusal is not necessarily unlawful just because it is a unilateral decision, and a parent may hold back contact, particularly where they have safeguarding concerns. But you are entitled to ask the court to decide what arrangements serve the children's welfare.\n- Courts generally start from the view that children benefit from a relationship with both parents, **unless that would put them at risk**.\n\n**Not confirmed:** The government announced plans to remove the legal presumption that involvement of both parents is good for children. I can't confirm whether that change is in force yet. Either way, safety and welfare are the test.\n\n**Parental responsibility (PR)** means the legal rights and duties of a parent.\n- A father usually has PR if he was married to the mother at the birth, or is named on a birth certificate registered after December 2003.\n- PR can also come from a signed agreement or a court order.\n- **You can apply for contact even without PR**, because any parent is entitled to apply.\n\n---\n\n## Your options, in order\n\n### 1. Put a calm proposal in writing\n- Send your ex a short message or letter proposing specific times, for example alternate weekends and a midweek call.\n- Keep it child-focused and polite. A judge may read it later.\n- Ask them to reply by a set date.\n\n### 2. Attend a MIAM, and try mediation if suitable\n- Before applying to court you normally must attend a **MIAM** (Mediation Information and Assessment Meeting) with an accredited family mediator. It is the MIAM that is required, not mediation itself. Mediation is voluntary and only goes ahead if it suits both of you.\n- If the MIAM doesn't lead to agreement, the mediator signs your court form to confirm you attended.\n- If an exemption applies (for example domestic abuse), you can claim it on form C100, subject to the court's scrutiny.\n- There has been a government **Family Mediation Voucher Scheme** contributing to costs. Check on GOV.UK whether it is still running.\n\n### 3. Apply to court for a Child Arrangements Order\n- You apply using **form C100**, online or on paper. Check the current fee on GOV.UK. Help with Fees may be available if you're on a low income.\n- The usual process:\n  - **Cafcass** (the court's children's advisory service) carries out safety checks.\n  - There is a first hearing where the court tries to narrow the issues.\n  - There may be a report on the children's welfare.\n  - A final hearing follows only if you still can't agree.\n- While the application is ongoing, you can ask the court for an **interim Child Arrangements Order** so contact can restart sooner. Where the circumstances justify it, you can also ask the court to deal with the application urgently.\n- Some courts now use a newer \"Pathfinder\" model, which gathers the children's views earlier.\n\n### 4. If there is a risk of the children being moved\n- If you fear your ex may take them abroad or far away, you can ask the court for a **Prohibited Steps Order**, which stops a parent from taking a specific action.\n- If there is an **imminent risk of them being taken out of the UK, call 999**. That is potential abduction, which police do deal with.\n\n### 5. If a court order already exists and is being broken\n- You can apply to the court to **enforce** the order.\n- Police won't usually enforce it themselves [1].\n\n---\n\n## If there is any abuse in the picture\n\nIf there has been abuse in the relationship, whether directed at you, alleged against you, or involving the children, please tell me. It changes things significantly:\n- **Mediation is usually unsuitable** where there is abuse or coercive control.\n- **Domestic abuse is an exemption from attending a MIAM.**\n- The court follows special rules (**Practice Direction 12J**) and may hold a fact-finding hearing.\n- **Legal aid** may become available, which it usually isn't for private child disputes otherwise.\n\nIf anyone is in immediate danger, call **999**. The support contacts shown below are there if you need them. You don't have to start any legal steps to get protection.\n\n---\n\n## What to do now and what to avoid\n\n**Do:**\n- Keep a **dated log** of every request for contact and every refusal, and save messages.\n- **Keep paying child maintenance.** Legally, contact and maintenance are separate issues, and stopping payment would damage your case.\n- Stay civil in every message.\n\n**Avoid:**\n- Turning up unannounced and demanding to see the children.\n- Involving the children in the dispute.\n- Posting about your ex on social media.\n\n**Get regulated help** if your ex alleges abuse, threatens to move away, or the case becomes contested. A family law solicitor is the right adviser, and many offer a fixed-fee first meeting.\n\n---\n\n## To tailor this further, tell me:\n1. Do you have parental responsibility, and is there any existing court order?\n2. How long is it since you last saw the children, and how old are they?\n3. Has your ex given a reason for refusing?\n\nI can also draft a calm proposal letter to your ex if that would help.\n\n*Disclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.*\n\n**Legislation check (legislation.gov.uk):**\n- \u201cChildren Act 1989\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Children Act 1989; Family Procedure Rules Practice Direction 12J]",
+   "contract_b2b": "**Short answer:** Possibly, but a \u00a3100 cap could well be challenged. Between businesses in England and Wales, parties are generally free to agree how risk is shared, but the **Unfair Contract Terms Act 1977 (UCTA)** bans some exclusions outright and applies a **reasonableness test** to others [4] [5]. Whether \u00a3100 is unreasonable depends on the price, the risks, the parties' bargaining positions and the circumstances when the contract was made. It is most exposed if it is out of proportion to the foreseeable loss, especially on the supplier's own standard terms. I can't give a reliable view without the contract and its commercial context. (I'm relying on general knowledge of UCTA; its wording wasn't retrieved live this time.)\n\n**Which law applies**\nI have assumed English law. If the contract is governed by Scots or Northern Irish law, or another system, the rules and time limits differ (Scotland, for example, has a different prescriptive period). Please check the governing law clause and tell me what it says.\n\n**Is the cap part of the contract?**\nBefore looking at UCTA, check that the \u00a3100 term was actually incorporated. If the deal was made through quotations, order forms, emails or exchanged standard terms (possibly conflicting ones), work out which terms governed when the contract was formed. A cap that never became part of the contract does not need to be challenged under UCTA.\n\n**When the cap can't apply at all**\n- **Death or personal injury caused by negligence** cannot be excluded or limited [4].\n- **Fraud or fraudulent misrepresentation** cannot be excluded.\n\n**When the cap must pass the reasonableness test**\n- **Supplier's written standard terms:** if you contracted on their standard terms of business, any clause limiting their liability for breach must be reasonable (UCTA s.3).\n- **Negligence causing other loss**, such as property damage or financial loss (UCTA s.2(2)).\n- **Goods that are faulty or don't match their description:** limiting the terms implied by the Sale of Goods Act 1979 on quality, fitness and description must be reasonable (UCTA s.6). The term about the supplier's right to sell the goods can't be excluded.\n- **Misrepresentation:** limiting liability for misleading pre-contract statements must also be reasonable (Misrepresentation Act 1967 s.3).\n\n**How reasonableness is judged**\n- It is judged at the time the contract was made.\n- The **supplier has to prove** the clause is reasonable, not you.\n- Relevant factors include:\n  - your relative bargaining power\n  - whether you could have bought elsewhere without the clause\n  - whether the clause was negotiated or simply imposed\n  - whether you knew about it\n- For a cap at a **fixed sum**, the court also considers the supplier's resources and whether they could have insured against the liability.\n- A \u00a3100 cap that bears no relation to the contract's value or the foreseeable loss, with no real choice for you, is the kind of clause a court may well find unreasonable. If it fails, it falls away completely and is not rewritten to a higher figure.\n\n**When the cap is more likely to stand**\nThe supplier's best argument is a properly negotiated contract between businesses of similar strength, where the low cap reflected a low price and you were expected to insure the risk yourself. Courts respect freely agreed risk allocation in commercial contracts (*Photo Production Ltd v Securicor Transport Ltd* [1980] UKHL 2). Clauses are also read in their ordinary meaning and context (*Arnold v Britton* [2015] UKSC 36), so check whether the cap actually covers the loss you've suffered. Many caps apply only to particular types of loss or claim.\n\n**What to do now**\n1. **Gather the contract documents** (signed contract, quotations, order forms, emails and any exchanged terms). Establish which terms applied, whose they were and whether the cap was discussed. Keep any negotiation emails.\n2. **Note the key figures:** the contract price, your actual loss, and whether the supplier is insured. Ask them to confirm their insurance.\n3. **Keep evidence of the breach and your loss**, such as invoices, defect reports and correspondence.\n4. **Challenge the cap in writing** and set out your claim in a letter before action. In England and Wales, follow the Practice Direction on Pre-Action Conduct.\n5. **Watch the time limit.** Under English law it is generally **6 years** from the breach for a contract claim, and 6 years from when the damage occurred for negligence, with some extensions for hidden damage. Don't let negotiations run the clock down.\n6. **Consider a commercial solicitor if the loss is large.** They can help with UCTA arguments, which are fact-heavy, and costs risk matters.\n\nIf you tell me the governing law, the contract value, what went wrong, and whether these were the supplier's standard terms, I can give you a firmer view and draft the letter.\n\n**Legislation check (legislation.gov.uk):**\n- \u201cUnfair Contract Terms Act 1977\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cSale of Goods Act 1979, section 6\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cMisrepresentation Act 1967, section 3\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cUnfair Contract Terms Act 1977, section 2\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cUnfair Contract Terms Act 1977, section 3\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cUnfair Contract Terms Act 1977, section 6\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Unfair Contract Terms Act 1977 ss.2, 3, 6, 11 and Sch 2; Misrepresentation Act 1967 s.3; Sale of Goods Act 1979; Limitation Act 1980; Photo Production Ltd v Securicor Transport Ltd [1980] UKHL 2; Arnold v Britton [2015] UKSC 36]",
+   "late_pay": "# Can you charge interest on the overdue \u00a35,000?\n\n**Yes.** Between businesses you can claim **statutory interest** and a **fixed compensation sum** under the **Late Payment of Commercial Debts (Interest) Act 1998**. You don't need your customer's agreement, and it doesn't matter that the interest wasn't on your original invoice. The main exception is where your contract sets its own late-payment interest (see \"What could change this\").\n\n## The law\n\n**Official guidance:** GOV.UK confirms you \"can claim interest and debt recovery costs if another business is late paying for goods or a service\" [1] [2]. It also says that where a payment date is agreed, it \"must usually be within 30 days for public authorities or 60 days for business transactions\" [1]. The retrieved pages carry no retrieval date, so confirm them on GOV.UK.\n\n**Official-source rule (not yet reviewed by a lawyer):** the Consumer Rights Act does not apply between businesses. Unpaid commercial invoices can carry statutory interest and fixed compensation under the 1998 Act.\n\n**Our reading of the Act.** I'm working from general knowledge here because the section wording wasn't retrieved. These rules are long-established:\n\n- **Interest rate:** 8% a year above the Bank of England base rate (the \"reference rate\").\n  - The reference rate is the base rate in force on 30 June or 31 December before the debt became late (30 June for debts that became late from 1 July to 31 December, 31 December for those that became late from 1 January to 30 June).\n  - It stays fixed for the life of the debt.\n  - I don't have your due date, so I can't say which date applies. Confirm the agreed due date (or, if none was agreed, the invoice and delivery dates) before choosing the rate.\n- **Interest runs from:**\n  - the day after the agreed due date; or\n  - if no date was agreed, 30 days after the later of the invoice and delivery.\n- **Fixed compensation:** **\u00a370** for a debt of \u00a31,000\u2013\u00a39,999.99, so \u00a370 on \u00a35,000. You can also claim reasonable recovery costs above that, such as a collection agency's fees, if \u00a370 doesn't cover them.\n- Interest is **simple, not compound**, and keeps running until payment.\n\n## What this means in money\n\nUse this formula:\n\n**\u00a35,000 \u00d7 (reference rate + 8%) \u00f7 365 \u00d7 days late**\n\nCheck the reference rate on the Bank of England website once you know the relevant date. As an **illustration only**, if the reference rate were 4%, the rate would be 12%:\n\n- \u00a35,000 \u00d7 12% \u00f7 365 = **\u00a31.64 a day**\n- 60 days = **about \u00a398.63**\n- Plus \u00a370 compensation = **about \u00a3168.63 on top of the \u00a35,000**, rising daily\n\n## What could change this\n\n- **Your contract or terms set their own interest rate.** If that remedy is substantial, it applies instead of the statutory rate. If it is trivial, for example 1%, the statutory rate can override it. Check your signed terms.\n- **Your customer is a consumer, not a business.** The 1998 Act doesn't apply. You can normally only claim interest if your contract provides for it, or by asking the court for it when you sue.\n- **\"60 days overdue\" is measured from your due date.** Interest runs from the day after that date, not from the invoice date, unless no payment terms were agreed.\n- **Your customer disputes the work.** Interest still accrues on what is actually owed, but a genuine dispute about the quality of the work may need resolving first.\n- **Jurisdiction.** The limitation period and court procedure below assume England and Wales. If the debt is in Scotland or Northern Ireland, the time limits (Scotland uses a five-year prescription period) and the claim process differ, so tell me and I can adjust.\n\n## Deadlines\n\n- There is no urgent deadline.\n- In England and Wales, a contract debt claim must normally be started **within 6 years** of the payment falling due, under the Limitation Act 1980.\n- Don't let it drift, though. Chasing early improves your chances of getting paid.\n\n## Action plan\n\n1. **Check your terms** for any contractual interest clause and the agreed payment date.\n2. **Send a formal demand** for \u00a35,000 plus \u00a370 compensation plus statutory interest, with a daily rate. A draft is below.\n3. **Give a deadline.**\n   - If the customer is a **company**, 14 days is reasonable. The draft letter below uses this.\n   - If the customer is a **sole trader**, don't use the 14-day letter as it stands. The **Pre-Action Protocol for Debt Claims** applies: you must give at least **30 days** and include an information sheet and reply form. Change the deadline and the court-claim wording accordingly, and check the requirements on justice.gov.uk.\n4. **If they don't pay, issue a claim.** In England and Wales you can use **Money Claim Online**. A \u00a35,000 claim would normally go to the **small claims track**. Check current court fees on GOV.UK.\n5. **Keep evidence:** the contract or purchase order, the invoice, proof of delivery, and all chasers and replies.\n\n---\n\n**Draft letter** (for a company debtor)\n\n[Your business name]\n[Address]\n[Date]\n\n[Customer business name]\n[Address]\n\nDear [Name],\n\n**Invoice [number] dated [date]: \u00a35,000 overdue**\n\nOur invoice above was due for payment on [due date] and remains unpaid.\n\nAs this is a business-to-business debt, we are entitled under the Late Payment of Commercial Debts (Interest) Act 1998 to claim:\n\n- statutory interest at 8% above the Bank of England reference rate, currently [x]% a year, amounting to \u00a3[daily amount] a day from [day after due date]; and\n- fixed compensation of \u00a370.\n\nAs of today, the total due is \u00a35,000 + \u00a370 + \u00a3[interest to date] = **\u00a3[total]**. Interest continues to accrue daily until payment.\n\nPlease pay the full amount by **[date: 14 days from this letter]** to [bank details]. If payment is not received by then, we intend to issue a court claim without further notice. That claim will include interest, compensation and court fees.\n\nIf you dispute any part of this invoice, please tell us in writing by the same date, giving your reasons.\n\nYours sincerely,\n[Name]\n[Position]\n\n---\n\nTap **Letter as Word** or **Letter as PDF** under this reply to download just the letter.\n\n*Disclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.*\n\n**Legislation check (legislation.gov.uk):**\n- \u201cLate Payment of Commercial Debts (Interest) Act 1998\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cLimitation Act 1980\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cConsumer Rights Act 2015\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Late Payment of Commercial Debts (Interest) Act 1998; Limitation Act 1980; Consumer Rights Act 2015]",
+   "strategic": "# Council refused your homelessness application: other options\n\n**Short answer:** yes, there are usually other routes. \"Nothing can be done\" may mean your lawyer thinks a particular challenge would lose, not that every route is closed. Which routes are still open depends mainly on **the reason the council gave** and **how much time has passed** since its decision.\n\n## Where you stand\n\n- **Official guidance:** homelessness duties fall under **Part 7 of the Housing Act 1996**. If you disagree with a council's decision, you have the right to challenge it [2].\n- **Written decision:** a council must give you its decision in writing, with reasons. If you were only told verbally that nothing can be done, ask for written reasons immediately [5]. Do not wait for a letter before acting. Get urgent advice on protecting your review rights, because time limits may still be running.\n- **Time:** the standard deadline to ask for a review is **21 days from the date you were notified** of the decision [4]. Check the date on your letter, or the date you were told, and tell me so I can help you work out your deadline. If you are close to or past it, act straight away.\n\n## Routes to check, most urgent first\n\n**1. Request a review, even a late one (established right; lateness is at the council's discretion)**\n- You can ask the council to review most homelessness decisions, such as not homeless, not in priority need, intentionally homeless or local connection. This is under section 202 of the Housing Act 1996.\n- Send the request in writing. Put \"grounds to follow\" if you don't have full reasons yet.\n- **If you have missed the 21 days:** contact the council straight away, explain why you were late, and ask it to accept the request anyway. Councils sometimes do [4].\n- Ask for **temporary accommodation while the review is decided**. The council has a discretion to provide this, not a duty.\n- This is different from **interim accommodation** while the council makes its initial enquiries. Under section 188 of the Housing Act 1996 the council has a duty to provide it if it has reason to believe you may be homeless, eligible and in priority need. If you have not yet had a decision, or the council will not take your application, ask about this urgently.\n\n**2. If the council refuses to act**\n- If the council refuses to take an application, or will not give a written decision, get urgent specialist advice about **judicial review**. This is a separate court route with its own strict time limits.\n\n**3. County court appeal on a point of law (established right, with strict time limits)**\n- If a review has **already** been decided against you, you can appeal to the county court, usually within **21 days of the review decision**. This is under section 204.\n- The court can sometimes allow a late appeal if there is good reason.\n- You can also usually appeal if the council **failed to decide the review** within the required time.\n\n**4. Check whether the council still owes you other duties (arguable point)**\n- A refusal of the \"main housing duty\" does not automatically end every duty. Councils may still owe **prevention or relief duties**, such as help to find somewhere. Ask the council in writing which duties it accepts it owes you.\n\n**5. Make a fresh application if something has changed (practical option)**\n- You can apply again if your circumstances have **genuinely changed**, for example new medical evidence, pregnancy, or a new eviction.\n- The council can refuse to treat it as new if nothing material has changed.\n- You can also apply to **a different council** [3], although you may be referred back on local connection grounds.\n\n**6. Priority need refusals: challenge the \"vulnerability\" test (arguable point)**\n- In **Hotak v London Borough of Southwark [2015] UKSC 30**, the Supreme Court held that vulnerability means being significantly more vulnerable than an ordinary person would be if made homeless.\n- Decisions that apply a stricter test, or ignore medical evidence, can be challenged.\n\n**7. Other safety nets (routes to confirm with the relevant body)**\n- **Children in the household:** ask children's social services for help under section 17 of the Children Act 1989.\n- **Care or support needs:** ask adult social care for an assessment under the Care Act 2014.\n- **Social housing:** apply to the council's **housing register** separately if you haven't already.\n\n**8. Complaints and pressure (practical options)**\n- You can make a council complaint, then complain to the **Local Government and Social Care Ombudsman** about poor handling. This is slow, does not replace a review or appeal, and does not stop the review or appeal deadlines running.\n- You can also contact your **local councillor or MP**.\n\n## Get a second opinion, free\n\n- Ask your lawyer to put **why nothing can be done** in writing, then get a second view.\n- **Shelter (England): 0808 800 4444.**\n- Legal aid is generally available for homelessness reviews and appeals, subject to means. Confirm this with a legal aid housing solicitor.\n- If the refusal is about **eligibility because of immigration status**, you also need an **IAA-regulated immigration adviser or solicitor**.\n- If you are at risk from someone you live with, put safety first. Call **999** in an emergency, and see Help & Support in the app.\n\n## What I need to narrow this down\n\n1. **What reason** does the decision letter give (not eligible, not homeless, not priority need, intentionally homeless, or local connection)?\n2. **What date** is on the letter, and when did you receive it?\n3. Was this the **first decision or a review decision**? Has any appeal already been made?\n\n*Note: I could not check the Housing Act 1996, the Children Act 1989 or the Care Act 2014 section references against legislation.gov.uk, so please confirm them with an adviser.*\n\n**Legislation check (legislation.gov.uk):**\n- \u201cHousing Act 1996, section 188\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cChildren Act 1989\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Housing Act 1996 Part 7 (ss.188, 202, 204); Hotak v London Borough of Southwark [2015] UKSC 30; Children Act 1989 s.17; Care Act 2014]",
+   "wales_rent": "**Quick check first: is the rented property itself in Cardiff, Wales?** You've said Cardiff and used the Welsh term \"occupation contract\", so I'll assume Wales. Please confirm, because rent rules in England work differently.\n\n## Short answer\n\n**No, your landlord can't increase the rent whenever he wants.** In Wales, rent increases are controlled by the **Renting Homes (Wales) Act 2016**, in force since 1 December 2022. It replaced most older tenancies with \"occupation contracts\".\n\n**Not confirmed:** the research I retrieved covers England only. The Welsh points below come from my general knowledge of the Act and were not checked live. Confirm them with Shelter Cymru or the Welsh Government's Renting Homes guidance.\n\n## How it works, by contract type (Our reading, Wales)\n\n**1. Periodic standard contract** (rolling month to month, usual for private renting)\n- The landlord must give you **written notice in the Welsh Government's prescribed form**.\n- The notice must give **at least two months' notice** before the new rent starts.\n- There can be **no more than one increase in any 12 months**, and no increase in the first 12 months of the contract.\n- An increase that doesn't follow this process is likely to be invalid.\n\n**2. Fixed-term standard contract** (for example, a 12-month term)\n- The landlord **cannot impose an increase during the fixed term** unless your written contract has a **term allowing it** (such as a rent-review term), and then only in line with that term.\n- You and the landlord **can agree** to change the rent at any time if you both consent. You are not obliged to agree.\n- If there's no such term and you haven't agreed, the rent generally stays the same until the fixed term ends.\n\n**3. Secure contract** (usually council or housing association)\n- The landlord must also give proper written notice in advance. The exact rules differ slightly, so check your written statement.\n\n## Challenging an increase (Not confirmed)\n\n- My understanding is that, **unlike England**, Wales has no general right to ask a tribunal to set a \"market rent\" for a standard contract.\n- Your main protections are the **notice and frequency rules** above, plus negotiation.\n- Shelter Cymru can confirm whether any route applies to you.\n\n## How England differs (Official guidance, England only)\n\nFor comparison only:\n- Rent increases are limited to **once a year**.\n- Landlords must follow a set legal process, with **at least two months' notice** [1] [3].\n- An increase outside the section 13 process has no legal effect [4].\n- Tenants can challenge an increase at a tribunal.\n- Transitional rules apply to increases notified before 1 May 2026 [3].\n\n## Time limits to check (Wales, if my reading is right)\n\n- **At least two months** must pass between the date you receive the notice and the date the new rent starts. How the notice was given (by hand, by post or by email, if you agreed to email) affects when it counts as received.\n- The increase must be **at least 12 months** after the contract started, or after the last increase.\n\nI can't give you exact dates without the facts listed below.\n\n## What I need to know (up to 3 things)\n\n1. **Which contract type** your written statement says you have: periodic standard, fixed-term standard, or secure.\n2. **When you moved in**, and the date of any **previous increase**.\n3. **Whether you've received a notice**: the date you got it, how it arrived, and whether it's on an official Welsh Government form.\n\n## What to do now\n\n1. **Keep** your written statement of contract and any rent notice or message, including texts and emails.\n2. **Don't stop paying** your current rent. Arrears could give the landlord grounds for possession.\n3. If you think a notice is invalid (wrong form, too little notice, too soon after the last increase), **raise it in writing politely** and ask him to serve a correct notice.\n4. If the increase is unaffordable, **negotiate**. Be aware that in Wales a landlord can also end a periodic standard contract on notice, subject to minimum notice periods.\n5. **Get free advice from Shelter Cymru or Cardiff Council's housing advice team** before refusing an increase or if you get any notice to leave.\n\nSend me the contract type and dates and I'll check whether a specific increase is valid.\n\n*Disclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.*\n\n**Legislation check (legislation.gov.uk):**\n- \u201cRenting Homes (Wales) Act 2016\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cHousing Act 1988, section 13\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Renting Homes (Wales) Act 2016; Housing Act 1988 s.13]"
+  },
+  "B": {
+   "greet": "Hello, and Happy New Year. I'm Lex, an AI legal assistant covering the law of England and Wales.\n\nWhat can I help you with today? It helps if you tell me:\n\n- **What has happened**, briefly, in your own words\n- **Any key dates** (for example, when something was signed, sent or ended), because deadlines can matter\n- **What outcome you want**\n\nYou can also upload a document, such as a contract or a letter, and I'll go through it with you. If you're writing in a language other than English, just carry on in that language.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: HIGH]\n[SOURCES: \u2014]",
+   "et_deadline": "# Your unfair dismissal deadline\n\n**Your deadline is Sunday 9 May 2027.** This is the last day to start Acas early conciliation or, if you don't use it, to present your tribunal claim. Time limits end at 11:59pm on the last day. Don't plan to use a weekend day: the deadline does not move to Monday, so aim to act well before Friday 7 May.\n\nThis is based on the date you gave me. The only thing to confirm is that 10 November 2026 was your effective date of termination.\n\n## How it's worked out\n\n- **Current law (verified by the app on legislation.gov.uk):** For most claims, including unfair dismissal, the limit is **6 months less one day** where the relevant date is on or after 1 October 2026 (Employment Rights Act 2025 s.152 and Sch.12, brought into force by SI 2026/954). For unfair dismissal the relevant date is the **effective date of termination** (EDT).\n- **Official guidance:** Acas says the same. Its guidance also says unfair dismissal time usually runs from the last day of your notice period, or from the dismissal date if you had no notice [1].\n- **Your facts:** You were dismissed on 10 November 2026. 10 November plus 6 months, less one day, is 9 May 2027.\n- **Qualifying service:** Your dismissal took effect before 1 January 2027, so the older 2-year qualifying period applies [3] [5]. With 3 years' service you meet it. The reduction to 6 months' service from 1 January 2027 doesn't matter for you.\n\n## Early conciliation\n\n- In most cases you must notify **Acas** before you can claim. You must start early conciliation **on or before 9 May 2027** [1].\n- Starting it in time **pauses the clock**. Once you get your Acas certificate, your ET1 deadline is recalculated from the certificate date, and you will normally have at least one month from then.\n- I can't calculate any extension yet because you haven't told me whether you've contacted Acas. Keep the Acas date and the ET1 date separate in your mind. Missing the first can lose you the claim.\n- A grievance, appeal or letter to your employer does **not** normally stop the clock.\n\n## What could change the date\n\n1. **Notice.** If your employment continued through a notice period after 10 November, the EDT may differ from 10 November. Payment in lieu of notice on its own does not normally move the EDT, which is generally the date your employment actually ended. If the EDT is earlier than 1 October 2026, the old 3-month limit could apply, which would be a very different position. Please check your termination letter and payslips.\n2. **Other claims.** Discrimination, unlawful deductions, holiday pay and notice pay claims have their own relevant dates and limits. Some may run from a later date, such as the end of a course of conduct or the last in a series of deductions. If you have any of these, get advice on each separately.\n3. **Late claims.** Tribunals can extend time for unfair dismissal only if it was not reasonably practicable to claim in time. This is a hard test, so don't plan around it.\n\n## Next steps, most urgent first\n\n1. **Confirm your EDT** from your dismissal letter, contract and final payslip.\n2. **Start Acas early conciliation now.** You can do this online or by phone on 0300 123 1100. Don't wait until May.\n3. **Keep evidence:** the dismissal letter, any disciplinary or meeting notes, emails, your contract and payslips, and a timeline of events.\n4. **Get advice on merit.** Unfair dismissal depends on whether your employer had a fair reason and followed a fair procedure [2]. A trade union, Acas, Citizens Advice or an employment solicitor can assess that. Check whether you have legal expenses cover on your home insurance or through a union.\n\n**Three questions that would sharpen this:**\n- Did your employment continue through a notice period, or did it end on 10 November with any pay in lieu of notice? What was your last day of employment?\n- Have you contacted Acas yet, and if so, on what date?\n- Did your employer give a reason for dismissing you, and was there a disciplinary process?\n\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Employment Rights Act 2025 s.152 and Sch.12; SI 2026/954 reg.3 and reg.4]",
+   "hours_cut": "# Your employer cut your hours without your agreement: your options\n\n**Bottom line:** If your contract gives you fixed or guaranteed hours, your employer generally **cannot cut them, and your pay, without your agreement** unless the contract clearly allows it. The lost pay is likely an **unauthorised deduction from wages**, which you can recover. Act soon, because **carrying on without objecting can be treated as accepting the change.**\n\n## 1. Your position\n\n- **Your facts:** you work in Leeds (England), and your employer reduced your hours without your consent.\n- **Official guidance:** GOV.UK says an employer who changes a contract without agreement may face legal action, and you should get advice first [1].\n- **Our reading:** the key question is what your contract says.\n  - **Fixed or minimum hours, and no clause allowing cuts:** the cut is likely a breach of contract. The lost pay is likely an unauthorised deduction under **s.13 Employment Rights Act 1996**, claimable in a tribunal under **s.23** [4]. I haven't retrieved the statute's wording today, but this is long-established law.\n  - **A flexibility, \"variation\", lay-off or short-time clause:** your employer may be able to rely on it. Even then, such clauses are usually read narrowly and must be used reasonably.\n  - **A zero-hours contract:** you're unlikely to have a right to a set number of hours. The **Employment Rights Act 2025** introduces new protections for zero-hours workers [3], but **not confirmed:** I can't confirm those provisions are in force yet.\n\n## 2. Time limits: don't let these slip\n\n**Current law:** for an unauthorised deductions claim, the time limit runs from the **date the wages were paid (the deduction), or the last one in a series**.\n\n- If that date is **on or after 1 October 2026**, you have **6 months less one day**.\n- If it was **before 1 October 2026**, you have **3 months less one day**.\n\nIf your reduced pay is still continuing, each short payment normally resets the clock for the series. Whether short payments form a \"series\" depends on how closely they are connected (for example, the same cause or type of deduction), not on an automatic gap rule. Claims usually can't go back more than two years.\n\n**Acas early conciliation** must be started **within** the time limit before you can file a tribunal claim, and it pauses the clock. A grievance does **not** stop the clock.\n\nI can't give you an exact deadline without the date your most recent reduced wages were actually paid, which may differ from the date on the payslip.\n\n## 3. Your options, most urgent first\n\n1. **Object in writing now.** Say you don't agree and are working the reduced hours \"under protest\". This protects you against the argument that you accepted the change by staying silent. A template letter is below.\n2. **Gather evidence.** Keep your contract, offer letter, the handbook, any message about the cut, and payslips from before and after it. Also record the hours you're actually offered.\n3. **Raise a formal grievance** if talking informally doesn't work [2].\n4. **Start Acas early conciliation** (0300 123 1100) if it isn't resolved. Don't wait for the grievance outcome if your deadline is approaching.\n5. **Bring a tribunal claim** for the lost pay. While you're still employed, a claim for the lost pay alone normally goes through the tribunal as unauthorised deductions.\n6. **Consider constructive dismissal only as a last resort.** **Established right:** a cut to core pay or hours can be a fundamental breach entitling you to resign (*Western Excavating (ECC) Ltd v Sharp* [1978] QB 761; *a court decision (reference removed \u2014 it could not be verified against a trusted source)* [1997] UKHL 23). However:\n   - **Our reading:** an unfair (constructive) dismissal claim generally still needs **2 years' service**. The Employment Rights Act 2025 is changing this, but **not confirmed:** that change is not in force yet as far as I can confirm.\n   - You must resign promptly, so don't resign without advice.\n\n**The other side's likely arguments:**\n- a flexibility clause in your contract\n- business need\n- that you agreed by carrying on working\n\nPoint 1 above is your defence to the last of these.\n\n## 4. What I need to know (to sharpen this)\n\n1. Does your contract state **fixed or minimum hours**, or is it zero-hours? Is there any clause about changing hours?\n2. **When did the cut start**, and on what date were your **latest reduced wages paid**?\n3. **How long have you worked there?**\n\n## Draft objection letter\n\nDear [Manager's name],\n\n**Reduction in my working hours**\n\nOn [date] I was told that my hours would be reduced from [X] to [Y] per week with effect from [date].\n\nI have not agreed to this change. My contract provides for [X] hours per week, and I do not consent to any variation of my hours or pay.\n\nI will work the hours currently offered **under protest**, while reserving all my rights. This includes my right to recover the pay I have lost as a result.\n\nPlease restore my contractual hours and pay the shortfall of \u00a3[amount] by [date, 14 days from now]. If this is not resolved, I will raise a formal grievance and consider further action, including Acas early conciliation.\n\nYours sincerely,\n[Your name]\n[Job title]\n[Date]\n\nYou can tap **Letter as Word** or **Letter as PDF** below to download it.\n\n**Where to get help:** a trade union if you're a member, Acas, or an employment solicitor. A solicitor is especially worth seeing before you resign or if large sums are involved. A regulated adviser should confirm how the time limits apply to your particular dates and claim.\n\n**Legislation check (legislation.gov.uk):**\n- \u201cEmployment Rights Act 1996, section 13\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cEmployment Rights Act 1996, section 23\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nSource check: some legal references in this answer could not be matched to a source the app retrieved, so unmatched links or numbers were removed. Check any case or section on legislation.gov.uk or caselaw.nationalarchives.gov.uk before relying on it.\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Employment Rights Act 1996 s.13; Employment Rights Act 1996 s.23; Employment Rights Act 2025 s.152 and Sch.12; SI 2026/954 reg.4; Western Excavating (ECC) Ltd v Sharp [1978] QB 761; Malik v Bank of Credit and Commerce International SA [1997] UKHL 23]",
+   "consumer": "**Yes, very likely.** A laptop that keeps crashing after a few weeks is probably not of **satisfactory quality** or **fit for purpose**, which the **Consumer Rights Act 2015** requires [1]. You are probably still inside the window for a **full refund**, but it closes soon.\n\n**Your key deadline (provisional)**\n\n- The **short-term right to reject** lets you return faulty goods for a full refund within **30 days of delivery** (Consumer Rights Act 2015 s.22). This is an official-source rule, not yet reviewed by a lawyer.\n- If your laptop was **delivered around Saturday 12 December 2026**, your last day is **Monday 11 January 2027**.\n- That date is **provisional**. The app worked it out from \"20 days ago\", and the 30 days run from **delivery, not the order date**. **What exact date did the laptop arrive?** If it arrived later, you have a little longer. Either way, act now.\n- Within those 30 days the seller **cannot insist on a repair**. They must refund you in full, and cannot deduct anything for your use so far.\n\n**The 14-day \"change of mind\" right for online purchases** [2] probably no longer helps. It normally runs 14 days from delivery, so it has likely passed. You don't need it, because the faulty-goods right is stronger.\n\n**What to do now**\n\n1. **Reject in writing today**, by email or the seller's online form. Say: *\"I am rejecting the laptop under the Consumer Rights Act 2015 because it is not of satisfactory quality. It repeatedly crashes. I want a full refund.\"* Use the word **\"reject\"**.\n2. **Claim against the seller, not the manufacturer.** Your contract is with the retailer.\n3. **Gather evidence.** Film the crashes, screenshot any error messages and note the dates they happen.\n4. **Prepare the laptop.** Back up your data. Don't wipe it until the seller confirms the return process, in case they want to test it.\n5. **Keep your proof of purchase and the delivery confirmation.**\n\n**What the seller may argue**\n\nThey may blame software you installed, or damage caused by you. Your evidence and a quick reply help here. When you use the short-term right to reject, you may need to show the laptop was faulty when it was supplied, so your evidence matters. If you later rely on repair or replacement, and then a refund or price reduction, a fault that appears within six months is generally presumed to have been there from the start, unless the seller proves otherwise.\n\n**Backup options if they refuse**\n\n- If you paid by **credit card** and the laptop cost over \u00a3100, you can claim against the card provider under the **Consumer Credit Act 1974**.\n- If you paid by **debit card**, ask your bank about a **chargeback**.\n- If the 30 days run out, you can still demand a **repair or replacement**. If that fails, you can then get a refund or a price reduction.\n\nNeither numbered source shows a retrieval date, so please confirm the current position on GOV.UK or with Citizens Advice.\n\n**Legislation check (legislation.gov.uk):**\n- \u201cConsumer Rights Act 2015\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cConsumer Rights Act 2015, section 22\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cConsumer Credit Act 1974\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Consumer Rights Act 2015 s.22; Consumer Rights Act 2015; Consumer Credit Act 1974]",
+   "deposit": "# What you can claim if your deposit isn't protected (England)\n\n**Bottom line:** If you have an assured shorthold tenancy (or, after the Renters' Rights Act reforms take effect, an assured tenancy that replaces it), a court **must** order your landlord to pay you **between 1 and 3 times the deposit** as a penalty. It can also order the deposit itself returned or protected. You can usually claim **during or after** the tenancy.\n\n## 1. The rules\n\n- **Official guidance:** Your landlord must protect your deposit in a government-approved scheme **within 30 days** of receiving it. They must also give you written details of the scheme within that time. If they fail to do either, you can claim compensation [2].\n- **Official-source rule (not yet reviewed by a lawyer):** If the court finds a breach, it **must** order a payment of **at least the deposit amount and up to three times it** (Housing Act 2004 s.214(4)). A claim can still be made after the tenancy ends.\n- **Our reading:**\n  - **Late protection is still a breach.** If the deposit went into a scheme after 30 days, or you never received the scheme details (the \"prescribed information\"), you can still claim.\n  - **The judge chooses where in the 1\u20133x range.** Judges tend to go higher for deliberate or long-running failures, and lower for a quick, honest correction.\n- **Our reading, if the tenancy is still running:** The court can also order the landlord to repay the deposit to you or pay it into a scheme.\n- **If the tenancy has ended:** You claim the deposit back (less any properly proven deductions) **plus** the penalty.\n\n## 2. Protection against eviction\n\n- **Official guidance:** An unprotected deposit can make an eviction notice invalid [2].\n- **Not confirmed:** \"No-fault\" section 21 notices are being abolished in England under the Renters' Rights Act 2025, but the commencement and transitional rules decide which tenancies and notices are affected. A section 21 notice already served may still matter, and an unprotected deposit can still be relevant to whether it is valid. If you have received **any** notice, get advice on it straight away and don't assume it is ineffective.\n\n## 3. Time limit\n\n- **Not confirmed:** The time limit is generally understood to be **6 years**, because this is a sum recoverable under a statute (Limitation Act 1980).\n- It is usually counted from the breach, which is the end of the 30-day protection period. Some advisers count from a later date, for example where a new or renewed tenancy started. Because this is disputed, **an adviser should confirm your date**.\n- If your deposit was paid several years ago, don't delay.\n\n## 4. Who is not covered\n\nDeposit protection generally doesn't apply to:\n- **lodgers** living with a resident landlord\n- **company lets**\n- **licences** rather than tenancies\n\nWhether you have a tenancy depends on the reality of your arrangement, not the label on the agreement (*Street v Mountford* [1985] UKHL 4).\n\n## 5. What to do, most urgent first\n\n1. **Get advice if you have received any notice or court papers.** Court papers state their own response deadline, and that deadline governs.\n2. **Check the position yourself.** Search all the approved schemes (DPS, MyDeposits, TDS) using your name, postcode and deposit amount. Keep screenshots showing \"not found\".\n3. **Gather your evidence:**\n   - proof you paid the deposit and the date (bank statement or receipt)\n   - your tenancy agreement(s), including any renewals\n   - any messages mentioning the deposit\n4. **Confirm your limitation date before writing to your landlord.** A letter or negotiations do not stop the limitation clock. If the deadline is close, get urgent advice about issuing the claim rather than waiting for the landlord's reply.\n5. **Write to your landlord.** This can be quicker and cheaper than court [1]. Set out the breach and ask for a settlement within 14 days. Many landlords settle once they realise the penalty is compulsory.\n6. **If they don't settle, apply to your local county court** [1]. You don't need a solicitor, but getting legal advice first is recommended [1].\n   - The court fee is **\u00a3387**, which you can claim back if you win [3]. This figure comes from a GOV.UK page that shows no retrieval date, so check it before paying.\n   - You can apply for help with the fee if you're on certain benefits or a low income [3].\n7. **Know the costs risk.** These claims normally follow a procedure that isn't the small claims track, so legal costs can be higher if you lose. This is another reason to take advice first.\n\n**Free help:** Call Shelter (England) on 0808 800 4444 or contact your council's housing team. Many housing solicitors take deposit claims on a no-win-no-fee basis.\n\n## To give you a sharper answer, tell me:\n\n1. **When did you pay the deposit, and how much was it?**\n2. **Are you still living there, or has the tenancy ended? Has it been renewed over time?**\n3. **Have you received any notice from your landlord or any court papers?**\n\nIf you'd like, I can draft the letter to your landlord once I have those details.\n\n*Disclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.*\n\n**Legislation check (legislation.gov.uk):**\n- \u201cHousing Act 2004, section 214\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cRenters' Rights Act 2025, section 21\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cLimitation Act 1980\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cHousing Act 2004, section 213\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cHousing Act 2004, section 215\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cRenters' Rights Act 2025\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Housing Act 2004 s.213; Housing Act 2004 s.214(4); Housing Act 2004 s.215; Limitation Act 1980; Renters' Rights Act 2025; Street v Mountford [1985] UKHL 4]",
+   "renters_rights": "# Can a landlord in England still use a section 21 notice in 2027?\n\n**No, not a new one.** From **1 May 2026**, private landlords in England can no longer use section 21 \"no-fault\" evictions [3]. They now need a **valid legal reason** to evict [2]. A notice served on you now, in 2027, would not be a valid route to possession.\n\nThere are some **important exceptions and traps**, covered below.\n\n*The sources I'm relying on are GOV.UK and Coventry City Council pages. They carry no retrieval date, so I can't confirm they are up to date beyond what they say. The wording of the Act itself could not be retrieved this time.*\n\n## 1. What the law now says\n\n- **Official guidance:** Section 21 no-fault evictions are abolished for private renters in England from 1 May 2026 [3]. This is based on the GOV.UK and council pages above. I could not check the Renters' Rights Act 2025 or section 21 of the Housing Act 1988 against legislation.gov.uk, so treat the statutory detail as unverified.\n- **Official guidance:** Fixed-term tenancies have been replaced by **rolling (periodic) tenancies**, month to month or week to week [2].\n- **Official guidance:** Tenants can challenge above-market rent increases used to push them out [1].\n\n## 2. The exceptions that could still affect you\n\n**a) An old section 21 notice served before 1 May 2026 (Not confirmed, from my general knowledge)**\n- The changes include transitional rules.\n- As I understand them, a landlord who served a valid section 21 before 1 May 2026 had only a limited window to start court action. The deadline was the earlier of six months from the notice or **31 July 2026** (this date is unconfirmed, so check the exact deadline).\n- If they didn't issue a claim in time, that old notice should now be useless.\n- **If they did issue a claim in time, the case can carry on into 2027.** A possession order and eviction could still follow.\n- Check this on GOV.UK or with Shelter.\n\n**b) Section 8 \"grounds\" evictions (Not confirmed)**\n- Landlords can still evict if they prove a legal ground under section 8 of the Housing Act 1988 (which I could not check against legislation.gov.uk, so treat the detail as unverified). Examples include:\n  - rent arrears\n  - antisocial behaviour\n  - wanting to sell the property\n  - the landlord or family wanting to move in\n- The Act expanded these grounds, with set notice periods and some protection early in a tenancy.\n- **Our reading:** \"no-fault\" has gone, but \"no eviction\" hasn't.\n\n**c) You may not be covered at all**\n- **Our reading:** these rules protect private tenants with assured-type tenancies.\n- Lodgers living with their landlord, and some licence arrangements, are treated differently and have much weaker protection.\n- Whether you are a tenant or a licensee depends on the reality of the arrangement, not the label on the paperwork: *Street v Mountford* [1985] UKHL 4.\n\n**d) Most tenants cannot be evicted without a court**\n- **Our reading:** if you are a tenant (or have a licence that gives you similar protection), a landlord needs a **court order** even with a valid ground, and only court enforcement officers can carry out the eviction.\n- **Exception:** if you are a lodger sharing living accommodation with a resident landlord, the landlord can generally end your occupation without a court order. They must still give reasonable notice (at least the notice your agreement requires) and must not use force, threats or harassment.\n- For tenants, changing the locks or removing your belongings is generally **illegal eviction**. Even lodgers are protected against violence, threats and harassment.\n\n## 3. Deadlines\n\n- **Court papers:** if you've received a possession claim, the papers state your response deadline. Act on that date, not on any letter from the landlord.\n- **Section 8 notice:** the notice period depends on the ground used. Check it against the notice itself.\n- I can't give you an exact date without knowing what you've received and when.\n\n## 4. What I need to know (up to 3 things)\n\n1. **What kind of arrangement do you have?** For example, a private tenancy, a room in the landlord's own home, or social housing.\n2. **Have you received a notice?** If so, is it headed section 21 or section 8, and what date does it show?\n3. **Have you received any court papers or a possession order?** If so, on what date?\n\n## 5. What to do now\n\n1. **Don't leave just because you've been told to.** A new section 21 notice in 2027 is not a lawful basis for eviction.\n2. **Keep every document and message:** the tenancy agreement, notices, emails, texts and envelopes showing dates.\n3. **If you have court papers, respond by the deadline on them** and get advice straight away.\n4. **Get free expert advice:** call Shelter (England) on **0808 800 4444**, or contact your council's housing team. Tell the council early if you're worried about becoming homeless. If there's a hearing, free on-the-day legal advice is often available at court.\n5. **If your landlord tries to lock you out or threatens you,** contact your council's tenancy relations or private housing team. If you're in danger, call **999**.\n\nTell me what you've received and the dates, and I can work through your specific situation.\n\n*Disclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.*\n\n**Legislation check (legislation.gov.uk):**\n- \u201cRenters' Rights Act 2025\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cHousing Act 1988, section 21\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cHousing Act 1988, section 8\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\n**Date check:** 31 July 2026 was not given by you or calculated by the app, so treat it as unconfirmed. Check the exact deadline on your letter, notice or court order, or with an adviser, and act promptly.\n\n**Date check:** 31 July 2026 was not given by you or calculated by the app, so treat it as unconfirmed. Check the exact deadline on your letter, notice or court order, or with an adviser, and act promptly.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Renters' Rights Act 2025; Housing Act 1988 s.21; Housing Act 1988 s.8; Street v Mountford [1985] UKHL 4]",
+   "family": "Being kept from your children is hard. The law in England gives you a clear route to deal with this, and acting calmly and promptly usually helps.\n\n**In short:** the police generally won't enforce contact [1]. The usual route is to try agreement first (in writing, then mediation). If that fails, you apply to the family court for a **Child Arrangements Order**, an order setting who the children live with and spend time with.\n\n*The statute wording couldn't be retrieved live, so the legal points below are long-established law from general knowledge rather than checked text.*\n\n---\n\n### The law that applies\n\n- **Our reading:** The **Children Act 1989** governs parental responsibility and contact in England and Wales [1]. Neither parent can simply \"own\" contact. The court's deciding test is the **children's welfare**, which comes first.\n- **Our reading:** The court generally starts from the view that involvement of both parents benefits children, unless that would put them at risk.\n- **Not confirmed:** Whether you have **parental responsibility (PR)** matters for some decisions, such as school or medical matters. You usually have PR if you're the mother, were married to the mother, or are named on a birth certificate registered after 1 December 2003. Without PR you can still apply for a Child Arrangements Order.\n\n---\n\n### Your options, in order\n\n**1. Put a reasonable proposal in writing**\n- Send a short, calm message or email suggesting specific arrangements. For example: \"alternate weekends, Saturday 10am to Sunday 5pm, plus one weekday tea-time.\"\n- Focus on the children and make no accusations. This becomes evidence later that you acted reasonably.\n\n**2. Mediation and a MIAM**\n- Before applying to court, you normally must attend a **MIAM**, a Mediation Information and Assessment Meeting with an accredited family mediator (Children and Families Act 2014, s.10).\n- The mediator invites your ex, but your ex can't be forced to mediate.\n- If mediation fails or your ex won't engage, the mediator signs the form you need to apply to court.\n- Check on GOV.UK whether the **family mediation voucher scheme** is still running, as it may cover part of the cost.\n\n**3. Apply for a Child Arrangements Order (Children Act 1989, s.8)**\n- The application is usually made on **Form C100**. Confirm the current form and court fee on GOV.UK's page *\"Apply for a court order to make arrangements for a child.\"*\n- **Cafcass** (the Children and Family Court Advisory and Support Service) runs safeguarding checks on both parents. It may speak to the children if they are old enough.\n- There's usually a first hearing aimed at agreement. If agreement isn't reached, the court may order reports and a later final hearing.\n\n**4. If there is already a court order your ex is breaking**\n- You can apply to the court to **enforce** it rather than starting again.\n- Courts can vary the order, order unpaid work, or take other steps.\n- Confirm the current form on GOV.UK.\n\n**5. Urgent situations**\n- If you believe your ex is about to **take the children abroad** or hide them, you may need an urgent **Prohibited Steps Order**, an order stopping a specific action.\n- In that case, speak to a family solicitor immediately about an urgent court application, and ask whether a MIAM exemption applies for urgent cases. Don't wait for mediation first.\n\n---\n\n### If there are any safety concerns\n\nIf abuse or safety concerns exist on either side, the approach changes:\n- A **MIAM exemption** may be available for domestic abuse if the required criteria and evidence are met. Mediation is often unsuitable where there has been abuse or coercive control. If you are unsure, ask a mediator or family solicitor about the right route.\n- The court will look closely at any allegations before ordering contact.\n- If anyone is in immediate danger, call **999**.\n- The support contacts shown below can help, and you stay in control of what you do next.\n\n---\n\n### What to avoid\n\n- **Don't** take the children without agreement or turn up and cause a scene. Both can seriously damage your case.\n- **Don't stop child maintenance.** Maintenance and contact are legally separate, and withholding one to get the other backfires.\n- **Don't** discuss the dispute with the children or criticise your ex in front of them.\n- **Don't** rely on the police to get contact back [1]. Call them only for crime or safety matters.\n\n### Evidence to keep\n\n- A dated log of requests you made, refused or cancelled visits, and your ex's replies.\n- Screenshots of messages, kept unedited.\n- Your past involvement: school runs, photos, medical appointments.\n- Any previous agreements or court orders.\n\n---\n\n### Getting help\n\n- **Legal aid** is generally not available for these cases unless there's evidence of domestic abuse or child abuse.\n- Many parents represent themselves. A **family solicitor** (check they are a Resolution member or family-law accredited) is worth paying for if your ex has a lawyer, there are serious allegations, or there's a risk of removal abroad.\n\n---\n\n**To tailor this, it would help to know:**\n1. Is there an existing court order?\n2. Are you named on the birth certificate, or were you married to the other parent?\n3. When did you last see the children, and how old are they?\n4. Has your ex given a reason for stopping contact, or raised any concerns?\n\n**Legislation check (legislation.gov.uk):**\n- \u201cChildren Act 1989\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cChildren and Families Act 2014, section 10\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cChildren Act 1989, section 8\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Children Act 1989; Children Act 1989 s.8; Children and Families Act 2014 s.10]",
+   "contract_b2b": "**Short answer:** it may be enforceable, but not automatically. In England & Wales, a \u00a3100 cap between businesses is controlled by the **Unfair Contract Terms Act 1977 (UCTA)**. Some liability cannot be capped at all, and most of the rest can be capped only if the cap is **reasonable** [4] [5]. A very low, nominal cap like \u00a3100 is exposed to challenge, especially if it sits in the supplier's standard terms. I could not check the statutory wording against legislation.gov.uk in this session. The section references below (UCTA, Sale of Goods Act 1979, Misrepresentation Act 1967 and Limitation Act 1980) come from general knowledge and should be treated as unverified until you confirm them.\n\n**What the cap cannot cover at all**\n- **Death or personal injury** caused by negligence. A cap on this is void (UCTA s.2(1), not verified here).\n- **Fraud or fraudulent misrepresentation.** This can never be excluded.\n- **Title to goods.** The implied term that the supplier has the right to sell the goods can't be excluded.\n\n**What the cap covers only if it is \"reasonable\"**\n- **Other losses caused by negligence** (s.2(2)). This includes breaching a duty to provide services with reasonable care.\n- **Breach of contract, where you dealt on the supplier's written standard terms** (s.3).\n- **The implied terms that goods match their description and are of satisfactory quality and fit for purpose** under the Sale of Goods Act 1979 (s.6).\n- **Misrepresentation** (Misrepresentation Act 1967 s.3).\n\nIf the contract was **genuinely negotiated** rather than on the supplier's standard terms, and there's no negligence or goods-quality issue, UCTA may not bite. The courts then generally respect how commercial parties chose to share risk, as in the House of Lords decision in *Photo Production v Securicor* (general principle; the citation has not been verified here).\n\n**How \"reasonable\" is judged**\n- **Who has to prove it:** the supplier must prove the cap is reasonable, not you (s.11(5)).\n- **When it is judged:** at the time the contract was made, not with hindsight.\n- **Factors for a cap set at a fixed sum:** the supplier's resources to meet a claim, and whether it could have insured (s.11(4)).\n- **Other factors:**\n  - the parties' relative bargaining power;\n  - whether you could have negotiated or bought elsewhere;\n  - whether the clause was drawn to your attention;\n  - how the cap compares with the contract price and foreseeable losses.\n\nA \u00a3100 cap on a \u00a350 service may well be fine. On a \u00a320,000 contract where a failure could cost you thousands, it is much harder to defend.\n\n**Other points to check**\n- **Was the clause properly part of the contract?** A signed contract usually binds you. Terms printed only on an invoice or delivery note, or an unusually harsh term not fairly brought to your attention, may not be part of it.\n- **Does the cap actually cover your loss?** Read the clause's natural wording: is it per claim or in total, and does it cover this type of loss? That is the general approach courts take to interpreting contract wording (case authority not verified here).\n- **Time limit:** a breach-of-contract claim must usually be issued within **6 years from the date of the breach** (Limitation Act 1980, not checked against the statute here), or 12 years if the contract is a deed. Negligence claims can have different start points. If you give me the date things went wrong, I can set out the timing.\n\n**What to do**\n1. **If you haven't signed yet:** push for a cap linked to the contract value (for example 100\u2013150% of annual fees). Ask for carve-outs for data loss, confidentiality breaches and the supplier's insurance-backed liabilities.\n2. **If a dispute has arisen:** keep evidence of\n   - whether the terms were standard or negotiated;\n   - any attempts to change them;\n   - the contract value;\n   - your actual loss;\n   - the supplier's size and insurance.\n3. **If your loss is significant** (say, several thousand pounds or more): a commercial litigation solicitor can review the clause and send a letter of claim setting out why the cap is unreasonable.\n\nIf you tell me the contract value, what the supplier provides, what went wrong and whether these were their standard terms, I can give you a firmer view.\n\n**Legislation check (legislation.gov.uk):**\n- \u201cUnfair Contract Terms Act 1977\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cSale of Goods Act 1979, section 6\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cMisrepresentation Act 1967, section 3\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cLimitation Act 1980\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cUnfair Contract Terms Act 1977, section 2\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cUnfair Contract Terms Act 1977, section 3\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nSource check: some legal references in this answer could not be matched to a source the app retrieved, so unmatched links or numbers were removed. Check any case or section on legislation.gov.uk or caselaw.nationalarchives.gov.uk before relying on it.\n\n**Legislation check (legislation.gov.uk):**\n- \u201cUCTA, Sale of Goods Act 1979\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cMisrepresentation Act 1967\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nDisclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Unfair Contract Terms Act 1977 ss.2, 3, 6, 11; Sale of Goods Act 1979; Misrepresentation Act 1967 s.3; Limitation Act 1980; Photo Production Ltd v Securicor Transport Ltd [1980] UKHL 2; Arnold v Britton [2015] UKSC 36]",
+   "late_pay": "# Yes, you can almost certainly charge interest\n\nBecause your customer is a business, the **Late Payment of Commercial Debts (Interest) Act 1998** lets you add **statutory interest** and a **fixed compensation sum** to an overdue invoice, even if your contract says nothing about late payment. *(Official-source rule, not yet reviewed by a lawyer.)*\n\n## What you can claim\n\n**Official guidance:** GOV.UK confirms you can claim interest and debt recovery costs when another business pays you late for goods or services [1] [2]. The Act applies only to business-to-business sales. The Consumer Rights Act is not relevant here.\n\n**1. Statutory interest: 8% a year above the Bank of England base rate**\n- It is **simple interest**, not compound. It runs daily from the day after the payment was due until the day you are paid.\n- **Our reading (general knowledge, not checked live):** the base rate used is the one in force on **30 June or 31 December** immediately before the invoice fell due. That rate then stays **fixed for the life of this debt**, even if base rate changes later.\n- If your invoice fell due in roughly early November 2026, the rate that counts is the base rate on **30 June 2026**.\n\n**2. Fixed compensation: \u00a370**\n- **Our reading:** for a debt of \u00a31,000 to \u00a39,999.99, the Act gives a fixed sum of **\u00a370** per invoice. It is \u00a340 below \u00a31,000 and \u00a3100 at \u00a310,000 or more.\n- If your actual recovery costs go above \u00a370 (for example, a collection agency), you can also claim the **reasonable extra costs**.\n\n## How to calculate the interest\n\n> **\u00a35,000 \u00d7 (base rate + 8%) \u00f7 365 \u00d7 days late**\n\n**Not confirmed:** I haven't been given the Bank of England base rate as at 30 June 2026. Check it on the Bank of England website.\n\n**Illustration only:** if that base rate were 4%, the annual rate would be 12%:\n- \u00a35,000 \u00d7 12% \u00f7 365 = **\u00a31.64 a day**\n- \u00d7 60 days = **about \u00a398.63**, plus \u00a370 compensation\n- It keeps rising by about \u00a31.64 each day until you are paid.\n\n## Three points to check first\n\n- **Your contract terms.** If your terms already set a late-payment interest rate, that clause usually applies instead. A clause can only replace statutory interest if it is a **\"substantial remedy\"**. A token rate (say 1%) can be challenged, and you may be able to rely on the statutory rate instead.\n- **When \"overdue\" started.** Interest runs from the **agreed due date**. If no date was agreed, the Act sets a default of **30 days** after the later of delivery or receipt of the invoice.\n- **Who the debtor is.** If they are a **sole trader** (an individual rather than a company), and the claim is in England and Wales, you must follow the **Pre-Action Protocol for Debt Claims** before suing. This involves a detailed letter of claim and giving them **30 days** to respond. For a limited company, a clear letter giving a reasonable deadline (commonly 14 days) is normally enough before issuing a claim.\n\n## Time limit\n\n**Our reading:** if your claim would be brought in England & Wales, you normally have **6 years from the date payment was due** to issue a court claim for a contract debt (Limitation Act 1980). Scotland and Northern Ireland have different limitation rules and court procedures, so tell me if the claim would be brought there. Strict time limits apply, so act promptly and do not leave it until close to the deadline.\n\n## Practical next steps\n\n1. **Check your terms** for any interest clause, and confirm the exact due date.\n2. **Look up the base rate** for 30 June 2026 and work out the daily interest.\n3. **Send a formal letter before action.** It should set out the \u00a35,000, the interest to date plus the daily rate, the \u00a370 compensation and a clear deadline. Say you will issue a court claim if unpaid.\n4. **Keep evidence:** the invoice, any order or acceptance, proof of delivery or completion, and all chasers and replies.\n5. **If they still don't pay,** and the claim is in England and Wales, you can issue a claim online through HM Courts & Tribunals Service (Money Claim Online). Different court routes apply in Scotland and Northern Ireland. You can include the statutory interest and compensation in the claim. Check the current court fee on GOV.UK before issuing.\n6. **If they dispute the work itself** rather than just paying late, get advice from a solicitor or a debt recovery firm before going to court.\n\nIf you tell me the due date, whether the customer is a company or a sole trader, and whether your terms mention interest, I can draft the letter before action for you.\n\n---\n\n*Disclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.*\n\n**Legislation check (legislation.gov.uk):**\n- \u201cLate Payment of Commercial Debts (Interest) Act 1998\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cLimitation Act 1980\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Late Payment of Commercial Debts (Interest) Act 1998; Limitation Act 1980; Pre-Action Protocol for Debt Claims]",
+   "strategic": "# Your options after a refused homelessness application (England)\n\n**Short answer:** \"Nothing can be done\" is often not the full picture. In England, a refused homelessness decision can usually be **challenged, appealed, reapplied for or routed elsewhere**, depending on **why** the council refused and **how much time has passed**. Your lawyer may be right on your particular facts, for example if a review and appeal have already been done and lost. But you can still check each route below and get a second opinion.\n\n**One point on sources:** the wording of the Housing Act 1996 was not retrieved for this answer. The statutory points below come from my general knowledge of well-established law, labelled *Not confirmed (wording not retrieved)*. Confirm them with an adviser or on legislation.gov.uk.\n\n---\n\n## 1. First, pin down what decision you actually have\n\n- **Is it in writing, with reasons?** A council must notify its decision in writing with reasons (Housing Act 1996, s.184). *Not confirmed (wording not retrieved).*\n  - A remark at the counter such as \"there's nothing we can do\" is not a proper decision [5] (*supporting web source*).\n  - If all you have is a verbal refusal, ask in writing for a formal decision. Also ask the council to take and investigate your application. If you may be homeless, eligible and in priority need, ask for interim accommodation straight away (s.188(1)). *Not confirmed (wording not retrieved).*\n- **What reason did the council give?** This decides which challenge fits:\n  - **Not eligible**, usually because of immigration status. This needs an IAA-regulated immigration adviser or solicitor as well as housing advice. I can't assess immigration eligibility.\n  - **Not homeless, or not threatened with homelessness.**\n  - **Not in priority need.** The test is whether you are significantly more vulnerable than an ordinary person would be if made homeless: *Hotak v London Borough of Southwark* [2015] UKSC 30. Councils sometimes apply the test wrongly.\n  - **Intentionally homeless.** This is often contestable on the facts, for example if the act wasn't deliberate, you didn't know something, or the accommodation wasn't reasonable to stay in.\n  - **No local connection, or referral to another council.** Councils can liaise over which one should take responsibility [3] (*Official guidance*).\n\n---\n\n## 2. The routes, most urgent first\n\n**A. Request a review of the decision.** *Established right.*\n- You can ask the council to review most homelessness decisions (s.202). *Not confirmed (wording not retrieved).*\n- There is a short, strict deadline running from when you were notified. I have not confirmed the exact period from a retrieved source, so check the deadline in your decision letter and confirm it with an adviser or on legislation.gov.uk. North Tyneside's guidance [2] points to a right to challenge. *Not confirmed (wording not retrieved).*\n- Working it out: check the date on your letter now and calculate the deadline from it. If in doubt, act immediately.\n- **Missed the deadline?** Ask anyway, straight away, and explain why you were late. Councils sometimes accept late requests [4]. This is a **discretionary decision**, not guaranteed.\n- You can send new evidence with the review, such as medical letters, proof of threats, or landlord correspondence. This is often where cases are won.\n\n**B. Appeal to the county court after a review.** *Established right, on a point of law.*\n- If the review goes against you, you can normally appeal to the county court on a point of law within a short statutory time limit after the review decision (s.204); check the exact period in your review decision letter and with an adviser. The court can allow late appeals for good reason. You can also appeal on a point of law if you asked for a review but the council did not notify you of a decision within the required time. The appeal deadline then runs from when the decision should have been notified. If you have requested a review and heard nothing, get urgent advice on your review and appeal dates. *Not confirmed (wording not retrieved).*\n- This is technical, so get a housing solicitor. Legal aid is often available for homelessness cases, subject to your means.\n\n**C. Ask for accommodation while the review is pending.** *Discretionary decision.*\n- Once a decision has been made, councils have a power, not a duty, to house you during the review (s.188(3)). *Not confirmed (wording not retrieved).*\n- Before a decision is made, if the council has reason to believe you may be homeless, eligible and in priority need, it has a duty to provide interim accommodation (s.188(1)). *Not confirmed (wording not retrieved).*\n- A refusal can only be challenged by **judicial review**, which must be brought promptly. This is urgent solicitor territory.\n\n**D. Make a fresh application.** *Arguable point.*\n- If your circumstances or the facts have genuinely changed, you can apply again. Examples include a new diagnosis, pregnancy, a child joining you, or a new eviction.\n- Repeating the same facts won't work. The change must be real and material.\n\n**E. Apply to another council.** *Practical option.*\n- You can apply elsewhere, for example where you have family, work or past residence.\n- The councils may then agree between themselves which one is responsible [3] (*Official guidance*).\n\n**F. Use other safety nets that don't depend on the homelessness decision.**\n- **Children in the household:** children's services can be asked to assess and help under the Children Act 1989. *Not confirmed (wording not retrieved).*\n- **Care or support needs** (disability, mental health, older age): ask adult social care for a needs assessment under the Care Act 2014. *Not confirmed (wording not retrieved).*\n- **Housing register:** you can still apply for social housing under the council's allocation scheme, which is a separate process.\n\n**G. Complain, if the problem is how the council behaved.** *Practical option.*\n- Use the council's complaints procedure, then the Local Government and Social Care Ombudsman.\n- This fits delay, lost paperwork or rudeness. It won't quickly overturn a decision, so don't use it **instead of** a review.\n\n---\n\n## 3. What to do this week\n\n1. **Find the decision letter and note the date** you received it. If you're within the review deadline, or only just past it, **send a written review request today**. One line is enough: \"I request a review under section 202 Housing Act 1996 of your decision dated [date]. I will send reasons and evidence.\" Keep proof you sent it.\n2. **Get a second opinion** from Shelter (England: **0808 800 4444**) or a legal-aid housing solicitor. Ask your current lawyer to explain in writing *why* nothing can be done: is it out of time, already reviewed, or the merits?\n3. **Gather evidence** linked to the council's stated reason: medical letters, letters from your landlord, eviction papers, texts, and proof of local connection.\n4. **If you have nowhere to stay tonight**, tell the council in writing and ask for interim accommodation (if your application is still being considered) or accommodation pending review (if a review is under way). If you're in temporary accommodation with a leave date, raise it now [2].\n\n---\n\n## 4. Three facts that would change my answer\n\n1. **What reason did the refusal letter give, and what date is on it?**\n2. **Has a review already been requested or decided?** If so, when?\n3. **Who is in your household** (children, pregnancy, health conditions), and **where are you staying now**?\n\nIf you tell me these, I can narrow this to the one or two routes that actually fit and draft your review request.\n\n---\n\n*Disclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.*\n\n**Legislation check (legislation.gov.uk):**\n- \u201cHousing Act 1996\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cHousing Act 1996, section 184\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cChildren Act 1989\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cCare Act 2014\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cHousing Act 1996, section 202\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n- \u201cHousing Act 1996, section 188\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\nSource check: some legal references in this answer could not be matched to a source the app retrieved, so unmatched links or numbers were removed. Check any case or section on legislation.gov.uk or caselaw.nationalarchives.gov.uk before relying on it.\n\n\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Housing Act 1996 s.184, s.188(3), s.202, s.204; Children Act 1989; Care Act 2014; Hotak v London Borough of Southwark [2015] UKSC 30]",
+   "wales_rent": "**Quick check first: is the property itself in Cardiff, Wales?** Housing law follows where the property is, not where you live. \"Occupation contract\" is the Welsh system, so I've assumed **Welsh law** below. Tell me if that's wrong.\n\n## Short answer\n\n**No.** Under Welsh law a landlord can't just raise the rent whenever he likes. He has to follow a set process, and how often and when he can do it depends on the **type of occupation contract** you have.\n\n## How it works in Wales\n\n*Basis: Not confirmed. This is my general knowledge of the Renting Homes (Wales) Act 2016, in force since 1 December 2022. I couldn't check the wording live, and the sources I retrieved cover England only.*\n\n**1. Periodic standard occupation contract** (rolling month to month, usually with a private landlord)\n- He must give you **at least two months' written notice** of the new rent, using the **prescribed Welsh Government notice form**.\n- The **first increase** can't take effect until **12 months after the contract started**.\n- After that, increases can take effect **no more than once every 12 months**.\n- If the notice is informal (a text, a chat, the wrong form) or gives too little notice, it's unlikely to be valid, and the old rent should still apply.\n\n**2. Fixed-term standard occupation contract** (for example a 12-month term)\n- The rent can usually **only go up during the fixed term if your written contract has a term allowing it**, and he must follow that term.\n- With no such term, the rent is normally fixed until the term ends.\n\n**3. Secure occupation contract** (usually a council or housing association)\n- The landlord can vary the rent, but again only with **at least two months' notice**.\n\n**Our reading:** the key protections are **notice, the correct form, and timing**. A landlord who skips any of them risks the increase having no effect.\n\n## Challenging the amount\n\n**Not confirmed.** I'm not certain there is a tribunal route in Wales to challenge the *amount* of an increase that was done correctly. This differs from England. Check it with Shelter Cymru or Citizens Advice Cymru before relying on it.\n\n## Don't be misled by English guidance online\n\nMuch of what you'll find online is about **England**, where the rules changed from **1 May 2026** (for example, increases limited to once a year with at least two months' notice) [1] [3]. *Official guidance, but England only.* **It does not apply to a Cardiff property.** Wales has its own rules under the 2016 Act.\n\n## What I need to give you a firm answer\n\n1. **Which type of contract** do you have: periodic standard, fixed-term standard, or secure? The written statement of your contract should say.\n2. **When did it start, and when was the rent last increased?**\n3. **Have you received a rent-increase notice?** If so, what date, what form, and from what date does the new rent apply?\n\n## Practical steps now\n\n- **Keep any notice** you've received, plus the envelope or email showing when it arrived.\n- **Check your written statement** for any rent-review term.\n- **Don't simply refuse to pay** a properly served increase. That could build up arrears, which is a possession risk.\n- If you think the notice is invalid, **write to the landlord politely** saying why, and keep paying the current rent while you get advice.\n- **Get free advice** from **Shelter Cymru** or **Citizens Advice Cymru**. They deal with Welsh occupation contracts every day. You can also check that your landlord is registered with **Rent Smart Wales**.\n\nIf you send me the details above, or the notice itself, I can tell you whether it looks valid and draft a reply to your landlord.\n\n*Disclaimer: This is general legal information, not a substitute for a qualified lawyer in your jurisdiction.*\n\n**Legislation check (legislation.gov.uk):**\n- \u201cRenting Homes (Wales) Act 2016\u201d could not be checked against legislation.gov.uk just now \u2014 treat it as unverified.\n_Contains public sector information licensed under the Open Government Licence v3.0._\n\n[CONFIDENCE: MEDIUM]\n[SOURCES: Renting Homes (Wales) Act 2016]"
+  }
+ }
+}

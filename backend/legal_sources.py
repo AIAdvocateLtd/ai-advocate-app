@@ -45,8 +45,54 @@ def _put(key, val, ttl):
     return val
 
 
+STORE_DB = None  # set by the server: shared store of verified PUBLIC legislation only (never customer data)
+FRESH_HOURS = {"volatile": 6, "stable": 48}  # re-confirm recently amended / changing / not-in-force provisions sooner
+
+
+def freshness(info: dict) -> str:
+    from datetime import date, timedelta
+    vd = (info.get("version_date") or "")[:10]
+    recent = bool(vd) and vd >= (date.today() - timedelta(days=180)).isoformat()
+    return "volatile" if info.get("pending_changes") or info.get("status") != "in_force" or recent else "stable"
+
+
+async def store_get(key: str) -> Optional[dict]:
+    """A provision verified on legislation.gov.uk within its freshness window (stored copy = same official result)."""
+    if STORE_DB is None:
+        return None
+    from datetime import datetime, timezone, timedelta
+    d = await STORE_DB.legislation_store.find_one({"_id": key}, {"_id": 0})
+    if not d or not d.get("verified_at"):
+        return None
+    age = datetime.now(timezone.utc) - datetime.fromisoformat(d["verified_at"])
+    if age > timedelta(hours=FRESH_HOURS[d.get("freshness", "volatile")]):
+        return None
+    STORE_STATS["hits"] += 1
+    return _put(key, d["info"], STATUS_TTL)
+
+
+async def store_put(key: str, url: str, title: str, info: dict) -> None:
+    if STORE_DB is None or info.get("status") not in ("in_force", "not_in_force", "repealed", "partly_repealed"):
+        return
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc).isoformat()
+    f = freshness(info)
+    prev = await STORE_DB.legislation_store.find_one({"_id": key}, {"_id": 0, "info": 1, "versions": 1}) or {}
+    keep = ("status", "extent", "text", "version_date", "pending_changes", "detail")
+    changed = bool(prev) and any((prev.get("info") or {}).get(k) != info.get(k) for k in keep)
+    doc = {"url": url, "title": title, "info": {k: info.get(k) for k in (*keep, "truncated")}, "freshness": f,
+           "verified_at": now, "last_attempt": {"at": now, "outcome": "verified"}, "source": "legislation.gov.uk"}
+    upd = {"$set": doc, "$setOnInsert": {"first_verified_at": now}}
+    if changed:  # version history: the previously verified record is kept, never silently replaced
+        upd["$push"] = {"versions": {"$each": [{**prev["info"], "superseded_at": now}], "$slice": -10}}
+    await STORE_DB.legislation_store.update_one({"_id": key}, upd, upsert=True)
+    STORE_STATS["writes"] += 1
+
+
+STORE_STATS = {"hits": 0, "writes": 0}
+
 STORED_LOOKUP = None  # set by the server: async (act, year, section) -> last verified law-tracker record, or None
-STORED_MAX_AGE_DAYS = 30  # an older record is not offered as "last verified"
+STORED_MAX_AGE_DAYS = 7  # older is not offered as "last verified" (2 days for changing / not-in-force provisions)
 _OUTAGE = {"until": 0.0, "reason": ""}  # brief pause after the official site fails, so answers don't each wait on it
 
 
@@ -79,7 +125,8 @@ async def _stored(ref: dict, nation: Optional[str]) -> Optional[dict]:
             not ((rec.get("verification") or {}).get("A_metadata") or {}).get("verified"):
         return None
     from datetime import datetime, timezone
-    if (datetime.now(timezone.utc) - datetime.fromisoformat(rec["last_checked"])).days > STORED_MAX_AGE_DAYS:
+    limit = 2 if rec.get("pending_effects") or rec.get("status") != "in_force" else STORED_MAX_AGE_DAYS
+    if (datetime.now(timezone.utc) - datetime.fromisoformat(rec["last_checked"])).days > limit:
         return None
     letter, ext = EXTENT.get(nation or ""), (rec.get("extent") or "").replace("N.I.", "N").split("+")
     return {**ref, "verdict": "wrong_jurisdiction" if letter and rec.get("extent") and letter not in ext else "last_verified",
@@ -372,15 +419,16 @@ async def check_ref(ref: dict, nation: Optional[str]) -> dict:
         if not ref["section"]:
             return {**res, "verdict": "act_exists"}
         key = f"sec:{act['id']}:{ref['section']}"
-        info = _get(key)
+        info = _get(key) or await store_get(key)
         if info is None:
             code, body = await _fetch(f"{LEG}/{act['id']}/section/{ref['section']}/data.xml")
             if code == 404:
                 info = _put(key, {"status": "not_found"}, STATUS_TTL)
-            elif code != 200:
+            elif code != 200 or "</Legislation>" not in (body or ""):  # error page or cut-off document: never stored
                 raise RuntimeError(f"section {code}")
             else:
                 info = _put(key, parse_section(body, ref["section"]), STATUS_TTL)
+                await store_put(key, f"{LEG}/{act['id']}/section/{ref['section']}", act["title"], info)
         res.update(url=f"{LEG}/{act['id']}/section/{ref['section']}", extent=info.get("extent", ""),
                    detail=info.get("detail", ""), text=info.get("text", ""), version_date=info.get("version_date", ""),
                    pending_changes=info.get("pending_changes", False), truncated=info.get("truncated", False))

@@ -1,0 +1,57 @@
+{
+ "greet": {
+  "A": 9.84,
+  "B": 9.84,
+  "wins": "eee"
+ },
+ "et_deadline": {
+  "A": 8.29,
+  "B": 8.42,
+  "wins": "BBA"
+ },
+ "hours_cut": {
+  "A": 7.17,
+  "B": 7.33,
+  "wins": "eBB"
+ },
+ "consumer": {
+  "A": 8.08,
+  "B": 8.54,
+  "wins": "BBB"
+ },
+ "deposit": {
+  "A": 7.54,
+  "B": 8.46,
+  "wins": "BBB"
+ },
+ "renters_rights": {
+  "A": 8.75,
+  "B": 8.46,
+  "wins": "AAA"
+ },
+ "family": {
+  "A": 8.75,
+  "B": 8.58,
+  "wins": "AAA"
+ },
+ "contract_b2b": {
+  "A": 8.75,
+  "B": 8.13,
+  "wins": "AAA"
+ },
+ "late_pay": {
+  "A": 8.08,
+  "B": 7.79,
+  "wins": "ABA"
+ },
+ "strategic": {
+  "A": 8.58,
+  "B": 7.79,
+  "wins": "AAA"
+ },
+ "wales_rent": {
+  "A": 7.96,
+  "B": 8.25,
+  "wins": "BeB"
+ }
+}
