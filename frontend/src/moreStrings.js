@@ -19,6 +19,7 @@ const S = {
   llProspective: ["date not yet set"],
   llFresh: ["Confirmed on legislation.gov.uk on {d}"],
   llStale: ["Last verified on legislation.gov.uk on {d} — not re-confirmed since (the official site could not be reached just now)"],
+  llGone: ["legislation.gov.uk no longer shows this provision at this address — the copy below was last verified on {d}. Check the official site before relying on it."],
   llPartial: ["Only the first part of the wording is shown — read the full text on legislation.gov.uk."],
   llNote: ["Official wording and status only. It does not confirm Lex's interpretation or how it applies to you."],
   llSource: ["Open on legislation.gov.uk"],

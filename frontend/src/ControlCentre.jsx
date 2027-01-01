@@ -28,7 +28,7 @@ function LexPerf({ p }) {
     ["Deep model (Opus) share", pc(p.deep_model_share)], ["Deeper reasoning on the everyday model", pc(p.everyday_share)],
     ["Requests completed / interrupted / failed",
       `${p.requests.completed || 0} / ${p.requests.interrupted || 0} / ${p.requests.failed || 0}`],
-    ["Lex AI cost per answer (writing, review, edit — estimate)", `£${p.cost_per_answer_gbp}`],
+    ["Lex AI cost per answer (writing, review, edit — estimate)", p.cost_per_answer_gbp == null ? "—" : `${(p.cost_per_answer_gbp * 100).toFixed(1)}p`],
   ];
   return (
     <Card title={`Lex speed & cost · ${p.answers} answers (${p.measured} timed end to end)`}>

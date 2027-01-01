@@ -1,0 +1,38 @@
+{
+  "summary": "Iter 115 features tested. Backend /api/legislation/provision: 12/12 live tests pass (401 without token; 400 for evil host, http scheme, path traversal, query string, lookalike host, non-section URL, empty; 422 missing param; 404 with clear message for unknown provision while legislation.gov.uk is in 503 maintenance, no 500; 429 after 30 lookups/60 s). Existing unit tests test_iter114_lookup_everyday.py 5/5 pass. Frontend (Playwright with intercepted /api/lex/chat/stream, /api/legislation/provision and /api/lex/classify; no real AI calls): 'Official wording' toggle only on source=legislation section citations (not on official/ACAS or source=official legislation URLs); panel shows freshness/status/extent/version/commencement/changes/wording/source (target=_blank, rel noopener); fresh=true -> 'Confirmed on legislation.gov.uk on 20 December 2026 at 10:15'; fresh=false -> 'Last verified ... — not re-confirmed since (...)' with no 'Confirmed'; 404 -> server detail in -error line, 500 -> generic fallback in -error line, no panel; toggle hides/reopens (cached, no extra request); aria-expanded and keyboard Enter work; no horizontal overflow at 390 px (scrollWidth 390); long wording scrolls in 260 px box. Control Centre 'Lex speed & cost' card renders all 10 rows incl. Opus share, everyday deeper reasoning, cost per answer and exclusion note; no conversation text; fine at 1920 and 390. One data-consistency bug found in perf_summary (see backend_issues).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/admin/control/overview -> lex_performance (control_centre.perf_summary)", "issue": "Figures don't match each other. The answer count (pl) leaves out test/demo/internal users, but lex_gbp (llm_usage) and requests (lex_requests) include every user. Live preview result: answers=0, measured=0, and yet requests.completed=61 and cost_per_answer_gbp=£28.668. That number is all Lex cost divided by n=1 (`n = len(pl) or 1`). So the card shows 'Lex AI cost per answer £28.668' next to '0 answers', and the 'test, demo and internal accounts excluded' note is not true for the cost and request rows. Fix: filter llm_usage and lex_requests by user_id $nin excl, and return None (UI shows —) for the cost and share fields when there are 0 answers."},
+      {"endpoint": "GET /api/admin/control/overview -> lex_performance", "issue": "When answers=0, reviewed/rewrite/patched/deep_model/everyday shares show 0%, because they divide by the `or 1` fallback. They should show — (no data). Cost is shown to 3 decimals (£28.668); 2 would be normal for GBP."},
+      {"endpoint": "GET /api/legislation/provision (legal_sources.provision)", "issue": "If legislation.gov.uk answers 200 but parse_section returns not_found, the old stored record is returned with fresh=false. The UI then says 'the official site could not be reached just now', which is wrong wording for that case. Very rare."},
+      {"endpoint": "GET /api/legislation/provision", "issue": "The rate limiter _LEG_VIEWS is an in-memory dict in one process. It does not survive restarts or span several workers, and the entries of users who have gone idle are never removed. Acceptable for now."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Lex chat citation panel (390 px)", "issues": ["The citations card is only about 271 px wide on a 390 px screen, because it takes the bubble's max-width. The legislation panel is therefore narrow and tall: about 660 px for a long provision. It would read better if the card used the full message width on mobile. Not a blocker."]},
+      {"screen": "Control Centre Lex speed & cost", "issues": ["The '0 answers' title next to '£28.668 per answer' and '61 completed requests' looks contradictory to the business owner. This is the backend issue above."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/live_iter115/test_iter115_legislation_lookup_api.py", "/app/backend/tests/test_iter114_lookup_everyday.py", "/app/test_reports/pytest/pytest_iter115.xml"],
+  "action_items": [
+    "control_centre.perf_summary: exclude test/demo/internal users from the llm_usage cost and lex_requests counts, so they use the same population as answers.",
+    "control_centre.perf_summary: return None for the cost_per_answer and share fields when there are no answers; do not divide by the `or 1` fallback.",
+    "Optional: distinguish 'not found in the official data' from 'site unreachable' in the stale freshness wording."
+  ],
+  "critical_code_review_comments": [
+    "The frontend toggle regex in App.js (\\d+ for the number, no section pattern) is looser than the backend _LEG_URL_RE (\\d{1,5}, section \\d{1,4}[A-Z]{0,3}, fullmatch). A cited URL with a '#fragment' or query would show the toggle and then return 400 with an 'Only legislation.gov.uk section links…' error. Consider matching the two patterns, or removing the fragment before sending the URL.",
+    "The LegislationLookup component keeps the data in memory once loaded. Reopening the panel never re-checks freshness until the page reloads. This is fine, because the stale label stays true to what was fetched.",
+    "backend/tests/conftest.py blocks HTTP to the preview host by design. I put the live endpoint tests in /app/tests/live_iter115/, which has no conftest, so run them with: cd /app && REACT_APP_BACKEND_URL=... pytest tests/live_iter115 -p no:xdist."
+  ],
+  "updated_files": ["/app/tests/live_iter115/test_iter115_legislation_lookup_api.py"],
+  "success_rate": {"backend": "100% (17/17: 12 live endpoint tests + 5 unit tests); 1 data-consistency bug in perf_summary", "frontend": "100% of requested UI checks passed"},
+  "seed_data_creation": "None. The UI tests intercepted the Lex stream, so no conversations were saved. No app_flags were touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use Playwright route interception for **/api/lex/chat/stream*, **/api/legislation/provision** and **/api/lex/classify* (the classify call happens after the stream and costs AI credit). Login: fetch /api/auth/login, then set localStorage aa_token and aa_cookie_consent=essential. After the first message the chat modal opens; later messages use data-testid chat-input and send-btn. Control Centre path: text 'Tools' -> [data-testid=hybrid-account-settings] -> [data-testid=open-control-centre-btn]. The rate-limit test uses up the admin's 30 lookups per minute.",
+  "rca of the issue": "perf_summary builds its answer count from conversations filtered by user_id $nin excl. The cost (llm_usage aggregate) and lex_requests aggregates have only a ts/started_at filter. With no genuine customer answers, n falls back to 1, so cost_per_answer equals the total Lex spend of internal/test users (£28.67)."
+}

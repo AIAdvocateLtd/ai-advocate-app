@@ -3078,7 +3078,7 @@ function LexChat({ lang, country, category, title, onClose, autoMic = false, tie
                         {m.role === "lex" && Array.isArray(m.citations) && m.citations.length > 0 && (
                           <div data-testid={`citations-${i}`} style={{
                             display: "flex", flexDirection: "column", gap: 4, marginTop: 6,
-                            alignSelf: "flex-start", maxWidth: "82%",
+                            alignSelf: "flex-start", maxWidth: typeof window !== "undefined" && window.innerWidth < 640 ? "100%" : "82%",
                             background: "rgba(247,201,72,0.05)", border: "1px solid var(--line)",
                             borderRadius: 10, padding: "8px 10px",
                           }}>

@@ -365,26 +365,30 @@ def build(db, require_admin, *, admin_emails, stripe_mod, stripe_key, stage3, la
             return round(v[min(len(v) - 1, int(len(v) * q))] / 1000, 1) if v else None
         tot = [p["total_ms"] for p in pl if p.get("total_ms")]
         reqs = {r["_id"]: r["n"] async for r in db.lex_requests.aggregate([
-            {"$match": {"started_at": {"$gte": start.isoformat()}}}, {"$group": {"_id": "$status", "n": {"$sum": 1}}}])}
+            {"$match": {"started_at": {"$gte": start.isoformat()}, "user_id": {"$nin": excl}}},
+            {"$group": {"_id": "$status", "n": {"$sum": 1}}}])}
         cost = [c async for c in db.llm_usage.aggregate([
-            {"$match": {"ts": {"$gte": start.isoformat()}, "status": "ok"}},
+            {"$match": {"ts": {"$gte": start.isoformat()}, "status": "ok", "user_id": {"$nin": excl}}},
             {"$group": {"_id": "$call_site", "n": {"$sum": 1}, "gbp": {"$sum": "$cost_gbp"}, "ms": {"$avg": "$latency_ms"}}}])]
         by = {c["_id"] or "other": c for c in cost}
         lex_gbp = sum(c["gbp"] or 0 for c in cost if str(c["_id"] or "").startswith(("lex", "deepthink", "immigration")))
-        n = len(pl) or 1
+        n = len(pl)
+
+        def share(k):
+            return round(k / n, 2) if n else None
         return {"answers": len(pl), "measured": len(tot),
                 "total_s": {"median": pct("total_ms", .5), "p95": pct("total_ms", .95)},
                 "first_visible_s": {"median": pct("first_visible_ms", .5)},
                 "slow_share": round(sum(1 for t in tot if t > 40000) / len(tot), 2) if tot else None,
                 "draft_s": pct("draft_ms", .5), "review_s": pct("critic_ms", .5), "edit_s": pct("revise_ms", .5),
                 "research_s": pct("research_ms", .5),
-                "reviewed_share": round(sum(1 for p in pl if p.get("critic_ms") is not None) / n, 2),
-                "rewrite_share": round(sum(1 for p in pl if p.get("revised")) / n, 2),
-                "patched_share": round(sum(1 for p in pl if p.get("patch_edits")) / n, 2),
-                "deep_model_share": round(sum(1 for d in docs if "opus" in str(d.get("model_used"))) / n, 2),
+                "reviewed_share": share(sum(1 for p in pl if p.get("critic_ms") is not None)),
+                "rewrite_share": share(sum(1 for p in pl if p.get("revised"))),
+                "patched_share": share(sum(1 for p in pl if p.get("patch_edits"))),
+                "deep_model_share": share(sum(1 for d in docs if "opus" in str(d.get("model_used")))),
                 "requests": reqs, "ai_cost_gbp": round(sum(c["gbp"] or 0 for c in cost), 2),
-                "cost_per_answer_gbp": round(lex_gbp / n, 3),
-                "everyday_share": round(sum(1 for p in pl if (p.get("everyday") or {}).get("complex")) / n, 2),
+                "cost_per_answer_gbp": round(lex_gbp / n, 3) if n else None,
+                "everyday_share": share(sum(1 for p in pl if (p.get("everyday") or {}).get("complex"))),
                 "provider_latency_s": {k: round((v["ms"] or 0) / 1000, 1) for k, v in by.items()
                                        if k in ("lex_stream", "lex-critic", "lex-revise", "lex-patch")}}
 

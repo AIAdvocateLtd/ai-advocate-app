@@ -2707,6 +2707,9 @@ async def legislation_provision(url: str, user: dict = Depends(get_user)):
     if len(hits) >= 30:
         raise HTTPException(429, "Too many lookups in a minute — please wait a moment.")
     _LEG_VIEWS[user["id"]] = hits + [now]
+    if len(_LEG_VIEWS) > 5000:  # drop idle users
+        for k in [k for k, v in _LEG_VIEWS.items() if not v or now - v[-1] > 60]:
+            _LEG_VIEWS.pop(k, None)
     d = await legal_sources.provision(m.group(1), m.group(2))
     if not d:
         raise HTTPException(404, "AI Advocate has no verified official record of this provision yet — open the official source link instead.")
@@ -2724,7 +2727,7 @@ async def legislation_provision(url: str, user: dict = Depends(get_user)):
                                     for e in (effects or [])][:10],
             "effects_known": effects is not None,
             "verified_at": d.get("verified_at"), "checked_now": bool(d.get("checked_now")), "fresh": bool(d.get("fresh")),
-            "last_attempt": d.get("last_attempt"), "licence": legal_sources.OGL}
+            "last_attempt": d.get("last_attempt"), "not_found_now": bool(d.get("not_found_now")), "licence": legal_sources.OGL}
 
 
 async def _speed(key: str) -> bool:

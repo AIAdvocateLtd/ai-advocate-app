@@ -116,8 +116,8 @@ async def provision(act_id: str, section: str) -> Optional[dict]:
             code, body = await _fetch(url + "/data.xml")
             if code == 200 and "</Legislation>" in body:
                 info = parse_section(body, section)
-                if info["status"] == "not_found":
-                    return d and {**d, "checked_now": False}
+                if info["status"] == "not_found":  # the official site answered but no longer shows it here: say so
+                    return d and {**d, "checked_now": False, "fresh": False, "not_found_now": True}
                 import law_watch
                 t = re.search(r"<dc:title>(.*?)</dc:title>", body, re.S)
                 await store_put(key, url, " ".join(t.group(1).split()) if t else (d or {}).get("title", ""), info,

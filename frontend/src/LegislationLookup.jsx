@@ -20,7 +20,7 @@ function Panel({ lang, d, id }) {
   return (
     <div data-testid={`${id}-panel`} style={{ marginTop: 6, padding: "10px 12px", borderRadius: 10, background: "rgba(0,0,0,0.35)", border: "1px solid rgba(247,201,72,0.25)" }}>
       <div data-testid={`${id}-freshness`} style={{ fontSize: 11, color: d.fresh ? "var(--gold)" : "#f0b35a", marginBottom: 6 }}>
-        {d.fresh ? t("llFresh", { d: fmt(d.verified_at) }) : t("llStale", { d: fmt(d.verified_at) })}
+        {d.not_found_now ? t("llGone", { d: fmt(d.verified_at) }) : d.fresh ? t("llFresh", { d: fmt(d.verified_at) }) : t("llStale", { d: fmt(d.verified_at) })}
       </div>
       <Field k={t("llStatus")} id={`${id}-status`}>{d.status_words}</Field>
       {d.extent_words && <Field k={t("llExtent")} id={`${id}-extent`}>{d.extent_words}</Field>}
