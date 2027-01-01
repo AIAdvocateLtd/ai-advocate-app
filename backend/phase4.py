@@ -105,7 +105,9 @@ async def charge(user: dict, tier: str, units: int):
     lim, key = await limit(user, tier), _key(user)
     if tier == "free" and await _cost_this_month(user) >= float(s["free_cost_cap_gbp"]):
         await log_event("cost_backstop", user)
-        raise HTTPException(429, "You've reached this month's free usage limit. It renews on " + renews_label() + ".")
+        raise HTTPException(429, "You've reached this month's Free AI-cost safeguard, which protects the Free service from very heavy "
+                                 "in-depth use, so Lex is paused until " + renews_label() + " even if you still have usage units left. "
+                                 "Emergency guidance and helplines stay free.")
     await _db.usage.update_one(key, {"$setOnInsert": {"count": 0}}, upsert=True)
     ok = await _db.usage.find_one_and_update({**key, "count": {"$lte": lim - units}},
                                              {"$inc": {"count": units}, "$set": {"updated_at": datetime.now(timezone.utc).isoformat()}},

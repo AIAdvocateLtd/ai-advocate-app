@@ -16514,7 +16514,7 @@ const TOS_TEXT = `# Terms of Service
 
 **6. Subscriptions & auto-renewal.** Paid plans renew automatically at £19.99/mo (Plus), £34.99/mo (Pro), or £319.99/yr (Yearly Pro). All payments are processed by Stripe. Cancel any time 24h before renewal via Settings → Cancel subscription.
 
-**6a. Fair use.** Each plan includes the monthly allowances shown on our pricing page (Free: 30 usage units a month, shared across chat, letters and other Lex tools). Allowances reset on the 1st of each month (UK time) and do not roll over. Answers that fail, come back blank or are cut off are not counted. To protect the service from automated or abnormal use, we may apply a temporary one-hour pause if an account's AI usage in a single day is far above normal use (and pause until midnight if it continues). We will never switch a paid plan to a lower-quality AI model. If a pause affects you in error, contact support@aiadvocate.co.uk and we will lift it.
+**6a. Fair use.** Each plan includes the monthly allowances shown on our pricing page (Free: 30 usage units a month, shared across chat, letters and other Lex tools). Free use also has a monthly AI-cost safeguard: very heavy in-depth use can pause Free before all 30 units are used, and Lex tells you when this happens and when it renews. Free customers receive the same standard of legal reasoning as paid plans. Allowances reset on the 1st of each month (UK time) and do not roll over. Answers that fail, come back blank or are cut off are not counted. To protect the service from automated or abnormal use, we may apply a temporary one-hour pause if an account's AI usage in a single day is far above normal use (and pause until midnight if it continues). We will never switch a paid plan to a lower-quality AI model. If a pause affects you in error, contact support@aiadvocate.co.uk and we will lift it.
 
 **6b. Legal sources.** Lex checks legislation it cites against legislation.gov.uk. Contains public sector information licensed under the Open Government Licence v3.0.
 
@@ -16528,7 +16528,7 @@ const TOS_TEXT = `# Terms of Service
 
 **11. Contact.** support@aiadvocate.co.uk
 
-Last updated: 2026-02-18.`;
+Last updated: 2027-01-01.`;
 
 const PRIVACY_TEXT = `# Privacy Policy
 

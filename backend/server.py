@@ -234,6 +234,13 @@ async def _stripe_off_in_preview(request: Request, call_next):
         return JSONResponse({"detail": STRIPE_DISABLED_MSG, "payments_disabled": True}, status_code=503)
     return await call_next(request)
 api_router = APIRouter(prefix="/api")
+
+
+@app.get("/health", include_in_schema=False)
+@app.get("/api/health", include_in_schema=False)
+async def health():
+    """Liveness/readiness probe target (in-pod nginx /health -> :8001/health): no DB or network work, answers instantly."""
+    return {"status": "ok"}
 security = HTTPBearer(auto_error=False)
 
 logger = logging.getLogger(__name__)
@@ -3189,10 +3196,8 @@ async def lex_chat_stream(data: ChatMessage, user: dict = Depends(get_user)):
                     if (_qdt is None or _qdt > 0) and (await check_quota_and_increment(user["id"], tier, "deep_think", "monthly"))[0]:
                         data.deep_think, deep_think_auto, _lvl, _wanted = True, True, "X", "X"
                 if _ev_complex and _wanted in ("S", "M"):
-                    if tier == "free":  # everyday_free: deeper reasoning, charged at the level shown to the customer as before;
-                        # stops once 60% of the Free cost backstop is used so the 30 units stay usable all month
-                        _p4s = await phase4.settings()
-                        _ev_free_up = await phase4._cost_this_month(user) < 0.6 * float(_p4s["free_cost_cap_gbp"])
+                    if tier == "free":  # everyday_free: same reasoning as paid plans, charged at the level shown as before;
+                        _ev_free_up = True  # limits: the 30-unit allowance and the Free cost backstop (phase4.charge), both disclosed
                     else:
                         _lvl, _wanted = "C", "C"
                 juris["everyday"] = {"complex": _ev_complex, "ni_deep": bool(_ev_ni and _lvl == "X"), "free_up": _ev_free_up}
@@ -7141,6 +7146,8 @@ async def get_tiers():
         "tiers": [
             {"id": "free", "name": "Free", "price_gbp": 0, "period": "forever",
              "highlights": ["30 usage units a month, renewed on the 1st (a simple question uses 1; deeper analysis uses more)",
+                            "Same standard of legal reasoning as paid plans. A monthly AI-cost safeguard can pause Free before 30 units "
+                            "with very heavy in-depth use — Lex tells you if it does",
                             "View 31 templates", "3 files", "Emergency rights (always free)",
                             "Read-Aloud rights (20 / day)"]},
             {"id": "plus", "name": "Plus", "price_gbp": 19.99, "period": "month",

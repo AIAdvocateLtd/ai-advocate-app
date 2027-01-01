@@ -4367,6 +4367,7 @@ const REUSE = { usageCancel: "notNow" };
 export const SERVER_TEMPLATES = {
   srvShortUnits: "This needs {need} usage units and you have {left} left this month. Your allowance renews on {date}. Emergency guidance and helplines stay free.",
   srvMonthlyLimit: "You've reached this month's free usage limit. It renews on {date}.",
+  srvCostSafeguard: "You've reached this month's Free AI-cost safeguard, which protects the Free service from very heavy in-depth use, so Lex is paused until {date} even if you still have usage units left. Emergency guidance and helplines stay free.",
   srvUsageView: "{left} of {limit} usage units left this month — renews {date}.",
   srvDupLinked: "Your account has been linked to another account we believe belongs to you, so they now share one monthly free allowance. Your conversations, documents and cases stay completely separate. If this is wrong, reply to support@aiadvocate.co.uk and we will unlink it.",
   srvHardshipLimit: "This account already has hardship units this month; the monthly total cannot exceed 300.",
